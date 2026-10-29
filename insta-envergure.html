@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vidéo Insta — parlons envergure</title>
+<style>
+  :root{ --bg:#0f172a; --txt:#f1f5f9; --muted:#94a3b8; --amber:#fbbf24; }
+  html,body{margin:0; background:#000; color:var(--txt); font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}
+  .wrap{display:flex; gap:24px; padding:16px; align-items:flex-start; flex-wrap:wrap; justify-content:center;}
+  #stage{flex:0 0 auto; width:min(calc(min(92vh, 1280px)*9/16), 100%); height:auto; aspect-ratio:9/16; background:var(--bg); border-radius:14px; box-shadow:0 10px 40px rgba(0,0,0,.6);}
+  .side{flex:1 1 260px; max-width:340px; font-size:14px; line-height:1.5; color:var(--muted);}
+  .side h1{color:var(--txt); font-size:20px; margin:0 0 8px;}
+  .side button{display:block; width:100%; margin:8px 0; padding:10px 14px; border-radius:999px; border:1px solid var(--amber); background:transparent; color:var(--amber); font:inherit; font-weight:800; cursor:pointer;}
+  .side button.main{background:var(--amber); color:#1e1b0b;}
+  #st{color:var(--txt); font-weight:700; min-height:1.5em;}
+  #dl a{color:var(--amber); font-weight:800;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <canvas id="stage" width="1080" height="1920"></canvas>
+  <div class="side">
+    <h1>🎬 Vidéo Insta · parlons envergure</h1>
+    <p>Deux films : <code>?film=env</code> (l'envergure en vague) · <code>?film=quiver</code> (mon quiver Alpine). <code>?lang=en</code> · <code>?auto=1</code> · <code>?t=12</code>.</p>
+    <button class="main" id="rec">⏺ Enregistrer la vidéo</button>
+    <button id="play">▶ Prévisualiser</button>
+    <div id="st">prêt</div>
+    <div id="dl"></div>
+  </div>
+</div>
+<iframe id="src2" aria-hidden="true" style="position:absolute; left:-4000px; top:0; width:500px; height:1600px; border:0"></iframe>
+<iframe id="src" aria-hidden="true" style="position:absolute; left:-4000px; top:0; width:500px; height:1600px; border:0"></iframe>
+<script>
+(function(){
+const cv = document.getElementById('stage'), c = cv.getContext('2d'), W = 1080, H = 1920, FONT = 'system-ui,-apple-system,sans-serif';
+const st = document.getElementById('st');
+const EN = /[?&]lang=en/.test(location.search), FILM = (/[?&]film=(quiver|forme)/.exec(location.search) || [0, 'env'])[1];
+// 🌊 la page carve (mode vidéo) : on lui emprunte ses animations (le rider qui carve, la figure « pourquoi au carré »)
+let CW = null; const fr = document.getElementById('src');
+fr.src = 'carve.html?video=1&lang='+(EN ? 'en' : 'fr')+'&v='+Date.now();
+fr.addEventListener('load', () => { const wait = () => { const w = fr.contentWindow; if(w && w.cvFig && w.animTick){ CW = w; frame(0); } else setTimeout(wait, 200); }; wait(); });
+// et la page longue distance pour la figure des tourbillons (🧒 « pourquoi une grande aile fatigue moins »)
+let LW = null; const fr2 = document.getElementById('src2');
+fr2.src = 'long-distance.html?video=1&lang='+(EN ? 'en' : 'fr')+'&v='+Date.now();
+fr2.addEventListener('load', () => { const wait = () => { const w = fr2.contentWindow; if(w && w.ldFig){ LW = w; } else setTimeout(wait, 200); }; wait(); });
+const figCv = document.createElement('canvas');
+function carveFig(k, now, x, y, w, top, bot){   // figure de la page carve, redessinée à la largeur w (top/bot : rognage en unités de la figure)
+  if(!CW) return y; const sc = w/360; figCv.width = Math.round(w); figCv.height = Math.round(400*sc);
+  const g = figCv.getContext('2d'); g.setTransform(sc, 0, 0, sc, 0, 0); const d = CW.cvFig(k, g, now);
+  const y0 = (top || 0)*sc, h = (bot != null ? bot : d.h)*sc - y0; c.fillStyle = '#16213a'; rr(x - 12, y - 12, w + 24, h + 24, 28); c.fill(); c.drawImage(figCv, 0, y0, w, h, x, y, w, h); return y + h;
+}
+function carveRider(now, x, y, w){    // l'animation du rider de la page carve
+  if(!CW) return y; CW.animTick(now*1000); const a = CW.document.getElementById('anim-cv'); if(!a || !a.width) return y;
+  const h = w*a.height/a.width; c.save(); rr(x, y, w, h, 28); c.clip(); c.drawImage(a, x, y, w, h); c.restore(); return y + h;
+}
+const L = (fr, en) => EN ? en : fr;
+const num = (v, d) => (d ? v.toFixed(d) : String(Math.round(v))).replace('.', EN ? '.' : ',');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = u => u < .5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2)/2;
+const rr = (x, y, w, h, r) => { c.beginPath(); if(c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); };
+const C_SHORT = '#ff6fa3', C_LONG = '#38bdf8', C_GOLD = '#fbbf24';
+
+/* ---------- modèle (page carve) : maniabilité = 100·(30 − surface·envergure²/10⁶)/26 − 4·(AR − 12)⁺ ---------- */
+const man = (b, S) => Math.round(100*(30 - S*b*b/1e6)/26 - Math.round(4*Math.max(0, b*b/S - 12)));
+const lift = (S, kg) => Math.sqrt(kg*9.81/(0.5*1025*S/1e4*1.2))*3.6*1.15;
+const KG = 78;
+// le quiver de Paul (sans la Manta — son choix)
+const Q = [
+  {n:'DW 980', b:93, S:980, wave:L('vague puissante, pivot','powerful wave, pivot')},   // Regata 850 revendue (doublon de la DW 980)
+  {n:'RSX Carve 1100', b:112.2, S:1100, wave:L('vague ~1 m, connecter','~1 m wave, linking')},
+  {n:'RSX 1400 G2', b:132, S:1400, wave:L('houle 0,5-0,8 m','0.5-0.8 m swell')}
+];
+
+/* ---------- scénarios ---------- */
+const SC = FILM === 'forme' ? [
+  {d:5.0, k:'fhook', title:()=>L('L\'envergure\nne fait pas tout','Span isn\'t\nthe whole story'), sub:()=>L('la **forme** de l\'aile compte aussi','the wing\'s **shape** counts too')},
+  {d:7.5, k:'fshapes', title:()=>L('2 ailes,\nmêmes chiffres','2 wings,\nsame numbers'), sub:()=>L('même **surface**, même **envergure**','same **area**, same **span**')},
+  {d:8.5, k:'flever', title:()=>L('Loin du mât\n= plus lourd','Far from the mast\n= heavier'), sub:()=>L('1 cm² en **bout d\'aile**\npèse **4× plus** qu\'à mi-chemin','1 cm² at the **tip**\nweighs **4× more** than halfway')},
+  {d:8.5, k:'fresult', title:()=>L('Résultat','Result'), sub:()=>L('**effilée**\n= ça bascule **plus facilement**','**tapered**\n= it flips **more easily**')},
+  {d:7.0, k:'freal', title:()=>L('Et entre les deux ?','And in between?'), sub:()=>L('un peu effilée :\nmaniable **et** glisse','slightly tapered:\nhandles **and** glides')},
+  {d:6.0, k:'cta', title:()=>L('Ton aile :\neffilée ou classique ?','Your wing:\ntapered or classic?'), sub:()=>L('l\'**envergure** d\'abord,\nla **forme** ensuite','**span** first,\n**shape** second')}
+] : FILM === 'env' ? [
+  {d:4.5, k:'hook', title:()=>L('Parlons\nenvergure','Let\'s talk\nspan'), sub:()=>L('et oublions **la surface**','and forget **the area**')},
+  {d:6.0, k:'role', title:()=>'', sub:()=>''},   // pas de titre : juste les 2 cases, en grand (retour Paul : pas le temps de lire)
+  {d:9.0, k:'turn', title:()=>L('Courte = ça tourne','Short = it turns'), sub:()=>''},
+  {d:8.0, k:'area', title:()=>L('Et la surface ?','And the area?'), sub:()=>L('elle compte aussi…\nmais **beaucoup moins** que l\'envergure','it counts too…\nbut **far less** than span')},
+  {d:8.5, k:'glide', title:()=>L('Longue = ça glisse','Long = it glides'), sub:()=>''},
+  {d:9.0, k:'pick', title:()=>L('À toi\nde choisir','Your\nchoice'), sub:()=>L('carver **serré**, **enchaîner**…\nou **les deux**','carve **tight**, **link**…\nor **both**')},
+  {d:6.0, k:'cta', title:()=>L('Et ton aile ?','And your wing?'), sub:()=>L('elle **tourne** ou elle **glisse** ?','does it **turn** or **glide**?')}
+] : [
+  {d:4.5, k:'qhook', title:()=>L('Mon quiver\nAlpine Foil','My Alpine Foil\nquiver'), sub:()=>L('rangé par **envergure**,\npas par surface','sorted by **span**,\nnot by area')},
+  {d:8.5, k:'qduo', title:()=>L('Presque la même\nsurface…','Almost the same\narea…'), sub:()=>L('**+12 %** de surface\nmais **+20 %** d\'envergure','**+12%** area\nbut **+20%** span')},
+  {d:8.5, k:'qnums', title:()=>L('…pas la même aile','…not the same wing'), sub:()=>L('la plus courte **pivote**,\nla plus longue **connecte**','the shorter one **pivots**,\nthe longer one **links**')},
+  {d:9.5, k:'qladder', title:()=>L('Mon quiver','My quiver'), sub:()=>L('**+20 cm** d\'envergure\nà chaque aile','**+20 cm** of span\nwith each wing')},
+  {d:6.0, k:'cta', title:()=>L('Et ton quiver ?','And your quiver?'), sub:()=>L('rangé par **surface**\nou par **envergure** ?','sorted by **area**\nor by **span**?')}
+];
+const TOTAL = SC.reduce((a, s) => a + s.d, 0);
+
+/* ---------- dessins ---------- */
+function wrap(t, x, y, lh){ t.split('\n').forEach((l, i) => c.fillText(l, x, y + i*lh)); }
+function rich(t, x, y, lh, base, hi){
+  t.split('\n').forEach((l, i) => { const seg = l.split('**'), tw = seg.reduce((a, s) => a + c.measureText(s).width, 0); let cx = x - tw/2;
+    c.textAlign = 'left'; seg.forEach((s, j) => { c.fillStyle = j % 2 ? hi : base; c.fillText(s, cx, y + i*lh); cx += c.measureText(s).width; }); });
+  c.textAlign = 'center';
+}
+// aile vue du dessus : envergure en px, corde au centre en px (même surface ⇒ corde ∝ surface/envergure)
+function wingTop(x, y, span, chord, col, a){ c.globalAlpha = a == null ? 1 : a; c.fillStyle = col; c.beginPath(); c.moveTo(x - span/2, y);
+  c.quadraticCurveTo(x, y - chord*1.15, x + span/2, y); c.quadraticCurveTo(x, y + chord*.5, x - span/2, y); c.fill(); c.globalAlpha = 1; }
+const PX = 5.2;   // px par cm d'envergure
+const chordPx = (b, S) => S/b*PX*1.25;
+function label(t, x, y, col, size, w, align){ c.font = (w || 800)+' '+(size || 40)+'px '+FONT; c.fillStyle = col; c.textAlign = align || 'center'; c.fillText(t, x, y); c.textAlign = 'center'; }
+
+// rider de pump foil vu de côté (planche, mât, aile, bonhomme) — y = planche
+function rider(x, y, col, pump, k, ang){
+  const crouch = 14*pump; c.save(); c.translate(x, y); c.rotate(ang || 0); c.scale(k, k); c.lineCap = 'round'; c.lineJoin = 'round';
+  c.strokeStyle = '#cbd5e1'; c.lineWidth = 4; c.beginPath(); c.moveTo(4, 6); c.lineTo(4, 56); c.stroke();
+  c.lineWidth = 3; c.beginPath(); c.moveTo(-30, 58); c.lineTo(26, 58); c.stroke();
+  c.fillStyle = col; c.beginPath(); c.ellipse(14, 58, 22, 5, 0, 0, 6.2832); c.fill(); c.beginPath(); c.ellipse(-30, 58, 9, 3, 0, 0, 6.2832); c.fill();
+  c.fillStyle = '#f1f5f9'; c.beginPath(); c.ellipse(0, 2, 44, 7, 0, 0, 6.2832); c.fill();
+  c.strokeStyle = '#f1f5f9'; c.lineWidth = 7; const hip = -46 + crouch;
+  c.beginPath(); c.moveTo(-16, -2); c.lineTo(-10, hip + 22); c.lineTo(-4, hip); c.stroke();
+  c.beginPath(); c.moveTo(16, -2); c.lineTo(12, hip + 22); c.lineTo(-4, hip); c.stroke();
+  c.beginPath(); c.moveTo(-4, hip); c.lineTo(2, hip - 34); c.stroke();
+  c.beginPath(); c.moveTo(2, hip - 28); c.lineTo(-22, hip - 10); c.moveTo(2, hip - 28); c.lineTo(26, hip - 14); c.stroke();
+  c.fillStyle = '#f1f5f9'; c.beginPath(); c.arc(4, hip - 46, 10, 0, 6.2832); c.fill();
+  c.restore();
+}
+// une vague vue de côté : face entre yBot et yTop ; le rider la monte et la descend (virages) en avançant
+function waveRide(y0, tg, per, col, lab, sub){
+  const yTop = y0 - 190, yBot = y0, x0 = 90, x1 = W - 90;
+  // la vague (face + lèvre)
+  const g = c.createLinearGradient(0, yTop - 40, 0, yBot + 60); g.addColorStop(0, 'rgba(56,189,248,.55)'); g.addColorStop(1, 'rgba(14,116,144,.25)');
+  c.fillStyle = g; c.beginPath(); c.moveTo(x0, yBot + 60);
+  for(let x = x0; x <= x1; x += 10) c.lineTo(x, yTop - 20 + 12*Math.sin(x/70 + tg*1.5));
+  c.lineTo(x1, yBot + 60); c.closePath(); c.fill();
+  // trajectoire : sinusoïde dont la période (en distance) dit le rayon de virage
+  const span = x1 - x0, speed = 170, X = t => x0 + 60 + ((t*speed) % (span - 160));
+  const Y = t => (yTop + yBot)/2 + 10 + 60*Math.sin(2*Math.PI*t/per);
+  c.strokeStyle = col; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath();
+  const tNow = tg, xNow = X(tNow); let first = true;
+  for(let dt = 0; dt <= 1.6; dt += .03){ const t = tNow - dt, x = X(t); if(x > xNow) break; first ? c.moveTo(x, Y(t)) : c.lineTo(x, Y(t)); first = false; }
+  c.globalAlpha *= .9; c.stroke(); c.globalAlpha = 1;
+  const slope = (Y(tNow + .02) - Y(tNow - .02))/(.04*speed);
+  rider(xNow, Y(tNow), col, .5 + .5*Math.sin(tg*6), 1.3, clamp(Math.atan(slope)*.5, -.35, .35));
+  label(lab, W/2, y0 + 120, col, 46, 900); label(sub, W/2, y0 + 172, '#cbd5e1', 34, 700);
+}
+
+/* ---------- scènes : film « envergure » ---------- */
+function sHook(lt, tg, fade){   // le rider de la page carve, en grand
+  c.globalAlpha = fade; carveRider(tg, 40, 660, W - 80); c.globalAlpha = 1;
+}
+function sRole(lt, tg, fade){
+  const a1 = clamp((lt - .05)/.1, 0, 1), a2 = clamp((lt - .3)/.1, 0, 1);
+  c.globalAlpha = fade*a1; c.fillStyle = 'rgba(148,163,184,.14)'; rr(80, 420, 920, 360, 40); c.fill();
+  label(L('SURFACE','AREA'), W/2, 540, '#94a3b8', 70, 900); label(L('= quand tu décolles','= when you take off'), W/2, 660, '#f1f5f9', 66, 800);
+  c.globalAlpha = fade*a2; c.fillStyle = 'rgba(56,189,248,.16)'; rr(80, 860, 920, 460, 40); c.fill(); c.strokeStyle = C_LONG; c.lineWidth = 6; rr(80, 860, 920, 460, 40); c.stroke();
+  label(L('ENVERGURE','SPAN'), W/2, 990, C_LONG, 80, 900);
+  label(L('= comment ça tourne','= how it turns'), W/2, 1120, '#f1f5f9', 66, 800); label(L('et comment ça glisse','and how it glides'), W/2, 1220, '#f1f5f9', 66, 800);
+  c.globalAlpha = 1;
+}
+// « pourquoi au carré » : la figure de la page carve (deux ailes de même surface, 89 et 111 cm, qui basculent)
+// la formule en vedette : grand encadré doré lumineux, juste sous le titre
+function formula(txt, y, lt, cap){
+  if(cap){ c.font = '800 46px '+FONT; c.fillStyle = '#cbd5e1'; c.textAlign = 'center'; c.fillText(cap, W/2, y - 20); }
+  const u = clamp((lt - .04)/.08, 0, 1), p = (u < 1 ? .6 + .4*easeOutBack(u) : 1) + .012*Math.sin(lt*14);
+  c.globalAlpha *= u;
+  c.save(); c.translate(W/2, y + 95); c.scale(p, p);
+  c.shadowColor = 'rgba(251,191,36,.55)'; c.shadowBlur = 50; c.fillStyle = 'rgba(30,24,8,.95)'; rr(-480, -95, 960, 190, 40); c.fill();
+  c.shadowBlur = 0; c.strokeStyle = C_GOLD; c.lineWidth = 6; rr(-480, -95, 960, 190, 40); c.stroke();
+  c.font = '900 76px '+FONT; rich(txt, 0, 27, 80, '#ffffff', C_GOLD);
+  c.restore();
+}
+function sTurn(lt, tg, fade){   // simplifié : la figure sans ses textes, une seule ligne en dessous
+  c.globalAlpha = fade;
+  formula(L('surface × **envergure²**','area × **span²**'), 390, lt, L('la résistance à basculer :','resistance to flipping:'));
+  const yEnd = carveFig('span', 6 + (tg % 6), 40, 700, W - 80, 38, 172);
+  const a = clamp((lt - .3)/.1, 0, 1); c.globalAlpha = fade*a;
+  c.font = '900 58px '+FONT; rich(L('20 % plus courte\n= bascule **1,5× plus vite**','20% shorter\n= flips **1.5× faster**'), W/2, yEnd + 120, 74, '#f1f5f9', C_GOLD);
+  c.globalAlpha = 1;
+}
+// tourbillons de bout d'aile : la figure de la page longue distance (190 cm contre 120 cm, même surface)
+// surface × envergure² : une 1800 cm² de 127 cm bascule plus lourdement qu'une 1400 de 132 cm
+function sBoth(lt, tg, fade){
+  c.globalAlpha = fade;
+  const A = {n:'RSX 1400 G2', b:132, S:1400, col:C_LONG}, B = {n:L('aile trapue','stubby wing'), b:127, S:1800, col:C_SHORT};
+  [[A, 720], [B, 1060]].forEach(([w, y], i) => { const a = clamp((lt - .06 - i*.18)/.1, 0, 1); if(!a) return; c.globalAlpha = fade*a;
+    c.fillStyle = 'rgba(30,41,59,.95)'; rr(70, y - 70, 940, 290, 30); c.fill();
+    wingTop(W/2, y + 10, w.b*PX*.95, chordPx(w.b, w.S)*.95, w.col);
+    label(w.n+' · '+w.b+' cm · '+w.S+' cm²', W/2, y + 120, '#f1f5f9', 44, 900);
+    label(L('basculer : ','flipping: ')+num(w.S*w.b*w.b/1e6, 1)+'  ·  '+L('maniabilité ','handling ')+man(w.b, w.S), W/2, y + 185, w.col, 42, 800); });
+  const a = clamp((lt - .55)/.1, 0, 1); c.globalAlpha = fade*a;
+  c.fillStyle = 'rgba(15,23,42,.92)'; rr(70, 1400, 940, 190, 30); c.fill(); c.strokeStyle = C_GOLD; c.lineWidth = 4; rr(70, 1400, 940, 190, 30); c.stroke();
+  c.font = '900 46px '+FONT; rich(L('plus **courte**… mais plus **lourde**\nà basculer : la surface pèse aussi','**shorter**… but **heavier**\nto flip: the area counts too'), W/2, 1475, 62, '#f1f5f9', C_GOLD);
+  c.globalAlpha = 1;
+}
+// +20 % de surface → +20 % plus dur à basculer ; +20 % d'envergure → +44 % (au carré)
+function sArea(lt, tg, fade){
+  c.globalAlpha = fade;
+  const rows = [{t:L('+20 % de surface','+20% area'), v:1.20, col:'#94a3b8', y:780}, {t:L('+20 % d\'envergure','+20% span'), v:1.44, col:C_GOLD, y:1150}];
+  rows.forEach((R, i) => { const a = clamp((lt - .08 - i*.25)/.1, 0, 1); if(!a) return; c.globalAlpha = fade*a;
+    label(R.t, W/2, R.y, '#f1f5f9', 62, 900);
+    const u = ease(clamp((lt - .12 - i*.25)/.2, 0, 1)), bw = 760, x0 = W/2 - bw/2, fill = bw*(R.v - 1)/(.5)*u;
+    c.fillStyle = 'rgba(148,163,184,.2)'; rr(x0, R.y + 50, bw, 60, 30); c.fill();
+    c.fillStyle = R.col; rr(x0, R.y + 50, Math.max(60, fill), 60, 30); c.fill();
+    label('+'+Math.round((R.v - 1)*100*u)+L(' % plus dur à basculer','% harder to flip'), W/2, R.y + 190, R.col, 52, 900); });
+  c.globalAlpha = 1;
+}
+function sGlide(lt, tg, fade){
+  if(!LW) return; c.globalAlpha = fade;
+  const w = W - 80, sc = w/360; figCv.width = Math.round(w); figCv.height = Math.round(240*sc);
+  const g = figCv.getContext('2d'); g.setTransform(sc, 0, 0, sc, 0, 0); const d = LW.ldFig('kid', g, tg), h = d.h*sc;
+  formula(L('1 / **envergure²**','1 / **span²**'), 390, lt, L('le frein des tourbillons :','the swirl brake:'));
+  c.fillStyle = '#16213a'; rr(28, 648, w + 24, h + 24, 28); c.fill(); c.drawImage(figCv, 0, 0, w, h, 40, 660, w, h);
+  const a = clamp((lt - .35)/.1, 0, 1); c.globalAlpha = fade*a;
+  c.font = '900 58px '+FONT; rich(L('190 cm au lieu de 120\n= **2,5× moins** de frein','190 cm instead of 120\n= **2.5× less** brake'), W/2, 660 + h + 120, 74, '#f1f5f9', C_GOLD);
+  c.globalAlpha = 1;
+}
+function sPick(lt, tg, fade){   // tourner · LES DEUX · glisser
+  c.globalAlpha = fade;
+  const cols = [[220, C_SHORT, L('tourner','turn'), L('courte','short'), 90, 1000], [540, '#34d399', L('les deux','both'), L('moyenne + fine','mid + slim'), 112, 1100], [860, C_LONG, L('glisser','glide'), L('longue','long'), 135, 1100]];
+  cols.forEach(([x, col, t1, t2, b, S], i) => { const a = clamp((lt - .08 - (i === 1 ? .35 : i*.1))/.1, 0, 1); if(!a) return; c.globalAlpha = fade*a;
+    const hi = i === 1; c.fillStyle = hi ? 'rgba(52,211,153,.14)' : 'rgba(30,41,59,.9)'; rr(x - 150, 760, 300, 460, 30); c.fill();
+    if(hi){ c.strokeStyle = col; c.lineWidth = 5; rr(x - 150, 760, 300, 460, 30); c.stroke(); }
+    wingTop(x, 900, b*PX*.36, chordPx(b, S)*.36, col);
+    label(t1, x, 1030, col, 56, 900); label(t2, x, 1095, '#e2e8f0', 40, 700); label(Math.round(b)+' cm', x, 1165, '#cbd5e1', 40, 800); });
+  const a = clamp((lt - .6)/.1, 0, 1); c.globalAlpha = fade*a;
+  c.font = '800 46px '+FONT; rich(L('le **meilleur des 2 mondes** :\nune envergure **moyenne**, une aile **fine**\nex. RSX Carve 1100 :\nça carve **et** ça connecte','the **best of both worlds**:\na **mid** span, a **slim** wing\ne.g. RSX Carve 1100:\nit carves **and** links'), W/2, 1340, 64, '#f1f5f9', '#34d399');
+  c.globalAlpha = 1;
+}
+
+/* ---------- scènes : film « quiver » ---------- */
+function sQHook(lt, tg, fade){   // les 4 ailes alignées, de la plus courte à la plus longue
+  c.globalAlpha = fade;
+  Q.forEach((w, i) => { const a = clamp((lt - .1 - i*.12)/.1, 0, 1); if(!a) return; const y = 780 + i*250;
+    c.globalAlpha = fade*a; wingTop(W/2, y, w.b*PX, chordPx(w.b, w.S), ['#ff6fa3', '#3ee08f', C_LONG][i]);
+    label(w.n+' · '+Math.round(w.b)+' cm', W/2, y + 95, '#e2e8f0', 48, 800); });
+  c.globalAlpha = 1;
+}
+function sQDuo(lt, tg, fade){   // DW 980 et RSX 1100 superposées, à l'échelle
+  const A = Q[0], B = Q[1], y = 1060, u = ease(clamp((lt - .15)/.4, 0, 1));
+  c.globalAlpha = fade;
+  const K = 1.6; wingTop(W/2, y, B.b*PX*K, chordPx(B.b, B.S)*K, C_LONG, .9);
+  wingTop(W/2, y + 8 - 120*(1 - u), A.b*PX*K, chordPx(A.b, A.S)*K, C_SHORT, .9);
+  // cotes d'envergure
+  const cote = (b, yy, col) => { const h = b*PX*1.6/2; c.strokeStyle = col; c.lineWidth = 4; c.beginPath(); c.moveTo(W/2 - h, yy); c.lineTo(W/2 + h, yy); c.stroke();
+    [-1, 1].forEach(s => { c.beginPath(); c.moveTo(W/2 + s*h, yy - 14); c.lineTo(W/2 + s*h, yy + 14); c.stroke(); }); };
+  cote(B.b, y + 190, C_LONG); cote(A.b, y + 300, C_SHORT);
+  label('RSX Carve 1100 · 112 cm', W/2, y + 170, C_LONG, 54, 900);
+  label('DW 980 · 93 cm', W/2, y + 280, C_SHORT, 54, 900);
+  c.globalAlpha = 1;
+}
+function sQNums(lt, tg, fade){
+  const A = Q[0], B = Q[1];
+  c.globalAlpha = fade;
+  [[A, C_SHORT, 300], [B, C_LONG, 780]].forEach(([w, col, x], i) => {
+    const a = clamp((lt - .08 - i*.15)/.1, 0, 1); c.globalAlpha = fade*a;
+    c.fillStyle = 'rgba(30,41,59,.95)'; rr(x - 220, 720, 440, 640, 36); c.fill(); c.strokeStyle = col; c.lineWidth = 4; rr(x - 220, 720, 440, 640, 36); c.stroke();
+    label(w.n, x, 800, col, 46, 900);
+    label(Math.round(w.b)+' cm', x, 900, '#f1f5f9', 76, 900);
+    label(L('maniabilité','handling'), x, 1010, '#94a3b8', 34, 700); label(String(man(w.b, w.S)), x, 1090, col, 84, 900);
+    label(L('vole dès','flies from'), x, 1180, '#94a3b8', 34, 700); label('~'+num(lift(w.S, KG), 1)+' km/h', x, 1240, '#e2e8f0', 46, 800);
+    label(i ? L('↝ glisse, connecte','↝ glides, links') : L('↻ pivote, vive','↻ pivots, lively'), x, 1320, col, 36, 800);
+  });
+  const a = clamp((lt - .6)/.1, 0, 1); c.globalAlpha = fade*a;
+  label(L('à '+KG+' kg · calcul du site','at '+KG+' kg · site model'), W/2, 1440, '#94a3b8', 38, 700);
+  c.globalAlpha = 1;
+}
+function sQLadder(lt, tg, fade){
+  c.globalAlpha = fade;
+  Q.forEach((w, i) => { const a = clamp((lt - .06 - i*.13)/.1, 0, 1); if(!a) return; const y = 720 + i*270, col = ['#ff6fa3', '#3ee08f', C_LONG][i];
+    c.globalAlpha = fade*a;
+    c.fillStyle = 'rgba(30,41,59,.95)'; rr(70, y - 60, 940, 200, 30); c.fill();
+    wingTop(300, y + 20, w.b*PX*.55, chordPx(w.b, w.S)*.55, col);
+    label(w.n, 540, y + 5, '#f1f5f9', 48, 900, 'left'); label(Math.round(w.b)+' cm · '+L('maniab. ','handl. ')+man(w.b, w.S), 540, y + 62, col, 40, 800, 'left');
+    label(w.wave, 540, y + 114, '#e2e8f0', 38, 700, 'left');
+    if(i){ c.globalAlpha = fade*a; label('↓ +'+Math.round(w.b - Q[i - 1].b)+' cm', W/2, y - 80, C_GOLD, 46, 900); } });
+  c.globalAlpha = 1;
+}
+function sCta(lt, tg, fade){
+  const pulse = 1 + .035*Math.sin(tg*5), by = 1080, bw = 900, bh = 140;
+  c.globalAlpha = fade; if(FILM === 'forme'){ planform('dk', W/2, 760, 700, 46, .7); planform('rsx', W/2, 900, 700, 46, .9); } else if(FILM === 'env') carveRider(tg, 140, 560, W - 280); else { wingTop(W/2, 880, 90*PX, chordPx(90, 1000), C_SHORT, .9); wingTop(W/2, 960, 130*PX, chordPx(130, 1000), C_LONG, .9); }
+  c.save(); c.translate(W/2, by + bh/2); c.scale(pulse, pulse);
+  const g = c.createLinearGradient(-bw/2, 0, bw/2, 0); g.addColorStop(0, '#fbbf24'); g.addColorStop(1, '#f59e0b');
+  c.shadowColor = 'rgba(251,191,36,.55)'; c.shadowBlur = 40; c.fillStyle = g; rr(-bw/2, -bh/2, bw, bh, 70); c.fill();
+  c.shadowBlur = 0; c.fillStyle = '#1e1b0b'; c.font = '900 58px '+FONT; c.fillText('simulator.foil-house.com', 0, 20); c.restore();
+  c.globalAlpha = fade; label(L('lien en bio · page Carve','link in bio · Carve page'), W/2, by + bh + 74, '#e2e8f0', 44, 800);
+  const acts = FILM === 'forme' ? [L('dis-moi la forme de ton aile','tell me your wing\'s shape'), L('enregistre pour ta prochaine aile','save it for your next wing')] : FILM === 'env' ? [L('dis-moi ton aile en commentaire','tell me your wing in the comments'), L('enregistre pour ta prochaine aile','save it for your next wing')]
+                              : [L('dis-moi ton quiver en commentaire','tell me your quiver in the comments'), L('enregistre pour ton prochain achat','save it for your next purchase')];
+  acts.forEach((a, i) => { const al = clamp((lt - .2 - i*.12)/.08, 0, 1); if(!al) return; c.globalAlpha = fade*al; label(a, W/2, by + bh + 170 + i*70, i ? '#cbd5e1' : C_GOLD, 40, 700); });
+  c.globalAlpha = 1;
+}
+// forme vue de dessus, même surface S et envergure b : corde c(y) selon la forme ; y ∈ [−b/2, b/2]
+// formes RÉELLES (retour Paul : « bouts larges » n'existe pas) — estimées sur les photos Alpine vues de dessus :
+//   dk  = aile de surf classique (type DK 1240), bouts pleins et arrondis · rsx = effilée, large au centre, bouts fins (type RSX 570)
+//   carve = entre les deux (type RSX Carve). Corde normalisée à 1 en moyenne (même surface).
+// forme réaliste : corde qui diminue en ligne droite (bord d'attaque en flèche) + bout ARRONDI (retour Paul : la forme pointue était suspecte)
+// c(u) = (1 − t·|u|)·(1 − |u|⁶)^0,5 ; t réglé pour retrouver R = corde max / corde moyenne publiée (classique ≈ 1,25 · intermédiaire ≈ 1,45 · effilée ≈ 1,55)
+const sabs = u => Math.sqrt(u*u + .03) - Math.sqrt(.03);   // |u| adouci au centre (pas de pointe à l'emplanture)
+const famT = t => u => (1 - t*sabs(u)/(1.0 - Math.sqrt(.03) + Math.sqrt(1.03) - 1))*Math.pow(Math.max(0, 1 - Math.abs(u)**6), .5);   // bout arrondi court, comme les vraies ailes
+const RofT = t => { let a = 0, mx = 0; for(let i = 0; i <= 2000; i++){ const u = -1 + i/1000, ch = famT(t)(u); a += ch; mx = Math.max(mx, ch); } return mx/(a/2001); };
+const TforR = R => { let lo = 0, hi = .95; for(let k = 0; k < 50; k++){ const m = (lo + hi)/2; RofT(m) < R ? lo = m : hi = m; } return (lo + hi)/2; };
+const RR = {dk:1.25, carve:1.45, rsx:1.55}, SHAPE = {}; Object.keys(RR).forEach(k => SHAPE[k] = famT(TforR(RR[k])));   // 1,55 = effilée typique (les 1,66-1,70 sont les extrêmes, et la corde publiée inclut souvent le carénage)
+const CH = {}, ROLL = {};
+Object.keys(SHAPE).forEach(k => { let a = 0, m = 0; for(let i = 0; i <= 2000; i++){ const u = -1 + i/1000, ch = SHAPE[k](u); a += ch; m += ch*u*u; } const mean = a/2001; CH[k] = u => SHAPE[k](u)/mean; ROLL[k] = m/a; });
+const FCOL = {dk:C_LONG, rsx:'#a855f7', carve:'#3ee08f'};
+function planform(type, x, y, spanPx, meanCh, a){
+  c.globalAlpha *= (a == null ? 1 : a); c.fillStyle = FCOL[type]; c.beginPath();
+  // vraies ailes (photos Paul) : bord de fuite presque droit qui remonte un peu vers les bouts, tout l'effilement est pris par le bord d'attaque en flèche
+  // retour Paul : le bord de fuite (le plus droit) en bas pour toutes les ailes, la forme est portée par le bord d'attaque en haut
+  // sauf l'effilée (photo RSX Ultra) : bord d'attaque presque droit en flèche (bouts en arrière), le renflement central est au bord de fuite
+  const sg = type === 'rsx' ? -1 : 1, te = type === 'rsx' ? u => y - .55*meanCh + .35*meanCh*u*u : u => y + .45*meanCh - .06*meanCh*u*u;
+  for(let i = 0; i <= 240; i++){ const u = -1 + i/120, ch = CH[type](u)*meanCh; c[i ? 'lineTo' : 'moveTo'](x + u*spanPx/2, te(u) - sg*ch); }
+  for(let i = 240; i >= 0; i--){ const u = -1 + i/120; c.lineTo(x + u*spanPx/2, te(u)); }
+  c.closePath(); c.fill(); c.globalAlpha = 1;
+}
+const FNAME = {dk:L('classique · bouts arrondis','classic · rounded tips'), rsx:L('effilée · bouts fins','tapered · thin tips'), carve:L('entre les deux','in between')};
+const FSUB = {dk:L('aile de surf classique','classic surf wing'), rsx:L('large au centre','wide root'), carve:L('intermédiaire','intermediate')};
+const FPCT = k => Math.round((ROLL[k]/ROLL.dk - 1)*100);
+// le chiffre exact dépend de la forme dessinée (testé avec 3 familles de formes) → on affiche une fourchette arrondie
+const FRANGE = {carve:L('≈ −10 à −15 %','≈ −10 to −15%'), rsx:L('≈ −15 à −20 %','≈ −15 to −20%')};
+function sFHook(lt, tg, fade){
+  const T = ['dk', 'rsx'], ph = (tg/1.6 + .5) % 2, i = Math.floor(ph), f = ph - i, a = f < .12 ? f/.12 : f > .88 ? (1 - f)/.12 : 1;
+  c.globalAlpha = fade; planform(T[i], W/2, 960, 860, 95, a);   // une forme à la fois, en fondu
+  label(L('même surface · même envergure','same area · same span'), W/2, 1140, '#cbd5e1', 44, 800);
+  c.globalAlpha = 1;
+}
+function sFShapes(lt, tg, fade){
+  ['dk', 'rsx'].forEach((t, i) => { const a = clamp((lt - .08 - i*.2)/.1, 0, 1); if(!a) return; c.globalAlpha = fade*a;
+    const y = 860 + i*360; planform(t, W/2, y, 900, 95); label(FNAME[t], W/2, y + 120, FCOL[t], 52, 900); label(FSUB[t], W/2, y + 180, '#cbd5e1', 40, 700); });
+  c.globalAlpha = 1;
+}
+function sFLever(lt, tg, fade){   // tranches le long de l'aile : poids dans le basculement ∝ distance²
+  c.globalAlpha = fade; const y = 1180, sp = 900, x0 = W/2 - sp/2;
+  planform('dk', W/2, y, sp, 90, .5);
+  c.strokeStyle = '#cbd5e1'; c.lineWidth = 6; c.beginPath(); c.moveTo(W/2, y - 260); c.lineTo(W/2, y + 40); c.stroke();
+  label(L('mât','mast'), W/2, y + 90, '#cbd5e1', 40, 800);
+  const n = 10, u = ease(clamp((lt - .1)/.5, 0, 1));
+  for(let i = 0; i < n; i++){ const d = (i + .5)/n - .5, w = Math.pow(Math.abs(d)*2, 2), h = 360*w*u, bx = x0 + (i + .5)*sp/n;
+    c.fillStyle = Math.abs(d) > .35 ? C_GOLD : 'rgba(251,191,36,.45)'; rr(bx - 34, y - 80 - h, 68, Math.max(4, h), 10); c.fill(); }
+  const a = clamp((lt - .55)/.1, 0, 1); c.globalAlpha = fade*a;
+  label(L('poids dans le basculement','weight in the roll'), W/2, y - 500, C_GOLD, 46, 900);
+  c.globalAlpha = 1;
+}
+function sFResult(lt, tg, fade){
+  ['dk', 'rsx'].forEach((t, i) => { const a = clamp((lt - .06 - i*.2)/.1, 0, 1); if(!a) return; c.globalAlpha = fade*a;
+    const y = 820 + i*360; planform(t, W/2, y, 700, 72);
+    const bw = 700, u = ease(clamp((lt - .1 - i*.2)/.3, 0, 1)), v = ROLL[t]/ROLL.dk;
+    c.fillStyle = 'rgba(148,163,184,.2)'; rr(W/2 - bw/2, y + 70, bw, 50, 25); c.fill();
+    c.fillStyle = FCOL[t]; rr(W/2 - bw/2, y + 70, bw*v*u, 50, 25); c.fill();
+    label(t === 'dk' ? L('référence','reference') : FRANGE[t], W/2, y + 185, FCOL[t], 54, 900); });
+  c.globalAlpha = 1;
+}
+function sFReal(lt, tg, fade){
+  ['dk', 'carve', 'rsx'].forEach((t, i) => { const a = clamp((lt - .06 - i*.18)/.1, 0, 1); if(!a) return; c.globalAlpha = fade*a;
+    const y = 800 + i*260; planform(t, W/2, y, 760, 78);
+    label(({dk:L('classique','classic'), carve:L('intermédiaire','intermediate'), rsx:L('effilée','tapered')})[t]+'  ·  '+(t === 'dk' ? L('réf.','ref.') : FRANGE[t]), W/2, y + 100, FCOL[t], 44, 900); });
+  c.globalAlpha = 1;
+}
+const DRAW = {fhook:sFHook, fshapes:sFShapes, flever:sFLever, fresult:sFResult, freal:sFReal, area:sArea, both:sBoth, hook:sHook, role:sRole, turn:sTurn, glide:sGlide, pick:sPick, cta:sCta, qhook:sQHook, qduo:sQDuo, qnums:sQNums, qladder:sQLadder};
+
+/* ---------- motion design : fond vivant, entrées/sorties des scènes, titres ligne par ligne ---------- */
+const easeOutBack = u => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3*Math.pow(u - 1, 3) + c1*Math.pow(u - 1, 2); };
+const easeOut = u => 1 - Math.pow(1 - u, 3);
+const BUB = Array.from({length:26}, (_, i) => ({x:(i*397) % W, s:.4 + ((i*53) % 10)/10, r:3 + (i*7) % 9, ph:i*1.7}));
+function background(tg, k){
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0a1120'); g.addColorStop(1, '#141f38'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  // deux halos qui dérivent lentement (couleur selon la scène)
+  const hue = [[168,85,247],[56,189,248],[251,191,36]][k % 3];
+  [[.25 + .12*Math.sin(tg*.23), .3 + .08*Math.cos(tg*.31), 620], [.8 + .1*Math.cos(tg*.19), .72 + .07*Math.sin(tg*.27), 700]].forEach(([fx, fy, r], i) => {
+    const rg = c.createRadialGradient(fx*W, fy*H, 0, fx*W, fy*H, r);
+    const col = i ? [56,189,248] : hue; rg.addColorStop(0, 'rgba('+col.join(',')+',.16)'); rg.addColorStop(1, 'rgba('+col.join(',')+',0)');
+    c.fillStyle = rg; c.fillRect(0, 0, W, H); });
+  // bulles qui montent
+  BUB.forEach(b => { const y = H - ((tg*60*b.s + b.ph*300) % (H + 200)) + 100, x = b.x + 18*Math.sin(tg*b.s + b.ph);
+    c.fillStyle = 'rgba(165,243,252,'+(.06 + .06*b.s)+')'; c.beginPath(); c.arc(x, y, b.r, 0, 6.2832); c.fill(); });
+}
+function frame(tg){
+  let acc = 0, k = 0; while(k < SC.length - 1 && tg >= acc + SC[k].d){ acc += SC[k].d; k++; }
+  const S = SC[k], st = tg - acc, lt = clamp(st/S.d, 0, 1);
+  const enter = clamp(st/.6, 0, 1), exit = k < SC.length - 1 ? clamp((S.d - st)/.4, 0, 1) : 1, fade = Math.min(enter, exit);
+  background(tg, k);
+  // titre : chaque ligne monte et rebondit légèrement, en décalé
+  const ti = S.title(), lines = ti ? ti.split('\n') : [];
+  c.font = '900 124px '+FONT; const tmax = Math.max(1, ...lines.map(l => c.measureText(l).width)), tfs = Math.min(124, Math.floor(124*(W - 80)/tmax));
+  c.textAlign = 'center'; c.font = '900 '+tfs+'px '+FONT;
+  lines.forEach((l, i) => { const u = clamp((st - i*.12)/.55, 0, 1), e = easeOutBack(u);
+    c.save(); c.globalAlpha = u*exit; c.translate(W/2, 330 + i*132 + (1 - e)*70); c.scale(.9 + .1*e, .9 + .1*e);
+    c.fillStyle = '#ffffff'; c.shadowColor = 'rgba(168,85,247,.6)'; c.shadowBlur = 34; c.fillText(l, 0, 0); c.restore(); });
+  // sous-titre : glisse après le titre
+  const us = easeOut(clamp((st - .3)/.5, 0, 1));
+  c.save(); c.globalAlpha = us*exit; c.translate(0, (1 - us)*30); c.font = '800 58px '+FONT; rich(S.sub(), W/2, lines.length > 1 ? 590 : 470, 72, '#f1f5f9', C_GOLD); c.restore();
+  // contenu : entre par le bas avec un léger zoom, sort en s'effaçant
+  const uc = easeOut(clamp((st - .25)/.6, 0, 1));
+  c.save(); c.globalAlpha = 1; c.translate(W/2, H/2); const sc = (.94 + .06*uc)*(1 - .03*(1 - exit)); c.scale(sc, sc); c.translate(-W/2, -H/2 + (1 - uc)*60 + 80);   // +80 : sous le pseudo Instagram
+  DRAW[S.k](lt, tg, Math.min(uc, exit)); c.restore();
+  // signature + barre de progression lumineuse
+  c.font = '800 38px '+FONT; c.fillStyle = '#64748b'; c.textAlign = 'center'; c.fillText('@polofoil · Piouz', W/2, H - 70);
+  c.fillStyle = 'rgba(148,163,184,.22)'; rr(80, H - 42, W - 160, 10, 5); c.fill();
+  const pw = (W - 160)*Math.min(1, tg/TOTAL); c.save(); c.shadowColor = 'rgba(251,191,36,.8)'; c.shadowBlur = 16; c.fillStyle = C_GOLD; rr(80, H - 42, Math.max(10, pw), 10, 5); c.fill(); c.restore();
+}
+
+const AUTO = /[?&]auto=1/.test(location.search);
+let running = false;
+function run(record){
+  if(running) return; running = true;
+  let rec = null, chunks = [], mime = '';
+  if(record){
+    const stream = cv.captureStream(30);
+    mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+    rec = new MediaRecorder(stream, mime ? {mimeType: mime, videoBitsPerSecond: 8e6} : {});
+    rec.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
+    rec.onstop = () => { const blob = new Blob(chunks, {type: rec.mimeType || mime || 'video/webm'}), ext = (rec.mimeType || mime).includes('mp4') ? 'mp4' : 'webm';
+      if(AUTO) fetch('/__save/'+(EN ? 'en' : 'fr')+'-insta-envergure-'+FILM+'.'+ext, {method:'PUT', body:blob}).then(() => { document.title = 'SAVED'; });
+      document.getElementById('dl').innerHTML = '✅ <a href="'+URL.createObjectURL(blob)+'" download="envergure-'+FILM+'.'+ext+'">'+(EN ? 'Download' : 'Télécharger')+'</a>'; };
+    rec.start();
+  }
+  const t0 = performance.now();
+  const tick = now => { const tg = Math.max(0, (now - t0)/1000); frame(tg);
+    st.textContent = (record ? '⏺ ' : '▶ ') + Math.min(TOTAL, tg).toFixed(1) + ' / ' + TOTAL.toFixed(0) + ' s';
+    if(tg < TOTAL + .6) requestAnimationFrame(tick); else { if(rec) rec.stop(); running = false; st.textContent = record ? 'terminé' : 'prêt'; } };
+  requestAnimationFrame(tick);
+}
+document.getElementById('rec').addEventListener('click', () => run(true));
+document.getElementById('play').addEventListener('click', () => run(false));
+window.vidAt = t => frame(t);
+const tq = /[?&]t=([\d.]+)/.exec(location.search);
+frame(tq ? +tq[1] : 0); st.textContent = (FILM === 'env' ? 'film envergure' : 'film quiver')+' · '+TOTAL.toFixed(0)+' s';
+if(AUTO){ const go = () => (FILM === 'forme' || (CW && LW)) ? setTimeout(() => run(true), 600) : setTimeout(go, 200); go(); }   // attend les animations des pages carve et longue distance
+})();
+</script>
+</body>
+</html>

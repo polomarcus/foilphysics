@@ -1,0 +1,46 @@
+# Met à jour le texte « La formule » (FR html + EN dict) de long-distance pour le modèle v2 (oct. 2026)
+import re
+p='long-distance.html'; s=open('long-distance.html').read()
+FR=[("<code>0,83 × AR ÷ (AR + 2)</code>. La forme 🔬 : une aile élancée perd moins d'énergie en bout d'aile. Le 0,83 📏 : le seul nombre ajusté, sur 2 mesures de capteur (GONG Sirus XL : 240 W mesurés, 227 W modèle · Ultra Trail 4XL : 198 W mesurés, 208 W modèle).",
+     "<code>0,80 × AR ÷ (AR + 2)</code>. La forme 🔬 : une aile élancée perd moins d'énergie en bout d'aile. Le 0,80 📏 : le seul nombre ajusté, sur 2 valeurs de l'app Foilmotion, qui estime les watts à partir du mouvement du poignet (GONG Sirus XL : 240 W, modèle 219 W · Ultra Trail 4XL : 198 W, modèle 217 W)."),
+    ("<b>79 %</b> pour un régulier","<b>81 %</b> pour un régulier"),
+    ("63 % débutant, 95 % expert 🧪","65 % débutant, 97 % expert 🧪"),
+    ("pour les efforts au-dessus de ton seuil : 12,3 kJ 🧪 (valeur typique des sports d'endurance).","pour les efforts au-dessus de ton seuil : 18 kJ 📏 (calée sur tes repères ; haut de la fourchette des sportifs entraînés)."),
+    ("RSX Carve 1100, 5 min en vrai, ~1,6 min dans le modèle.","RSX Carve 1100, 5 min en vrai, ~3 min dans le modèle."),
+    ("η∞ = 0,83 est le seul nombre ajusté","η∞ = 0,80 est le seul nombre ajusté"),
+    ("Il plafonne de lui-même vers 0,83 (0,88 avec un mât très rigide)","Il plafonne de lui-même vers 0,80 (0,85 avec un mât très rigide)"),
+    ("capteurs Foilmotion) : GONG Sirus XL à 79 kg — mesuré 240 W, modèle 227 W (−5 %) ; Ultra Trail 4XL à 12,9 km/h — mesuré 198 W, modèle 208 W (+5 %).",
+     "valeurs de l'app Foilmotion, qui estime les watts à partir du mouvement du poignet, méthode non publiée) : GONG Sirus XL à 79 kg — 240 W, modèle 219 W (−9 %) ; Ultra Trail 4XL à 12,9 km/h — 198 W, modèle 217 W (+9 %)."),
+    ("à 70 kg, le modèle donnerait 199 W","à 70 kg, le modèle donnerait 206 W"),
+    ("(12,7 km/h, sa vitesse n'a pas été mesurée)","(12 km/h, sa vitesse n'a pas été mesurée)"),
+    ("Les deux mesures montent un peu plus vite avec l'AR que la forme théorique : avec plus de mesures, on saura si c'est la formule ou les conditions.",
+     "Sans vrai capteur de puissance, le niveau absolu des watts reste incertain (±25 %) ; les écarts entre ailes sont mieux connus."),
+    ("② 1,3 × la vitesse de décrochage, ③ 12 km/h","② 1,3 × la vitesse de décrochage (portance max = pente de l'aile finie × 17° : décrochage à 13°, compté depuis la portance nulle, vers −4° pour un profil cambré), ③ 12 km/h"),
+    ("f<sub>pump</sub> = <b>0,79 « régulier » : mesuré</b> (78 kg, sportif régulier ~220 W cardio, Takoon Pump Pro 1750 + stab 75, lac sans vent : 25-30 min → 181 W − 12,3 kJ ÷ 27,5 min ≈ 173 W).",
+     "f<sub>pump</sub> = <b>0,81 « régulier » : mesuré</b> (78 kg, sportif régulier ~218 W cardio, Takoon Pump Pro 1750 + stab 75, lac sans vent : 25-30 min → 187 W − 18 kJ ÷ 27,5 min ≈ 176 W)."),
+    ("0,63 « débutant » et 0,95 « expert » : estimés","0,65 « débutant » et 0,97 « expert » : estimés"),
+    ("W′ = 12,3 kJ : l'effort que tu peux fournir au-dessus de ton seuil avant d'être vidé.","W′ = 18 kJ : l'effort que tu peux fournir au-dessus de ton seuil avant d'être vidé (haut de la fourchette des sportifs entraînés, 9-18 kJ ; c'est là que te placent tes deux repères, Pump Pro et RSX Carve)."),
+    ("décrochage à 13° — comme foilphysics","décrochage à 13° compté depuis la portance nulle (−4°, profil cambré)")]
+EN=[("<code>0.83 × AR ÷ (AR + 2)</code>. The shape 🔬: a slender wing loses less energy at its tips. The 0.83 📏: the only fitted number, from 2 sensor measurements (GONG Sirus XL: 240 W measured, 227 W model · Ultra Trail 4XL: 198 W measured, 208 W model).",
+     "<code>0.80 × AR ÷ (AR + 2)</code>. The shape 🔬: a slender wing loses less energy at its tips. The 0.80 📏: the only fitted number, from 2 values of the Foilmotion app, which estimates watts from wrist movement (GONG Sirus XL: 240 W, model 219 W · Ultra Trail 4XL: 198 W, model 217 W)."),
+    ("<b>79%</b> for a regular","<b>81%</b> for a regular"),
+    ("63% beginner, 95% expert 🧪","65% beginner, 97% expert 🧪"),
+    ("for efforts above your threshold: 12.3 kJ 🧪 (typical value in endurance sports).","for efforts above your threshold: 18 kJ 📏 (fitted on your references; top of the range for trained athletes)."),
+    ("RSX Carve 1100, 5 min in reality, ~1.6 min in the model.","RSX Carve 1100, 5 min in reality, ~3 min in the model."),
+    ("η∞ = 0.83 is the only fitted number","η∞ = 0.80 is the only fitted number"),
+    ("It levels off by itself around 0.83 (0.88 with a very stiff mast)","It levels off by itself around 0.80 (0.85 with a very stiff mast)"),
+    ("Foilmotion sensors): GONG Sirus XL at 79 kg — measured 240 W, model 227 W (−5%); Ultra Trail 4XL at 12.9 km/h — measured 198 W, model 208 W (+5%).",
+     "values from the Foilmotion app, which estimates watts from wrist movement, unpublished method): GONG Sirus XL at 79 kg — 240 W, model 219 W (−9%); Ultra Trail 4XL at 12.9 km/h — 198 W, model 217 W (+9%)."),
+    ("at 70 kg the model would give 199 W","at 70 kg the model would give 206 W"),
+    ("(12.7 km/h, its speed was not measured)","(12 km/h, its speed was not measured)"),
+    ("Both measurements rise a bit faster with AR than the theoretical shape: with more measurements we\\'ll know whether it\\'s the formula or the conditions.",
+     "Without a real power meter, the absolute level of the watts stays uncertain (±25%); the differences between wings are better known."),
+    ("② 1.3 × stall speed, ③ 12 km/h","② 1.3 × stall speed (max lift = finite-wing slope × 17°: stall at 13°, counted from zero lift, around −4° for a cambered profile), ③ 12 km/h"),
+    ("f<sub>pump</sub> = <b>0.79 \"regular\": measured</b> (78 kg, regular athlete ~220 W cardio, Takoon Pump Pro 1750 + stab 75, windless lake: 25-30 min → 181 W − 12.3 kJ ÷ 27.5 min ≈ 173 W).",
+     "f<sub>pump</sub> = <b>0.81 \"regular\": measured</b> (78 kg, regular athlete ~218 W cardio, Takoon Pump Pro 1750 + stab 75, windless lake: 25-30 min → 187 W − 18 kJ ÷ 27.5 min ≈ 176 W)."),
+    ("0.63 \"beginner\" and 0.95 \"expert\": estimates","0.65 \"beginner\" and 0.97 \"expert\": estimates"),
+    ("W′ = 12.3 kJ: the effort you can put out above your threshold before you\\'re empty.","W′ = 18 kJ: the effort you can put out above your threshold before you\\'re empty (top of the range for trained athletes, 9-18 kJ; that is where your two references, Pump Pro and RSX Carve, put you)."),
+    ("stall at 13° — like foilphysics","stall at 13° counted from zero lift (−4°, cambered profile)")]
+for a,b in FR+EN:
+    n=s.count(a); assert n==1,(a[:60],n); s=s.replace(a,b)
+open(p,'w').write(s); print('ok', len(FR)+len(EN))

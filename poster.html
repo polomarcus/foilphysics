@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080">
+<title>Affiche de lancement — Foil House Simulator</title>
+<!-- 📣 Affiche de lancement (locale, jamais déployée) : 1080 × 1350 (post Instagram 4:5) · ?lang=en pour l'anglais.
+     La carte est la VRAIE carte de la page carve (copiée depuis une iframe cachée). Export PNG : capture headless à 1080 × 1350. -->
+<style>
+  :root{ --bg1:#0b1222; --bg2:#16213a; --txt:#f8fafc; --muted:#94a3b8; --amber:#fbbf24;
+         --ld:#38bdf8; --vit:#f59e0b; --deb:#34d399; --carve:#c084fc; }
+  html, body{margin:0; background:#000;}
+  body{font-family:system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--txt);}
+  .poster{position:relative; width:1080px; height:1350px; overflow:hidden; box-sizing:border-box; padding:70px 64px 56px;
+    background:radial-gradient(900px 600px at 10% 0%, rgba(168,85,247,.22), transparent 60%),
+               radial-gradient(800px 600px at 100% 70%, rgba(56,189,248,.16), transparent 60%),
+               linear-gradient(180deg, var(--bg1), var(--bg2));}
+  .kicker{display:inline-block; padding:10px 22px; border-radius:999px; background:var(--amber); color:#1e1b0b; font-weight:900; font-size:30px; letter-spacing:.06em; text-transform:uppercase;}
+  h1{margin:26px 0 0; font-size:104px; line-height:.98; font-weight:900; letter-spacing:-.02em;}
+  h1 .g{background:linear-gradient(100deg, #e9d5ff, #c084fc 45%, #38bdf8); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .sub{margin:24px 0 0; font-size:38px; line-height:1.25; font-weight:650; color:#e2e8f0; max-width:490px;}
+  .sub b{color:var(--amber);}
+  .map{position:absolute; right:-30px; top:150px; width:500px; transform:rotate(-4deg); border-radius:28px; padding:14px; background:#16213a;
+    box-shadow:0 30px 80px rgba(0,0,0,.55), 0 0 90px rgba(168,85,247,.35);}
+  .map canvas{display:block; width:100%; border-radius:18px;}
+  .tools{position:absolute; left:64px; right:64px; top:690px; display:grid; grid-template-columns:1fr 1fr; gap:22px;}
+  .tool{padding:24px 26px; min-height:178px; box-sizing:border-box; border-radius:24px; background:rgba(15,23,42,.82); border:2px solid; backdrop-filter:blur(6px);}
+  .tool b{display:block; font-size:40px; font-weight:900;}
+  .tool span{display:block; margin-top:8px; font-size:28px; line-height:1.25; color:#cbd5e1; font-weight:600;}
+  .foot{position:absolute; left:64px; right:64px; bottom:56px;}
+  .facts{display:flex; gap:14px; flex-wrap:wrap; margin-bottom:26px;}
+  .facts i{font-style:normal; padding:10px 20px; border-radius:999px; border:2px solid #334155; background:rgba(15,23,42,.7); font-size:27px; font-weight:800; color:#e2e8f0;}
+  .url{display:flex; justify-content:space-between; align-items:center; padding:26px 40px; border-radius:999px;
+    background:linear-gradient(90deg, #fbbf24, #f59e0b); color:#1e1b0b; box-shadow:0 18px 50px rgba(251,191,36,.35);}
+  .url b{font-size:52px; font-weight:900; letter-spacing:-.01em;}
+  .url span{font-size:30px; font-weight:800;}
+  iframe{position:absolute; left:-4000px; top:0; width:600px; height:1600px; border:0;}
+</style>
+</head>
+<body>
+<div class="poster" id="poster">
+  <span class="kicker" id="kick">Nouveau</span>
+  <h1 id="title">Foil House<br><span class="g">Simulator</span></h1>
+  <p class="sub" id="sub">Choisis ton aile de <b>pump foil</b> avec la physique, pas au hasard.</p>
+  <div class="map"><canvas id="map" width="1200" height="1000"></canvas></div>
+  <div class="tools" id="tools"></div>
+  <div class="foot">
+    <div class="facts" id="facts"></div>
+    <div class="url"><b>simulator.foil-house.com</b><span id="free">gratuit</span></div>
+  </div>
+</div>
+<iframe id="src" aria-hidden="true"></iframe>
+<script>
+(function(){
+  const EN = /[?&]lang=en/.test(location.search), L = (fr, en) => EN ? en : fr;
+  document.documentElement.lang = EN ? 'en' : 'fr';
+  document.getElementById('kick').textContent = L('Nouveau', 'New');
+  document.getElementById('sub').innerHTML = L('Choisis ton aile de <b>pump foil</b> avec la physique, pas au hasard.', 'Pick your <b>pump foil</b> wing with physics, not guesswork.');
+  document.getElementById('free').textContent = L('gratuit', 'free');
+  const T = [
+    ['--carve', L('Carve', 'Carve'), L('360+ ailes sur une carte : laquelle tourne, laquelle tient', '360+ wings on one map: which turns, which lasts')],
+    ['--ld', L('Longue distance', 'Long distance'), L('compare 2 ailes : watts, Wh/km, combien de temps tu tiens', 'compare 2 wings: watts, Wh/km, how long you last')],
+    ['--vit', L('Vitesse', 'Speed'), L('ce qui fait aller un foil vite, calé sur de vraies courses', 'what makes a foil fast, tuned on real races')],
+    ['--deb', L('Débuter', 'Beginners'), L('le bon matos selon ton poids, la sécurité d\'abord', 'the right gear for your weight, safety first')]];
+  document.getElementById('tools').innerHTML = T.map(([c, n, d]) => '<div class="tool" style="border-color:var('+c+')"><b style="color:var('+c+')">'+n+'</b><span>'+d+'</span></div>').join('');
+  document.getElementById('facts').innerHTML = [L('ton poids · ton niveau · ta vague', 'your weight · level · wave'), 'FR · EN · ES · IT', L('sans inscription', 'no sign-up')].map(x => '<i>'+x+'</i>').join('');
+  // la vraie carte carve (mode vidéo : zones + points, sans textes), copiée dans l'affiche
+  const fr = document.getElementById('src'), cv = document.getElementById('map'), g = cv.getContext('2d');
+  fr.src = 'carve.html?video=1&lang=' + (EN ? 'en' : 'fr') + '&v=' + Date.now() + '#atlas';
+  fr.addEventListener('load', () => {
+    const D = fr.contentDocument, go = () => { const m = D.getElementById('atl-cv'); if(!m || !m.width){ setTimeout(go, 200); return; }
+      setTimeout(() => { cv.width = m.width; cv.height = m.height; g.drawImage(m, 0, 0); document.title = 'READY'; }, 600); };
+    go();
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vidéo Insta — mon quiver Alpine Foil</title>
+<style>
+  :root{ --bg:#0f172a; --txt:#f1f5f9; --muted:#94a3b8; --amber:#fbbf24; }
+  html,body{margin:0; background:#000; color:var(--txt); font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}
+  .wrap{display:flex; gap:24px; padding:16px; align-items:flex-start; flex-wrap:wrap; justify-content:center;}
+  /* largeur pilotée (jamais écrasée par le panneau de droite) ; la hauteur suit le ratio 9:16 */
+  #stage{flex:0 0 auto; width:min(calc(min(92vh, 1280px)*9/16), 100%); height:auto; aspect-ratio:9/16; background:var(--bg); border-radius:14px; box-shadow:0 10px 40px rgba(0,0,0,.6);}
+  .side{flex:1 1 260px;}
+  .side{max-width:340px; font-size:14px; line-height:1.5; color:var(--muted);}
+  .side h1{color:var(--txt); font-size:20px; margin:0 0 8px;}
+  .side button{display:block; width:100%; margin:8px 0; padding:10px 14px; border-radius:999px; border:1px solid var(--amber); background:transparent; color:var(--amber); font:inherit; font-weight:800; cursor:pointer;}
+  .side button.main{background:var(--amber); color:#1e1b0b;}
+  .side button:disabled{opacity:.5; cursor:default;}
+  #st{color:var(--txt); font-weight:700; min-height:1.5em;}
+  #dl a{color:var(--amber); font-weight:800;}
+  iframe{position:absolute; left:-4000px; top:0; width:500px; height:1600px; border:0;}   /* la vraie page carve, hors écran, largeur « téléphone » */
+</style>
+</head>
+<body>
+<div class="wrap">
+  <canvas id="stage" width="1080" height="1920"></canvas>
+  <div class="side">
+    <h1>🎬 Vidéo Insta · mon quiver</h1>
+    <p>Paul présente 3 de ses ailes Alpine Foil sur la <b>vraie</b> carte de la page carve (mêmes calculs, mêmes ailes). 9:16, 1080 × 1920, ~45 s.</p>
+    <button id="short">⏱️ Version courte</button>
+    <button id="lang">🇬🇧 Version anglaise</button>
+    <button class="main" id="rec" disabled>⏺ Enregistrer la vidéo</button>
+    <button id="play" disabled>▶ Prévisualiser</button>
+    <div id="st">chargement de la carte…</div>
+    <div id="dl"></div>
+    <p style="margin-top:14px">À ouvrir via le petit serveur local (pas en double-clic) :<br><code>python3 -m http.server 8779</code><br>puis <code>localhost:8779/insta-quiver.html</code>.<br>Le fichier se télécharge en <b>.mp4</b> (Safari, Chrome récent) ou <b>.webm</b> sinon.</p>
+  </div>
+</div>
+<iframe id="src" aria-hidden="true"></iframe>
+<script>
+(function(){
+const cv = document.getElementById('stage'), c = cv.getContext('2d'), W = 1080, H = 1920;
+// pas d'emojis dans la vidéo (retour : ça charge le texte) — retirés au moment d'écrire, partout
+const noEmo = t => String(t).replace(/(\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}])[️‍⃣\u{1F3FB}-\u{1F3FF}]*(\p{Extended_Pictographic}[️]*)*\s?/gu, '');
+{ const ft = c.fillText.bind(c), st = c.strokeText.bind(c), mt = c.measureText.bind(c);
+  c.fillText = (t, x, y, m) => m === undefined ? ft(noEmo(t), x, y) : ft(noEmo(t), x, y, m);
+  c.strokeText = (t, x, y, m) => m === undefined ? st(noEmo(t), x, y) : st(noEmo(t), x, y, m);
+  c.measureText = t => mt(noEmo(t)); }
+const fr = document.getElementById('src');
+let D, map;                                        // document de la page carve, canvas de sa carte
+const st = document.getElementById('st');
+const FONT = 'system-ui, -apple-system, sans-serif';
+const rr = (x, y, w, h, r) => { c.beginPath(); if(c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); };
+
+/* ---------- pilotage de la page carve ---------- */
+const setKg = v => { const k = D.getElementById('i-kg'); k.value = v; k.dispatchEvent(new Event('input', {bubbles:true})); };
+// houle : on garde « je me laisse porter » à toutes les tailles (la page passe en « je carve » à 1,5-2 m) → on compare la vague seule
+const setH  = v => { const b = D.querySelector('.ws-btn[data-h="'+v+'"]'); if(b) b.click(); const p = D.querySelector('#surf-ctl [data-rc="sr:porte"]'); if(p && !p.classList.contains('on')) p.click(); };
+const setStab = v => { const s = D.getElementById('i-stab'); s.value = v; s.dispatchEvent(new Event('input', {bubbles:true})); };
+const setLvl = v => { const l = D.getElementById('i-lvl'); l.value = v; l.dispatchEvent(new Event('change', {bubbles:true})); };
+const setBrand = k => { const b = D.querySelector('#atl-brands [data-k="'+k+'"]'); if(b) b.click(); };
+const focus = k => { if(D && D.defaultView.atlFocus) D.defaultView.atlFocus(k); };
+const reset = () => { focus(null); setLvl('2'); setStab(90); setH('0.5'); setKg(78); setBrand(''); };   // Paul : 78 kg, confirmé
+
+let EN = /[?&]lang=en/.test(location.search);   // ?lang=en : version anglaise d'emblée
+const L = (fr, en) => EN ? en : fr;
+
+/* ---------- le quiver de Paul (Alpine Foil) ---------- */
+// zone : celle où tombe l'aile sur la carte à 78 kg (vérifié oct. 2026 : DW 980 rad · RSX 1100 carve · 1400 G2 glide) — Regata revendue / confirmé / « je me laisse porter » (vérifié avec atlFocusPts : identique à 0,5, 1 et 1,5-2 m)
+const Q = [
+  {n:'DW 980',         full:'Alpine Foil DW 980',         b:93,    S:980,  h:'1.75', zone:'rad',   col:'#ff6fa3',
+   wave:()=>L('1-2 m','1-2 m'),       kind:()=>L('vague puissante','powerful waves')},
+  {n:'RSX Carve 1100', full:'Alpine Foil RSX Carve 1100', b:112.2, S:1100, h:'1',    zone:'carve', col:'#3ee08f',
+   wave:()=>L('~1 m','~1 m'),         kind:()=>L('vague moyenne','medium waves')},
+  {n:'RSX 1400 G2',    full:'Alpine Foil RSX 1400 G2',    b:132,   S:1400, h:'0.5',  zone:'glide', col:'#6cb8ff',
+   wave:()=>L('0,5-0,8 m','0.5-0.8 m'), kind:()=>L('houle molle','soft swell')}
+];   // (la Manta n'est pas présentée dans cette vidéo — choix de Paul)
+const num = (v, d) => { const s = (d ? v.toFixed(d) : String(Math.round(v))); return EN ? s : s.replace('.', ','); };
+
+/* ---------- scénario (secondes) ---------- */
+// chaque scène : durée, titre, sous-titre, sorte (intro, carte, aile, récap, appel à l'action)
+// (les 2 stabs de Paul — 68 HA vif, 130 curve calme — n'entrent pas dans ~45 s avec le temps de lecture : laissés de côté)
+const wingScene = i => ({short:4.5, d:5.5, kind:'wing', wi:i,
+  over:()=>'Alpine Foil · '+(i + 1)+' / '+Q.length,
+  title:()=>Q[i].n,
+  zname:()=>Q[i].kind()+' · '+Q[i].wave(),
+  sub:()=>[L('courte et vive :\n**pivote**, départs **faciles**','short and lively:\n**pivots**, **easy** take-offs'),
+           L('mon aile pour **connecter** :\ncarve **et** endurance','my wing to **connect**:\ncarve **and** endurance'),
+           L('**moins cardio** : j\'enchaîne\ntourne moins, mais tourne','**less cardio**: I link waves\nturns less, but still turns')][i],
+  list:[i], set:()=>{ setH(Q[i].h); focus(Q[i].zone || 'none'); }, after:()=>focus(null)});
+const SC_ALL = [
+  {short:3.5, d:4.5, kind:'intro', title:()=>L('Mon quiver\nAlpine Foil','My Alpine Foil\nquiver'), sub:()=>L('**3 ailes**, une par **type de vague**','**3 wings**, one per **kind of wave**'),
+   extra:()=>L('78 kg · niveau confirmé','78 kg · experienced rider')},
+  {d:6.5, kind:'map', title:()=>L('Sur la carte','On the map'), sub:()=>L('**1 point = 1 aile**','**1 dot = 1 wing**'),
+   extra:()=>Q.map(q => q.n).join(' '), list:['none'], set:()=>{ setH('1'); focus('none'); }, after:()=>focus(null)},
+  wingScene(0), wingScene(1), wingScene(2),
+  {d:6.0, kind:'recap', title:()=>L('Un écart régulier','A steady step'), sub:()=>L('environ **+20 cm d\'envergure**\nentre chaque aile','about **+20 cm of span**\nbetween each wing'),
+   extra:()=>Q.map(q => Math.round(q.b)).join(' ')+' '+L('plus la vague est petite, plus l\'aile est grande','the smaller the wave, the bigger the wing')},
+  {short:5, d:6.0, kind:'cta', cta:true, title:()=>L('Et ton quiver ?','And your quiver?'), sub:()=>L('teste le site dès maintenant :\n**ton poids**, **ton niveau**, **ta houle**','try the site right now:\n**your weight**, **level** and **swell**')}
+];
+
+// version courte (bouton ou ?court=1) : seules les scènes avec « short » (leur durée courte) → intro, les 3 ailes, l'appel à l'action
+const AUTO = /[?&]auto=1/.test(location.search);
+let SC = SC_ALL, TOTAL = 0, SHORT = /[?&]court=1/.test(location.search);
+
+// temps de lecture : chaque texte reste affiché au moins 1,5 s + 1 s par 3,5 mots (lecture sur téléphone, sans le son) ;
+// les textes dessinés en plus (noms d'ailes, surfaces…) comptent aussi ; l'écran final tient au moins 5,5 s
+const nWords = t => String(t || '').replace(/\*\*/g, '').split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
+function readTime(s){
+  const g = f => { try{ return f ? f(s.list ? s.list[0] : undefined) : ''; }catch(e){ return ''; } };
+  // (la petite ligne « Alpine Foil · 2 / 4 » ne compte pas : la même à chaque aile, lue une fois)
+  const n = nWords(g(s.title)) + nWords(g(s.zname)) + nWords(g(s.sub)) + nWords(g(s.badge)) + nWords(g(s.extra));
+  return Math.max(s.cta ? 5.5 : 0, 1.5 + n/3.5);
+}
+function setMode(sh){
+  SHORT = sh;
+  SC_ALL.forEach(s => { if(s._d === undefined) s._d = s.d;
+    s.d = Math.max(sh && s.short ? s.short : s._d, readTime(s)); });
+  SC = SC_ALL.filter(s => !sh || s.short);
+  TOTAL = SC.reduce((a, s) => a + s.d, 0);
+}
+setMode(SHORT);
+
+/* ---------- légende FIXE sous la carte (en mode vidéo la carte n'écrit pas ses noms de zones) ---------- */
+function legend(y, only){   // only : clé de zone mise en avant → les autres pastilles s'effacent
+  const CAT = D && D.defaultView && D.defaultView.ATL_CAT; if(!CAT) return;
+  const keys = ['rad', 'carve', 'both', 'glide', 'dw', 'ecole', 'plume'];
+  c.font = '800 34px '+FONT; c.textAlign = 'left';
+  const items = keys.map(k => ({k, t: EN ? CAT[k].xen : CAT[k].xfr, c: CAT[k].c})).map(o => Object.assign(o, {w: c.measureText(o.t).width + 54}));
+  const rows = [[]]; let rw = 0; items.forEach(o => { if(rw + o.w > W - 80 && rows[rows.length - 1].length){ rows.push([]); rw = 0; } rows[rows.length - 1].push(o); rw += o.w + 14; });
+  rows.forEach((r, i) => { let x = W/2 - (r.reduce((a, o) => a + o.w + 14, 0) - 14)/2; const yy = y + i*58;
+    r.forEach(o => { c.globalAlpha = only && only !== o.k ? .25 : 1; c.fillStyle = o.c; rr(x, yy - 30, 30, 30, 7); c.fill();
+      c.fillStyle = '#e2e8f0'; c.fillText(o.t, x + 42, yy - 3); x += o.w + 14; }); }); c.globalAlpha = 1;
+  // les deux traits
+  const y2 = y + rows.length*58 + 6, a = EN ? 'maneuverability' : 'maniabilité', b = EN ? '10-min session limit' : 'limite des 10 min';
+  c.font = '700 32px '+FONT;
+  const wA = c.measureText(a).width, wB = c.measureText(b).width, tot = 50 + 12 + wA + 50 + 50 + 12 + wB; let x = W/2 - tot/2;
+  c.save(); c.setLineDash([12, 8]); c.lineWidth = 4; c.strokeStyle = '#fff'; c.beginPath(); c.moveTo(x, y2 - 11); c.lineTo(x + 50, y2 - 11); c.stroke(); c.restore();
+  c.fillStyle = '#cbd5e1'; c.fillText(a, x + 62, y2); x += 62 + wA + 50;
+  c.lineWidth = 4; c.strokeStyle = '#fbbf24'; c.beginPath(); c.moveTo(x, y2 - 11); c.lineTo(x + 50, y2 - 11); c.stroke();
+  c.fillStyle = '#fbbf24'; c.fillText(b, x + 62, y2);
+}
+
+/* ---------- étiquettes des ailes du quiver sur la carte ---------- */
+// vue d'ensemble : les 3 ailes apparaissent une à une
+// scène d'une aile : SON anneau en grand + ses chiffres, les autres ailes du quiver en petit anneau gris
+const DOWN = [1, 1, 1];   // étiquette sous le point
+function ring(x, y, r, col, lw){
+  c.lineWidth = lw + 3; c.strokeStyle = '#0b1222'; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke();
+  c.lineWidth = lw; c.strokeStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke();
+}
+function pill(t, cx, y, col, mx, mw, fs){   // pastille centrée sur cx (gardée dans la carte), haut = y
+  c.font = '800 '+(fs || 30)+'px '+FONT;
+  const h = Math.round((fs || 30)*1.75), tw = c.measureText(t).width + 34, lx = Math.max(mx + 10, Math.min(mx + mw - tw - 10, cx - tw/2));
+  c.fillStyle = 'rgba(11,18,34,.92)'; c.strokeStyle = col; c.lineWidth = 3; rr(lx, y, tw, h, h/2); c.fill(); c.stroke();
+  c.fillStyle = '#f1f5f9'; c.textAlign = 'left'; c.fillText(t, lx + 17, y + h*.69);
+}
+function wingPt(q, mx, my, mw, mh){
+  const A = D && D.defaultView.atlPts ? D.defaultView.atlPts() : null; if(!A || !q.full) return null;
+  const p = A.pts.find(o => o.n === q.full); return p ? {x: mx + p.x/A.W*mw, y: my + p.y/A.H*mh} : null;
+}
+function callouts(mx, my, mw, mh, lt, S){
+  Q.slice(0, 3).forEach((q, i) => {
+    const P = wingPt(q, mx, my, mw, mh); if(!P) return;
+    if(S.kind === 'wing'){
+      if(i !== S.wi){ c.globalAlpha = .7; ring(P.x, P.y, 16, '#cbd5e1', 3); c.globalAlpha = 1; return; }
+      const a = Math.max(0, Math.min(1, (lt - 0.05)/0.12)), pr = 1 + 0.06*Math.sin(lt*30);   // l'anneau arrive puis bat doucement
+      c.globalAlpha = a; ring(P.x, P.y, 34*pr, q.col, 6); ring(P.x, P.y, 52*pr, q.col, 3);
+      c.globalAlpha = 1; return;
+    }
+    const a = Math.max(0, Math.min(1, (lt - 0.1 - i*0.16)/0.08)); if(!a) return;
+    c.globalAlpha = a; ring(P.x, P.y, 22, q.col, 4);
+    const down = DOWN[i] === 1, ly = down ? P.y + 40 : P.y - 92;
+    c.strokeStyle = q.col; c.lineWidth = 3; c.beginPath(); c.moveTo(P.x, P.y + (down ? 22 : -22)); c.lineTo(P.x, down ? ly : ly + 52); c.stroke();
+    pill(q.n, P.x, ly, q.col, mx, mw, 30);
+    c.globalAlpha = 1;
+  });
+}
+/* ---------- silhouettes (vue de dessus) ---------- */
+function wingShape(x, y, span, chord, col){   // aile : bord d'attaque arrondi, bouts effilés
+  c.save(); c.translate(x, y); c.beginPath();
+  c.moveTo(-span/2, chord*.1);
+  c.quadraticCurveTo(-span*.32, -chord*.55, 0, -chord*.5); c.quadraticCurveTo(span*.32, -chord*.55, span/2, chord*.1);
+  c.quadraticCurveTo(span*.25, chord*.3, 0, chord*.5); c.quadraticCurveTo(-span*.25, chord*.3, -span/2, chord*.1); c.closePath();
+  c.fillStyle = col; c.fill(); c.lineWidth = 4; c.strokeStyle = '#0b1222'; c.stroke(); c.restore();
+}
+
+/* ---------- récap : une pastille par aile (aire ∝ surface) et les écarts entre elles ---------- */
+function recap(t){   // les ailes à l'échelle de leur ENVERGURE, empilées, avec ×1,2 entre chaque
+  const PXc = 6.8, y0 = 780, dy = 245;
+  Q.forEach((q, i) => { const a = Math.max(0, Math.min(1, (t - 0.3 - i*0.45)/0.35)); if(!a) return; c.globalAlpha = a;
+    const y = y0 + i*dy, sp = q.b*PXc, ch = q.S/q.b*PXc*1.25;
+    wingShape(W/2, y, sp, ch, q.col);
+    // cote d'envergure
+    c.strokeStyle = q.col; c.lineWidth = 4; c.beginPath(); c.moveTo(W/2 - sp/2, y + 70); c.lineTo(W/2 + sp/2, y + 70); c.stroke();
+    [-1, 1].forEach(sd => { c.beginPath(); c.moveTo(W/2 + sd*sp/2, y + 56); c.lineTo(W/2 + sd*sp/2, y + 84); c.stroke(); });
+    c.textAlign = 'center'; c.font = '900 50px '+FONT; c.fillStyle = '#f1f5f9'; c.fillText(Math.round(q.b)+' cm', W/2, y + 130);
+    c.font = '800 34px '+FONT; c.fillStyle = q.col; c.fillText(q.n+' · '+q.wave(), W/2, y + 172);
+  });
+  // +20 cm entre chaque aile (vrais écarts : +19 · +20 cm)
+  for(let i = 0; i < Q.length - 1; i++){ const a = Math.max(0, Math.min(1, (t - 0.65 - i*0.45)/0.35)); if(!a) continue; c.globalAlpha = a;
+    const k = Math.round(Q[i + 1].b - Q[i].b), y = y0 + i*dy + dy/2 + 70, x = W - 40;
+    c.fillStyle = '#fbbf24'; c.font = '900 46px '+FONT; c.textAlign = 'right'; c.fillText('+'+k+' cm', x - 22, y + 16);
+    c.strokeStyle = '#fbbf24'; c.lineWidth = 4; c.beginPath(); c.moveTo(x, y - 60); c.lineTo(x, y + 40); c.stroke();
+    c.beginPath(); c.moveTo(x, y + 54); c.lineTo(x - 10, y + 36); c.lineTo(x + 10, y + 36); c.closePath(); c.fill(); c.textAlign = 'center'; }
+  const a = Math.max(0, Math.min(1, (t - 2.2)/0.4)); c.globalAlpha = a;
+  c.font = '800 50px '+FONT; rich(L('plus la vague est **petite**,\nplus l\'aile est **longue**','the **smaller** the wave,\nthe **longer** the wing'), W/2, 1540, 60, '#e2e8f0', '#fbbf24');
+  c.globalAlpha = 1;
+}
+
+/* ---------- appel à l'action : gros bouton (l'adresse), « lien en bio », puis les gestes Insta qui apparaissent un à un ---------- */
+function cta(t, fade){
+  const pulse = 1 + 0.035*Math.sin(t*5);
+  // aperçu de la carte, petit et incliné, pour rappeler ce qu'on va trouver
+  if(map && map.width){ const w = 460, h = w*map.height/map.width; c.save(); c.globalAlpha = .9*fade; c.translate(W/2, 860); c.rotate(-0.05);
+    c.shadowColor = 'rgba(168,85,247,.45)'; c.shadowBlur = 60; c.fillStyle = '#16213a'; rr(-w/2 - 14, -h/2 - 14, w + 28, h + 28, 26); c.fill();
+    c.shadowBlur = 0; c.drawImage(map, -w/2, -h/2, w, h); c.restore(); c.globalAlpha = 1; }
+  // le bouton
+  const by = 1150, bw = 900, bh = 130;
+  c.save(); c.translate(W/2, by + bh/2); c.scale(pulse, pulse);
+  const g = c.createLinearGradient(-bw/2, 0, bw/2, 0); g.addColorStop(0, '#fbbf24'); g.addColorStop(1, '#f59e0b');
+  c.shadowColor = 'rgba(251,191,36,.55)'; c.shadowBlur = 40; c.fillStyle = g; rr(-bw/2, -bh/2, bw, bh, 70); c.fill();
+  c.shadowBlur = 0; c.fillStyle = '#1e1b0b'; c.textAlign = 'center'; c.font = '900 58px '+FONT; c.fillText('simulator.foil-house.com', 0, 20);
+  c.restore();
+  c.font = '800 44px '+FONT; c.fillStyle = '#e2e8f0'; c.textAlign = 'center';
+  c.fillText(L('lien en bio · page Carve','link in bio · Carve page'), W/2, by + bh + 74);
+  // les gestes Insta
+  const acts = [L('dis-moi ton quiver en commentaire','tell me your quiver in the comments'), L('enregistre pour monter le tien','save it to build yours'), L('envoie-la à ton pote qui hésite','send it to a friend who\'s unsure')];
+  c.font = '700 40px '+FONT;
+  acts.forEach((a, i) => { const al = Math.max(0, Math.min(1, (t - 1.2 - i*0.7)/0.4)); if(!al) return; c.globalAlpha = al;
+    c.fillStyle = i ? '#cbd5e1' : '#fbbf24'; c.fillText(a, W/2, 1420 + i*62 + (1 - al)*20); });
+  c.globalAlpha = 1;
+}
+
+/* ---------- dessin d'une image ---------- */
+function wrap(txt, x, y, lh){ txt.split('\n').forEach((l, i) => c.fillText(l, x, y + i*lh)); }
+// sous-titre : texte clair, mots-clés **entre étoiles** en ambre — chaque ligne centrée
+function rich(txt, x, y, lh, base, hi){
+  txt.split('\n').forEach((l, i) => {
+    const seg = l.split('**'), tw = seg.reduce((a, t) => a + c.measureText(t).width, 0); let cx0 = x - tw/2;
+    c.textAlign = 'left'; seg.forEach((t, j) => { c.fillStyle = j % 2 ? hi : base; c.fillText(t, cx0, y + i*lh); cx0 += c.measureText(t).width; });
+  });
+  c.textAlign = 'center';
+}
+// taille de police qui tient dans la largeur de la vidéo
+function fitFont(txt, wgt, max){ c.font = wgt+' '+max+'px '+FONT; const w = Math.max(...txt.split('\n').map(l => c.measureText(l).width)); return Math.min(max, Math.floor(max*(W - 90)/w)); }
+function frame(tg){                    // tg = temps global (s)
+  let acc = 0, k = 0; while(k < SC.length - 1 && tg >= acc + SC[k].d){ acc += SC[k].d; k++; }
+  const S = SC[k], lt = Math.min(1, (tg - acc)/S.d), ls = tg - acc;
+  let cur;
+  if(S.list){ const i = Math.min(S.list.length - 1, Math.floor(lt*S.list.length)); if(S._i !== i){ S._i = i; S.set(S.list[i]); } cur = S.list[i]; }
+  // fond
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b1222'); g.addColorStop(1, '#16213a'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const fade = Math.min(1, ls/0.35);
+  c.globalAlpha = fade; c.textAlign = 'center';
+  const ti = S.title(cur), su = S.sub(cur);
+  // petite ligne au-dessus du titre (scènes d'aile : « Alpine Foil · 2 / 4 »)
+  if(S.over){ c.font = '800 40px '+FONT; c.fillStyle = '#94a3b8'; c.fillText(S.over(), W/2, 220); }
+  // titre : dégradé blanc → violet carve (comme « Le Carve » sur le site)
+  const tg2 = c.createLinearGradient(W/2 - 420, 0, W/2 + 420, 0); tg2.addColorStop(0, '#f5f3ff'); tg2.addColorStop(.55, '#d8b4fe'); tg2.addColorStop(1, '#a855f7');
+  const tfs = fitFont(ti, '900', S.kind === 'wing' ? 104 : 92);
+  c.fillStyle = tg2; c.font = '900 '+tfs+'px '+FONT; wrap(ti, W/2, 320, 104);
+  let suY = ti.includes('\n') ? 560 : 450;
+  if(S.zname){   // scène d'aile : le type de vague en grand, dans la couleur de l'aile
+    const zn = S.zname(cur), zf = fitFont(zn, '900', 72);
+    c.font = '900 '+zf+'px '+FONT; c.fillStyle = Q[S.wi].col; c.fillText(zn, W/2, 450); suY = 540;
+  }
+  c.font = '650 46px '+FONT;
+  const suEnd = suY + (su.split('\n').length - 1)*60;
+  rich(su, W/2, suY, 60, '#e2e8f0', '#fbbf24');
+  c.globalAlpha = 1;
+  // carte (vue d'ensemble et scènes d'aile)
+  if((S.kind === 'map' || S.kind === 'wing') && map && map.width){
+    const b = S.badge ? S.badge(cur) : '', by = suEnd + 40;
+    if(b){ c.font = '800 46px '+FONT; const tw = c.measureText(b).width + 70, bx = W/2 - tw/2;
+      c.fillStyle = 'rgba(251,191,36,.16)'; c.strokeStyle = '#fbbf24'; c.lineWidth = 3; rr(bx, by, tw, 80, 40); c.fill(); c.stroke();
+      c.fillStyle = '#fbbf24'; c.textAlign = 'center'; c.fillText(b, W/2, by + 56); }
+    const my = (b ? by + 80 : suEnd + 22) + 40, ratio = map.height/map.width;
+    // la carte prend toute la largeur ; si elle déborde sur la légende et la signature, elle rétrécit juste ce qu'il faut
+    const mh = Math.min(1040*ratio, H - 130 - 200 - my), mw = mh/ratio, mx = (W - mw)/2;
+    c.save(); rr(mx - 10, my - 10, mw + 20, mh + 20, 28); c.fillStyle = '#16213a'; c.fill(); c.restore();
+    c.drawImage(map, mx, my, mw, mh);
+    legend(my + mh + 50, S.kind === 'wing' ? (Q[S.wi].zone || 'x') : null);
+    callouts(mx, my, mw, mh, lt, S);
+  }
+  // intro : le rider qui carve (l'animation de la page), puis les ailes du quiver
+  if(S.kind === 'intro' && D){
+    if(D.defaultView.animTick) D.defaultView.animTick(performance.now());   // une image de plus du rider qui carve
+    const an = D.getElementById('anim-cv');
+    if(an && an.width){ const aw = 1000, ah = aw*an.height/an.width, ay = 660; c.save(); c.globalAlpha = fade;
+      rr((W - aw)/2, ay, aw, ah, 28); c.clip(); c.drawImage(an, (W - aw)/2, ay, aw, ah); c.restore(); }
+    // les ailes à l'échelle (envergure réelle), de la plus petite à la plus grande, qui arrivent une à une (sans texte)
+    Q.forEach((q, i) => { const a = Math.max(0, Math.min(1, (ls - 0.5 - i*0.3)/0.3)); if(!a) return; c.globalAlpha = a*fade;
+      wingShape(W/2, 1230 + i*100 + (1 - a)*20, q.b*4.8, q.S/q.b*4.8*1.3, q.col); });
+    const a = Math.max(0, Math.min(1, (ls - 2)/0.4)); c.globalAlpha = a;
+    c.font = '800 42px '+FONT; c.fillStyle = '#fbbf24'; c.textAlign = 'center'; c.fillText(L('78 kg · niveau confirmé','78 kg · experienced rider'), W/2, 1570);
+    c.globalAlpha = 1;
+  }
+  if(S.kind === 'recap') recap(ls);
+  if(S.cta) cta(ls, fade);
+  // signature + barre de progression
+  c.font = '800 38px '+FONT; c.fillStyle = '#64748b'; c.textAlign = 'center'; c.fillText('@polofoil · Piouz', W/2, H - 70);
+  c.fillStyle = 'rgba(148,163,184,.25)'; c.fillRect(80, H - 40, W - 160, 8); c.fillStyle = '#fbbf24'; c.fillRect(80, H - 40, (W - 160)*Math.min(1, tg/TOTAL), 8);
+  return k;
+}
+
+/* ---------- lecture / enregistrement ---------- */
+let running = false;
+async function run(record){
+  if(running) return; running = true; document.getElementById('rec').disabled = document.getElementById('play').disabled = true;
+  reset(); SC.forEach(s => s._i = undefined);
+  let rec = null, chunks = [], mime = '';
+  if(record){
+    const stream = cv.captureStream(30);
+    mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+    rec = new MediaRecorder(stream, mime ? {mimeType: mime, videoBitsPerSecond: 8e6} : {});
+    rec.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
+    rec.onstop = () => { const blob = new Blob(chunks, {type: rec.mimeType || mime || 'video/webm'}), ext = (rec.mimeType || mime).includes('mp4') ? 'mp4' : 'webm';
+      if(AUTO) fetch('/__save/'+(EN ? 'en' : 'fr')+'-'+location.pathname.replace(/^.*\/|\.html$/g, '')+(SHORT ? '-court' : '-longue')+'.'+ext, {method:'PUT', body:blob}).then(() => { document.title = 'SAVED'; });   // ?auto=1 : export direct dans un dossier (serveur local)
+      const url = URL.createObjectURL(blob), nm = (EN ? 'my-quiver-en' : 'mon-quiver')+(SHORT ? (EN ? '-short' : '-court') : '');
+      document.getElementById('dl').innerHTML = '✅ <a href="'+url+'" download="'+nm+'.'+ext+'">'+(EN ? 'Download' : 'Télécharger')+' (.'+ext+')</a>'
+        + (ext === 'webm' ? '<br><small>.webm : Instagram l\'accepte mal → ouvre cette page dans Safari pour un .mp4</small>' : ''); };
+    rec.start();
+  }
+  const t0 = performance.now(); let lastK = -1;
+  const tick = now => {
+    const tg = Math.max(0, (now - t0)/1000);
+    // fin de la scène précédente AVANT de dessiner la nouvelle (sinon son « after » annule le réglage de la nouvelle)
+    let acc = 0, kk = 0; while(kk < SC.length - 1 && tg >= acc + SC[kk].d){ acc += SC[kk].d; kk++; }
+    if(kk !== lastK){ if(lastK >= 0 && SC[lastK].after) SC[lastK].after(); lastK = kk; }
+    frame(tg);
+    st.textContent = (record ? '⏺ enregistrement… ' : '▶ ') + Math.min(TOTAL, tg).toFixed(1) + ' / ' + TOTAL.toFixed(0) + ' s';
+    if(tg < TOTAL + 0.6) requestAnimationFrame(tick);
+    else { if(rec) rec.stop(); reset(); running = false; st.textContent = record ? 'terminé' : 'prêt'; document.getElementById('rec').disabled = document.getElementById('play').disabled = false; }
+  };
+  requestAnimationFrame(tick);
+}
+document.getElementById('rec').addEventListener('click', () => run(true));
+document.getElementById('short').textContent = SHORT ? '🎬 Version longue' : '⏱️ Version courte';   // ?court=1 : bouton à jour dès le départ
+document.getElementById('short').addEventListener('click', () => {
+  if(running) return; setMode(!SHORT); document.getElementById('short').textContent = SHORT ? '🎬 Version longue' : '⏱️ Version courte';
+  SC.forEach(s => s._i = undefined); frame(0); st.textContent = (SHORT ? 'version courte · ' : 'version longue · ')+TOTAL.toFixed(0)+' s';
+});
+document.getElementById('lang').addEventListener('click', () => {
+  setTimeout(() => { if(!running) setMode(SHORT); }, 0);   // les textes changent de langue → temps de lecture recalculés
+  if(running) return; EN = !EN; document.getElementById('lang').textContent = EN ? '🇫🇷 Version française' : '🇬🇧 Version anglaise';
+  document.getElementById('rec').disabled = document.getElementById('play').disabled = true; st.textContent = EN ? 'loading the map…' : 'chargement de la carte…';
+  map = null; fr.src = 'carve.html?lang='+(EN ? 'en' : 'fr')+'&video=1&v='+Date.now()+'#atlas';
+});
+document.getElementById('play').addEventListener('click', () => run(false));
+
+/* ---------- attente de la carte ---------- */
+fr.src = 'carve.html?lang='+(EN ? 'en' : 'fr')+'&video=1&v='+Date.now()+'#atlas';
+if(EN) document.getElementById('lang').textContent = '🇫🇷 Version française';   // jamais la version en cache
+fr.addEventListener('load', () => {
+  try{ D = fr.contentDocument; }catch(e){ st.textContent = '⚠️ ouvre la page via le serveur local (voir à droite)'; return; }
+  if(!D){ st.textContent = '⚠️ ouvre la page via le serveur local (voir à droite)'; return; }
+  const wait = () => { map = D.getElementById('atl-cv');
+    if(!map || !map.width){ setTimeout(wait, 200); return; }
+    D.querySelectorAll('.a-in').forEach(e => { e.style.opacity = 1; e.style.transform = 'none'; });
+    reset(); SC.forEach(s => s._i = undefined); frame(0); st.textContent = 'prêt · '+TOTAL.toFixed(1)+' s';
+    if(AUTO) setTimeout(() => run(true), 500);
+    // ?t=14.5 : image fixe à cet instant (vérifier une scène sans lire toute la vidéo)
+    const tq = /[?&]t=([\d.]+)/.exec(location.search);
+    if(tq){ reset(); SC.forEach(s => s._i = undefined); frame(+tq[1]); st.textContent = 'image fixe à '+tq[1]+' s · total '+TOTAL.toFixed(1)+' s · scènes '+SC.map(x => x.d.toFixed(1)).join(' / '); }
+    document.getElementById('rec').disabled = document.getElementById('play').disabled = false; };
+  wait();
+});
+})();
+</script>
+</body>
+</html>

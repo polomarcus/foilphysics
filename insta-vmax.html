@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vidéo Insta — ta vitesse max en 3 chiffres</title>
+<!-- 🎬 Vidéo Insta (locale, jamais déployée) : « ta vitesse max en 3 chiffres » (watts, poids, aile). 9:16, 1080 × 1920.
+     Chiffres = la course 300 m de la page vitesse (window.vaSpeed / vaP30 en ?video=1) : rider 75 kg, Takoon Flare V2, niveaux loisir → compétiteur.
+     ?lang=en · ?court=1 · ?auto=1 (enregistre et envoie au petit serveur local) · ?sheet=i:t,… (planche d'images pour vérifier) -->
+<style>
+  :root{ --bg:#0f172a; --txt:#f1f5f9; --muted:#94a3b8; --amber:#fbbf24; }
+  html,body{margin:0; background:#000; color:var(--txt); font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}
+  .wrap{display:flex; gap:24px; padding:16px; align-items:flex-start; flex-wrap:wrap; justify-content:center;}
+  #stage{flex:0 0 auto; width:min(calc(min(92vh, 1280px)*9/16), 100%); height:auto; aspect-ratio:9/16; background:var(--bg); border-radius:14px; box-shadow:0 10px 40px rgba(0,0,0,.6);}
+  .side{flex:1 1 260px; max-width:340px; font-size:14px; line-height:1.5; color:var(--muted);}
+  .side h1{color:var(--txt); font-size:20px; margin:0 0 8px;}
+  .side button{display:block; width:100%; margin:8px 0; padding:10px 14px; border-radius:999px; border:1px solid var(--amber); background:transparent; color:var(--amber); font:inherit; font-weight:800; cursor:pointer;}
+  .side button.main{background:var(--amber); color:#1e1b0b;}
+  .side button:disabled{opacity:.5; cursor:default;}
+  #st{color:var(--txt); font-weight:700; min-height:1.5em;}
+  #dl a{color:var(--amber); font-weight:800;}
+  iframe{position:absolute; left:-4000px; top:0; width:600px; height:1600px; border:0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <canvas id="stage" width="1080" height="1920"></canvas>
+  <div class="side">
+    <h1>🎬 Vidéo Insta · ta vitesse max en 3 chiffres</h1>
+    <p>Tes watts, ton poids, ton aile : la vraie course de la page vitesse (300 m), rider 75 kg, Takoon Flare V2. 9:16, 1080 × 1920.</p>
+    <button id="short">⏱️ Version courte</button>
+    <button id="lang">🇬🇧 Version anglaise</button>
+    <button class="main" id="rec" disabled>⏺ Enregistrer la vidéo</button>
+    <button id="play" disabled>▶ Prévisualiser</button>
+    <div id="st">chargement…</div>
+    <div id="dl"></div>
+  </div>
+</div>
+<iframe id="src" aria-hidden="true"></iframe>
+<script>
+(function(){
+const cv = document.getElementById('stage'), W = 1080, H = 1920, c = cv.getContext('2d');
+// pas d'emojis dans la vidéo (retour Paul) — retirés au moment d'écrire
+const noEmo = t => String(t).replace(/(\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}])[️‍⃣\u{1F3FB}-\u{1F3FF}]*(\p{Extended_Pictographic}[️]*)*\s?/gu, '');
+{ const ft = c.fillText.bind(c), mt = c.measureText.bind(c); c.fillText = (t, x, y, m) => m === undefined ? ft(noEmo(t), x, y) : ft(noEmo(t), x, y, m); c.measureText = t => mt(noEmo(t)); }
+const FONT = 'system-ui, -apple-system, sans-serif';
+const rr = (x, y, w, h, r) => { c.beginPath(); if(c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); };
+const cl = v => Math.max(0, Math.min(1, v)), ease = v => { v = cl(v); return v < .5 ? 2*v*v : 1 - (-2*v + 2)**2/2; };
+const backOut = v => { v = cl(v); const s1 = 1.70158; return 1 + (s1 + 1)*(v - 1)**3 + s1*(v - 1)**2; };
+const seg = (t, a, b) => cl((t - a)/(b - a)), lerp = (a, b, k) => a + (b - a)*k;
+let EN = /[?&]lang=en/.test(location.search); const L = (fr, en) => EN ? en : fr;
+const fr = document.getElementById('src'), st = document.getElementById('st'); let PW = null;
+
+/* ---------- scénario ---------- */
+// rider de référence : 75 kg, Takoon Flare V2 900 (90 cm · 900 cm²), niveau « régulier » (~790 W sur un 300 m) — tout vient de vaSpeed (la course de la page vitesse)
+const REF = {kg: 75, b: 90, S: 900};
+let M = null;   // les vitesses relevées sur la page vitesse (avant le scénario : les sous-titres s'en servent)
+const FLARE = [[110, 1350], [105, 1200], [98, 1050], [90, 900], [85, 800], [80, 700], [73.5, 600]];
+const SC_ALL = [
+  {short:4, d:4.5, kind:'intro', title:()=>L('Ta vitesse max\nen 3 chiffres','Your top speed\nin 3 numbers'), sub:()=>L('**tes watts** · **ton poids** · **ton aile**','**your watts** · **your weight** · **your wing**')},
+  {short:5.5, d:6, kind:'watts', title:()=>L('1. Tes watts','1. Your watts'), sub:()=>{ const d = M ? '+'+num(M.watts[M.watts.length - 1].v - M.watts[0].v, 1)+' km/h' : '+4 km/h'; return L('du loisir au compétiteur :\n**'+d+'**','from leisure to racer:\n**'+d+'**'); }},
+  {short:5.5, d:6, kind:'kg', title:()=>L('2. Ton poids','2. Your weight'), sub:()=>{ const d = M ? num(M.kg[0].v - M.kg[M.kg.length - 1].v, 1)+' km/h' : '1,5 km/h'; return L('60 → 90 kg, à watts égaux :\n**à peine '+d+'**','60 → 90 kg, same watts:\n**barely '+d+'**'); }},
+  {short:6, d:6.5, kind:'wing', title:()=>L('3. Ton aile','3. Your wing'), sub:()=>L('plus petite = un peu plus vite…\n**jusqu\'à ne plus décoller**','smaller = a bit faster…\n**until it won\'t take off**')},
+  {short:6, d:6.5, kind:'lever', title:()=>L('Le vrai levier','The real lever'), sub:()=>L('**+100 W** rapporte bien plus\nqu\'une aile plus petite','**+100 W** gains far more\nthan a smaller wing')},
+  {short:6, d:6.5, kind:'cta', cta:true, title:()=>L('Et toi ?','And you?'), sub:()=>L('ta vitesse max en **commentaire**\ncalcule-la sur le site','your top speed in the **comments**\nwork it out on the site')}
+];
+const AUTO = /[?&]auto=1/.test(location.search);
+let SC = SC_ALL, TOTAL = 0, SHORT = /[?&]court=1/.test(location.search);
+const nWords = t => String(t || '').replace(/\*\*/g, '').split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
+const readTime = s => Math.max(s.cta ? 5.5 : 0, 1.5 + (nWords(s.title()) + nWords(s.sub()) + (s.kind === 'lever' ? 9 : 4))/3.5);
+function setMode(sh){ SHORT = sh; SC_ALL.forEach(s => { if(s._d === undefined) s._d = s.d; s.d = Math.max(sh && s.short ? s.short : s._d, readTime(s)); });
+  SC = SC_ALL.filter(s => !sh || s.short); TOTAL = SC.reduce((a, s) => a + s.d, 0); }
+setMode(SHORT);
+const num = (v, d) => { const s = v.toFixed(d); return EN ? s : s.replace('.', ','); };
+
+/* ---------- le modèle (relevé une fois sur la page vitesse) ---------- */
+function measure(){
+  const sp = (b, S, kg, P) => PW.vaSpeed(b, S, kg, P), P = l => PW.vaP30(l, REF.kg);
+  const Pl = [P(1), P(2), P(3)], Pref = Pl[1];
+  M = {Pl, Pref,
+    watts: Array.from({length: 21}, (_, i) => { const w = Pl[0] + (Pl[2] - Pl[0])*i/20; return {x: w, v: sp(REF.b, REF.S, REF.kg, w).v}; }),
+    kg: Array.from({length: 31}, (_, i) => { const k = 60 + i; return {x: k, v: sp(REF.b, REF.S, k, Pref).v}; }),
+    wing: FLARE.map(([b, S]) => { const r = sp(b, S, REF.kg, Pref); return {x: S, b, v: r.v, ns: r.lo > 17}; })};
+  const v0 = sp(REF.b, REF.S, REF.kg, Pref).v;
+  M.v0 = v0; M.lev = [[L('+100 W','+100 W'), sp(REF.b, REF.S, REF.kg, Pref + 100).v - v0, '#38bdf8'],
+                      [L('−10 kg','−10 kg'), sp(REF.b, REF.S, REF.kg - 10, Pref).v - v0, '#a78bfa'],
+                      [L('1 taille d\'aile en moins','one wing size down'), sp(85, 800, REF.kg, Pref).v - v0, '#f59e0b']];
+}
+
+/* ---------- visuels ---------- */
+const TOP = 640;
+// compteur de vitesse : arc 15 → 35 km/h, aiguille, gros chiffre ; dead = l'aile ne décolle pas (aiguille grise, message rouge)
+function gauge(v, a, dead, cap, noNum){
+  const cx = W/2, cy = TOP + 470, R = 380, lo = 15, hi = 35, A0 = Math.PI*1.08, A1 = Math.PI*1.92, ang = x => A0 + (A1 - A0)*cl((x - lo)/(hi - lo));
+  c.save(); c.globalAlpha = a; c.lineCap = 'round';
+  c.lineWidth = 46; c.strokeStyle = '#1e293b'; c.beginPath(); c.arc(cx, cy, R, A0, A1); c.stroke();
+  const gr = c.createLinearGradient(cx - R, 0, cx + R, 0); gr.addColorStop(0, '#38bdf8'); gr.addColorStop(.6, '#fbbf24'); gr.addColorStop(1, '#f87171');
+  c.strokeStyle = gr; c.beginPath(); c.arc(cx, cy, R, A0, ang(dead ? lo : v)); c.stroke();
+  c.lineWidth = 6; c.strokeStyle = '#94a3b8'; c.font = '800 38px '+FONT; c.fillStyle = '#94a3b8'; c.textAlign = 'center';
+  for(let x = lo; x <= hi; x += 5){ const t = ang(x); c.beginPath(); c.moveTo(cx + Math.cos(t)*(R - 40), cy + Math.sin(t)*(R - 40)); c.lineTo(cx + Math.cos(t)*(R - 70), cy + Math.sin(t)*(R - 70)); c.stroke();
+    c.fillText(String(x), cx + Math.cos(t)*(R - 115), cy + Math.sin(t)*(R - 115) + 14); }
+  const t = ang(dead ? lo : v); c.lineWidth = 16; c.strokeStyle = dead ? '#64748b' : '#f8fafc';
+  c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(t)*(R - 60), cy + Math.sin(t)*(R - 60)); c.stroke();
+  c.beginPath(); c.arc(cx, cy, 30, 0, 7); c.fillStyle = '#f8fafc'; c.fill();
+  c.textAlign = 'center';
+  if(dead){ c.font = '900 64px '+FONT; c.fillStyle = '#f87171'; c.fillText(L('ne décolle pas','won\'t take off'), cx, cy + 120); c.font = '700 40px '+FONT; c.fillStyle = '#fca5a5'; c.fillText(L('en pompant, à 75 kg','by pumping, at 75 kg'), cx, cy + 172); }
+  else if(!noNum){ c.font = '900 150px '+FONT; c.fillStyle = '#f8fafc'; c.fillText(num(v, 1), cx, cy + 165); c.font = '800 46px '+FONT; c.fillStyle = '#94a3b8'; c.fillText('km/h', cx, cy + 235); }
+  if(cap){ c.font = '900 62px '+FONT; c.fillStyle = '#fbbf24'; c.fillText(cap, cx, cy + 330); }
+  c.restore();
+}
+// interpolation dans une série relevée (position continue 0 → 1)
+const along = (arr, f) => { const p = cl(f)*(arr.length - 1), i = Math.floor(p), j = Math.min(arr.length - 1, i + 1), k = p - i; return {x: lerp(arr[i].x, arr[j].x, k), v: lerp(arr[i].v, arr[j].v, k), it: arr[Math.round(p)]}; };
+function lever(t, a){
+  const x0 = 90, w = W - 180, y0 = TOP + 120, bw = w - 40, mx = Math.max(...M.lev.map(l => l[1]));
+  c.save(); c.globalAlpha = a; c.textAlign = 'left';
+  M.lev.forEach(([lab, dv, col], i) => { const y = y0 + i*230, k = ease(seg(t, .3 + i*.35, 1.1 + i*.35));
+    c.font = '800 50px '+FONT; c.fillStyle = '#e2e8f0'; c.fillText(lab, x0, y);
+    rr(x0, y + 26, bw, 80, 40); c.fillStyle = '#1e293b'; c.fill();
+    rr(x0, y + 26, Math.max(80, bw*dv/mx*k), 80, 40); c.fillStyle = col; c.fill();
+    const bwk = Math.max(80, bw*dv/mx*k), txt = '+'+num(dv*k, 1)+' km/h'; c.font = '900 52px '+FONT; const tw = c.measureText(txt).width;
+    if(tw + 52 < bwk){ c.fillStyle = '#0f172a'; c.fillText(txt, x0 + 26, y + 85); } else { c.fillStyle = col; c.fillText(txt, x0 + bwk + 22, y + 85); } });
+  c.font = '700 40px '+FONT; c.fillStyle = '#94a3b8'; c.textAlign = 'center'; c.globalAlpha = a*seg(t, 1.8, 2.3);
+  c.fillText(L('rider 75 kg · Takoon Flare V2 900 · ~'+M.Pref+' W','rider 75 kg · Takoon Flare V2 900 · ~'+M.Pref+' W'), W/2, y0 + 720);
+  c.restore();
+}
+function cta(t, fade){
+  const by = 1230, bw = 900, bh = 130, pop = backOut(seg(t, .3, .8)), pulse = 1 + .035*Math.sin(t*5);
+  gauge(lerp(15, 31, ease(seg(t, 0, 1.6))), fade*.9, false, '', true);
+  if(pop){ c.save(); c.translate(W/2, by + bh/2); c.scale(pulse*pop, pulse*pop);
+    const g = c.createLinearGradient(-bw/2, 0, bw/2, 0); g.addColorStop(0, '#fbbf24'); g.addColorStop(1, '#f59e0b');
+    c.shadowColor = 'rgba(251,191,36,.55)'; c.shadowBlur = 40; c.fillStyle = g; rr(-bw/2, -bh/2, bw, bh, 70); c.fill();
+    c.shadowBlur = 0; c.fillStyle = '#1e1b0b'; c.textAlign = 'center'; c.font = '900 58px '+FONT; c.fillText('simulator.foil-house.com', 0, 20); c.restore(); }
+  c.font = '800 46px '+FONT; c.fillStyle = '#e2e8f0'; c.textAlign = 'center'; c.globalAlpha = seg(t, .8, 1.2);
+  c.fillText(L('lien en bio · page Vitesse','link in bio · Speed page'), W/2, by + bh + 80); c.globalAlpha = 1;
+}
+function intro(t, a){
+  gauge(lerp(15, M.v0, ease(seg(t, .3, 2))), a, false, '');
+}
+function scene(S, t, a){
+  if(!M) return;
+  const f = ease(seg(t, .8, S.d - 1));
+  if(S.kind === 'intro') intro(t, a);
+  if(S.kind === 'watts'){ const p = along(M.watts, f), lv = p.x < (M.Pl[0] + M.Pl[1])/2 ? L('loisir','leisure') : p.x < (M.Pl[1] + M.Pl[2])/2 ? L('régulier','regular') : L('compétiteur','racer');
+    gauge(p.v, a, false, Math.round(p.x/10)*10+' W · '+lv); }
+  if(S.kind === 'kg'){ const p = along(M.kg, f); gauge(p.v, a, false, Math.round(p.x)+' kg'); }
+  if(S.kind === 'wing'){ const p = along(M.wing, f), it = p.it; gauge(it.ns ? 0 : p.v, a, it.ns, 'Flare V2 '+it.x); }
+  if(S.kind === 'lever') lever(t, a);
+  if(S.cta) cta(t, a);
+}
+
+/* ---------- texte animé (titre mot à mot, sous-titre qui monte, trait sous les mots-clés) ---------- */
+function rich(txt, x, y, lh, t){
+  const a0 = c.globalAlpha;
+  txt.split('\n').forEach((l, i) => { const k = seg(t, .35 + i*.15, .75 + i*.15); if(!k) return; c.globalAlpha = a0*k;
+    const sg = l.split('**'), tw = sg.reduce((a, s) => a + c.measureText(s).width, 0), yy = y + i*lh + (1 - ease(k))*30; let cx0 = x - tw/2;
+    c.textAlign = 'left'; sg.forEach((s, j) => { const ww = c.measureText(s).width;
+      if(j % 2){ const u = ease(seg(t, .8 + i*.15, 1.3 + i*.15)); if(u){ c.fillStyle = 'rgba(251,191,36,.35)'; rr(cx0, yy + 10, ww*u, 8, 4); c.fill(); } }
+      c.fillStyle = j % 2 ? '#fbbf24' : '#e2e8f0'; c.fillText(s, cx0, yy); cx0 += ww; }); });
+  c.globalAlpha = a0; c.textAlign = 'center';
+}
+function kinetic(lines, y, lh, t){
+  const a0 = c.globalAlpha; let n = 0;
+  lines.forEach((l, i) => { const ws = l.split(' '), sp = c.measureText(' ').width, wd = ws.map(w => c.measureText(w).width), tw = wd.reduce((a, b) => a + b, 0) + sp*(ws.length - 1);
+    let x = W/2 - tw/2; c.textAlign = 'left';
+    ws.forEach((w, j) => { const k = seg(t, n*.07, n*.07 + .35); n++; if(k){ c.globalAlpha = a0*Math.min(1, k*2); c.fillText(w, x, y + i*lh + (1 - backOut(k))*60); } x += wd[j] + sp; }); });
+  c.globalAlpha = a0; c.textAlign = 'center';
+}
+const fitFont = (txt, wgt, max) => { c.font = wgt+' '+max+'px '+FONT; const w = Math.max(...txt.split('\n').map(l => c.measureText(l).width)); return Math.min(max, Math.floor(max*(W - 90)/w)); };
+function frame(tg){
+  let acc = 0, k = 0; while(k < SC.length - 1 && tg >= acc + SC[k].d){ acc += SC[k].d; k++; }
+  const S = SC[k], ls = tg - acc, fade = Math.min(1, ls/.35);
+  c.fillStyle = '#131d34'; c.fillRect(0, 0, W, H);
+  const g = c.createLinearGradient(0, 0, 0, 900); g.addColorStop(0, '#0b1222'); g.addColorStop(1, '#131d34'); c.fillStyle = g; c.fillRect(0, 0, W, 900);
+  [[W*.2 + 160*Math.sin(tg*.35), 520 + 90*Math.cos(tg*.3), 620, 'rgba(56,189,248,.18)'], [W*.85 + 120*Math.cos(tg*.28), 1250 + 140*Math.sin(tg*.33), 560, 'rgba(251,191,36,.10)']].forEach(([x, y, r, col]) => {
+    const rg = c.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = rg; c.fillRect(0, 0, W, H); });
+  scene(S, ls, fade);
+  // titre (blanc plein, sous le pseudo Insta) + sous-titre ; sortie de scène vers le haut
+  const out = k < SC.length - 1 ? seg(ls, S.d - .3, S.d) : 0, ti = S.title(), su = S.sub(), tl = ti.split('\n');
+  c.save(); c.translate(0, -40*ease(out)); c.globalAlpha = 1 - out; c.fillStyle = '#f8fafc';
+  c.font = '900 '+fitFont(ti, '900', 108)+'px '+FONT; kinetic(tl, 380, 112, ls);
+  c.font = '700 '+Math.min(56, fitFont(su.replace(/\*\*/g, ''), '700', 56))+'px '+FONT; rich(su, W/2, 480 + (tl.length - 1)*112, 66, ls);
+  c.restore(); c.globalAlpha = 1;
+  c.font = '800 38px '+FONT; c.fillStyle = '#64748b'; c.textAlign = 'center'; c.fillText('@polofoil · Piouz', W/2, H - 70);
+  c.fillStyle = 'rgba(148,163,184,.25)'; c.fillRect(80, H - 40, W - 160, 8); c.fillStyle = '#fbbf24'; c.fillRect(80, H - 40, (W - 160)*Math.min(1, tg/TOTAL), 8);
+}
+
+/* ---------- lecture / enregistrement ---------- */
+let running = false;
+function run(record){
+  if(running || !PW) return; running = true; document.getElementById('rec').disabled = document.getElementById('play').disabled = true;
+  let rec = null, chunks = [], mime = '';
+  if(record){
+    mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+    rec = new MediaRecorder(cv.captureStream(30), mime ? {mimeType: mime, videoBitsPerSecond: 8e6} : {});
+    rec.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
+    rec.onstop = () => { const blob = new Blob(chunks, {type: rec.mimeType || mime || 'video/webm'}), ext = (rec.mimeType || mime).includes('mp4') ? 'mp4' : 'webm';
+      if(AUTO) fetch('/__save/'+(EN ? 'en' : 'fr')+'-insta-vmax'+(SHORT ? '-court' : '-longue')+'.'+ext, {method:'PUT', body:blob}).then(() => { document.title = 'SAVED'; });
+      document.getElementById('dl').innerHTML = '✅ <a href="'+URL.createObjectURL(blob)+'" download="vitesse-max'+(EN ? '-en' : '')+(SHORT ? '-court' : '')+'.'+ext+'">Télécharger (.'+ext+')</a>'; };
+    rec.start();
+  }
+  const t0 = performance.now();
+  const tick = now => { const tg = (now - t0)/1000; frame(tg); st.textContent = (record ? '⏺ ' : '▶ ') + Math.min(TOTAL, tg).toFixed(1) + ' / ' + TOTAL.toFixed(0) + ' s';
+    if(tg < TOTAL + .6) requestAnimationFrame(tick); else { if(rec) rec.stop(); running = false; st.textContent = 'prêt'; document.getElementById('rec').disabled = document.getElementById('play').disabled = false; } };
+  requestAnimationFrame(tick);
+}
+document.getElementById('rec').addEventListener('click', () => run(true));
+document.getElementById('play').addEventListener('click', () => run(false));
+document.getElementById('short').textContent = SHORT ? '🎬 Version longue' : '⏱️ Version courte';
+document.getElementById('short').addEventListener('click', () => { if(running) return; setMode(!SHORT); document.getElementById('short').textContent = SHORT ? '🎬 Version longue' : '⏱️ Version courte'; frame(0); st.textContent = TOTAL.toFixed(0)+' s'; });
+const load = () => { PW = null; fr.src = 'vitesse.html?lang='+(EN ? 'en' : 'fr')+'&video=1&v='+Date.now(); };
+document.getElementById('lang').addEventListener('click', () => { if(running) return; EN = !EN; setMode(SHORT); document.getElementById('lang').textContent = EN ? '🇫🇷 Version française' : '🇬🇧 Version anglaise'; load(); });
+if(EN) document.getElementById('lang').textContent = '🇫🇷 Version française';
+fr.addEventListener('load', () => {
+  const go = () => { const w = fr.contentWindow; if(!w || !w.vaSpeed || !w.vaP30){ setTimeout(go, 200); return; } PW = w; measure();
+    frame(0); st.textContent = 'prêt · '+TOTAL.toFixed(1)+' s · scènes '+SC.map(x => x.d.toFixed(1)).join(' / ');
+    document.getElementById('rec').disabled = document.getElementById('play').disabled = false;
+    if(AUTO) setTimeout(() => run(true), 500);
+    const sq = /[?&]sheet=([\d.:,]+)/.exec(location.search);
+    if(sq){ const T0 = SC.map((x, i) => SC.slice(0, i).reduce((a, b) => a + b.d, 0)), ts = sq[1].split(',').map(v => { const [i, t] = v.split(':'); return T0[+i] + +t; });
+      const sh = document.createElement('canvas'), w = 540, h = 960; sh.width = w*ts.length; sh.height = h; const x = sh.getContext('2d');
+      ts.forEach((t, i) => { frame(Math.max(0, t - .04)); frame(t); x.drawImage(cv, i*w, 0, w, h); });
+      document.body.innerHTML = ''; document.body.style.margin = 0; document.body.appendChild(sh); } };
+  setTimeout(go, 300);
+});
+load();
+})();
+</script>
+</body>
+</html>

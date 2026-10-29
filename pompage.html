@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le pompage — maquette</title>
+<style>
+  :root{ --bg:#0f172a; --panel:#1e293b; --line:#334155; --txt:#e2e8f0; --muted:#94a3b8; --dim:#64748b; --sky:#38bdf8;
+         --lift:#60a5fa; --fwd:#4ade80; --drag:#fb923c; --spd:#facc15; }
+  *{margin:0; padding:0; box-sizing:border-box;}
+  body{background:var(--bg); color:var(--txt); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; line-height:1.5; padding:24px 16px 60px;}
+  section{max-width:960px; margin:0 auto;}
+  h3{font-size:1.5rem; font-weight:900; text-align:center; letter-spacing:-.01em;}
+  .lede{color:var(--muted); text-align:center; max-width:640px; margin:6px auto 16px; font-size:.95rem;}
+  .lede b{color:var(--txt);}
+  .stage{background:#071226; border:1px solid var(--line); border-radius:16px; overflow:hidden; position:relative;}
+  canvas{display:block; width:100%;}
+  #cv-flow{aspect-ratio:900 / 380;}
+  #cv-plot{aspect-ratio:900 / 210; border-top:1px solid var(--line); background:#0a0f1d;}
+  .hud{position:absolute; top:10px; left:12px; right:12px; display:flex; justify-content:space-between; gap:8px; pointer-events:none;}
+  .hud .tag{background:rgba(15,23,42,.8); border:1px solid var(--line); border-radius:999px; padding:4px 12px; font-size:.82rem; font-weight:800;}
+  .ctl{display:flex; flex-wrap:wrap; gap:10px 18px; justify-content:center; align-items:center; margin:14px 0 6px;}
+  .presets{display:flex; gap:6px; flex-wrap:wrap; justify-content:center;}
+  .presets button, .ctl .go{background:var(--panel); border:1.5px solid var(--line); color:var(--txt); border-radius:999px; padding:7px 14px; font:inherit; font-size:.85rem; font-weight:800; cursor:pointer;}
+  .presets button.on{background:var(--sky); border-color:var(--sky); color:#04121f;}
+  .ctl .go{border-color:var(--spd); color:var(--spd);}
+  .sl{display:flex; flex-direction:column; font-size:.78rem; color:var(--muted); min-width:170px;}
+  .sl b{color:var(--txt);}
+  .sl input{width:100%; accent-color:var(--sky);}
+  .read{display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; margin:10px 0;}
+  .read div{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:8px 12px; text-align:center;}
+  .read small{display:block; font-size:.72rem; color:var(--muted); font-weight:700;}
+  .read b{font-size:1.25rem; font-weight:900;}
+  .keys{display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px; margin-top:14px;}
+  .keys div{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px 14px; font-size:.88rem; color:#cbd5e1;}
+  .keys b{color:var(--txt);}
+  .keys .e{font-size:1.3rem; display:block;}
+  .note{font-size:.72rem; color:var(--dim); text-align:center; margin-top:12px;}
+  .lg{display:inline-block; width:14px; height:3px; border-radius:2px; vertical-align:middle; margin-right:4px;}
+</style>
+</head>
+<body>
+<section>
+  <h3>🦵 Comment le pompage te fait avancer</h3>
+  <p class="lede">Pas de vague, pas de vent… et pourtant tu avances. À chaque <b>appui</b>, l'aile plonge : l'eau la repousse, et cette poussée <b>penche vers l'avant</b>. C'est elle qui te tire. Joue avec le rythme pour voir.</p>
+
+  <div class="stage">
+    <div class="hud"><span class="tag" id="h-phase">⬇ tu appuies</span><span class="tag" id="h-pitch">l'aile attaque l'eau à 15° · nez +4°</span><span class="tag" id="h-state">✅ tu voles · ralenti ×5</span></div>
+    <canvas id="cv-flow" aria-label="Écoulement de l'eau autour de l'aile pendant le pompage"></canvas>
+    <canvas id="cv-plot" aria-label="Vitesse et poussée de l'eau au fil du temps"></canvas>
+  </div>
+
+  <div class="ctl">
+    <div class="presets" id="presets">
+      <button type="button" data-p="mou">🐢 pompage mou</button>
+      <button type="button" data-p="bon" class="on">💪 bon rythme</button>
+      <button type="button" data-p="sprint">🚀 sprint</button>
+    </div>
+    <button type="button" class="go" id="relaunch">↺ relancer (départ ponton)</button>
+  </div>
+  <div class="ctl">
+    <label class="sl">rythme : <b id="v-f">1,3 coup/s</b><input type="range" id="i-f" min="0.6" max="2" step="0.05" value="1.3"></label>
+    <label class="sl">course de l'aile : <b id="v-a">18 cm</b><input type="range" id="i-a" min="3" max="12" step="0.5" value="9"></label>
+    <label class="sl">force de l'appui : <b id="v-g">×2,8 ton poids</b><input type="range" id="i-g" min="0.5" max="2.4" step="0.05" value="1.8"></label>
+  </div>
+  <div class="read">
+    <div><small>vitesse moyenne</small><b id="r-v">—</b></div>
+    <div><small>écart vitesse (chaque coup)</small><b id="r-dv">—</b></div>
+    <div><small>poussée vers l'avant (moy.)</small><b id="r-t">—</b></div>
+  </div>
+
+  <div class="keys">
+    <div><span class="e">⬇</span><b>Tu appuies</b> : l'aile plonge et attaque l'eau sous un angle fort. L'eau la repousse <span style="color:var(--lift)"><b>(flèche bleue)</b></span> — et comme l'aile descend, l'eau arrive <b>par en dessous</b> : la poussée penche vers l'avant <span style="color:var(--fwd)"><b>(flèche verte)</b></span>.</div>
+    <div><span class="e">⬆</span><b>Tu relâches</b> : l'aile remonte presque à plat, elle ne porte presque plus et freine un peu <span style="color:var(--drag)"><b>(orange)</b></span>. Le coup suivant rembourse ce petit frein.</div>
+    <div><span class="e">🌀</span><b>Les tourbillons</b> : chaque coup envoie un tourbillon d'eau vers l'arrière. De l'eau qui part en arrière, c'est toi qui pars en avant — comme la queue d'un dauphin.</div>
+    <div><span class="e">📈</span><b>La vitesse en dents de scie</b> <span class="lg" style="background:var(--spd)"></span>: elle monte à chaque appui et retombe à chaque remontée. Trop mou ou trop lent, elle retombe sous la vitesse de décollage : tu touches.</div>
+  </div>
+  <p class="note">Modèle simplifié 2D (coupe de l'aile) : rider 80 kg, aile ~1 670 cm², allongement 7. L'animation est au ralenti ×5 ; les écarts de vitesse de l'eau, les tourbillons et les flèches verte et orange (×5) sont accentués pour être visibles. Ordres de grandeur, pas une soufflerie.</p>
+</section>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const num = (v, d = 0) => v.toLocaleString('fr-FR', {minimumFractionDigits:d, maximumFractionDigits:d});
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- physique (coupe 2D, ordres de grandeur) ----------
+     L'aile monte et descend (cadence f, amplitude A). Le rider dose l'angle pour qu'en moyenne l'eau porte son poids :
+     portance = poids × (1 + G·s(t)) — s > 0 à l'appui, s < 0 à la remontée (moyenne nulle).
+     L'eau arrive avec la vitesse U vers l'arrière ET la vitesse verticale de l'aile → la portance (perpendiculaire à l'eau
+     qui arrive) penche de φ = atan(−ż/U) : vers l'avant quand l'aile descend. Poussée = L·sinφ − D·cosφ. */
+  const RHO = 1025, S = 0.167, AR = 7, SPAN = Math.sqrt(AR*S), M = 80, W = M*9.81, K = 2*Math.PI*0.8, AMAX = 16*Math.PI/180, CD0 = 0.016, ETA = 0.6, DF = 0.42;
+  const P = {f:1.3, A:0.09, G:1.8};
+  const PRE = {mou:{f:0.9, A:0.05, G:1.0}, bon:{f:1.3, A:0.09, G:1.8}, sprint:{f:1.5, A:0.10, G:1.9}};
+  const SLOW = 0.2; let SLOW_STOP = false;   // ralenti ×5 : à vitesse réelle l'eau défile à ~2 500 px/s, illisible
+  let U = 4.2, t = 0, ph = 0, z = 0, stalled = false;
+  const st = {L:W, phi:0, Fx:0, D:0, zd:0, a:0, s:0};
+  function kin(phs){   // ż et s(t) sur un cycle : appui rapide (42 % du cycle), remontée plus lente
+    const f = P.f, A = P.A;
+    if(phs < DF){ const k = Math.PI*phs/DF; return {zd:-A*Math.PI/DF*f*Math.sin(k), s:Math.sin(k)}; }
+    const k = Math.PI*(phs - DF)/(1 - DF); return {zd:A*Math.PI/(1 - DF)*f*Math.sin(k), s:-(DF/(1 - DF))*Math.sin(k)};
+  }
+  function step(dt){
+    ph = (ph + P.f*dt) % 1;
+    const {zd, s} = kin(ph);
+    const q = 0.5*RHO*(U*U + zd*zd);
+    let a = W/(q*S)/K*(1 + P.G*s); const over = a > AMAX; a = Math.max(0, a);
+    const CL = over ? K*AMAX*0.8 : K*a, CD = CD0 + CL*CL/(Math.PI*0.85*AR) + (over ? 0.12 : 0);
+    const phi = Math.atan2(-zd, U), L = q*S*CL, D = q*S*CD + 0.5*RHO*U*U*0.00096;
+    let Fx = L*Math.sin(phi) - D*Math.cos(phi); if(Fx > 0) Fx *= ETA;
+    U = Math.max(0.8, U + Fx/M*dt);
+    z += zd*dt; z += (-P.A - z)*dt*0.5;     // course de 2A (vers le bas depuis 0) : ne dérive pas
+    stalled = U < 2.6;                          // sous ~9 km/h : l'aile ne porte plus 80 kg → tu touches
+    Object.assign(st, {L, phi, Fx, D, zd, a, s, over});
+    t += dt;
+  }
+
+  /* ---------- écoulement : particules + tourbillons (vitesse induite, accentuée ×4 pour se voir) ---------- */
+  const cvF = $('cv-flow'), cx = cvF.getContext('2d'), SC = 640;   // px par mètre
+  let FW = 900, FH = 380;                 // repère logique ; téléphone : plus étroit → textes lisibles
+  let WX = 300, WY = 190; const CH = 0.16;   // centre de l'aile (px), corde (m) · repère de l'eau : y vers le HAUT
+  const zc = () => z + P.A;              // hauteur de l'aile, centrée sur sa course
+  const parts = [], vort = [];
+  let Gprev = W/(RHO*4.2*SPAN), shedAcc = 0, shedT = 0, trail = [];
+  const NP = 420, VIS = 4;
+  const HM = document.createElement('canvas'), GX = 90, GY = 38; HM.width = GX; HM.height = GY; const hctx = HM.getContext('2d'), himg = hctx.createImageData(GX, GY);
+  function spawn(p, anyX){ p.x = anyX ? Math.random()*FW/SC - WX/SC : -WX/SC - Math.random()*0.08; p.y = (WY - Math.random()*FH)/SC; p.age = 0; p.px = p.x; p.py = p.y; }
+  for(let i = 0; i < NP; i++){ const p = {}; spawn(p, true); parts.push(p); }
+  function induced(x, y, skipBound){
+    let u = 0, v = 0;
+    const add = (vx, vy, g, rc) => { const dx = x - vx, dy = y - vy, r2 = dx*dx + dy*dy + rc*rc, fade = Math.exp(-Math.sqrt(r2)/0.25);
+      u += -g*dy/(2*Math.PI*r2)*fade; v += g*dx/(2*Math.PI*r2)*fade; };
+    if(!skipBound) add(-CH/4, zc(), -3*st.L/(RHO*Math.max(U, 1)*SPAN), 0.045);   // tourbillon lié : sens horaire (eau plus rapide dessus)   // tourbillon « lié » à l'aile
+    for(const w of vort) add(w.x, w.y, w.g*VIS, 0.03);
+    return [u, v];
+  }
+  function flowStep(dt){
+    const Gb = st.L/(RHO*Math.max(U, 1)*SPAN);
+    shedAcc += Gb - Gprev; Gprev = Gb;
+    shedT += dt;
+    if(shedT > 1/30){ shedT = 0; if(Math.abs(shedAcc) > 0.0005) vort.push({x: CH/2, y: zc(), g: shedAcc, age: 0}); shedAcc = 0; }   // Kelvin : ce que l'aile gagne en circulation, le sillage le perd
+    for(const w of vort){ const [u, v] = induced(w.x, w.y, true); w.x += (U + u*0.3)*dt; w.y += v*0.3*dt; w.age += dt; }
+    while(vort.length && (vort[0].x > FW/SC || vort.length > 140)) vort.shift();
+    for(const p of parts){
+      const [u, v] = induced(p.x, p.y);
+      p.px = p.x; p.py = p.y; p.vel = Math.hypot(U + u, v)/U;
+      p.x += (U + u)*dt; p.y += v*dt; p.age += dt;
+      const inWing = Math.abs(p.y - zc()) < 0.012 && p.x > -CH/2 && p.x < CH/2;
+      if(p.x*SC + WX > FW + 10 || inWing) spawn(p, false);
+    }
+    trail.push({x: 0, y: zc()}); for(const q of trail) q.x += U*dt; while(trail.length && trail[0].x > FW/SC) trail.shift();
+  }
+  // couleur selon la vitesse locale / vitesse du foil : bleu (lent) → vert → jaune → rouge (rapide), comme une soufflerie
+  const RAMP = [[0, [37, 99, 235]], [.35, [34, 211, 238]], [.55, [74, 222, 128]], [.72, [250, 204, 21]], [1, [239, 68, 68]]];
+  function rgb(r){ const k = Math.max(0, Math.min(1, (r - .82)/.36)); let i = 1; while(i < RAMP.length - 1 && RAMP[i][0] < k) i++;
+    const [k0, c0] = RAMP[i - 1], [k1, c1] = RAMP[i], f = (k - k0)/(k1 - k0); return c0.map((c, j) => Math.round(c + (c1[j] - c)*f)); }
+  const X = m => WX + m*SC, Y = m => WY - m*SC;
+  function arrow(x0, y0, dx, dy, c, w, lab){
+    const len = Math.hypot(dx, dy); if(len < 4) return;
+    const ux = dx/len, uy = dy/len, x1 = x0 + dx, y1 = y0 + dy, hs = Math.min(12, 4 + len*.15);
+    cx.strokeStyle = 'rgba(2,6,23,.85)'; cx.lineWidth = w + 3.5; cx.lineCap = 'round';
+    cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(x1 - ux*hs*.6, y1 - uy*hs*.6); cx.stroke();
+    cx.strokeStyle = c; cx.lineWidth = w; cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(x1 - ux*hs*.6, y1 - uy*hs*.6); cx.stroke();
+    cx.fillStyle = c; cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x1 - ux*hs - uy*hs*.55, y1 - uy*hs + ux*hs*.55); cx.lineTo(x1 - ux*hs + uy*hs*.55, y1 - uy*hs - ux*hs*.55); cx.closePath(); cx.fill();
+    if(lab){ const lx = dx < -Math.abs(dy) ? x1 - 8 : x1 + 6; cx.textAlign = dx < -Math.abs(dy) ? 'right' : 'left'; cx.font = '800 13px system-ui, sans-serif'; cx.lineWidth = 3; cx.strokeStyle = 'rgba(2,6,23,.9)'; cx.strokeText(lab, lx, y1 + 4); cx.fillStyle = c; cx.fillText(lab, lx, y1 + 4); cx.textAlign = 'left'; }
+  }
+  function drawFlow(){
+    cx.fillStyle = '#06142b'; cx.fillRect(0, 0, FW, FH);
+    // carte des vitesses de l'eau (comme une soufflerie) : lent = bleu, rapide = rouge
+    for(let j = 0; j < GY; j++) for(let i = 0; i < GX; i++){
+      const mx = ((i + .5)/GX*FW - WX)/SC, my = (WY - (j + .5)/GY*FH)/SC, [u, v] = induced(mx, my);
+      const c = rgb(Math.hypot(U + u, v)/U), o = (j*GX + i)*4; himg.data[o] = c[0]; himg.data[o+1] = c[1]; himg.data[o+2] = c[2]; himg.data[o+3] = 255;
+    }
+    hctx.putImageData(himg, 0, 0);
+    cx.save(); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; cx.filter = 'blur(6px)'; cx.globalAlpha = .85;
+    cx.drawImage(HM, -12, -12, FW + 24, FH + 24); cx.restore();
+    // filets d'eau : courtes traînées claires qui suivent le courant
+    cx.lineCap = 'round'; cx.strokeStyle = 'rgba(241,245,249,.38)'; cx.lineWidth = 1.3;
+    for(const p of parts){
+      if(p.age < 0.05) continue;
+      const x0 = X(p.px), y0 = Y(p.py), x1 = X(p.x), y1 = Y(p.y);
+      cx.beginPath(); cx.moveTo(x0 - (x1 - x0)*1.5, y0 - (y1 - y0)*1.5); cx.lineTo(x1, y1); cx.stroke();
+    }
+    // trajectoire de l'aile (sa vague dans l'eau)
+    cx.strokeStyle = 'rgba(226,232,240,.35)'; cx.setLineDash([5, 6]); cx.lineWidth = 1.4; cx.beginPath();
+    trail.forEach((q, i) => { const xx = X(q.x), yy = Y(q.y); i ? cx.lineTo(xx, yy) : cx.moveTo(xx, yy); }); cx.stroke(); cx.setLineDash([]);
+    // tourbillons du sillage : petits anneaux qui tournent
+    for(const w of vort){
+      const r = Math.min(16, 3 + Math.abs(w.g)*900), a = Math.max(0, 1 - w.age/2.6)*.9;
+      if(r < 4) continue;
+      cx.strokeStyle = 'rgba(255,255,255,'+(a*.7)+')'; cx.lineWidth = 1.4;
+      const sp = (w.g > 0 ? 1 : -1)*w.age*5;
+      cx.beginPath(); cx.arc(X(w.x), Y(w.y), r, sp, sp + 4.6); cx.stroke();
+    }
+    // mât (vers la planche, hors cadre)
+    cx.strokeStyle = '#cbd5e1'; cx.lineWidth = 5; cx.beginPath(); cx.moveTo(X(-0.01), Y(zc()) - 6); cx.lineTo(X(-0.01) - 4, 0); cx.stroke();
+    // l'aile : profil épais, inclinée de son angle réel par rapport à l'horizontale (angle d'attaque − pente de sa course)
+    const pitch = st.a - st.phi;   // angle de l'aile / horizontale = angle d'attaque − pente de l'eau qui arrive
+    cx.save(); cx.translate(X(0), Y(zc())); cx.rotate(pitch);
+    const c = CH*SC;
+    cx.beginPath(); cx.moveTo(-c/2, 0);
+    for(let i = 0; i <= 30; i++){ const xx = i/30, th = 0.14*(0.2969*Math.sqrt(xx) - 0.126*xx - 0.3516*xx*xx + 0.2843*xx**3 - 0.1015*xx**4)/0.2*c; cx.lineTo(-c/2 + xx*c, -th - xx*(1 - xx)*c*.06); }
+    for(let i = 30; i >= 0; i--){ const xx = i/30, th = 0.14*(0.2969*Math.sqrt(xx) - 0.126*xx - 0.3516*xx*xx + 0.2843*xx**3 - 0.1015*xx**4)/0.2*c; cx.lineTo(-c/2 + xx*c, th*.45 - xx*(1 - xx)*c*.06); }
+    cx.closePath(); cx.fillStyle = '#f8fafc'; cx.fill(); cx.strokeStyle = '#0f172a'; cx.lineWidth = 1.5; cx.stroke();
+    cx.restore();
+    // flèches : poussée de l'eau (bleu), sa part vers l'avant (vert ×2), frein (orange) — échelle 1 px = 9 N
+    const k = 1/16, L = st.L, phi = st.phi, ax = X(-0.01), ay = Y(zc());
+    const lx = -L*Math.sin(phi)*k, ly = -L*Math.cos(phi)*k;   // vers l'avant = vers la gauche à l'écran
+    // l'eau qui arrive sur l'aile : de face, et PAR EN DESSOUS quand l'aile plonge → c'est ça qui fait mordre l'aile
+    { const len = 70, ex = X(-CH/2) - 6, ey = Y(zc()) + 0, sx = ex - Math.cos(phi)*len, sy = ey - Math.sin(phi)*len*-1;
+      arrow(sx, sy, ex - sx, ey - sy, '#a5f3fc', 2.2, ''); cx.font = '700 12px system-ui'; cx.fillStyle = '#a5f3fc'; cx.textAlign = 'right';
+      cx.fillText('l\'eau arrive', sx - 4, sy + 4); cx.textAlign = 'left'; }
+    arrow(ax, ay, lx, ly, '#60a5fa', 4, 'l\'eau pousse');
+    if(st.Fx > 20) arrow(ax - 14, ay - 34, -st.Fx*k*5, 0, '#4ade80', 4, 'vers l\'avant');   // ×5 pour se voir
+    if(st.Fx < -10) arrow(ax + 6, ay + 14, -st.Fx*k*5, 0, '#fb923c', 3, 'frein');
+    // repère : sens d'avancée
+    cx.font = '800 13px system-ui, sans-serif'; cx.fillStyle = 'rgba(226,232,240,.6)'; cx.textAlign = 'left';
+    cx.fillText('◀ tu avances', 14, FH - 14);
+    cx.textAlign = 'right'; cx.fillText(FW < 600 ? 'sillage ▶' : 'l\'eau et les tourbillons partent en arrière ▶', FW - 14, FH - 14); cx.textAlign = 'left';
+    if(stalled){ cx.fillStyle = 'rgba(6,20,43,.55)'; cx.fillRect(0, 0, FW, FH); cx.font = '900 '+(FW < 600 ? 22 : 30)+'px system-ui'; cx.fillStyle = '#fca5a5'; cx.textAlign = 'center';
+      cx.fillText('💦 trop lent : tu touches l\'eau', FW/2, FH/2); cx.font = '700 15px system-ui'; cx.fillStyle = '#e2e8f0';
+      cx.fillText('pompe plus fort ou plus vite, puis ↺ relancer', FW/2, FH/2 + 28); cx.textAlign = 'left'; }
+  }
+
+  /* ---------- courbes : vitesse (km/h) et poussée vers l'avant ---------- */
+  const cvP = $('cv-plot'), px = cvP.getContext('2d'), PH = 210, WIN = 3; let PW = 900;
+  const hist = [];
+  function drawPlot(){
+    px.fillStyle = '#0a0f1d'; px.fillRect(0, 0, PW, PH);
+    const x0 = 60, x1 = PW - 20, mid = 112;
+    const tx = tt => x0 + (tt - (t - WIN))/WIN*(x1 - x0);
+    // bandeau vitesse
+    const vy = v => 92 - (v - 0)/30*78;
+    px.strokeStyle = 'rgba(148,163,184,.15)'; px.lineWidth = 1; px.font = '700 11px system-ui'; px.fillStyle = '#64748b';
+    for(const v of [0, 10, 20, 30]){ px.beginPath(); px.moveTo(x0, vy(v)); px.lineTo(x1, vy(v)); px.stroke(); px.fillText(v+' km/h', 6, vy(v) + 4); }
+    px.strokeStyle = 'rgba(252,165,165,.5)'; px.setLineDash([4, 4]); px.beginPath(); px.moveTo(x0, vy(9.3)); px.lineTo(x1, vy(9.3)); px.stroke(); px.setLineDash([]);
+    px.fillStyle = '#fca5a5'; px.fillText('décollage ~9 km/h', x1 - 112, vy(9.3) - 4);
+    px.strokeStyle = '#facc15'; px.lineWidth = 2.4; px.beginPath(); hist.forEach((h, i) => { const xx = tx(h.t), yy = vy(h.v*3.6); i ? px.lineTo(xx, yy) : px.moveTo(xx, yy); }); px.stroke();
+    px.fillStyle = '#facc15'; px.font = '800 12px system-ui'; px.fillText('vitesse', x0 + 4, 14);
+    // bandeau poussée
+    const fy = f => mid + 52 - f/800*46;
+    px.strokeStyle = 'rgba(148,163,184,.25)'; px.beginPath(); px.moveTo(x0, fy(0)); px.lineTo(x1, fy(0)); px.stroke();
+    px.fillStyle = '#64748b'; px.font = '700 11px system-ui'; px.fillText('0', 40, fy(0) + 4);
+    px.strokeStyle = '#60a5fa'; px.lineWidth = 1.6; px.globalAlpha = .8; px.beginPath(); hist.forEach((h, i) => { const xx = tx(h.t), yy = fy(h.L/4); i ? px.lineTo(xx, yy) : px.moveTo(xx, yy); }); px.stroke(); px.globalAlpha = 1;
+    px.strokeStyle = '#4ade80'; px.lineWidth = 2.4; px.beginPath(); hist.forEach((h, i) => { const xx = tx(h.t), yy = fy(h.Fx); i ? px.lineTo(xx, yy) : px.moveTo(xx, yy); }); px.stroke();
+    px.font = '800 12px system-ui'; px.fillStyle = '#4ade80'; px.fillText('poussée vers l\'avant', x0 + 4, mid + 2);
+    px.fillStyle = '#60a5fa'; px.fillText('l\'eau qui te porte (÷4)', x0 + (PW < 600 ? 150 : 170), mid + 2);
+    px.fillStyle = '#64748b'; px.font = '700 11px system-ui'; px.fillText('temps →', x1 - 50, PH - 6);
+  }
+
+  /* ---------- boucle ---------- */
+  function fit(){
+    const n = (cvF.clientWidth || 900) < 600; FW = n ? 480 : 900; FH = n ? 400 : 380; PW = n ? 480 : 900; WX = n ? 150 : 300; WY = FH/2;
+    cvF.style.aspectRatio = FW+' / '+FH; cvP.style.aspectRatio = PW+' / '+PH;
+    for(const [c, w, h] of [[cvF, FW, FH], [cvP, PW, PH]]){ const d = Math.min(devicePixelRatio || 1, 2), cw = c.clientWidth || w; c.width = Math.round(cw*d); c.height = Math.round(cw*d*h/w); c.getContext('2d').setTransform(c.width/w, 0, 0, c.width/w, 0, 0); } }
+  addEventListener('resize', fit); fit();
+  let last = 0, run = true, statsT = 0;
+  function frame(now){
+    const dtR = SLOW_STOP ? 0 : (last ? Math.min(.05, (now - last)/1000) : 0)*SLOW; last = now;
+    if(run){
+      const n = 6, dt = dtR/n;
+      for(let i = 0; i < n; i++){ if(!stalled) step(dt); else { U = Math.max(0.8, U - 2*dt); t += dt; } }
+      flowStep(dtR);
+      hist.push({t, v:U, Fx:st.Fx, L:st.L}); while(hist.length && hist[0].t < t - WIN) hist.shift();
+    }
+    drawFlow(); drawPlot();
+    if(!stalled){ const pd = Math.round((st.a - st.phi)*180/Math.PI), aoa = Math.round(st.a*180/Math.PI);
+      $('h-pitch').textContent = 'l\'aile attaque l\'eau à '+aoa+'° · nez '+(pd > 0 ? '+' : '')+pd+'°';
+      $('h-phase').textContent = st.zd < -0.05 ? '⬇ tu appuies' : st.zd > 0.05 ? '⬆ tu relâches' : '↔ bascule'; }
+    statsT += dtR/SLOW; if(statsT > .25){ statsT = 0; stats(); }
+    requestAnimationFrame(frame);
+  }
+  function stats(){
+    const rec = hist.filter(h => h.t > t - 3); if(!rec.length) return;
+    const vs = rec.map(h => h.v*3.6), mean = vs.reduce((a, b) => a + b, 0)/vs.length;
+    $('r-v').textContent = num(mean, 1)+' km/h';
+    $('r-dv').textContent = '±'+num((Math.max(...vs) - Math.min(...vs))/2, 1)+' km/h';
+    $('r-t').textContent = num(rec.reduce((a, h) => a + h.Fx, 0)/rec.length, 0)+' N';
+    if(stalled) $('h-phase').textContent = '—';
+    $('h-state').textContent = stalled ? '💦 tu touches' : '✅ tu voles · ralenti ×5';
+  }
+  // contrôles
+  const sync = () => { $('v-f').textContent = num(P.f, 2).replace(/0$/, '')+' coup/s'; $('v-a').textContent = Math.round(P.A*200)+' cm'; $('v-g').textContent = '×'+num(1 + P.G, 1)+' ton poids';
+    $('i-f').value = P.f; $('i-a').value = P.A*100; $('i-g').value = P.G; };
+  const off = () => document.querySelectorAll('#presets button').forEach(b => b.classList.remove('on'));
+  $('i-f').addEventListener('input', e => { P.f = +e.target.value; off(); sync(); });
+  $('i-a').addEventListener('input', e => { P.A = e.target.value/100; off(); sync(); });
+  $('i-g').addEventListener('input', e => { P.G = +e.target.value; off(); sync(); });
+  document.querySelectorAll('#presets button').forEach(b => b.addEventListener('click', () => { Object.assign(P, PRE[b.dataset.p]); off(); b.classList.add('on'); sync(); relaunch(); }));
+  function relaunch(){ U = 4.2; stalled = false; vort.length = 0; Gprev = st.L/(RHO*U*SPAN); }
+  $('relaunch').addEventListener('click', relaunch);
+  sync();
+  // on démarre déjà en rythme : 6 s pré-calculées (courbes remplies, sillage formé)
+  function warm(sec){ for(let i = 0; i < sec*240; i++){ step(1/240); if(i % 4 === 0){ flowStep(1/60); hist.push({t, v:U, Fx:st.Fx, L:st.L}); } } while(hist.length && hist[0].t < t - WIN) hist.shift(); }
+  warm(6);
+  { const m = /ph=([\d.]+)/.exec(location.hash); if(m){ const target = +m[1]; let g = 0; while(Math.abs(ph - target) > 0.01 && g++ < 5000){ step(1/240); if(g % 4 === 0) flowStep(1/60); } SLOW_STOP = true; } }   // capture d'écran à une phase donnée
+  if(RM) run = false;
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

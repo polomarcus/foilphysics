@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Sticker — Foil House Simulator</title>
+<!-- 🏷️ Stickers (locaux, jamais déployés) : fond transparent, 1200 × 1200. ?v=badge (rectangle penché) · ?v=rond (rond, texte en cercle).
+     Export PNG transparent : Chrome headless --default-background-color=00000000 --window-size=1200,1200 -->
+<style>
+  html, body{margin:0; background:transparent;}
+  svg{display:block; width:1200px; height:1200px;}
+  text{font-family:system-ui, -apple-system, "Segoe UI", sans-serif; font-weight:900;}
+</style>
+</head>
+<body>
+<svg id="s" viewBox="0 0 1200 1200" xmlns="http://www.w3.org/2000/svg"></svg>
+<canvas id="wv" width="1600" height="1900" style="display:none"></canvas>
+<iframe id="src" style="position:absolute;left:-5000px;top:0;width:2600px;height:1400px;border:0"></iframe>
+<script>
+(function(){
+  const V = (/[?&]v=(\w+)/.exec(location.search) || [])[1] || 'badge';
+  if(V === 'vague'){ vague(); return; }
+  // défs communes : fonds, brillance, ombre du découpage
+  const defs = `<defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e1b4b"/><stop offset=".55" stop-color="#4c1d95"/><stop offset="1" stop-color="#0c4a6e"/></linearGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fde68a"/><stop offset=".5" stop-color="#fbbf24"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+    <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".48" stop-color="#e9d5ff"/><stop offset=".52" stop-color="#c4b5fd"/><stop offset="1" stop-color="#f5f3ff"/></linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity=".08"/><stop offset=".46" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="streak" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#c084fc" stop-opacity=".55"/><stop offset="1" stop-color="#c084fc" stop-opacity="0"/></radialGradient>
+    <filter id="drop" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#0f172a" flood-opacity=".45"/></filter>
+    <filter id="tsh"><feDropShadow dx="0" dy="6" stdDeviation="0" flood-color="#1e1b4b" flood-opacity=".9"/></filter>
+  </defs>`;
+  // petite vague stylisée (sillage du foil) + points colorés = les 4 outils (carve, longue distance, vitesse, débuter)
+  const wave = (x, y, w, col) => `<path d="M${x} ${y} q ${w*.125} ${-w*.09} ${w*.25} 0 t ${w*.25} 0 t ${w*.25} 0 t ${w*.25} 0" fill="none" stroke="${col}" stroke-width="${w*.035}" stroke-linecap="round"/>`;
+  const dots = (cx, y, r, gap) => ['#c084fc', '#38bdf8', '#f59e0b', '#34d399'].map((c, i) => `<circle cx="${cx + (i - 1.5)*gap}" cy="${y}" r="${r}" fill="${c}" stroke="#0f172a" stroke-width="${r*.35}"/>`).join('');
+  let body = '';
+  if(V === 'badge'){
+    // rectangle arrondi penché, bord blanc épais (découpe), brillance en haut + reflet en biais
+    const w = 900, h = 560, r = 90;
+    body = `<g transform="translate(600 600) rotate(-9)">
+      <rect x="${-w/2 - 34}" y="${-h/2 - 34}" width="${w + 68}" height="${h + 68}" rx="${r + 34}" fill="#fff" filter="url(#drop)"/>
+      <clipPath id="c"><rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="${r}"/></clipPath>
+      <g clip-path="url(#c)">
+        <rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" fill="url(#bg)"/>
+        <circle cx="260" cy="-170" r="330" fill="url(#glow)"/>
+        ${wave(-380, 252, 760, 'rgba(56,189,248,.35)')}
+        ${wave(-420, 282, 840, 'rgba(192,132,252,.25)')}
+        <text x="0" y="-118" text-anchor="middle" font-size="92" letter-spacing="10" fill="url(#chrome)" filter="url(#tsh)">FOIL HOUSE</text>
+        <text x="0" y="40" text-anchor="middle" font-size="150" letter-spacing="-2" fill="url(#title)" filter="url(#tsh)" transform="rotate(-3)">SIMULATOR</text>
+        ${dots(0, 122, 20, 64)}
+        <text x="0" y="214" text-anchor="middle" font-size="40" letter-spacing="3" fill="#e0f2fe" opacity=".95">PUMP FOIL · PHYSICS</text>
+        <rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h*.55}" fill="url(#gloss)"/>
+        <rect x="-700" y="-60" width="1400" height="70" fill="url(#streak)" transform="rotate(-24)"/>
+        <rect x="-700" y="40" width="1400" height="22" fill="url(#streak)" transform="rotate(-24)" opacity=".7"/>
+      </g>
+      <rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="${r}" fill="none" stroke="#fbbf24" stroke-width="10"/>
+      <!-- étoile « NEW » en coin, de travers -->
+      <g transform="translate(${w/2 - 40} ${-h/2 + 10}) rotate(18)">
+        <path d="${star(0, 0, 112, 88, 16)}" fill="#fff" filter="url(#drop)"/>
+        <path d="${star(0, 0, 98, 76, 16)}" fill="#fbbf24"/>
+        <text x="0" y="16" text-anchor="middle" font-size="48" fill="#1e1b0b">NEW</text>
+      </g>
+    </g>`;
+  } else {
+    // rond : texte en cercle, vague au centre, bord blanc, brillance
+    const R = 400;
+    body = `<g transform="translate(600 600) rotate(-12)">
+      <circle r="${R + 40}" fill="#fff" filter="url(#drop)"/>
+      <clipPath id="c"><circle r="${R}"/></clipPath>
+      <g clip-path="url(#c)">
+        <circle r="${R}" fill="url(#bg)"/>
+        <circle cx="120" cy="-160" r="300" fill="url(#glow)"/>
+        <path id="arcT" d="M ${-R + 80} 0 A ${R - 80} ${R - 80} 0 0 1 ${R - 80} 0" fill="none"/>
+        <path id="arcB" d="M ${-R + 50} 0 A ${R - 50} ${R - 50} 0 0 0 ${R - 50} 0" fill="none"/>
+        <text font-size="84" letter-spacing="8" fill="url(#chrome)" filter="url(#tsh)"><textPath href="#arcT" startOffset="50%" text-anchor="middle">FOIL HOUSE</textPath></text>
+        <text font-size="44" letter-spacing="6" fill="#e0f2fe"><textPath href="#arcB" startOffset="50%" text-anchor="middle">PUMP FOIL · PHYSICS</textPath></text>
+        <text x="0" y="40" text-anchor="middle" font-size="118" fill="url(#title)" filter="url(#tsh)" transform="rotate(-4)">SIMULATOR</text>
+        ${wave(-230, 118, 460, '#38bdf8')}
+        ${dots(0, 190, 17, 56)}
+        <ellipse cx="-60" cy="-230" rx="330" ry="170" fill="url(#gloss)"/>
+        <rect x="-600" y="-40" width="1200" height="56" fill="url(#streak)" transform="rotate(-30)"/>
+      </g>
+      <circle r="${R}" fill="none" stroke="#fbbf24" stroke-width="10"/>
+    </g>`;
+  }
+  function star(cx, cy, ro, ri, n){ let d = ''; for(let i = 0; i < n*2; i++){ const a = -Math.PI/2 + i*Math.PI/n, r = i % 2 ? ri : ro; d += (i ? 'L' : 'M') + (cx + r*Math.cos(a)).toFixed(1) + ' ' + (cy + r*Math.sin(a)).toFixed(1); } return d + 'Z'; }
+  document.getElementById('s').innerHTML = defs + body;
+  document.title = 'READY';
+
+  /* ---------- 🌊 variante « vague » : le bonhomme qui carve (animation de la page carve), la vague donne la forme du sticker ---------- */
+  function vague(){
+    document.getElementById('s').style.display = 'none';
+    const out = document.getElementById('wv'); out.style.display = 'block'; out.style.width = '1600px'; out.style.height = '1900px';
+    document.body.style.width = '1600px';
+    const fr = document.getElementById('src');
+    fr.src = 'carve.html?video=1&lang=fr&v=' + Date.now();
+    fr.onload = () => setTimeout(() => {
+      const D = fr.contentDocument, W8 = D.defaultView, an = D.getElementById('anim-cv');
+      an.style.width = '2400px'; W8.dispatchEvent(new Event('resize'));
+      let t = performance.now(); for(let i = 0; i < 90; i++){ t += 33; W8.animTick(t); }   // une image où le rider est en plein virage
+      draw(an);
+    }, 1500);
+  }
+  function draw(an){
+    const c = document.getElementById('wv').getContext('2d'), CW = 1600, CH = 1900;
+    // image recadrée : le tube (à gauche) et le rider (u = 0 → 250 du repère 320 × 150)
+    const sx = an.width/320, cropW = 250*sx, cropH = 150*sx;
+    const img = document.createElement('canvas'); img.width = Math.round(cropW); img.height = Math.round(cropH);
+    const ig = img.getContext('2d');
+    ig.filter = 'brightness(1.45) saturate(1.35) hue-rotate(-12deg)';   // ambiance plage : eau turquoise lumineuse (l'animation est « de nuit »)
+    ig.drawImage(an, 0, 0, cropW, cropH, 0, 0, cropW, cropH); ig.filter = 'none';
+    // crête : une ligne douce dessinée (plus d'image de l'animation : sans le bonhomme, juste la vague)
+    const sm = []; for(let x = 0; x <= img.width; x += 8) sm.push([x, img.height*(.31 + .025*Math.sin(x/img.width*5.2) + .02*x/img.width)]);
+    const px = null;
+    const S = 1240/img.width, X0 = 190, Y0 = 420, IW = img.width*S, IH = img.height*S, BAND = 540;
+    const P = (x, y) => [X0 + x*S, Y0 + y*S];
+    const ly = P(0, sm[0][1])[1], yBot = Y0 + IH + BAND, i20 = Math.round(sm.length*.2);
+    // ---- silhouette : lèvre qui déferle (gauche) → crête → bord droit → plage au bord ondulé
+    const sil = new Path2D();
+    sil.moveTo(X0 + 4, yBot - 60);
+    sil.lineTo(X0 + 4, ly + 150);
+    sil.lineTo(X0 - 40, ly + 110);
+    sil.bezierCurveTo(X0 - 60, ly - 120, X0 + 40, ly - 170, X0 + 170, ly - 160);
+    sil.bezierCurveTo(X0 + 300, ly - 145, X0 + 330, ly - 60, P(sm[i20][0], 0)[0], P(0, sm[i20][1] + 4)[1]);
+    for(let i = i20; i < sm.length; i++){ const [x, y] = P(sm[i][0], sm[i][1] + 4); sil.lineTo(x, y); }
+    const xR = X0 + IW, yR = P(0, sm[sm.length - 1][1] + 4)[1];
+    sil.quadraticCurveTo(xR - 4, yR, xR - 4, yR + 60);
+    sil.lineTo(xR - 4, yBot - 80);
+    const nW = 5, wv = (xR - 4 - (X0 + 4))/nW;
+    for(let i = 0; i < nW; i++){ const x1 = xR - 4 - i*wv; sil.quadraticCurveTo(x1 - wv/2, yBot + (i % 2 ? -10 : 34), x1 - wv, yBot - 30); }
+    sil.closePath();
+    // le soleil rétro qui se lève derrière la vague (il fait partie de la découpe)
+    const sunX = X0 + IW*.74, sunY = P(0, sm[Math.round(sm.length*.74)][1])[1] - 20, sunR = 215;
+    const sun = new Path2D(), NR = 14;   // soleil du Sud : disque + rayons pointus (la découpe blanche suit les rayons)
+    for(let i = 0; i < NR*2; i++){ const an = -Math.PI/2 + i*Math.PI/NR, r = i % 2 ? sunR*1.02 : sunR*1.32; i ? sun.lineTo(sunX + r*Math.cos(an), sunY + r*Math.sin(an)) : sun.moveTo(sunX + r*Math.cos(an), sunY + r*Math.sin(an)); }
+    sun.closePath();
+    c.clearRect(0, 0, CW, CH);
+    c.save(); c.translate(CW/2, CH/2); c.rotate(-6*Math.PI/180); c.translate(-CW/2, -CH/2);
+    // découpe blanche (soleil + vague) + ombre
+    c.save(); c.shadowColor = 'rgba(15,23,42,.4)'; c.shadowBlur = 40; c.shadowOffsetY = 22;
+    c.lineJoin = 'round'; c.lineWidth = 64; c.strokeStyle = '#fff'; c.fillStyle = '#fff';
+    c.stroke(sun); c.fill(sun); c.stroke(sil); c.fill(sil); c.restore();
+    // le soleil : rayons jaune d'or, disque jaune vif (plein midi, pas un coucher de soleil)
+    c.save(); c.clip(sun);
+    c.fillStyle = '#ffb703'; c.fillRect(sunX - sunR*1.5, sunY - sunR*1.5, sunR*3, sunR*3);
+    const sd = c.createRadialGradient(sunX - sunR*.3, sunY - sunR*.35, 10, sunX, sunY, sunR); sd.addColorStop(0, '#fff6b0'); sd.addColorStop(.55, '#ffe14d'); sd.addColorStop(1, '#ffc81a');
+    c.fillStyle = sd; c.beginPath(); c.arc(sunX, sunY, sunR*.86, 0, Math.PI*2); c.fill();
+    c.lineWidth = 10; c.strokeStyle = '#ffffff'; c.globalAlpha = .7; c.beginPath(); c.arc(sunX, sunY, sunR*.86, 0, Math.PI*2); c.stroke(); c.globalAlpha = 1;
+    c.restore();
+    // mouettes
+    c.save(); c.strokeStyle = '#1e3a5f'; c.lineWidth = 9; c.lineCap = 'round'; c.lineJoin = 'round';
+    [[sunX - 60, sunY - 70, 1], [sunX + 55, sunY - 115, .75]].forEach(([gx, gy, k]) => { c.beginPath(); c.moveTo(gx - 46*k, gy); c.quadraticCurveTo(gx - 22*k, gy - 26*k, gx, gy); c.quadraticCurveTo(gx + 22*k, gy - 26*k, gx + 46*k, gy); c.stroke(); });
+    c.restore();
+    // contenu de la vague
+    c.save(); c.clip(sil);
+    const sand = c.createLinearGradient(0, Y0 + IH - 40, 0, yBot + 40); sand.addColorStop(0, '#f6dfae'); sand.addColorStop(1, '#e9bb78');
+    c.fillStyle = sand; c.fillRect(0, 0, CW, CH);
+    // 🌊 la face de la vague, peinte : turquoise lumineux en haut → bleu profond en bas
+    const crY = P(0, sm[0][1])[1];
+    const face = c.createLinearGradient(0, crY, 0, Y0 + IH); face.addColorStop(0, '#6ff7dc'); face.addColorStop(.35, '#22c3c0'); face.addColorStop(.75, '#0e86a6'); face.addColorStop(1, '#0a5f86');
+    c.fillStyle = face; c.fillRect(X0 - 80, crY - 40, IW + 160, Y0 + IH - crY + 60);
+    // le creux du tube sous la lèvre (à gauche), sombre et profond
+    // creux sous la lèvre : fond sarcelle foncé (rien de la plage ne doit se voir dedans), puis ombre douce qui s'efface vers le bas
+    c.fillStyle = '#0f7b8f'; c.fillRect(X0 - 80, crY - 230, 460, 240);
+    const tb = c.createRadialGradient(X0 + 120, crY + 40, 10, X0 + 120, crY + 40, 330); tb.addColorStop(0, 'rgba(8,92,112,.75)'); tb.addColorStop(1, 'rgba(8,92,112,0)');
+    c.fillStyle = tb; c.fillRect(X0 - 220, crY - 300, 680, 680);
+    // reflets : traits clairs sur la face (lignes d'eau), plus nombreux en haut
+    c.lineCap = 'round';
+    for(let k = 0; k < 46; k++){ const fx = ((k*263) % 997)/997, fy = ((k*571) % 991)/991;
+      const x = X0 + 260 + fx*(IW - 300), y = crY + 40 + fy*fy*(IH - 260), L = 40 + 70*(1 - fy);
+      c.strokeStyle = 'rgba(255,255,255,'+(.42 - .3*fy).toFixed(2)+')'; c.lineWidth = 7 - 4*fy;
+      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + L/2, y - 6, x + L, y); c.stroke(); }
+    // lumière du soleil sur l'eau (sous le soleil)
+    const glx = X0 + IW*.74, glw = c.createRadialGradient(glx, crY + 30, 10, glx, crY + 30, 260); glw.addColorStop(0, 'rgba(255,240,150,.7)'); glw.addColorStop(1, 'rgba(255,240,150,0)');
+    c.fillStyle = glw; c.fillRect(glx - 280, crY - 20, 560, 320);
+    // écume le long de la crête
+    c.save(); c.lineWidth = 12; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = 'rgba(255,255,255,.9)'; c.beginPath();
+    for(let i = i20; i < sm.length; i++){ const [x, y] = P(sm[i][0], sm[i][1] + 10); i === i20 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke(); c.restore();
+    // le rivage : l'eau se termine en écume ondulée sur le sable
+    const shore = Y0 + IH - 70;
+    c.beginPath(); c.moveTo(0, shore);
+    for(let x = 0; x <= CW; x += 40) c.lineTo(x, shore + 26*Math.sin(x/95) + 12*Math.sin(x/37));
+    c.lineTo(CW, CH); c.lineTo(0, CH); c.closePath(); c.fillStyle = sand; c.fill();
+    c.lineWidth = 16; c.strokeStyle = 'rgba(255,255,255,.95)'; c.beginPath();
+    for(let x = 0; x <= CW; x += 40){ const y = shore + 26*Math.sin(x/95) + 12*Math.sin(x/37); x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
+    c.lineWidth = 6; c.strokeStyle = 'rgba(255,255,255,.6)'; c.beginPath();
+    for(let x = 0; x <= CW; x += 40){ const y = shore + 30 + 20*Math.sin(x/80 + 1) ; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
+    // petites rides dans le sable
+    c.strokeStyle = 'rgba(176,120,60,.28)'; c.lineWidth = 5;
+    for(let k = 0; k < 4; k++){ const yy = shore + 120 + k*62; c.beginPath(); for(let x = X0; x <= X0 + IW; x += 30){ const y = yy + 7*Math.sin(x/50 + k); x === X0 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke(); }
+    // la lèvre qui déferle (turquoise, écume claire)
+    const lip = new Path2D();
+    lip.moveTo(X0 - 60, ly + 140); lip.bezierCurveTo(X0 - 60, ly - 120, X0 + 40, ly - 170, X0 + 170, ly - 160);
+    lip.bezierCurveTo(X0 + 300, ly - 145, X0 + 340, ly - 40, X0 + 330, ly + 10);
+    lip.bezierCurveTo(X0 + 250, ly - 110, X0 + 120, ly - 120, X0 + 70, ly - 20);
+    lip.bezierCurveTo(X0 + 40, ly + 40, X0 + 50, ly + 120, X0 + 80, ly + 200);
+    lip.closePath();
+    const lg = c.createLinearGradient(X0, ly - 170, X0 + 200, ly + 160); lg.addColorStop(0, '#b6fff0'); lg.addColorStop(.5, '#38d1bf'); lg.addColorStop(1, '#14879a');
+    c.fillStyle = lg; c.fill(lip);
+    c.lineWidth = 16; c.strokeStyle = '#fff'; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(X0 - 30, ly + 30); c.bezierCurveTo(X0 - 40, ly - 100, X0 + 50, ly - 150, X0 + 170, ly - 148); c.bezierCurveTo(X0 + 270, ly - 135, X0 + 310, ly - 70, X0 + 318, ly - 10); c.stroke();
+    for(let i = 0; i < 26; i++){ const bx = X0 + 300 + Math.sin(i*7.3)*30, by = ly - 10 + (i/25)*40 + Math.cos(i*3.1)*14; c.beginPath(); c.arc(bx + i*2, by, 5 + (i*7 % 9), 0, 7); c.fillStyle = 'rgba(255,255,255,'+(.6 + (i % 3)*.13)+')'; c.fill(); }
+    // 🏠 la Foil House : maisonnette provençale (le héros du sticker) — posée sur la plage, la mer derrière
+    (function house(hx, hy, k){
+      const N = '#1e3a5f', BLUE = '#2f6fb3', ROOF = '#d9643f';
+      c.save(); c.translate(hx, hy); c.scale(k, k); c.lineJoin = 'round'; c.lineCap = 'round';
+      const R = (x, y, w, h, r) => { c.beginPath(); if(c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); };
+      // ombre sur le sable
+      c.fillStyle = 'rgba(150,100,50,.28)'; c.beginPath(); c.ellipse(16, 8, 230, 26, 0, 0, Math.PI*2); c.fill();
+      // cheminée (derrière le toit)
+      c.fillStyle = ROOF; R(92, -300, 40, 90, 4); c.fill(); c.lineWidth = 7; c.strokeStyle = N; c.stroke();
+      c.fillStyle = '#b84a2c'; R(84, -310, 56, 16, 5); c.fill(); c.stroke();
+      // murs crème chaud + soubassement en pierre
+      const wall = c.createLinearGradient(0, -200, 0, 0); wall.addColorStop(0, '#fff8e6'); wall.addColorStop(1, '#f6e3bd');
+      c.fillStyle = wall; R(-160, -200, 320, 200, 6); c.fill(); c.lineWidth = 8; c.strokeStyle = N; c.stroke();
+      c.fillStyle = '#e8cf9f'; R(-160, -30, 320, 30, 4); c.fill(); c.stroke();
+      c.lineWidth = 3; c.strokeStyle = 'rgba(30,58,95,.35)'; for(let x = -140; x < 150; x += 46){ c.beginPath(); c.moveTo(x, -30); c.lineTo(x + 8, 0); c.stroke(); }
+      // toit de tuiles provençales (faible pente, large débord) + génoise sous l'avant-toit
+      c.fillStyle = ROOF; c.beginPath(); c.moveTo(-200, -192); c.lineTo(0, -282); c.lineTo(200, -192); c.closePath(); c.fill(); c.lineWidth = 8; c.strokeStyle = N; c.stroke();
+      c.save(); c.clip(); c.strokeStyle = 'rgba(255,214,180,.75)'; c.lineWidth = 5;
+      for(let r = 0; r < 4; r++){ const y = -202 - r*22; for(let x = -200; x <= 200; x += 24){ c.beginPath(); c.arc(x + (r % 2)*12, y, 11, 0, Math.PI); c.stroke(); } }
+      c.restore();
+      c.fillStyle = '#f2c7a5'; for(let row = 0; row < 2; row++) for(let x = -150; x <= 150; x += 20){ c.beginPath(); c.arc(x + row*10, -186 + row*9, 9 - row*2, 0, Math.PI); c.fill(); }
+      c.lineWidth = 4; c.strokeStyle = N; c.beginPath(); c.moveTo(-160, -170); c.lineTo(160, -170); c.stroke();
+      // porte cintrée bleue (lames), marche, poignée
+      c.fillStyle = '#e8cf9f'; R(-50, -6, 100, 10, 3); c.fill(); c.lineWidth = 5; c.strokeStyle = N; c.stroke();
+      c.fillStyle = BLUE; c.beginPath(); c.moveTo(-36, -6); c.lineTo(-36, -100); c.quadraticCurveTo(0, -140, 36, -100); c.lineTo(36, -6); c.closePath(); c.fill(); c.lineWidth = 7; c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 3; for(const x of [-18, 0, 18]){ c.beginPath(); c.moveTo(x, -10); c.lineTo(x, x ? -108 : -118); c.stroke(); }
+      c.fillStyle = '#ffd166'; c.beginPath(); c.arc(22, -52, 5, 0, 7); c.fill();
+      // fenêtres : vitre, croisillon, volets ouverts à lames, jardinière fleurie
+      const win = cx => {
+        c.fillStyle = '#cfeaff'; R(cx - 30, -150, 60, 56, 4); c.fill(); c.lineWidth = 6; c.strokeStyle = N; c.stroke();
+        c.lineWidth = 4; c.beginPath(); c.moveTo(cx, -150); c.lineTo(cx, -94); c.moveTo(cx - 30, -122); c.lineTo(cx + 30, -122); c.stroke();
+        for(const sx of [cx - 58, cx + 32]){ c.fillStyle = BLUE; R(sx, -152, 26, 60, 3); c.fill(); c.lineWidth = 5; c.stroke();
+          c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 2.5; for(let y = -144; y < -96; y += 9){ c.beginPath(); c.moveTo(sx + 5, y); c.lineTo(sx + 21, y); c.stroke(); } c.strokeStyle = N; }
+        c.fillStyle = '#b84a2c'; R(cx - 36, -94, 72, 14, 4); c.fill(); c.lineWidth = 5; c.stroke();
+        for(let i = 0; i < 7; i++){ c.fillStyle = ['#ff5d8f', '#ff9ec0', '#ff5d8f', '#ffd166', '#ff5d8f', '#ff9ec0', '#ff5d8f'][i]; c.beginPath(); c.arc(cx - 30 + i*10, -98 - (i % 2)*5, 6.5, 0, 7); c.fill(); }
+        c.fillStyle = '#4caf6e'; for(let i = 0; i < 4; i++){ c.beginPath(); c.ellipse(cx - 24 + i*16, -91, 6, 3, .4, 0, 7); c.fill(); } };
+      win(-95); win(95);
+      // bougainvillier rose qui grimpe à l'angle et au-dessus de la porte
+      const bloom = (x, y, r) => { c.fillStyle = '#4caf6e'; c.beginPath(); c.ellipse(x - r*.6, y + r*.5, r*.7, r*.35, .5, 0, 7); c.fill();
+        c.fillStyle = '#e83e8c'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.fillStyle = '#ff7eb6'; c.beginPath(); c.arc(x - r*.3, y - r*.3, r*.55, 0, 7); c.fill(); };
+      [[150, -40, 16], [158, -70, 14], [148, -100, 15], [160, -128, 13], [146, -156, 14], [128, -176, 12], [-20, -150, 10], [8, -158, 12], [34, -148, 10], [-36, -138, 9]].forEach(([x, y, r]) => bloom(x, y, r));
+      // lanterne à côté de la porte
+      c.lineWidth = 4; c.strokeStyle = N; c.beginPath(); c.moveTo(-58, -118); c.lineTo(-58, -104); c.stroke();
+      c.fillStyle = '#ffe082'; R(-68, -104, 20, 26, 4); c.fill(); c.lineWidth = 4; c.stroke();
+      c.restore();
+    })(X0 + 300, shore + 245, 1.05);
+    // texte rétro surf sur le sable : gros, contour bleu nuit, ombre décalée
+    const cxT = X0 + IW/2 + 40, ty = shore + 225;
+    const retro = (txt, x, y, size, fill, rot) => { c.save(); c.translate(x, y); c.rotate(rot || 0); c.font = '900 '+size+'px system-ui, -apple-system, sans-serif'; c.textAlign = 'center';
+      c.lineJoin = 'round'; c.fillStyle = '#1e3a5f'; c.fillText(txt, size*.06, size*.08);              // ombre décalée
+      c.lineWidth = size*.16; c.strokeStyle = '#1e3a5f'; c.strokeText(txt, 0, 0); c.fillStyle = fill; c.fillText(txt, 0, 0); c.restore(); };
+    retro('FOIL HOUSE', cxT, ty + 110, 96, '#fff', -2*Math.PI/180);
+    const coral = c.createLinearGradient(0, ty + 170, 0, ty + 320); coral.addColorStop(0, '#ffd166'); coral.addColorStop(1, '#ff7a59');
+    retro('SIMULATOR', cxT, ty + 285, 172, coral, -4*Math.PI/180);
+    // brillance : haut du sticker + reflet en biais
+    const gl = c.createLinearGradient(0, ly - 200, 0, Y0 + IH*.5); gl.addColorStop(0, 'rgba(255,255,255,.4)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gl; c.fillRect(0, 0, CW, Y0 + IH*.5);
+    c.save(); c.translate(CW*.55, CH*.5); c.rotate(-0.5); const st = c.createLinearGradient(-900, 0, 900, 0); st.addColorStop(0, 'rgba(255,255,255,0)'); st.addColorStop(.5, 'rgba(255,255,255,.25)'); st.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = st; c.fillRect(-900, -40, 1800, 80); c.fillRect(-900, 70, 1800, 18); c.restore();
+    c.restore();
+    c.restore();
+    // recadrage automatique sur le sticker (+ marge transparente pour l'ombre)
+    const cvs = document.getElementById('wv'), d = c.getImageData(0, 0, CW, CH).data; let x0 = CW, y0 = CH, x1 = 0, y1 = 0;
+    for(let y = 0; y < CH; y += 2) for(let x = 0; x < CW; x += 2) if(d[(y*CW + x)*4 + 3] > 8){ if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; }
+    const M = 30, w = x1 - x0 + 2*M, h = y1 - y0 + 2*M, cut = c.getImageData(x0 - M, y0 - M, w, h);
+    cvs.width = w; cvs.height = h; cvs.style.width = w + 'px'; cvs.style.height = h + 'px'; c.putImageData(cut, 0, 0);
+    document.title = 'READY ' + w + 'x' + h;
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vidéo Insta — les cales de stab</title>
+<!-- 🎬 Vidéo Insta (locale, jamais déployée) : les cales de stab (+ / 0 / −). 9:16, 1080 × 1920.
+     L'animation « main par la fenêtre » est la VRAIE figure de la page longue distance (window.ldFig en ?video=1).
+     Les simulateurs ne modélisent pas l'angle de cale : la vidéo reste qualitative (ordre de grandeur ~5 W, repris de la page).
+     ?lang=en · ?court=1 · ?auto=1 (enregistre et envoie au petit serveur local) · ?sheet=i:t,… (planche d'images pour vérifier) -->
+<style>
+  :root{ --bg:#0f172a; --txt:#f1f5f9; --muted:#94a3b8; --amber:#fbbf24; }
+  html,body{margin:0; background:#000; color:var(--txt); font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}
+  .wrap{display:flex; gap:24px; padding:16px; align-items:flex-start; flex-wrap:wrap; justify-content:center;}
+  #stage{flex:0 0 auto; width:min(calc(min(92vh, 1280px)*9/16), 100%); height:auto; aspect-ratio:9/16; background:var(--bg); border-radius:14px; box-shadow:0 10px 40px rgba(0,0,0,.6);}
+  .side{flex:1 1 260px; max-width:340px; font-size:14px; line-height:1.5; color:var(--muted);}
+  .side h1{color:var(--txt); font-size:20px; margin:0 0 8px;}
+  .side button{display:block; width:100%; margin:8px 0; padding:10px 14px; border-radius:999px; border:1px solid var(--amber); background:transparent; color:var(--amber); font:inherit; font-weight:800; cursor:pointer;}
+  .side button.main{background:var(--amber); color:#1e1b0b;}
+  .side button:disabled{opacity:.5; cursor:default;}
+  #st{color:var(--txt); font-weight:700; min-height:1.5em;}
+  #dl a{color:var(--amber); font-weight:800;}
+  iframe{position:absolute; left:-4000px; top:0; width:600px; height:1600px; border:0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <canvas id="stage" width="1080" height="1920"></canvas>
+  <div class="side">
+    <h1>🎬 Vidéo Insta · les cales de stab</h1>
+    <p>+, 0 ou − : ce que la cale change sous tes pieds. L'animation vient de la page longue distance. 9:16, 1080 × 1920.</p>
+    <button id="short">⏱️ Version courte</button>
+    <button id="lang">🇬🇧 Version anglaise</button>
+    <button class="main" id="rec" disabled>⏺ Enregistrer la vidéo</button>
+    <button id="play" disabled>▶ Prévisualiser</button>
+    <div id="st">chargement…</div>
+    <div id="dl"></div>
+  </div>
+</div>
+<iframe id="src" aria-hidden="true"></iframe>
+<script>
+(function(){
+const cv = document.getElementById('stage'), W = 1080, H = 1920, c = cv.getContext('2d');
+// pas d'emojis dans la vidéo (retour Paul) — retirés au moment d'écrire
+const noEmo = t => String(t).replace(/(\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}])[️‍⃣\u{1F3FB}-\u{1F3FF}]*(\p{Extended_Pictographic}[️]*)*\s?/gu, '');
+{ const ft = c.fillText.bind(c), mt = c.measureText.bind(c); c.fillText = (t, x, y, m) => m === undefined ? ft(noEmo(t), x, y) : ft(noEmo(t), x, y, m); c.measureText = t => mt(noEmo(t)); }
+const FONT = 'system-ui, -apple-system, sans-serif';
+const rr = (x, y, w, h, r) => { c.beginPath(); if(c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); };
+const cl = v => Math.max(0, Math.min(1, v)), ease = v => { v = cl(v); return v < .5 ? 2*v*v : 1 - (-2*v + 2)**2/2; };
+const backOut = v => { v = cl(v); const s1 = 1.70158; return 1 + (s1 + 1)*(v - 1)**3 + s1*(v - 1)**2; };
+const seg = (t, a, b) => cl((t - a)/(b - a)), lerp = (a, b, k) => a + (b - a)*k;
+let EN = /[?&]lang=en/.test(location.search); const L = (fr, en) => EN ? en : fr;
+const fr = document.getElementById('src'), st = document.getElementById('st'); let PW = null;
+
+/* ---------- scénario ---------- */
+// fig : la figure « rake » de la page longue distance, jouée de f0 à f1 (s) pendant la scène ; tbl : le tableau récap, colonne mise en avant
+const SC_ALL = [
+  {short:4, d:4.5, kind:'intro', title:()=>L('Cales de stab :\n+ ou − ?','Stab shims:\n+ or −?'), sub:()=>L('ce que ça change **sous tes pieds**','what it changes **under your feet**')},
+  {short:4.5, d:5, kind:'fig', f0:.2, f1:2.9, title:()=>L('Sans cale','No shim'), sub:()=>L('l\'aile porte **juste ton poids**','the wing carries **just your weight**')},
+  {short:5, d:5.5, kind:'fig', f0:3, f1:6.5, title:()=>L('Cale +','Shim +'), sub:()=>L('le nez monte un peu :\nmême vitesse, **ça porte plus**','the nose lifts a little:\nsame speed, **more lift**')},
+  {short:5.5, d:6, kind:'fig', f0:6.6, f1:12.8, title:()=>L('Donc tu ralentis','So you slow down'), sub:()=>L('voler lentement = **moins de watts**\nidéal pour la **longue distance**','flying slowly = **fewer watts**\nperfect for **long distance**')},
+  {d:5.5, kind:'tbl', col:1, title:()=>L('Cale 0','Shim 0'), sub:()=>L('moins de frein = **vitesse max plus haute**\nmais ça décolle plus tard','less brake = **higher top speed**\nbut it takes off later')},
+  {d:5.5, kind:'tbl', col:2, title:()=>L('Cale −','Shim −'), sub:()=>L('le nez plonge : **décolle tard**, exigeant\nrarement utile en pump','the nose dips: **late takeoff**, demanding\nrarely useful in pump')},
+  {short:5.5, d:6, kind:'watts', title:()=>L('Ça compte combien ?','How much does it matter?'), sub:()=>L('bien ou mal calé ≈ **~5 W**\ntu tiens moins de 5 min ? **la technique d\'abord**','right vs wrong shim ≈ **~5 W**\nlasting under 5 min? **technique first**')},
+  {short:6, d:6.5, kind:'tbl', col:-1, title:()=>L('En résumé','In short'), sub:()=>L('**+** pour aller loin · **0** pour aller vite','**+** to go far · **0** to go fast')},
+  {short:6, d:6.5, kind:'cta', cta:true, title:()=>L('Et toi ?','And you?'), sub:()=>L('quelle cale sous ton stab ?\ndis-le en **commentaire**','which shim under your stab?\ntell me in the **comments**')}
+];
+const AUTO = /[?&]auto=1/.test(location.search);
+let SC = SC_ALL, TOTAL = 0, SHORT = /[?&]court=1/.test(location.search);
+const nWords = t => String(t || '').replace(/\*\*/g, '').split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
+const readTime = s => Math.max(s.cta ? 5.5 : 0, 1.5 + (nWords(s.title()) + nWords(s.sub()) + (s.kind === 'tbl' ? 10 : 0))/3.5);   // le tableau se lit aussi
+function setMode(sh){ SHORT = sh; SC_ALL.forEach(s => { if(s._d === undefined) s._d = s.d; s.d = Math.max(sh && s.short ? s.short : s._d, readTime(s)); });
+  SC = SC_ALL.filter(s => !sh || s.short); TOTAL = SC.reduce((a, s) => a + s.d, 0); }
+setMode(SHORT);
+
+/* ---------- visuels ---------- */
+const TOP = 640;                                    // haut de la zone visuelle (sous titre + sous-titre)
+// la figure de la page longue distance, en grand (360 × 206 → ×2,8)
+const FC = document.createElement('canvas'); FC.width = 1080; FC.height = Math.round(1080*206/360);
+function fig(now, a){
+  if(!PW || !PW.ldFig) return;
+  const g = FC.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, FC.width, FC.height); g.setTransform(3, 0, 0, 3, 0, 0);
+  PW.ldFig('rake', g, now);
+  const w = 1000, h = w*FC.height/FC.width, x = (W - w)/2, y = TOP + 40;
+  c.save(); c.globalAlpha = a;
+  rr(x - 20, y - 20, w + 40, h + 40, 34); c.fillStyle = '#0b1a33'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#1e3a5f'; c.stroke();
+  c.drawImage(FC, x, y, w, h); c.restore();
+}
+// tableau récap : 3 colonnes (+ / 0 / −), 4 lignes, pastilles de couleur (vert = atout, jaune = moyen, rouge = défaut) + le mot (jamais la couleur seule)
+const G = '#4ade80', Y = '#fbbf24', R = '#f87171';
+const TBL = () => ({cols: [L('Cale +','Shim +'), L('Cale 0','Shim 0'), L('Cale −','Shim −')],
+  rows: [[L('Décolle','Takes off'), [L('tôt','early'), G], [L('moyen','medium'), Y], [L('tard','late'), R]],
+         [L('Vitesse max','Top speed'), [L('moins','lower'), R], [L('haute','high'), G], [L('haute','high'), G]],
+         [L('Pomper','Pumping'), [L('facile','easy'), G], [L('normal','normal'), Y], [L('exigeant','demanding'), R]],
+         [L('Pour','For'), [L('aller loin','going far'), G], [L('aller vite','going fast'), G], [L('course, experts','racing, experts'), Y]]]});
+function table(t, col, a){
+  const T = TBL(), x0 = 28, w = W - 56, lw = 300, cw = (w - lw)/3, hh = 120, rh = 150, y0 = TOP + 40;
+  c.save(); c.globalAlpha = a;
+  rr(x0, y0, w, hh + rh*4, 30); c.fillStyle = '#0b1a33'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#1e3a5f'; c.stroke();
+  T.cols.forEach((n, j) => { const x = x0 + lw + j*cw, on = col < 0 || col === j, k = backOut(seg(t, .15 + j*.12, .55 + j*.12));
+    c.globalAlpha = a*(on ? 1 : .35);
+    if(col === j){ rr(x + 6, y0 + 6, cw - 12, hh + rh*4 - 12, 22); c.fillStyle = 'rgba(251,191,36,.12)'; c.fill(); c.lineWidth = 5; c.strokeStyle = '#fbbf24'; c.stroke(); }
+    c.save(); c.translate(x + cw/2, y0 + 80); c.scale(k, k); c.font = '900 52px '+FONT; c.textAlign = 'center'; c.fillStyle = ['#f59e0b', '#38bdf8', '#c084fc'][j]; c.fillText(n, 0, 0); c.restore(); });
+  T.rows.forEach((r, i) => { const y = y0 + hh + i*rh, ka = seg(t, .5 + i*.18, .9 + i*.18);
+    c.globalAlpha = a*ka; c.strokeStyle = 'rgba(148,163,184,.18)'; c.lineWidth = 2; c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + w, y); c.stroke();
+    c.textAlign = 'left'; c.font = '800 40px '+FONT; c.fillStyle = '#cbd5e1'; c.fillText(r[0], x0 + 26, y + rh/2 + 14);
+    r.slice(1).forEach(([v, col2], j) => { const x = x0 + lw + j*cw, on = col < 0 || col === j; c.globalAlpha = a*ka*(on ? 1 : .35);
+      c.beginPath(); c.arc(x + 30, y + rh/2, 14, 0, 7); c.fillStyle = col2; c.fill();
+      c.fillStyle = '#f1f5f9'; c.font = '800 '+(v.length > 10 ? 34 : 40)+'px '+FONT; const words = v.split(' ');
+      if(v.length > 10 && words.length > 1){ c.fillText(words[0], x + 54, y + rh/2 - 6); c.fillText(words.slice(1).join(' '), x + 54, y + rh/2 + 36); } else c.fillText(v, x + 54, y + rh/2 + 15); }); });
+  c.restore();
+}
+// « ~5 W » : la jauge de tes watts, la part de la cale est minuscule
+function watts(t, a){
+  const x0 = 110, w = W - 220, y = TOP + 200, h = 110, k = ease(seg(t, .3, 1.4)), sh = ease(seg(t, 1.2, 1.8));
+  c.save(); c.globalAlpha = a;
+  c.font = '800 44px '+FONT; c.textAlign = 'left'; c.fillStyle = '#cbd5e1'; c.fillText(L('tes watts en pompant (~250 W)','your pumping watts (~250 W)'), x0, y - 30);
+  rr(x0, y, w, h, 24); c.fillStyle = '#1e293b'; c.fill();
+  rr(x0, y, w*k, h, 24); c.fillStyle = '#38bdf8'; c.fill();
+  const sw = w*5/250; c.fillStyle = '#f59e0b'; rr(x0 + w*k - sw, y, sw*sh, h, 6); c.fill();
+  c.globalAlpha = a*sh; c.strokeStyle = '#f59e0b'; c.lineWidth = 4; c.beginPath(); c.moveTo(x0 + w - sw/2, y + h + 10); c.lineTo(x0 + w - 60, y + h + 110); c.stroke();
+  c.font = '900 64px '+FONT; c.fillStyle = '#f59e0b'; c.textAlign = 'right'; c.fillText(L('la cale : ~5 W','the shim: ~5 W'), x0 + w, y + h + 180);
+  const k2 = seg(t, 2.2, 2.8); c.globalAlpha = a*k2;
+  c.font = '800 46px '+FONT; c.textAlign = 'center'; c.fillStyle = '#e2e8f0'; c.fillText(L('ta technique de pompage','your pumping technique'), W/2, y + 420);
+  c.font = '900 64px '+FONT; c.fillStyle = '#4ade80'; c.fillText(L('pèse bien plus lourd','matters far more'), W/2, y + 500);
+  c.restore();
+}
+function cta(t, fade){
+  const by = 1180, bw = 900, bh = 130, pop = backOut(seg(t, .3, .8)), pulse = 1 + .035*Math.sin(t*5);
+  // les trois cales en grosses pastilles
+  [['+', '#f59e0b'], ['0', '#38bdf8'], ['−', '#c084fc']].forEach(([s, col], i) => { const k = backOut(seg(t, .1 + i*.15, .5 + i*.15)), x = W/2 + (i - 1)*250, y = 870;
+    c.save(); c.translate(x, y); c.scale(k, k); c.beginPath(); c.arc(0, 0, 100, 0, 7); c.fillStyle = col; c.fill(); c.lineWidth = 8; c.strokeStyle = '#0f172a'; c.stroke();
+    c.font = '900 130px '+FONT; c.textAlign = 'center'; c.fillStyle = '#0f172a'; c.fillText(s, 0, 46); c.restore(); });
+  if(pop){ c.save(); c.translate(W/2, by + bh/2); c.scale(pulse*pop, pulse*pop);
+    const g = c.createLinearGradient(-bw/2, 0, bw/2, 0); g.addColorStop(0, '#fbbf24'); g.addColorStop(1, '#f59e0b');
+    c.shadowColor = 'rgba(251,191,36,.55)'; c.shadowBlur = 40; c.fillStyle = g; rr(-bw/2, -bh/2, bw, bh, 70); c.fill();
+    c.shadowBlur = 0; c.fillStyle = '#1e1b0b'; c.textAlign = 'center'; c.font = '900 58px '+FONT; c.fillText('simulator.foil-house.com', 0, 20); c.restore(); }
+  c.font = '800 46px '+FONT; c.fillStyle = '#e2e8f0'; c.textAlign = 'center'; c.globalAlpha = seg(t, .8, 1.2);
+  c.fillText(L('lien en bio · page longue distance','link in bio · long-distance page'), W/2, by + bh + 80); c.globalAlpha = 1;
+}
+// intro : les trois cales en grosses pastilles ; chacune grossit à son tour (+ → 0 → −), les autres s'effacent
+function intro(t, a){
+  const cur = Math.floor(Math.max(0, t - .6)/1.1) % 3, k = backOut(seg((Math.max(0, t - .6)) % 1.1, 0, .4)), lab = [L('aller loin','go far'), L('aller vite','go fast'), L('rarement','rarely')];
+  [['+', '#f59e0b'], ['0', '#38bdf8'], ['−', '#c084fc']].forEach(([sym, col], i) => {
+    const pop = backOut(seg(t, .1 + i*.15, .5 + i*.15)), on = t > .6 && i === cur, z = pop*(on ? 1 + .25*k : .9), x = W/2 + (i - 1)*300, y = TOP + 330;
+    c.save(); c.globalAlpha = a*(t > .6 && !on ? .45 : 1); c.translate(x, y); c.scale(z, z);
+    c.beginPath(); c.arc(0, 0, 120, 0, 7); c.fillStyle = col; c.fill(); c.lineWidth = 10; c.strokeStyle = '#0f172a'; c.stroke();
+    c.font = '900 160px '+FONT; c.textAlign = 'center'; c.fillStyle = '#0f172a'; c.fillText(sym, 0, 56); c.restore();
+    if(on){ c.save(); c.globalAlpha = a*k; c.font = '900 56px '+FONT; c.textAlign = 'center'; c.fillStyle = col; c.fillText(lab[i], x, y + 230); c.restore(); } });
+}
+
+/* ---------- texte animé (titre mot à mot, sous-titre qui monte, trait sous les mots-clés) ---------- */
+function rich(txt, x, y, lh, t){
+  const a0 = c.globalAlpha;
+  txt.split('\n').forEach((l, i) => { const k = seg(t, .35 + i*.15, .75 + i*.15); if(!k) return; c.globalAlpha = a0*k;
+    const sg = l.split('**'), tw = sg.reduce((a, s) => a + c.measureText(s).width, 0), yy = y + i*lh + (1 - ease(k))*30; let cx0 = x - tw/2;
+    c.textAlign = 'left'; sg.forEach((s, j) => { const ww = c.measureText(s).width;
+      if(j % 2){ const u = ease(seg(t, .8 + i*.15, 1.3 + i*.15)); if(u){ c.fillStyle = 'rgba(251,191,36,.35)'; rr(cx0, yy + 10, ww*u, 8, 4); c.fill(); } }
+      c.fillStyle = j % 2 ? '#fbbf24' : '#e2e8f0'; c.fillText(s, cx0, yy); cx0 += ww; }); });
+  c.globalAlpha = a0; c.textAlign = 'center';
+}
+function kinetic(lines, y, lh, t){
+  const a0 = c.globalAlpha; let n = 0;
+  lines.forEach((l, i) => { const ws = l.split(' '), sp = c.measureText(' ').width, wd = ws.map(w => c.measureText(w).width), tw = wd.reduce((a, b) => a + b, 0) + sp*(ws.length - 1);
+    let x = W/2 - tw/2; c.textAlign = 'left';
+    ws.forEach((w, j) => { const k = seg(t, n*.07, n*.07 + .35); n++; if(k){ c.globalAlpha = a0*Math.min(1, k*2); c.fillText(w, x, y + i*lh + (1 - backOut(k))*60); } x += wd[j] + sp; }); });
+  c.globalAlpha = a0; c.textAlign = 'center';
+}
+const fitFont = (txt, wgt, max) => { c.font = wgt+' '+max+'px '+FONT; const w = Math.max(...txt.split('\n').map(l => c.measureText(l).width)); return Math.min(max, Math.floor(max*(W - 90)/w)); };
+function frame(tg){
+  let acc = 0, k = 0; while(k < SC.length - 1 && tg >= acc + SC[k].d){ acc += SC[k].d; k++; }
+  const S = SC[k], ls = tg - acc, fade = Math.min(1, ls/.35);
+  c.fillStyle = '#131d34'; c.fillRect(0, 0, W, H);
+  const g = c.createLinearGradient(0, 0, 0, 900); g.addColorStop(0, '#0b1222'); g.addColorStop(1, '#131d34'); c.fillStyle = g; c.fillRect(0, 0, W, 900);
+  [[W*.2 + 160*Math.sin(tg*.35), 520 + 90*Math.cos(tg*.3), 620, 'rgba(56,189,248,.18)'], [W*.85 + 120*Math.cos(tg*.28), 1250 + 140*Math.sin(tg*.33), 560, 'rgba(251,191,36,.10)']].forEach(([x, y, r, col]) => {
+    const rg = c.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = rg; c.fillRect(0, 0, W, H); });
+  // visuel de la scène
+  if(S.kind === 'intro') intro(ls, fade);
+  if(S.kind === 'fig') fig(lerp(S.f0, S.f1, cl(ls/S.d)), fade);
+  if(S.kind === 'tbl') table(ls, S.col, fade);
+  if(S.kind === 'watts') watts(ls, fade);
+  if(S.cta) cta(ls, fade);
+  // titre (blanc plein, sous le pseudo Insta) + sous-titre ; sortie de scène vers le haut
+  const out = k < SC.length - 1 ? seg(ls, S.d - .3, S.d) : 0, ti = S.title(), su = S.sub(), tl = ti.split('\n');
+  c.save(); c.translate(0, -40*ease(out)); c.globalAlpha = 1 - out; c.fillStyle = '#f8fafc';
+  c.font = '900 '+fitFont(ti, '900', 108)+'px '+FONT; kinetic(tl, 380, 112, ls);
+  c.font = '700 '+Math.min(56, fitFont(su.replace(/\*\*/g, ''), '700', 56))+'px '+FONT; rich(su, W/2, 480 + (tl.length - 1)*112, 66, ls);
+  c.restore(); c.globalAlpha = 1;
+  c.font = '800 38px '+FONT; c.fillStyle = '#64748b'; c.textAlign = 'center'; c.fillText('@polofoil · Piouz', W/2, H - 70);
+  c.fillStyle = 'rgba(148,163,184,.25)'; c.fillRect(80, H - 40, W - 160, 8); c.fillStyle = '#fbbf24'; c.fillRect(80, H - 40, (W - 160)*Math.min(1, tg/TOTAL), 8);
+}
+
+/* ---------- lecture / enregistrement ---------- */
+let running = false;
+function run(record){
+  if(running || !PW) return; running = true; document.getElementById('rec').disabled = document.getElementById('play').disabled = true;
+  let rec = null, chunks = [], mime = '';
+  if(record){
+    mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+    rec = new MediaRecorder(cv.captureStream(30), mime ? {mimeType: mime, videoBitsPerSecond: 8e6} : {});
+    rec.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
+    rec.onstop = () => { const blob = new Blob(chunks, {type: rec.mimeType || mime || 'video/webm'}), ext = (rec.mimeType || mime).includes('mp4') ? 'mp4' : 'webm';
+      if(AUTO) fetch('/__save/'+(EN ? 'en' : 'fr')+'-insta-cales'+(SHORT ? '-court' : '-longue')+'.'+ext, {method:'PUT', body:blob}).then(() => { document.title = 'SAVED'; });
+      document.getElementById('dl').innerHTML = '✅ <a href="'+URL.createObjectURL(blob)+'" download="cales-de-stab'+(EN ? '-en' : '')+(SHORT ? '-court' : '')+'.'+ext+'">Télécharger (.'+ext+')</a>'; };
+    rec.start();
+  }
+  const t0 = performance.now();
+  const tick = now => { const tg = (now - t0)/1000; frame(tg); st.textContent = (record ? '⏺ ' : '▶ ') + Math.min(TOTAL, tg).toFixed(1) + ' / ' + TOTAL.toFixed(0) + ' s';
+    if(tg < TOTAL + .6) requestAnimationFrame(tick); else { if(rec) rec.stop(); running = false; st.textContent = 'prêt'; document.getElementById('rec').disabled = document.getElementById('play').disabled = false; } };
+  requestAnimationFrame(tick);
+}
+document.getElementById('rec').addEventListener('click', () => run(true));
+document.getElementById('play').addEventListener('click', () => run(false));
+document.getElementById('short').textContent = SHORT ? '🎬 Version longue' : '⏱️ Version courte';
+document.getElementById('short').addEventListener('click', () => { if(running) return; setMode(!SHORT); document.getElementById('short').textContent = SHORT ? '🎬 Version longue' : '⏱️ Version courte'; frame(0); st.textContent = TOTAL.toFixed(0)+' s'; });
+const load = () => { PW = null; fr.src = 'long-distance.html?lang='+(EN ? 'en' : 'fr')+'&video=1&v='+Date.now(); };
+document.getElementById('lang').addEventListener('click', () => { if(running) return; EN = !EN; setMode(SHORT); document.getElementById('lang').textContent = EN ? '🇫🇷 Version française' : '🇬🇧 Version anglaise'; load(); });
+if(EN) document.getElementById('lang').textContent = '🇫🇷 Version française';
+fr.addEventListener('load', () => {
+  const go = () => { const w = fr.contentWindow; if(!w || !w.ldFig){ setTimeout(go, 200); return; } PW = w;
+    frame(0); st.textContent = 'prêt · '+TOTAL.toFixed(1)+' s · scènes '+SC.map(x => x.d.toFixed(1)).join(' / ');
+    document.getElementById('rec').disabled = document.getElementById('play').disabled = false;
+    if(AUTO) setTimeout(() => run(true), 500);
+    const sq = /[?&]sheet=([\d.:,]+)/.exec(location.search);
+    if(sq){ const T0 = SC.map((x, i) => SC.slice(0, i).reduce((a, b) => a + b.d, 0)), ts = sq[1].split(',').map(v => { const [i, t] = v.split(':'); return T0[+i] + +t; });
+      const sh = document.createElement('canvas'), w = 540, h = 960; sh.width = w*ts.length; sh.height = h; const x = sh.getContext('2d');
+      ts.forEach((t, i) => { frame(Math.max(0, t - .04)); frame(t); x.drawImage(cv, i*w, 0, w, h); });
+      document.body.innerHTML = ''; document.body.style.margin = 0; document.body.appendChild(sh); } };
+  setTimeout(go, 300);
+});
+load();
+})();
+</script>
+</body>
+</html>

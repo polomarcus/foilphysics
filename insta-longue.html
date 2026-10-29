@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vidéo Insta — voler plus loin</title>
+<style>
+  :root{ --bg:#0f172a; --txt:#f1f5f9; --muted:#94a3b8; --amber:#fbbf24; }
+  html,body{margin:0; background:#000; color:var(--txt); font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}
+  .wrap{display:flex; gap:24px; padding:16px; align-items:flex-start; flex-wrap:wrap; justify-content:center;}
+  /* largeur pilotée (jamais écrasée par le panneau de droite) ; la hauteur suit le ratio 9:16 */
+  #stage{flex:0 0 auto; width:min(calc(min(92vh, 1280px)*9/16), 100%); height:auto; aspect-ratio:9/16; background:var(--bg); border-radius:14px; box-shadow:0 10px 40px rgba(0,0,0,.6);}
+  .side{flex:1 1 260px; max-width:340px; font-size:14px; line-height:1.5; color:var(--muted);}
+  .side h1{color:var(--txt); font-size:20px; margin:0 0 8px;}
+  .side button{display:block; width:100%; margin:8px 0; padding:10px 14px; border-radius:999px; border:1px solid var(--amber); background:transparent; color:var(--amber); font:inherit; font-weight:800; cursor:pointer;}
+  .side button.main{background:var(--amber); color:#1e1b0b;}
+  .side button:disabled{opacity:.5; cursor:default;}
+  #st{color:var(--txt); font-weight:700; min-height:1.5em;}
+  #dl a{color:var(--amber); font-weight:800;}
+  iframe{position:absolute; left:-4000px; top:0; width:500px; height:1600px; border:0;}   /* la vraie page longue distance, hors écran */
+</style>
+</head>
+<body>
+<div class="wrap">
+  <canvas id="stage" width="1080" height="1920"></canvas>
+  <div class="side">
+    <h1>🎬 Vidéo Insta · voler plus loin</h1>
+    <p>La vidéo pilote la <b>vraie</b> page Longue distance (mêmes calculs, mêmes ailes). 9:16, 1080 × 1920, ~45 s.</p>
+    <button id="short">⏱️ Version courte</button>
+    <button id="lang">🇬🇧 Version anglaise</button>
+    <button class="main" id="rec" disabled>⏺ Enregistrer la vidéo</button>
+    <button id="play" disabled>▶ Prévisualiser</button>
+    <div id="st">chargement de la page…</div>
+    <div id="dl"></div>
+    <p style="margin-top:14px">À ouvrir via le petit serveur local (pas en double-clic) :<br><code>python3 -m http.server 8779</code><br>puis <code>localhost:8779/insta-longue.html</code>.<br>Le fichier se télécharge en <b>.mp4</b> (Safari, Chrome récent) ou <b>.webm</b> sinon.</p>
+  </div>
+</div>
+<iframe id="src" aria-hidden="true"></iframe>
+<script>
+(function(){
+const cv = document.getElementById('stage'), c = cv.getContext('2d'), W = 1080, H = 1920;
+// 🚫 pas d'emojis dans la vidéo (retour : ça charge le texte) — retirés au moment d'écrire, partout (titres, légendes, étiquettes…)
+const noEmo = t => String(t).replace(/(\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}])[️‍⃣\u{1F3FB}-\u{1F3FF}]*(\p{Extended_Pictographic}[️]*)*\s?/gu, '');
+{ const ft = c.fillText.bind(c), st = c.strokeText.bind(c), mt = c.measureText.bind(c);
+  c.fillText = (t, x, y, m) => m === undefined ? ft(noEmo(t), x, y) : ft(noEmo(t), x, y, m);
+  c.strokeText = (t, x, y, m) => m === undefined ? st(noEmo(t), x, y) : st(noEmo(t), x, y, m);
+  c.measureText = t => mt(noEmo(t)); }
+const fr = document.getElementById('src');
+let D, PW, snap = null;                            // document et fenêtre de la page, aperçu de la courbe (écran final)
+const st = document.getElementById('st');
+const C1 = '#f59e0b', C2 = '#38bdf8';              // 🟧 aile classique · 🟦 aile longue distance (couleurs du site)
+const FONT = 'system-ui, -apple-system, sans-serif';
+const rr = (x, y, w, h, r) => { c.beginPath(); if(c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); };
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const ease = u => { u = clamp(u, 0, 1); return u*u*(3 - 2*u); };
+
+/* ---------- pilotage de la page longue distance ---------- */
+const fire = (el, ev) => el.dispatchEvent(new Event(ev, {bubbles:true}));
+const setKg = v => { const k = D.getElementById('rider-w'); k.value = v; fire(k, 'input'); };
+const setSpan = v => { const b = D.getElementById('b1'); b.value = v; fire(b, 'input'); };   // envergure de l'aile 1, surface inchangée
+const setPreset = (i, name) => { const s = D.getElementById('preset'+i), o = [...s.options].find(o => o.value.endsWith('|'+name)); if(o){ s.value = o.value; fire(s, 'change'); } };
+const reset = () => { const cp = D.getElementById('rider-cp'); if(cp.value !== 'reg'){ cp.value = 'reg'; fire(cp, 'input'); }   // « sportif régulier » ≈ 215 W à 75 kg (l'ancien 220 W des vidéos publiées)
+  setKg(75); setPreset('1', 'Jam 1900'); setPreset('2', 'Fireball 1750'); PW.LDV.render(); };
+// état du duel (lu dans la page) : puissance et vitesse idéale de chaque aile, seuil du rider — pas de noms de marque dans cette vidéo
+const duel = () => { const A = PW.LDV, m1 = A.model(1), m2 = A.model(2);
+  return {m1, m2, n1:L('aile classique','classic wing'), n2:L('aile longue distance','long-distance wing'), w1:A.wing(1), w2:A.wing(2), cp:A.cp(), t1:A.time(m1.Psweet), t2:A.time(m2.Psweet)}; };
+let DU = null;                                     // duel de référence (75 kg), relu à chaque préparation
+
+/* ---------- scénario (secondes) ---------- */
+let EN = false;
+const L = (fr, en) => EN ? en : fr;
+const pct = (a, b) => Math.round((b/a - 1)*100);
+const SC_ALL = [
+  {short:3, d:3.5, intro:true, title:()=>L('Comment voler\nplus loin ?','How to fly\nfurther?'), sub:()=>L('même rider, même effort…\nmais **pas la même aile**','same rider, same effort…\nbut **not the same wing**')},
+  {short:6.5, d:6.5, duel:true, title:()=>L('Le duel','The duel'), sub:()=>L('**75 kg**, chaque aile à **sa vitesse idéale**','**75 kg**, each wing at **its ideal speed**')},
+  {d:6.0, why:true, title:()=>L('Le secret :\nl\'envergure','The secret:\nthe span'), sub:()=>L('au bout de l\'aile, l\'eau tourbillonne\net **te freine** : une aile **longue** freine moins','at the wingtips the water swirls\nand **brakes you**: a **long** wing brakes less')},
+  {d:6.5, law:true, title:()=>L('2× l\'envergure','2× the span'), sub:()=>L('= **4× moins** d\'énergie perdue\ndans les tourbillons','= **4× less** energy lost\nin the swirls')},
+  // (scène « Ta vitesse idéale » retirée — retour Paul)
+  // poids : +1 kg à chaque image, courbes pré-calculées puis fondues l'une dans l'autre → animation fluide
+  {d:7.5, title:()=>L('+ de poids →','heavier →'), sub:S=>{ const p = S.kpct != null ? S.kpct : 20; return L('chaque kilo **se paie** :\n+10 kg ≈ **+'+p+' %** d\'effort','every kilo **costs you**:\n+10 kg ≈ **+'+p+'%** effort'); },
+   list:Array.from({length:41}, (_, i) => 60 + i), cache:true, set:v=>setKg(v), gauge:{unit:' kg', thumb:'rider'}, after:()=>setKg(75)},
+  // envergure : la Jam 1900 s'allonge (même surface) → sa courbe descend vers celle de la longue distance
+  {short:6.5, d:7.5, title:()=>L('+ d\'envergure →','longer span →'), sub:S=>{ const p = S.bpct != null ? S.bpct : 25; return L('même surface, aile **plus longue**\n= **−'+p+' %** d\'effort','same area, **longer** wing\n= **−'+p+'%** effort'); },
+   list:Array.from({length:31}, (_, i) => 140 + 2*i), cache:true, set:v=>setSpan(v), gauge:{unit:' cm', thumb:'wing'}, leg1:()=>L('aile classique allongée','stretched classic wing'), after:()=>setPreset('1', 'Jam 1900')},
+  {short:5, d:6.0, cta:true, title:()=>L('Prêt pour un\nrecord d\'endurance ?','Ready for an\nendurance record?'), sub:()=>L('teste le site dès maintenant :\n**ton poids**, **ta forme**, **tes ailes**','try the site right now:\n**your weight**, **fitness** and **wings**')}
+];
+
+// ⏱️ version courte (bouton ou ?court=1) : seules les scènes avec « short » (leur durée courte), listes raccourcies si « shortList »
+const AUTO = /[?&]auto=1/.test(location.search);
+let SC = SC_ALL, TOTAL = 0, SHORT = /[?&]court=1/.test(location.search);
+
+// 📖 temps de lecture : chaque texte reste affiché au moins 1,5 s + 1 s par 3,5 mots (lecture sur téléphone, sans le son) ;
+// une scène à étapes (visite des zones) donne ce temps à CHAQUE étape (3 s minimum) ; l'écran final tient au moins 5,5 s
+const nWords = t => String(t || '').replace(/\*\*/g, '').split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
+function readTime(s){
+  const tx = v => { let a = '', b = '', z = ''; try{ a = s.title(v, 0); }catch(e){} try{ b = s.sub(v, 0); }catch(e){} try{ z = s.zname ? s.zname(v) : ''; }catch(e){} return nWords(a) + nWords(b) + nWords(z); };
+  // zones : seul le texte qui CHANGE compte (nom + phrase) ; étapes égales (d / n), la dernière (✨) est doublée dans la liste
+  const tz = v => { let b = '', z = ''; try{ b = s.sub(v, 0); }catch(e){} try{ z = s.zname ? s.zname(v) : ''; }catch(e){} return nWords(b) + nWords(z); };
+  if(s.zones) return Math.max(...s.list.map(v => Math.max(3, 1 + tz(v)/3.5)))*s.list.length;
+  return Math.max(s.cta ? 5.5 : 0, 1.5 + tx(s.list ? s.list[0] : undefined)/3.5);
+}
+function setMode(sh){
+  SHORT = sh;
+  SC_ALL.forEach(s => { if(s._d === undefined){ s._d = s.d; s._list = s.list; }
+    const nl = sh && s.shortList ? s.shortList : s._list; if(nl !== s.list){ s.list = nl; s.frames = null; }
+    s.d = Math.max(sh && s.short ? s.short : s._d, readTime(s)); });
+  SC = SC_ALL.filter(s => !sh || s.short);
+  TOTAL = SC.reduce((a, s) => a + s.d, 0);
+}
+setMode(SHORT);
+
+/* ---------- silhouette d'aile vue de dessus (envergure et corde à l'échelle) ---------- */
+function wingShape(x, y, span, chord, col){
+  c.beginPath(); c.moveTo(x - span/2, y);
+  c.quadraticCurveTo(x, y - chord*1.1, x + span/2, y); c.quadraticCurveTo(x, y + chord*.55, x - span/2, y);
+  c.fillStyle = col; c.fill();
+}
+
+/* ---------- un rider de pump foil dessiné (planche, mât, aile, bonhomme qui pompe) — l'emoji 🏄 était retiré par le filtre ---------- */
+function rider(x, y, col, pump){   // y = niveau de la planche · pump : 0 → 1 (accroupi)
+  const k = 1.7, crouch = 14*pump;
+  c.save(); c.translate(x, y); c.scale(k, k); c.lineCap = 'round'; c.lineJoin = 'round';
+  // mât + aile sous l'eau
+  c.strokeStyle = '#cbd5e1'; c.lineWidth = 4; c.beginPath(); c.moveTo(4, 6); c.lineTo(4, 62); c.stroke();
+  c.fillStyle = col; c.beginPath(); c.ellipse(4, 64, 34, 6, 0, 0, 6.2832); c.fill();
+  c.fillStyle = col; c.beginPath(); c.ellipse(-26, 64, 10, 3, 0, 0, 6.2832); c.fill();
+  // planche
+  c.fillStyle = '#f1f5f9'; c.beginPath(); c.ellipse(0, 2, 44, 7, 0, 0, 6.2832); c.fill();
+  // bonhomme (jambes fléchies quand il pompe)
+  c.strokeStyle = '#f1f5f9'; c.lineWidth = 7;
+  const hip = -46 + crouch;
+  c.beginPath(); c.moveTo(-16, -2); c.lineTo(-10, hip + 22); c.lineTo(-4, hip); c.stroke();
+  c.beginPath(); c.moveTo(16, -2); c.lineTo(12, hip + 22); c.lineTo(-4, hip); c.stroke();
+  c.beginPath(); c.moveTo(-4, hip); c.lineTo(2, hip - 34); c.stroke();
+  c.beginPath(); c.moveTo(2, hip - 28); c.lineTo(-22, hip - 10); c.moveTo(2, hip - 28); c.lineTo(26, hip - 14); c.stroke();
+  c.fillStyle = '#f1f5f9'; c.beginPath(); c.arc(4, hip - 46, 10, 0, 6.2832); c.fill();
+  c.restore();
+}
+
+/* ---------- intro : deux riders partent ensemble, l'un s'épuise, l'autre continue ---------- */
+function intro(lt, fade, tg){
+  const lanes = [{y:900, col:C1, lab:L('🪽 aile classique','🪽 classic wing'), stop:.5}, {y:1330, col:C2, lab:L('🌊 aile longue distance','🌊 long-distance wing'), stop:1}];
+  lanes.forEach((ln, k) => {
+    c.globalAlpha = fade;
+    c.font = '800 42px '+FONT; c.textAlign = 'left'; c.fillStyle = ln.col; c.fillText(ln.lab, 80, ln.y - 290);
+    // l'eau
+    c.lineWidth = 5; c.strokeStyle = 'rgba(56,189,248,.45)'; c.beginPath();
+    for(let x = 60; x <= W - 60; x += 6){ const yy = ln.y + 8*Math.sin(x/38 - tg*3 + k); x === 60 ? c.moveTo(x, yy) : c.lineTo(x, yy); } c.stroke();
+    // la distance parcourue
+    const u = ease(clamp((lt - .12)/.7, 0, 1)), run = Math.min(u, ln.stop)/1, x0 = 130, x = x0 + (W - 260)*run;
+    c.lineCap = 'round'; c.lineWidth = 12; c.strokeStyle = ln.col; c.beginPath(); c.moveTo(x0, ln.y + 40); c.lineTo(x, ln.y + 40); c.stroke();
+    const out = ln.stop < 1 && u > ln.stop;        // l'aile classique : à bout de souffle
+    const sink = out ? clamp((u - ln.stop)/.12, 0, 1) : 0;
+    c.font = '120px '+FONT; c.textAlign = 'center';
+    c.save(); c.translate(x, ln.y - 92 + 80*sink); c.rotate(-0.5*sink); c.globalAlpha = fade*(1 - .6*sink); rider(0, 0, ln.col, sink > 0 ? 1 : .5 + .5*Math.sin(tg*7 + k)); c.restore();
+    c.globalAlpha = fade;
+    if(out){ c.globalAlpha = fade*sink; c.font = '900 52px '+FONT; c.fillStyle = '#fca5a5'; c.fillText(L('🪫 à bout','🪫 out of gas'), x, ln.y + 120); }
+    if(ln.stop === 1 && u > .55){ c.globalAlpha = fade*clamp((u - .55)/.2, 0, 1); c.font = '900 52px '+FONT; c.fillStyle = '#7dd3fc'; c.fillText(L('… et ça continue','… and keeps going'), W/2 + 120, ln.y + 120); }
+    c.globalAlpha = 1;
+  });
+}
+
+/* ---------- le duel : deux ailes, leurs watts face au seuil du rider, et combien de temps tu tiens ---------- */
+const num0 = v => Math.round(v).toLocaleString(EN ? 'en-US' : 'fr-FR');
+function duelScene(lt, fade){
+  const d = DU; if(!d) return;
+  const cols = [{x:285, m:d.m1, n:d.n1, w:d.w1, t:d.t1, col:C1, cat:L('🪽 classique','🪽 classic')}, {x:795, m:d.m2, n:d.n2, w:d.w2, t:d.t2, col:C2, cat:L('🌊 longue distance','🌊 long distance')}];
+  const base = 1330, k = 1.75, grow = ease((lt - .12)/.33);   // barres : 1 W = 1,75 px
+  c.globalAlpha = fade; c.textAlign = 'center';
+  cols.forEach(o => {
+    c.font = '800 36px '+FONT; c.fillStyle = o.col; c.fillText(o.cat, o.x, 470);
+    c.font = '900 44px '+FONT; c.fillStyle = '#f1f5f9'; c.fillText(num0(o.w.s)+' cm²', o.x, 530);   // la surface (pas de nom de marque)
+    wingShape(o.x, 640, o.w.b*2.6, o.w.s/o.w.b*5, o.col);   // corde ×2 pour la lisibilité (mêmes proportions entre les deux)
+    c.font = '700 32px '+FONT; c.fillStyle = '#94a3b8'; c.fillText(o.w.b+L(' cm d\'envergure',' cm span'), o.x, 720);
+    // la barre de watts
+    const P = o.m.Psweet*grow, h = P*k;
+    const g = c.createLinearGradient(0, base - h, 0, base); g.addColorStop(0, o.col); g.addColorStop(1, o.col+'88');
+    c.fillStyle = g; rr(o.x - 110, base - h, 220, h, 18); c.fill();
+    c.font = '900 92px '+FONT; c.lineWidth = 12; c.strokeStyle = '#0f172a'; c.lineJoin = 'round'; c.strokeText(Math.round(P)+' W', o.x, base - h - 26);   // halo : le pointillé du seuil passe derrière
+    c.fillStyle = o.col; c.fillText(Math.round(P)+' W', o.x, base - h - 26);
+    c.font = '700 34px '+FONT; c.fillStyle = '#cbd5e1'; c.fillText(L('à ','at ')+Math.round(o.m.vSweet*3.6)+' km/h', o.x, base + 52);
+    // combien de temps tu tiens
+    const a = clamp((lt - .5)/.12, 0, 1); if(a){
+      c.globalAlpha = fade*a;
+      c.font = '900 56px '+FONT; c.fillStyle = isFinite(o.t) ? '#fca5a5' : '#7dd3fc';
+      c.fillText(isFinite(o.t) ? '🪫 ≈ '+Math.max(1, Math.round(o.t/60))+' min' : L('♾️ des heures','♾️ for hours'), o.x, base + 140);
+      c.font = '700 32px '+FONT; c.fillStyle = '#cbd5e1';
+      c.fillText(isFinite(o.t) ? L('puis tu es cuit','then you\'re done') : L('sans t\'épuiser','without burning out'), o.x, base + 190);
+      c.globalAlpha = fade;
+    }
+  });
+  // ton seuil : ce que tu tiens des heures
+  const cy = base - d.cp*k;
+  c.save(); c.setLineDash([16, 12]); c.lineWidth = 4; c.strokeStyle = 'rgba(248,250,252,.85)'; c.beginPath(); c.moveTo(70, cy); c.lineTo(W - 70, cy); c.stroke(); c.restore();
+  c.font = '800 30px '+FONT; c.fillStyle = '#f8fafc'; c.fillText(L('🫀 ton seuil','🫀 your threshold'), W/2, cy + 44); c.fillText(Math.round(d.cp)+' W', W/2, cy + 82);   // entre les deux barres
+  c.lineWidth = 3; c.strokeStyle = '#334155'; c.beginPath(); c.moveTo(70, base); c.lineTo(W - 70, base); c.stroke();
+  // verdict
+  const v = clamp((lt - .66)/.12, 0, 1); if(v){
+    // aller loin = l'énergie par km (Wh/km) : à énergie égale, la distance est dans le rapport inverse
+    c.globalAlpha = fade*v; const x = (d.m1.Psweet/(d.m1.vSweet*3.6))/(d.m2.Psweet/(d.m2.vSweet*3.6)), xs = x.toFixed(1);
+    c.font = '900 88px '+FONT; c.fillStyle = C2; c.fillText(L(xs.replace('.', ',')+'× plus loin', xs+'× further'), W/2, 1650);
+    c.font = '700 34px '+FONT; c.fillStyle = '#cbd5e1'; c.fillText(L('avec la même énergie','on the same energy'), W/2, 1705);
+    c.font = '600 28px '+FONT; c.fillStyle = '#64748b'; c.fillText(L('chiffres estimés (± 15 %)','estimated figures (± 15%)'), W/2, 1755);
+  }
+  c.globalAlpha = 1;
+}
+
+/* ---------- le secret : la figure animée « tourbillons » de la page, redessinée en grand ---------- */
+const figCv = document.createElement('canvas'); figCv.width = 1080; figCv.height = 672;
+function whyScene(tg, fade, y, fig){
+  if(!PW.ldFig) return y; fig = fig || 'kid';
+  figCv.height = fig === 'law' ? 450 : 672;   // figures de la page : kid 360×224, law 360×150 (×3)
+  const g = figCv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, figCv.width, figCv.height);
+  g.setTransform(3, 0, 0, 3, 0, 0); PW.ldFig(fig, g, tg);
+  const fw = 1040, fh = fw*figCv.height/figCv.width, fx = (W - fw)/2;
+  c.globalAlpha = fade; c.fillStyle = '#16213a'; rr(fx - 10, y - 10, fw + 20, fh + 20, 28); c.fill();
+  c.drawImage(figCv, fx, y, fw, fh); c.globalAlpha = 1;
+  return y + fh;
+}
+
+/* ---------- la courbe de la page (puissance selon la vitesse), posée en grand ---------- */
+const GW = 1000;                                   // largeur de la courbe dans la vidéo
+function drawGraph(img, img2, mix, y){
+  const gh = GW*img.height/img.width, gx = (W - GW)/2;
+  c.fillStyle = '#16213a'; rr(gx - 14, y - 14, GW + 28, gh + 28, 28); c.fill();
+  c.drawImage(img, gx, y, GW, gh);
+  if(img2 && mix > 0.01){ c.globalAlpha = mix; c.drawImage(img2, gx, y, GW, gh); c.globalAlpha = 1; }
+  return {gx, gy:y, gh, s:GW/(img.width/2)};        // s : px vidéo par px CSS du graphe (canvas ×2)
+}
+// légende sous la courbe : pastille, nom, watts à la vitesse idéale
+function pvLegend(y, P1, P2, n1, n2){
+  c.font = '800 40px '+FONT; c.textAlign = 'left';
+  [[C1, n1, P1], [C2, n2, P2]].forEach(([col, n, P], i) => {
+    const t1 = n+'  ', t2 = Math.round(P)+' W', w = 44 + c.measureText(t1).width + c.measureText(t2).width, x = W/2 - w/2, yy = y + i*66;
+    c.fillStyle = col; rr(x, yy - 30, 30, 30, 8); c.fill();
+    c.fillStyle = '#e2e8f0'; c.fillText(t1, x + 44, yy); c.fillStyle = col; c.fillText(t2, x + 44 + c.measureText(t1).width, yy);
+  });
+  c.textAlign = 'center';
+}
+
+/* ---------- jauge animée (poids, envergure) : piste, curseur qui avance, valeur au-dessus, bornes en dessous ---------- */
+function gauge(S, y, v){
+  const n = S.list.length, a = S.list[0], z = S.list[n - 1], f = S._f || 0, x0 = 170, x1 = W - 170, tx = x0 + (x1 - x0)*f, ty = y + 92;
+  c.lineCap = 'round';
+  c.lineWidth = 12; c.strokeStyle = 'rgba(148,163,184,.25)'; c.beginPath(); c.moveTo(x0, ty); c.lineTo(x1, ty); c.stroke();
+  c.strokeStyle = '#fbbf24'; c.beginPath(); c.moveTo(x0, ty); c.lineTo(tx, ty); c.stroke();
+  c.font = '700 30px '+FONT; c.fillStyle = '#94a3b8';
+  const fmt = u => Math.round(u)+S.gauge.unit;
+  c.textAlign = 'center'; c.fillText(fmt(a), x0, ty + 62); c.fillText(fmt(z), x1, ty + 62);   // bornes SOUS la piste
+  if(S.gauge.thumb === 'wing'){   // l'aile vue de dessus : sa longueur suit l'envergure (même surface → elle s'affine)
+    const sw = 1.2*v, ch = 2.4*1900/v;
+    c.save(); c.translate(0, 8); wingShape(tx, ty, sw, ch, '#fbbf24'); c.lineWidth = 3; c.strokeStyle = '#0b1222'; c.stroke(); c.restore();
+  } else {
+    c.beginPath(); c.arc(tx, ty, 30, 0, 7); c.fillStyle = '#fbbf24'; c.fill(); c.lineWidth = 4; c.strokeStyle = '#0b1222'; c.stroke();
+    c.font = '34px '+FONT; c.textAlign = 'center'; c.fillText('🧍', tx, ty + 12);
+  }
+  c.font = '900 52px '+FONT; c.textAlign = 'center'; c.fillStyle = '#fbbf24';
+  c.fillText(fmt(v), clamp(tx, x0 + 60, x1 - 60), ty - 44);
+}
+
+/* ---------- la courbe en direct : tracé progressif, puis un curseur balaie les vitesses ---------- */
+function curveScene(lt, fade, y){
+  const tr = ease(lt/.22), R = PW.LDV.pv(tr, 0);
+  c.globalAlpha = fade; const G = drawGraph(R.cv, null, 0, y); c.globalAlpha = 1;
+  const g = R.geo, X = v => G.gx + g.X(v)*G.s, Y = p => G.gy + g.Y(p)*G.s;
+  const sw = clamp((lt - .28)/.47, 0, 1);
+  if(sw > 0 && sw < 1){   // le curseur : une vitesse, la puissance de chaque aile à cette vitesse
+    const vk = 9 + 16*ease(sw), xx = X(vk);
+    c.save(); c.setLineDash([10, 8]); c.lineWidth = 3; c.strokeStyle = 'rgba(241,245,249,.6)'; c.beginPath(); c.moveTo(xx, Y(g.ymax)); c.lineTo(xx, Y(0)); c.stroke(); c.restore();
+    const vals = [[R.m1, C1], [R.m2, C2]].map(([m, col]) => {
+      if(vk < m.vStall*3.6) return [col, L('décroche','stalls')];
+      const P = m.P(vk/3.6); if(P > g.ymax) return [col, '> '+g.ymax+' W'];
+      c.beginPath(); c.arc(xx, Y(P), 14, 0, 7); c.fillStyle = col; c.fill(); c.lineWidth = 4; c.strokeStyle = '#0b1222'; c.stroke();
+      return [col, Math.round(P)+' W'];
+    });
+    // la lecture, en haut de la courbe
+    const bw = 330, bh = 176, bx = clamp(xx + (vk > 17 ? -bw - 30 : 30), G.gx + 10, G.gx + GW - bw - 10), by = G.gy + 30;
+    c.fillStyle = 'rgba(11,18,34,.93)'; c.strokeStyle = '#475569'; c.lineWidth = 3; rr(bx, by, bw, bh, 22); c.fill(); c.stroke();
+    c.textAlign = 'left'; c.font = '900 44px '+FONT; c.fillStyle = '#f1f5f9'; c.fillText(Math.round(vk)+' km/h', bx + 24, by + 54);
+    c.font = '800 40px '+FONT; vals.forEach(([col, t], i) => { c.fillStyle = col; c.fillText('● '+t, bx + 24, by + 108 + i*50); });
+    c.textAlign = 'center';
+  }
+  const fin = clamp((lt - .78)/.1, 0, 1);
+  if(fin){   // les creux : la vitesse la moins fatigante de chaque aile
+    [[R.m1, C1], [R.m2, C2]].forEach(([m, col]) => { const xs = X(m.vSweet*3.6), ys = Y(m.Psweet), pr = 26 + 6*Math.sin(lt*40);
+      c.globalAlpha = fin; c.lineWidth = 6; c.strokeStyle = col; c.beginPath(); c.arc(xs, ys, pr, 0, 7); c.stroke(); });
+    c.globalAlpha = 1;
+  }
+  return {G, fin, R};
+}
+
+/* ---------- appel à l'action : gros bouton (l'adresse), « lien en bio », puis les gestes Insta qui apparaissent un à un ---------- */
+function cta(t, fade){
+  const pulse = 1 + 0.035*Math.sin(t*5);
+  // aperçu de la courbe, petit et incliné, pour rappeler ce qu'on va trouver
+  if(snap){ const w = 540, h = w*snap.height/snap.width; c.save(); c.globalAlpha = .9*fade; c.translate(W/2, 880);   // plus petit et plus bas : le titre de fin tient sur 2 lignes c.rotate(-0.05);
+    c.shadowColor = 'rgba(168,85,247,.45)'; c.shadowBlur = 60; c.fillStyle = '#16213a'; rr(-w/2 - 14, -h/2 - 14, w + 28, h + 28, 26); c.fill();
+    c.shadowBlur = 0; c.drawImage(snap, -w/2, -h/2, w, h); c.restore(); c.globalAlpha = 1; }
+  // le bouton
+  const by = 1230, bw = 900, bh = 140;
+  c.save(); c.translate(W/2, by + bh/2); c.scale(pulse, pulse);
+  const g = c.createLinearGradient(-bw/2, 0, bw/2, 0); g.addColorStop(0, '#fbbf24'); g.addColorStop(1, '#f59e0b');
+  c.shadowColor = 'rgba(251,191,36,.55)'; c.shadowBlur = 40; c.fillStyle = g; rr(-bw/2, -bh/2, bw, bh, 70); c.fill();
+  c.shadowBlur = 0; c.fillStyle = '#1e1b0b'; c.textAlign = 'center'; c.font = '900 58px '+FONT; c.fillText('simulator.foil-house.com', 0, 20);
+  c.restore();
+  c.font = '800 44px '+FONT; c.fillStyle = '#e2e8f0'; c.textAlign = 'center';
+  c.fillText(L('👆 lien en bio · page Longue distance','👆 link in bio · Long distance page'), W/2, by + bh + 74);
+  // les gestes Insta
+  const acts = [L('💬 dis-moi ton aile en commentaire','💬 tell me your wing in the comments'), L('📌 enregistre pour ta prochaine aile','📌 save it for your next wing'), L('🔁 envoie-la à ton pote qui s\'épuise','🔁 send it to a friend who runs out of gas')];
+  c.font = '700 40px '+FONT;
+  acts.forEach((a, i) => { const al = clamp((t - 1.2 - i*0.7)/0.4, 0, 1); if(!al) return; c.globalAlpha = al;
+    c.fillStyle = i ? '#cbd5e1' : '#fbbf24'; c.fillText(a, W/2, 1530 + i*70 + (1 - al)*20); });
+  c.globalAlpha = 1;
+}
+
+/* ---------- dessin d'une image ---------- */
+function wrap(txt, x, y, lh){ txt.split('\n').forEach((l, i) => c.fillText(l, x, y + i*lh)); }
+// sous-titre : texte clair, mots-clés **entre étoiles** en ambre — chaque ligne centrée
+function rich(txt, x, y, lh, base, hi){
+  txt.split('\n').forEach((l, i) => {
+    const seg = l.split('**'), tw = seg.reduce((a, t) => a + c.measureText(t).width, 0); let cx0 = x - tw/2;
+    c.textAlign = 'left'; seg.forEach((t, j) => { c.fillStyle = j % 2 ? hi : base; c.fillText(t, cx0, y + i*lh); cx0 += c.measureText(t).width; });
+  });
+  c.textAlign = 'center';
+}
+function frame(tg){                    // tg = temps global (s)
+  let acc = 0, k = 0; while(k < SC.length - 1 && tg >= acc + SC[k].d){ acc += SC[k].d; k++; }
+  const S = SC[k], lt = Math.min(1, (tg - acc)/S.d);
+  // balayage pré-calculé : position continue dans la liste
+  let fA = null, fB = null, mix = 0, cur;
+  if(S.cache && S.frames && S.frames.length === S.list.length){
+    const pos = clamp((lt - 0.06)/0.86, 0, 1)*(S.list.length - 1), i = Math.floor(pos);
+    fA = S.frames[i]; fB = S.frames[Math.min(i + 1, S.frames.length - 1)]; mix = pos - i; cur = S.list[0] + (S.list[1] - S.list[0])*pos;
+    S._f = pos/(S.list.length - 1);   // avancée continue 0 → 1 (pour la jauge)
+  }
+  // fond
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b1222'); g.addColorStop(1, '#16213a'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const fade = Math.min(1, (tg - acc)/0.35);
+  // titre : dégradé blanc → violet (même habillage que la vidéo carve)
+  c.globalAlpha = fade; c.textAlign = 'center';
+  const ti = S.title(S), su = S.sub(S);
+  const tg2 = c.createLinearGradient(W/2 - 420, 0, W/2 + 420, 0); tg2.addColorStop(0, '#f5f3ff'); tg2.addColorStop(.55, '#d8b4fe'); tg2.addColorStop(1, '#a855f7');
+  c.font = '900 92px '+FONT;
+  const tmax = Math.max(...ti.split('\n').map(l => c.measureText(l).width)), tfs = Math.min(92, Math.floor(92*(W - 90)/tmax));   // jamais plus large que la vidéo
+  c.fillStyle = tg2; c.font = '900 '+tfs+'px '+FONT; wrap(ti, W/2, 230, 104);
+  c.font = '650 46px '+FONT;
+  const suY = ti.includes('\n') ? 470 : 360, suEnd = suY + (su.split('\n').length - 1)*60;
+  rich(su, W/2, suY, 60, '#e2e8f0', '#fbbf24');
+  c.globalAlpha = 1;
+  if(S.intro) intro(lt, fade, tg);
+  if(S.duel) duelScene(lt, fade);
+  if(S.why){
+    const yEnd = whyScene(tg, fade, suEnd + 80);
+    const a = clamp((lt - .45)/.12, 0, 1); c.globalAlpha = fade*a;
+    c.font = '800 50px '+FONT; rich(L('la surface **te porte**,\nl\'envergure **t\'économise**','area **holds you up**,\nspan **saves your energy**'), W/2, yEnd + 130, 68, '#f1f5f9', '#38bdf8');
+    if(DU){ c.font = '700 34px '+FONT; c.fillStyle = '#94a3b8';
+      c.fillText(DU.n1+' : '+DU.w1.b+' cm  ·  '+DU.n2+' : '+DU.w2.b+' cm', W/2, yEnd + 330); }
+    c.globalAlpha = 1;
+  }
+  if(S.law){   // l'envergure, autre aspect : la loi 1/envergure² (figure animée de la page, l'aile s'allonge)
+    const yEnd = whyScene(tg, fade, suEnd + 110, 'law');
+    const a = clamp((lt - .35)/.12, 0, 1); c.globalAlpha = fade*a;
+    c.font = '800 50px '+FONT; rich(L('perte = 1 / envergure²\n**une aile longue** te garde l\'énergie','loss = 1 / span²\n**a long wing** keeps your energy'), W/2, yEnd + 140, 68, '#f1f5f9', '#38bdf8');
+    const a2 = clamp((lt - .6)/.12, 0, 1); c.globalAlpha = fade*a2; c.font = '700 40px '+FONT; c.fillStyle = '#94a3b8'; c.textAlign = 'center';
+    c.fillText(L('ex. 120 cm → 190 cm : 2,5× moins','e.g. 120 cm → 190 cm: 2.5× less'), W/2, yEnd + 360);
+    c.globalAlpha = 1;
+  }
+  if(S.curve && DU){
+    const o = curveScene(lt, fade, suEnd + 70);
+    pvLegend(o.G.gy + o.G.gh + 90, o.R.m1.Psweet, o.R.m2.Psweet, DU.n1, DU.n2);
+    if(o.fin){ c.globalAlpha = o.fin; c.font = '800 46px '+FONT;
+      rich(L('🎯 le point : sa vitesse conseillée,\n**assez vite pour voler**, pas plus','🎯 the dot: its recommended speed,\n**fast enough to fly**, no faster'), W/2, o.G.gy + o.G.gh + 250, 62, '#f1f5f9', '#fbbf24'); c.globalAlpha = 1; }
+  }
+  if(fA){   // balayage : jauge, puis la courbe qui bouge, puis les watts de chaque aile
+    const by = suEnd + 40; gauge(S, by, cur);
+    const G = drawGraph(fA.cv, fB.cv, mix, by + 200);
+    const P1 = fA.P1 + (fB.P1 - fA.P1)*mix, P2 = fA.P2 + (fB.P2 - fA.P2)*mix;
+    pvLegend(G.gy + G.gh + 90, P1, P2, S.leg1 ? S.leg1() : DU.n1, DU.n2);
+  }
+  if(S.cta) cta(tg - acc, fade);
+  // signature + barre de progression
+  c.font = '800 38px '+FONT; c.fillStyle = '#64748b'; c.textAlign = 'center'; c.fillText('@polofoil · Piouz', W/2, H - 70);
+  c.fillStyle = 'rgba(148,163,184,.25)'; c.fillRect(80, H - 40, W - 160, 8); c.fillStyle = '#fbbf24'; c.fillRect(80, H - 40, (W - 160)*Math.min(1, tg/TOTAL), 8);
+  return k;
+}
+
+/* ---------- lecture / enregistrement ---------- */
+let running = false;
+const copy = src => { const cc = document.createElement('canvas'); cc.width = src.width; cc.height = src.height; cc.getContext('2d').drawImage(src, 0, 0); return cc; };
+// pré-calcul : une image de la courbe par valeur (chaque kilo, chaque envergure) → fondus fluides, échelle figée par balayage
+async function prepare(){
+  reset(); DU = duel(); snap = copy(PW.LDV.pv(1, 0).cv);
+  for(const S of SC){ if(!S.cache || (S.frames && S.frames.length === S.list.length)) continue;
+    // 1er passage : la plus grosse puissance du balayage → échelle verticale fixe (l'axe ne saute pas)
+    let pmax = 0; for(const v of S.list){ S.set(v); const m1 = PW.LDV.model(1), m2 = PW.LDV.model(2); pmax = Math.max(pmax, m1.Psweet, m2.Psweet); }
+    const fixY = Math.max(Math.ceil(pmax*1.6/50)*50, Math.ceil((DU.cp + 60)/50)*50);
+    S.frames = [];
+    for(const v of S.list){
+      S.set(v); await new Promise(r => setTimeout(r, 15));
+      const R = PW.LDV.pv(1, fixY); S.frames.push({cv:copy(R.cv), P1:R.m1.Psweet, P2:R.m2.Psweet});
+      st.textContent = (EN ? 'preparing the curves… ' : 'préparation des courbes… ')+S.frames.length+' / '+S.list.length;
+    }
+    // les chiffres du sous-titre, lus dans les images calculées (aile classique)
+    const at = v => S.frames[S.list.indexOf(v)];
+    if(S.gauge.unit === ' kg' && at(75) && at(85)) S.kpct = pct(at(75).P1, at(85).P1);
+    if(S.gauge.unit === ' cm'){ const a = S.frames[0].P1, z = S.frames[S.frames.length - 1].P1; S.bpct = Math.round((1 - z/a)*100); }
+    if(S.after) S.after();
+  }
+  reset();
+}
+async function run(record){
+  if(running) return; running = true; document.getElementById('rec').disabled = document.getElementById('play').disabled = true;
+  await prepare();
+  let rec = null, chunks = [], mime = '';
+  if(record){
+    const stream = cv.captureStream(30);
+    mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+    rec = new MediaRecorder(stream, mime ? {mimeType: mime, videoBitsPerSecond: 8e6} : {});
+    rec.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
+    rec.onstop = () => { const blob = new Blob(chunks, {type: rec.mimeType || mime || 'video/webm'}), ext = (rec.mimeType || mime).includes('mp4') ? 'mp4' : 'webm';
+      if(AUTO) fetch('/__save/'+(EN ? 'en' : 'fr')+'-'+location.pathname.replace(/^.*\/|\.html$/g, '')+(SHORT ? '-court' : '-longue')+'.'+ext, {method:'PUT', body:blob}).then(() => { document.title = 'SAVED'; });   // ?auto=1 : export direct dans un dossier (serveur local)
+      const url = URL.createObjectURL(blob), nm = (EN ? 'fly-further-en' : 'voler-plus-loin')+(SHORT ? (EN ? '-short' : '-court') : '');
+      document.getElementById('dl').innerHTML = '✅ <a href="'+url+'" download="'+nm+'.'+ext+'">'+(EN ? 'Download' : 'Télécharger')+' (.'+ext+')</a>'
+        + (ext === 'webm' ? '<br><small>.webm : Instagram l\'accepte mal → ouvre cette page dans Safari pour un .mp4</small>' : ''); };
+    rec.start();
+  }
+  const t0 = performance.now(); let lastK = -1;
+  const tick = now => {
+    const tg = Math.max(0, (now - t0)/1000);
+    let acc = 0, kk = 0; while(kk < SC.length - 1 && tg >= acc + SC[kk].d){ acc += SC[kk].d; kk++; }
+    if(kk !== lastK){ if(lastK >= 0 && SC[lastK].after) SC[lastK].after(); lastK = kk; }
+    frame(tg);
+    st.textContent = (record ? '⏺ enregistrement… ' : '▶ ') + Math.min(TOTAL, tg).toFixed(1) + ' / ' + TOTAL.toFixed(0) + ' s';
+    if(tg < TOTAL + 0.6) requestAnimationFrame(tick);
+    else { if(rec) rec.stop(); reset(); running = false; st.textContent = record ? 'terminé' : 'prêt'; document.getElementById('rec').disabled = document.getElementById('play').disabled = false; }
+  };
+  requestAnimationFrame(tick);
+}
+document.getElementById('rec').addEventListener('click', () => run(true));
+document.getElementById('play').addEventListener('click', () => run(false));
+const load = () => { fr.src = 'long-distance.html?lang='+(EN ? 'en' : 'fr')+'&video=1&v='+Date.now(); };   // jamais la version en cache
+document.getElementById('short').textContent = SHORT ? '🎬 Version longue' : '⏱️ Version courte';   // ?court=1 : bouton à jour dès le départ
+document.getElementById('short').addEventListener('click', () => {
+  if(running) return; setMode(!SHORT); document.getElementById('short').textContent = SHORT ? '🎬 Version longue' : '⏱️ Version courte';
+  frame(0); st.textContent = (SHORT ? 'version courte · ' : 'version longue · ')+TOTAL.toFixed(0)+' s';
+});
+document.getElementById('lang').addEventListener('click', () => {
+  setTimeout(() => { if(!running) setMode(SHORT); }, 0);   // les textes changent de langue → temps de lecture recalculés
+  if(running) return; EN = !EN; document.getElementById('lang').textContent = EN ? '🇫🇷 Version française' : '🇬🇧 Version anglaise';
+  document.getElementById('rec').disabled = document.getElementById('play').disabled = true; st.textContent = EN ? 'loading the page…' : 'chargement de la page…';
+  DU = null; snap = null; SC.forEach(S => { S.frames = null; S.kpct = S.bpct = null; }); load();
+});
+
+/* ---------- attente de la page ---------- */
+if(/[?&]lang=en/.test(location.search)){ EN = true; document.getElementById('lang').textContent = '🇫🇷 Version française'; }   // ?lang=en : version anglaise d'emblée (captures)
+load();
+fr.addEventListener('load', () => {
+  try{ D = fr.contentDocument; PW = fr.contentWindow; }catch(e){ st.textContent = '⚠️ ouvre la page via le serveur local (voir à droite)'; return; }
+  if(!D){ st.textContent = '⚠️ ouvre la page via le serveur local (voir à droite)'; return; }
+  const wait = () => {
+    if(!PW.LDV || !D.getElementById('preset1').options.length){ setTimeout(wait, 200); return; }
+    reset(); DU = duel(); frame(0); st.textContent = 'prêt';
+    if(AUTO) setTimeout(() => run(true), 500);
+    // ?t=14.5 : image fixe à cet instant (vérifier une scène sans lire toute la vidéo)
+    const tq = /[?&]t=([\d.]+)/.exec(location.search);
+    if(tq) prepare().then(() => { frame(+tq[1]); st.textContent = 'image fixe à '+tq[1]+' s'; });
+    document.getElementById('rec').disabled = document.getElementById('play').disabled = false;
+  };
+  wait();
+});
+})();
+</script>
+</body>
+</html>

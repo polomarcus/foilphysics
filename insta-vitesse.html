@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vidéo Insta — la carte vitesse</title>
+<style>
+  :root{ --bg:#0f172a; --txt:#f1f5f9; --muted:#94a3b8; --amber:#fbbf24; }
+  html,body{margin:0; background:#000; color:var(--txt); font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}
+  .wrap{display:flex; gap:24px; padding:16px; align-items:flex-start; flex-wrap:wrap; justify-content:center;}
+  /* largeur pilotée (jamais écrasée par le panneau de droite) ; la hauteur suit le ratio 9:16 */
+  #stage{flex:0 0 auto; width:min(calc(min(92vh, 1280px)*9/16), 100%); height:auto; aspect-ratio:9/16; background:var(--bg); border-radius:14px; box-shadow:0 10px 40px rgba(0,0,0,.6);}
+  .side{flex:1 1 260px;}
+  .side{max-width:340px; font-size:14px; line-height:1.5; color:var(--muted);}
+  .side h1{color:var(--txt); font-size:20px; margin:0 0 8px;}
+  .side button{display:block; width:100%; margin:8px 0; padding:10px 14px; border-radius:999px; border:1px solid var(--amber); background:transparent; color:var(--amber); font:inherit; font-weight:800; cursor:pointer;}
+  .side button.main{background:var(--amber); color:#1e1b0b;}
+  .side button:disabled{opacity:.5; cursor:default;}
+  #st{color:var(--txt); font-weight:700; min-height:1.5em;}
+  #dl a{color:var(--amber); font-weight:800;}
+  iframe{position:absolute; left:-4000px; top:0; width:500px; height:1600px; border:0;}   /* la vraie page vitesse, hors écran, largeur « téléphone » */
+</style>
+</head>
+<body>
+<div class="wrap">
+  <canvas id="stage" width="1080" height="1920"></canvas>
+  <div class="side">
+    <h1>🎬 Vidéo Insta · la carte vitesse</h1>
+    <p>La vidéo pilote la <b>vraie</b> carte de la page vitesse (mêmes calculs, mêmes ailes). 9:16, 1080 × 1920, ~41 s.</p>
+    <button id="short">⏱️ Version courte</button>
+    <button id="lang">🇬🇧 Version anglaise</button>
+    <button class="main" id="rec" disabled>⏺ Enregistrer la vidéo</button>
+    <button id="play" disabled>▶ Prévisualiser</button>
+    <div id="st">chargement de la carte…</div>
+    <div id="dl"></div>
+    <p style="margin-top:14px">À ouvrir via le petit serveur local (pas en double-clic) :<br><code>python3 -m http.server 8779</code><br>puis <code>localhost:8779/insta-vitesse.html</code>.<br>Le fichier se télécharge en <b>.mp4</b> (Safari, Chrome récent) ou <b>.webm</b> sinon.</p>
+  </div>
+</div>
+<iframe id="src" aria-hidden="true"></iframe>
+<script>
+(function(){
+const cv = document.getElementById('stage'), c = cv.getContext('2d'), W = 1080, H = 1920;
+// 🚫 pas d'emojis dans la vidéo (retour : ça charge le texte) — retirés au moment d'écrire, partout (titres, légendes, étiquettes…)
+const noEmo = t => String(t).replace(/(\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}])[️‍⃣\u{1F3FB}-\u{1F3FF}]*(\p{Extended_Pictographic}[️]*)*\s?/gu, '');
+{ const ft = c.fillText.bind(c), st = c.strokeText.bind(c), mt = c.measureText.bind(c);
+  c.fillText = (t, x, y, m) => m === undefined ? ft(noEmo(t), x, y) : ft(noEmo(t), x, y, m);
+  c.strokeText = (t, x, y, m) => m === undefined ? st(noEmo(t), x, y) : st(noEmo(t), x, y, m);
+  c.measureText = t => mt(noEmo(t)); }
+const fr = document.getElementById('src');
+let D, map, PILLS = null;                          // document de la page vitesse, canvas de sa carte
+const st = document.getElementById('st');
+
+/* ---------- pilotage de la page vitesse ---------- */
+const setKg = v => { const k = D.getElementById('i-w'); k.value = v; k.dispatchEvent(new Event('input', {bubbles:true})); };
+const focus = k => { if(D && D.defaultView.vaFocus) D.defaultView.vaFocus(k); };
+const starOn = on => { if(D && D.defaultView.vaStarOn) D.defaultView.vaStarOn(on); };
+let lastSc = -1;
+const setP = v => { if(D && D.defaultView.vaSetP) D.defaultView.vaSetP(v); };
+const setStraps = on => { const ck = D.getElementById('i-straps'); if(ck.checked !== on){ ck.checked = on; ck.dispatchEvent(new Event('change', {bubbles:true})); } };
+const setStab = i => { const st = D.getElementById('i-stab'); if(st.selectedIndex !== i){ st.selectedIndex = i; st.dispatchEvent(new Event('change', {bubbles:true})); } };
+const kmh = () => { const V = D.defaultView.VA_DBG ? D.defaultView.VA_DBG() : null; return V && V.best ? String((300/V.best.b3*3.6).toFixed(1)).replace('.', EN ? '.' : ',') : ''; };
+const reset = () => { focus(null); setStraps(false); setStab(0); setP(800); setKg(75); };
+
+/* ---------- couleurs des noms de zones (plus lumineuses que sur la carte : lisibles en grand sur fond sombre) ---------- */
+const ZCOL = {start:'#f0a830', s300:'#ff6fa3', both:'#5fb0ff', k1:'#3ee08f', ok:'#b4a8ff', slow:'#94a3b8', drag:'#94a3b8'};
+
+/* ---------- scénario (secondes) : texte du haut, sous-texte, actions ---------- */
+let EN = /[?&]lang=en/.test(location.search);   // ?lang=en : version anglaise d'emblée (pratique avec ?t=…)
+const L = (fr, en) => EN ? en : fr;
+const BADGE = () => L('75 kg · 800 W · sprint 300 m','75 kg · 800 W · 300 m sprint');
+const SC_ALL = [
+  {short:3.5, d:3.5, noStarYet:true, title:()=>L('Quelle aile\npour sprinter ?','Which wing\nfor a sprint?'), sub:()=>L('**260 ailes**, 13 marques…\nlaquelle va le plus vite **pour toi** ?','**260 wings**, 13 brands…\nwhich one is fastest **for you**?'), step:()=>{}},
+  {d:6.0, title:()=>L('1 point = 1 aile','1 dot = 1 wing'), sub:()=>L('➡️ plus **longue** (envergure)\n⬆️ plus **grande** (surface)','➡️ **longer** (span)\n⬆️ **bigger** (area)'), badge:BADGE, calls:true, noStarYet:true, list:['none'], set:v=>focus(v), after:()=>focus(null)},
+  {d:5.0, title:()=>L('Les tirets blancs','The white dashes'), sub:()=>L('ta vitesse moyenne sur **300 m**\nplus **bas**, plus **vite**','your average speed over **300 m**\n**lower** = **faster**'), badge:BADGE, noStarYet:true},
+  // la réponse : l'étoile, la flèche, les vraies ailes les plus proches (à la place de la légende)
+  {short:8, d:8.0, title:()=>L('Les plus rapides ?','The fastest?'), sub:()=>L('les **plus petites** ailes qui décollent\navec **le plus d\'envergure** possible','the **smallest** wings that take off\nwith **as much span** as possible'), badge:BADGE, star:true, list:['s3e'], set:v=>focus(v), after:()=>focus(null)},   // la zone rouge s'allume, le reste s'éteint
+  {d:5.0, title:()=>L('Plus petite ?','Even smaller?'), sub:()=>L('elle ne décolle plus :\nil faut **plus de 17 km/h**','it won\'t take off:\nit needs **over 17 km/h**'), badge:BADGE, list:['start'], set:v=>focus(v), after:()=>focus(null), zkey:'start'},
+  // puissance : +10 W à chaque image, cartes pré-calculées puis fondues
+  {d:9.0, title:()=>L('+ de watts →','more watts →'), sub:()=>L('tu vas **plus vite**…\nmais **les mêmes ailes restent devant**','you go **faster**…\nbut **the same wings stay ahead**'), list:Array.from({length:31}, (_, i) => 600 + i*10), cache:true, set:v=>setP(v), gauge:{unit:' W'}, after:()=>setP(800), star:'ring', noMix:true},   // pas de fondu : les étiquettes km/h se dédoubleraient
+  // 🦶 straps : même aile, on tire aussi en remontant → les km/h montent d'un coup (badge en direct)
+  {short:6, d:6.0, title:()=>L('Les straps','Straps'), sub:()=>L('tu tires aussi en remontant :\n**+2 km/h minimum**… et en vrai, tu donnes plus','you pull on the way up too:\n**+2 km/h minimum**… and for real, you give more'),
+   badge:v=>L(v === 'on' ? 'avec straps · ' : 'sans straps · ', v === 'on' ? 'with straps · ' : 'no straps · ')+kmh()+' km/h', list:['off', 'on'], set:v=>setStraps(v === 'on'), after:()=>setStraps(false)},
+  // 🪶 stab : de 50 à 130 cm², les km/h descendent
+  {short:7, d:7.0, title:()=>L('Le stab','The stab'), sub:()=>L('un gros stab freine :\n**-1,7 km/h** de 50 à 130 cm²','a big stab brakes:\n**-1.7 km/h** from 50 to 130 cm²'),
+   list:[0, 1, 2, 3, 4, 5, 6, 7, 8], cache:true, noMix:true, set:v=>setStab(v), gauge:{unit:'', fmt:v=>(50 + 10*v)+' cm²'}, after:()=>setStab(0)},
+  {d:9.0, title:()=>L('+ de poids →','heavier →'), sub:()=>L('les ailes les plus rapides\n**grandissent avec toi**','the fastest wings\n**grow with you**'), list:Array.from({length:36}, (_, i) => 60 + i), cache:true, set:v=>setKg(v), gauge:{unit:' kg'}, after:()=>setKg(75), star:'ring', noMix:true},
+  {short:5, d:6.0, title:()=>L('Et toi, tu vas\nà quelle vitesse ?','And you, how\nfast can you go?'), sub:()=>L('teste le site :\n**ton poids**, **tes watts**, **ton aile**','try the site:\n**your weight**, **watts** and **wing**'), cta:true, step:()=>{}}
+];
+
+// ⏱️ version courte (bouton ou ?court=1) : seules les scènes avec « short » (leur durée courte), listes raccourcies si « shortList »
+const AUTO = /[?&]auto=1/.test(location.search);
+let SC = SC_ALL, TOTAL = 0, SHORT = /[?&]court=1/.test(location.search);
+
+// 📖 temps de lecture : chaque texte reste affiché au moins 1,5 s + 1 s par 3,5 mots (lecture sur téléphone, sans le son) ;
+// une scène à étapes (visite des zones) donne ce temps à CHAQUE étape (3 s minimum) ; l'écran final tient au moins 5,5 s
+const nWords = t => String(t || '').replace(/\*\*/g, '').split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
+function readTime(s){
+  const tx = v => { let a = '', b = '', z = ''; try{ a = s.title(v, 0); }catch(e){} try{ b = s.sub(v, 0); }catch(e){} try{ z = s.zname ? s.zname(v) : ''; }catch(e){} return nWords(a) + nWords(b) + nWords(z); };
+  // zones : seul le texte qui CHANGE compte (nom + phrase) ; étapes égales (d / n), la dernière (✨) est doublée dans la liste
+  const tz = v => { let b = '', z = ''; try{ b = s.sub(v, 0); }catch(e){} try{ z = s.zname ? s.zname(v) : ''; }catch(e){} return nWords(b) + nWords(z); };
+  if(s.zones) return Math.max(...s.list.map(v => Math.max(3, 1 + tz(v)/3.5)))*s.list.length;
+  return Math.max(s.cta ? 5.5 : 0, 1.5 + tx(s.list ? s.list[0] : undefined)/3.5);
+}
+function setMode(sh){
+  SHORT = sh;
+  SC_ALL.forEach(s => { if(s._d === undefined){ s._d = s.d; s._list = s.list; }
+    const nl = sh && s.shortList ? s.shortList : s._list; if(nl !== s.list){ s.list = nl; s.frames = null; }
+    s.d = Math.max(sh && s.short ? s.short : s._d, readTime(s)); });
+  SC = SC_ALL.filter(s => !sh || s.short);
+  TOTAL = SC.reduce((a, s) => a + s.d, 0);
+}
+setMode(SHORT);
+
+/* ---------- légende FIXE sous la carte (en mode vidéo la carte n'écrit plus les noms de zones : ils sautaient à chaque kilo) ---------- */
+function legend(y, only){   // only : clé de zone mise en avant → les autres pastilles s'effacent
+  const CAT = D && D.defaultView && D.defaultView.VA_CAT; if(!CAT) return;
+  const keys = ['s3e', 'oke', 'slow', 'drag', 'start'], ZC = D.defaultView.vaZC || (k => CAT[k].c);
+  c.font = '800 34px system-ui, -apple-system, sans-serif'; c.textAlign = 'left';
+  const LBL = {s3e:L('les plus rapides','fastest'), drag:L('plus lente','slower'), start:L('ne décolle pas','no takeoff')};
+  const items = keys.map(k => ({k, t: LBL[k] || CAT[k].x[EN ? 1 : 0], c: only === k ? CAT[k].c : ZC(k)})).map(o => Object.assign(o, {w: c.measureText(o.t).width + 54}));
+  const rows = [[]]; let rw = 0; items.forEach(o => { if(rw + o.w > W - 80 && rows[rows.length - 1].length){ rows.push([]); rw = 0; } rows[rows.length - 1].push(o); rw += o.w + 14; });
+  rows.forEach((r, i) => { let x = W/2 - (r.reduce((a, o) => a + o.w + 14, 0) - 14)/2; const yy = y + i*58;
+    r.forEach(o => { c.globalAlpha = only && only !== o.k ? .25 : 1; c.fillStyle = o.c; c.beginPath(); if(c.roundRect) c.roundRect(x, yy - 30, 30, 30, 7); else c.rect(x, yy - 30, 30, 30); c.fill();
+      c.lineWidth = 2; c.strokeStyle = 'rgba(226,232,240,.35)'; c.stroke();   // liseré : la pastille 🧱 (très sombre) reste visible
+      c.fillStyle = '#e2e8f0'; c.fillText(o.t, x + 42, yy - 3); x += o.w + 14; }); }); c.globalAlpha = 1;
+  // le trait jaune des chiffres du haut
+  const y2 = y + rows.length*58 + 6, a = EN ? 'top numbers = aspect ratio (AR)' : 'chiffres du haut = allongement (AR)';
+  c.font = '700 32px system-ui, -apple-system, sans-serif';
+  const wA = c.measureText(a).width, tot = 50 + 12 + wA; const x = W/2 - tot/2;
+  c.lineWidth = 3; c.strokeStyle = 'rgba(253,230,138,.8)'; c.beginPath(); c.moveTo(x, y2 - 11); c.lineTo(x + 50, y2 - 11); c.stroke();
+  c.fillStyle = '#fde68a'; c.fillText(a, x + 62, y2);
+}
+
+/* ---------- « 1 point = 1 aile » : 4 ailes connues, de la petite fusée au gros paquebot, apparaissent une à une ---------- */
+const CALL = [['Alpine Foil RSX Ultra 730', '', '#e2e8f0', 0], ['Axis Fireball 1250', '', '#e2e8f0', 1], ['F-One Seven Seas 1600', '', '#e2e8f0', 0], ['Takoon Pump Pro 1750', '', '#e2e8f0', 1]];   // dernier champ : 1 = étiquette au-dessus
+const shortN = n => n.replace(/ Foils?\b/, '');
+function callouts(mx, my, mw, mh, lt){
+  const A = D && D.defaultView.vaPts ? D.defaultView.vaPts() : null; if(!A) return;
+  CALL.forEach(([name, em, col, upF], i) => {
+    const a = Math.max(0, Math.min(1, (lt - 0.12 - i*0.17)/0.08)); if(!a) return;
+    const p = A.pts.find(q => q.n === name); if(!p) return;
+    const x = mx + p.x/A.W*mw, y = my + p.y/A.H*mh;
+    c.globalAlpha = a;
+    c.lineWidth = 6; c.strokeStyle = '#0b1222'; c.beginPath(); c.arc(x, y, 22, 0, 7); c.stroke();
+    c.lineWidth = 4; c.strokeStyle = col; c.beginPath(); c.arc(x, y, 22, 0, 7); c.stroke();
+    const t = (em ? em+' ' : '')+shortN(name); c.font = '800 30px system-ui, -apple-system, sans-serif';
+    const tw = c.measureText(t).width + 32, up = upF === 1, lx = Math.max(mx + 10, Math.min(mx + mw - tw - 10, x - tw/2)), ly = up ? y - 92 : y + 40;
+    c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y + (up ? -22 : 22)); c.lineTo(x, up ? ly + 52 : ly); c.stroke();
+    c.fillStyle = 'rgba(11,18,34,.92)'; c.beginPath(); if(c.roundRect) c.roundRect(lx, ly, tw, 52, 26); else c.rect(lx, ly, tw, 52); c.fill(); c.stroke();
+    c.fillStyle = '#f1f5f9'; c.textAlign = 'left'; c.fillText(t, lx + 16, ly + 36);
+  });
+  c.globalAlpha = 1;
+}
+
+/* ---------- encadré « dans la zone 🏁 » : quelques ailes (une par marque d'abord), le total ---------- */
+function focusBox(x, y, w, k){
+  const all = D && D.defaultView.vaFocusPts ? D.defaultView.vaFocusPts() : []; if(!all.length) return;
+  const seen = new Set(), pick = [];
+  all.slice().sort((a, b) => a.S - b.S).forEach(p => { const br = p.n.split(' ')[0]; if(!seen.has(br) && pick.length < 7){ seen.add(br); pick.push(p); } });
+  const lines = pick.map(p => shortN(p.n));
+  const h = 70 + lines.length*38 + 16, CAT = D.defaultView.VA_CAT;
+  c.fillStyle = 'rgba(11,18,34,.9)'; c.strokeStyle = CAT[k].c; c.lineWidth = 3; c.beginPath(); if(c.roundRect) c.roundRect(x, y, w, h, 20); else c.rect(x, y, w, h); c.fill(); c.stroke();
+  c.textAlign = 'left'; c.fillStyle = ZCOL[k]; c.font = '900 30px system-ui, -apple-system, sans-serif';
+  c.fillText(CAT[k].x[0].split(' ')[0]+' '+all.length+L(' ailes dedans',' wings inside'), x + 20, y + 46);
+  c.font = '700 26px system-ui, -apple-system, sans-serif'; c.fillStyle = '#e2e8f0';
+  lines.forEach((l, i) => { let t = l; while(c.measureText(t).width > w - 40 && t.length > 4) t = t.slice(0, -2); if(t !== l) t += '…'; c.fillText(t, x + 20, y + 88 + i*38); });
+}
+
+/* ---------- ★ la réponse : anneau pulsé sur l'étoile + les vraies ailes les plus proches ---------- */
+function starRing(mx, my, mw, mh, t){
+  const A = D && D.defaultView.vaStarPt ? D.defaultView.vaStarPt() : null; if(!A) return;
+  const x = mx + A.x/A.W*mw, y = my + A.y/A.H*mh, r = 46 + 10*Math.sin(t*5);
+  c.lineWidth = 7; c.strokeStyle = 'rgba(11,18,34,.85)'; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke();
+  c.lineWidth = 3.5; c.strokeStyle = '#ffffff'; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke();
+}
+function topList(y, lt){
+  const top = D && D.defaultView.vaTop ? D.defaultView.vaTop() : []; if(!top.length) return;
+  c.textAlign = 'center'; c.font = '800 38px system-ui, -apple-system, sans-serif'; c.fillStyle = '#ff8a7a';
+  c.fillText(L('dans la zone rouge','in the red zone'), W/2, y);
+  top.slice(0, 3).forEach((w, i) => { const a = Math.max(0, Math.min(1, (lt - 0.25 - i*0.12)/0.08)); if(!a) return; c.globalAlpha = a;
+    const tx = shortN(w.n); c.font = '800 40px system-ui, -apple-system, sans-serif';
+    const tw = c.measureText(tx).width + 56, bx = W/2 - tw/2, by = y + 24 + i*68;
+    c.fillStyle = 'rgba(11,18,34,.92)'; c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.beginPath(); if(c.roundRect) c.roundRect(bx, by, tw, 58, 29); else c.rect(bx, by, tw, 58); c.fill(); c.stroke();
+    c.fillStyle = '#f1f5f9'; c.fillText(tx, W/2, by + 42); });
+  c.globalAlpha = 1;
+}
+
+/* ---------- jauge animée (poids) : piste, curseur qui avance, valeur au-dessus, bornes en dessous ---------- */
+function gauge(S, y, v){
+  const n = S.list.length, a = S.list[0], z = S.list[n - 1], f = S._f || 0, x0 = 170, x1 = W - 170, tx = x0 + (x1 - x0)*f, ty = y + 92;
+  c.lineCap = 'round';
+  c.lineWidth = 12; c.strokeStyle = 'rgba(148,163,184,.25)'; c.beginPath(); c.moveTo(x0, ty); c.lineTo(x1, ty); c.stroke();
+  c.strokeStyle = '#fbbf24'; c.beginPath(); c.moveTo(x0, ty); c.lineTo(tx, ty); c.stroke();
+  c.font = '700 30px system-ui, -apple-system, sans-serif'; c.fillStyle = '#94a3b8';
+  const fmt = S.gauge.fmt || (u => u+S.gauge.unit);
+  c.textAlign = 'center'; c.fillText(fmt(a), x0, ty + 62); c.fillText(fmt(z), x1, ty + 62);   // bornes SOUS la piste
+  c.beginPath(); c.arc(tx, ty, 30, 0, 7); c.fillStyle = '#fbbf24'; c.fill(); c.lineWidth = 4; c.strokeStyle = '#0b1222'; c.stroke();
+  c.font = '34px system-ui'; c.textAlign = 'center'; c.fillText('🧍', tx, ty + 12);
+  // valeur au-dessus du curseur
+  c.font = '900 52px system-ui, -apple-system, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fbbf24';
+  c.fillText(fmt(v), Math.max(x0 + 60, Math.min(x1 - 60, tx)), ty - 44);
+}
+
+/* ---------- appel à l'action : gros bouton (l'adresse), « lien en bio », puis les gestes Insta qui apparaissent un à un ---------- */
+function cta(t, fade){
+  const pulse = 1 + 0.035*Math.sin(t*5);
+  // aperçu de la carte, petit et incliné, pour rappeler ce qu'on va trouver
+  if(map && map.width){ const w = 560, h = w*map.height/map.width; c.save(); c.globalAlpha = .9*fade; c.translate(W/2, 820); c.rotate(-0.05);
+    c.shadowColor = 'rgba(168,85,247,.45)'; c.shadowBlur = 60; c.fillStyle = '#16213a'; c.beginPath(); if(c.roundRect) c.roundRect(-w/2 - 14, -h/2 - 14, w + 28, h + 28, 26); else c.rect(-w/2 - 14, -h/2 - 14, w + 28, h + 28); c.fill();
+    c.shadowBlur = 0; c.drawImage(map, -w/2, -h/2, w, h); c.restore(); c.globalAlpha = 1; }
+  // le bouton
+  const by = 1230, bw = 900, bh = 140;
+  c.save(); c.translate(W/2, by + bh/2); c.scale(pulse, pulse);
+  const g = c.createLinearGradient(-bw/2, 0, bw/2, 0); g.addColorStop(0, '#fbbf24'); g.addColorStop(1, '#f59e0b');
+  c.shadowColor = 'rgba(251,191,36,.55)'; c.shadowBlur = 40; c.fillStyle = g; c.beginPath(); if(c.roundRect) c.roundRect(-bw/2, -bh/2, bw, bh, 70); else c.rect(-bw/2, -bh/2, bw, bh); c.fill();
+  c.shadowBlur = 0; c.fillStyle = '#1e1b0b'; c.textAlign = 'center'; c.font = '900 58px system-ui, -apple-system, sans-serif'; c.fillText('simulator.foil-house.com', 0, 20);
+  c.restore();
+  c.font = '800 44px system-ui, -apple-system, sans-serif'; c.fillStyle = '#e2e8f0'; c.textAlign = 'center';
+  c.fillText(L('👆 lien en bio · page Vitesse','👆 link in bio · Speed page'), W/2, by + bh + 74);
+  // les gestes Insta
+  const acts = [L('💬 dis-moi ton aile en commentaire','💬 tell me your wing in the comments'), L('📌 enregistre pour ta prochaine course','📌 save it for your next race'), L('🔁 envoie-la à ton pote qui veut aller vite','🔁 send it to a friend who wants speed')];
+  c.font = '700 40px system-ui, -apple-system, sans-serif';
+  acts.forEach((a, i) => { const al = Math.max(0, Math.min(1, (t - 1.2 - i*0.7)/0.4)); if(!al) return; c.globalAlpha = al;
+    c.fillStyle = i ? '#cbd5e1' : '#fbbf24'; c.fillText(a, W/2, 1530 + i*70 + (1 - al)*20); });
+  c.globalAlpha = 1;
+}
+
+/* ---------- dessin d'une image ---------- */
+function wrap(txt, x, y, lh){ txt.split('\n').forEach((l, i) => c.fillText(l, x, y + i*lh)); }
+// sous-titre : texte clair, mots-clés **entre étoiles** en ambre — chaque ligne centrée
+function rich(txt, x, y, lh, base, hi){
+  txt.split('\n').forEach((l, i) => {
+    const seg = l.split('**'), tw = seg.reduce((a, t) => a + c.measureText(t).width, 0); let cx0 = x - tw/2;
+    c.textAlign = 'left'; seg.forEach((t, j) => { c.fillStyle = j % 2 ? hi : base; c.fillText(t, cx0, y + i*lh); cx0 += c.measureText(t).width; });
+  });
+  c.textAlign = 'center';
+}
+function frame(tg){                    // tg = temps global (s)
+  let acc = 0, k = 0; while(k < SC.length - 1 && tg >= acc + SC[k].d){ acc += SC[k].d; k++; }
+  const S = SC[k], lt = Math.min(1, (tg - acc)/S.d);
+  if(lastSc !== k){ lastSc = k; starOn(!S.noStarYet); }   // l'étoile n'apparaît qu'à la scène « La plus rapide ? »
+  // actions de la scène (pas réguliers)
+  let img = map, img2 = null, mix = 0, cur;
+  if(S.cache && S.frames && S.frames.length === S.list.length){   // carte pré-calculée : position continue dans la liste
+    const pos = Math.max(0, Math.min(1, (lt - 0.06)/0.86))*(S.list.length - 1), i = Math.floor(pos);
+    img = S.frames[i]; img2 = S.frames[Math.min(i + 1, S.frames.length - 1)]; mix = pos - i; cur = S.list[Math.round(pos)];
+    S._f = pos/(S.list.length - 1);   // avancée continue 0 → 1 (pour la jauge)
+  } else if(S.list){ const i = Math.min(S.list.length - 1, Math.floor(lt*S.list.length*(S.zones ? 1 : 1.15))); if(S._i !== i){ S._i = i; S.set(S.list[i]); } cur = S.list[i]; }
+  // fond
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b1222'); g.addColorStop(1, '#16213a'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const fade = Math.min(1, (tg - acc)/0.35);
+  // titre
+  c.globalAlpha = fade; c.textAlign = 'center';
+  const ti = S.title(cur, S._i), su = S.sub(cur, S._i);
+  // titre : dégradé blanc → violet (même habillage que la vidéo carve)
+  const tg2 = c.createLinearGradient(W/2 - 420, 0, W/2 + 420, 0); tg2.addColorStop(0, '#f5f3ff'); tg2.addColorStop(.55, '#d8b4fe'); tg2.addColorStop(1, '#a855f7');
+  c.font = '900 92px system-ui, -apple-system, sans-serif';
+  const tmax = Math.max(...ti.split('\n').map(l => c.measureText(l).width)), tfs = Math.min(92, Math.floor(92*(W - 90)/tmax));   // jamais plus large que la vidéo
+  c.fillStyle = tg2; c.font = '900 '+tfs+'px system-ui, -apple-system, sans-serif'; wrap(ti, W/2, 230, 104);
+  c.font = '650 46px system-ui, -apple-system, sans-serif';
+  let suY = ti.includes('\n') ? 470 : 360;
+  if(S.zones){   // la zone en cours : son nom en très grand, dans sa couleur
+    c.font = '900 104px system-ui, -apple-system, sans-serif'; const zw = c.measureText(S.zname(cur)).width, zf = Math.min(104, Math.floor(104*(W - 90)/zw));   // jamais plus large que la vidéo
+    c.font = '900 '+zf+'px system-ui, -apple-system, sans-serif'; c.fillStyle = S.zcol(cur); c.fillText(S.zname(cur), W/2, 400);
+    c.font = '650 46px system-ui, -apple-system, sans-serif'; suY = 482;
+  }
+  const suEnd = suY + (su.split('\n').length - 1)*60;
+  rich(su, W/2, suY, 60, '#e2e8f0', '#fbbf24');
+  c.globalAlpha = 1;
+  // carte (sauf intro)
+  if(k > 0 && !S.cta && map && map.width){
+    // badge réglage JUSTE sous le texte gris, puis la carte
+    const b = S.badge ? S.badge(cur) : '', by = suEnd + 40;
+    if(b){ c.font = '800 46px system-ui, -apple-system, sans-serif'; const tw = c.measureText(b).width + 70, bx = W/2 - tw/2;
+      c.fillStyle = 'rgba(251,191,36,.16)'; c.strokeStyle = '#fbbf24'; c.lineWidth = 3; c.beginPath(); if(c.roundRect) c.roundRect(bx, by, tw, 80, 40); else c.rect(bx, by, tw, 80); c.fill(); c.stroke();
+      c.fillStyle = '#fbbf24'; c.textAlign = 'center'; c.fillText(b, W/2, by + 56); }
+    if(S.gauge) gauge(S, by, cur);
+    const my = (S.gauge ? by + 150 : b ? by + 80 : suEnd + (S.zones ? 22 : 0)) + 40, ratio = img.height/img.width;
+    // la carte prend toute la largeur ; si elle déborde sur la légende et la signature, elle rétrécit juste ce qu'il faut
+    const mh = Math.min(1040*ratio, H - 130 - (S.star === true ? 300 : 200) - my), mw = mh/ratio;
+    c.save(); c.beginPath(); if(c.roundRect) c.roundRect((W - mw)/2 - 10, my - 10, mw + 20, mh + 20, 28); else c.rect((W - mw)/2 - 10, my - 10, mw + 20, mh + 20);
+    c.fillStyle = '#16213a'; c.fill(); c.restore();
+    c.drawImage(img, (W - mw)/2, my, mw, mh);
+    if(img2 && mix > 0.01 && !S.noMix){ c.globalAlpha = mix; c.drawImage(img2, (W - mw)/2, my, mw, mh); c.globalAlpha = 1; }
+    if(S.star === true) topList(my + mh + 70, lt); else legend(my + mh + 50, S.zones ? cur : S.zkey || null);
+    if(S.calls) callouts((W - mw)/2, my, mw, mh, lt);
+    if(S.zones && S._i >= S.list.length - 1) focusBox((W - mw)/2 + mw*0.56, my + mh*0.5, mw*0.42, cur);
+  }
+  if(k === 0){   // intro : un mur d'étiquettes d'ailes bien rangées qui défile doucement → « on s'y perd »
+    if(!PILLS && D && D.defaultView && D.defaultView.FOIL_WINGS){
+      const all = []; D.defaultView.FOIL_WINGS.forEach(B => B.w.forEach(w => all.push({t: shortN(B.n)+' '+w[0], c: B.c})));
+      let seed = 12345; const rnd = () => (seed = (seed*16807) % 2147483647)/2147483647;   // mélange fixe (même vidéo à chaque fois)
+      for(let i = all.length - 1; i > 0; i--){ const j = Math.floor(rnd()*(i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+      c.font = '700 30px system-ui, -apple-system, sans-serif';
+      PILLS = []; let x = 0, y = 0; const rowW = W - 100;
+      let row = [];
+      const flush = () => { const used = x - 14, sh = (rowW - used)/2; row.forEach(p => p.x += sh); row = []; };   // chaque rangée centrée
+      all.forEach(p => { const w = c.measureText(p.t).width + 64; if(x + w > rowW){ flush(); x = 0; y += 72; } Object.assign(p, {x, y, w}); PILLS.push(p); row.push(p); x += w + 14; });
+      flush(); PILLS.h = y + 72;
+    }
+    if(PILLS){
+      const top = 640, bot = 1790, off = (tg*40) % PILLS.h;   // la page vitesse n'a pas d'animation de rider : le mur prend toute la place
+      c.save(); c.beginPath(); c.rect(0, top, W, bot - top); c.clip();
+      c.font = '700 30px system-ui, -apple-system, sans-serif'; c.textAlign = 'left';
+      [0, PILLS.h].forEach(dy => PILLS.forEach(p => {
+        const py = top + p.y + dy - off; if(py < top - 70 || py > bot) return;
+        const edge = Math.min(1, (py - top)/180, (bot - py - 56)/180), a = fade*Math.max(0, edge);
+        if(a <= 0) return; c.globalAlpha = a;
+        const px = 50 + p.x; c.beginPath(); if(c.roundRect) c.roundRect(px, py, p.w, 56, 28); else c.rect(px, py, p.w, 56);
+        c.fillStyle = 'rgba(30,41,59,.95)'; c.fill(); c.lineWidth = 2; c.strokeStyle = p.c; c.stroke();
+        c.beginPath(); c.arc(px + 26, py + 28, 8, 0, 7); c.fillStyle = p.c; c.fill();
+        c.fillStyle = '#e2e8f0'; c.fillText(p.t, px + 44, py + 39);
+      }));
+      c.restore(); c.globalAlpha = 1;
+    }
+  }
+  // CTA
+  if(S.cta) cta(tg - acc, fade);
+  // signature + barre de progression
+  c.font = '800 38px system-ui, -apple-system, sans-serif'; c.fillStyle = '#64748b'; c.textAlign = 'center'; c.fillText('@polofoil · Piouz', W/2, H - 70);
+  c.fillStyle = 'rgba(148,163,184,.25)'; c.fillRect(80, H - 40, W - 160, 8); c.fillStyle = '#fbbf24'; c.fillRect(80, H - 40, (W - 160)*Math.min(1, tg/TOTAL), 8);
+  return k;
+}
+
+/* ---------- lecture / enregistrement ---------- */
+let running = false;
+// pré-calcul : une image de la carte par valeur (chaque kilo) — la carte met ~0,1 s à se recalculer, trop lent en direct
+async function prepare(){
+  starOn(true); lastSc = -1;
+  for(const S of SC){ if(!S.cache || (S.frames && S.frames.length === S.list.length)) continue;
+    S.frames = [];
+    for(const v of S.list){
+      S.set(v); await new Promise(r => setTimeout(r, 20));
+      const cc = document.createElement('canvas'); cc.width = map.width; cc.height = map.height; cc.getContext('2d').drawImage(map, 0, 0); S.frames.push(cc);
+      st.textContent = (EN ? 'preparing the map… ' : 'préparation de la carte… ')+S.frames.length+' / '+S.list.length;
+    }
+    if(S.after) S.after();
+  }
+}
+async function run(record){
+  if(running) return; running = true; document.getElementById('rec').disabled = document.getElementById('play').disabled = true;
+  reset(); await prepare(); reset(); SC.forEach(s => s._i = undefined);
+  let rec = null, chunks = [], mime = '';
+  if(record){
+    const stream = cv.captureStream(30);
+    mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+    rec = new MediaRecorder(stream, mime ? {mimeType: mime, videoBitsPerSecond: 8e6} : {});
+    rec.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
+    rec.onstop = () => { const blob = new Blob(chunks, {type: rec.mimeType || mime || 'video/webm'}), ext = (rec.mimeType || mime).includes('mp4') ? 'mp4' : 'webm';
+      if(AUTO) fetch('/__save/'+(EN ? 'en' : 'fr')+'-'+location.pathname.replace(/^.*\/|\.html$/g, '')+(SHORT ? '-court' : '-longue')+'.'+ext, {method:'PUT', body:blob}).then(() => { document.title = 'SAVED'; });   // ?auto=1 : export direct dans un dossier (serveur local)
+      const url = URL.createObjectURL(blob), nm = (EN ? 'speed-map-en' : 'carte-vitesse')+(SHORT ? (EN ? '-short' : '-court') : '');
+      document.getElementById('dl').innerHTML = '✅ <a href="'+url+'" download="'+nm+'.'+ext+'">'+(EN ? 'Download' : 'Télécharger')+' (.'+ext+')</a>'
+        + (ext === 'webm' ? '<br><small>.webm : Instagram l\'accepte mal → ouvre cette page dans Safari pour un .mp4</small>' : ''); };
+    rec.start();
+  }
+  const t0 = performance.now(); let lastK = -1;
+  const tick = now => {
+    const tg = Math.max(0, (now - t0)/1000);
+    // fin de la scène précédente AVANT de dessiner la nouvelle (sinon son « after » annule le réglage de la nouvelle)
+    let acc = 0, kk = 0; while(kk < SC.length - 1 && tg >= acc + SC[kk].d){ acc += SC[kk].d; kk++; }
+    if(kk !== lastK){ if(lastK >= 0 && SC[lastK].after) SC[lastK].after(); lastK = kk; }
+    frame(tg);
+    st.textContent = (record ? '⏺ enregistrement… ' : '▶ ') + Math.min(TOTAL, tg).toFixed(1) + ' / ' + TOTAL.toFixed(0) + ' s';
+    if(tg < TOTAL + 0.6) requestAnimationFrame(tick);
+    else { if(rec) rec.stop(); reset(); running = false; st.textContent = record ? 'terminé' : 'prêt'; document.getElementById('rec').disabled = document.getElementById('play').disabled = false; }
+  };
+  requestAnimationFrame(tick);
+}
+document.getElementById('rec').addEventListener('click', () => run(true));
+document.getElementById('short').textContent = SHORT ? '🎬 Version longue' : '⏱️ Version courte';   // ?court=1 : bouton à jour dès le départ
+document.getElementById('short').addEventListener('click', () => {
+  if(running) return; setMode(!SHORT); document.getElementById('short').textContent = SHORT ? '🎬 Version longue' : '⏱️ Version courte';
+  frame(0); st.textContent = (SHORT ? 'version courte · ' : 'version longue · ')+TOTAL.toFixed(0)+' s';
+});
+document.getElementById('lang').addEventListener('click', () => {
+  setTimeout(() => { if(!running) setMode(SHORT); }, 0);   // les textes changent de langue → temps de lecture recalculés
+  if(running) return; EN = !EN; document.getElementById('lang').textContent = EN ? '🇫🇷 Version française' : '🇬🇧 Version anglaise';
+  document.getElementById('rec').disabled = document.getElementById('play').disabled = true; st.textContent = EN ? 'loading the map…' : 'chargement de la carte…';
+  map = null; PILLS = null; SC.forEach(S => S.frames = null); fr.src = 'vitesse.html?lang='+(EN ? 'en' : 'fr')+'&video=1&v='+Date.now()+'#atlas';
+});
+document.getElementById('play').addEventListener('click', () => run(false));
+
+/* ---------- attente de la carte ---------- */
+if(EN) document.getElementById('lang').textContent = '🇫🇷 Version française';
+fr.src = 'vitesse.html?lang='+(EN ? 'en' : 'fr')+'&video=1&v='+Date.now()+'#atlas';   // jamais la version en cache
+fr.addEventListener('load', () => {
+  try{ D = fr.contentDocument; }catch(e){ st.textContent = '⚠️ ouvre la page via le serveur local (voir à droite)'; return; }
+  if(!D){ st.textContent = '⚠️ ouvre la page via le serveur local (voir à droite)'; return; }
+  const wait = () => { map = D.getElementById('atl-cv');
+    if(!map || !map.width || !D.defaultView.vaFocus){ setTimeout(wait, 200); return; }
+    D.querySelectorAll('.a-in').forEach(e => { e.style.opacity = 1; e.style.transform = 'none'; });
+    reset(); frame(0); st.textContent = 'prêt';
+    if(AUTO) setTimeout(() => run(true), 500);
+    // ?t=14.5 : image fixe à cet instant (vérifier une scène sans lire toute la vidéo)
+    const tq = /[?&]t=([\d.]+)/.exec(location.search); if(tq){ prepare().then(() => { reset(); SC.forEach(s => s._i = undefined); frame(+tq[1]); st.textContent = 'image fixe à '+tq[1]+' s'; window.vidAt = t => { reset(); lastSc = -1; SC.forEach(s => s._i = undefined); frame(t); return SC.map(s => s.d.toFixed(1)).join(' | '); }; }); } document.getElementById('rec').disabled = document.getElementById('play').disabled = false; };
+  wait();
+});
+})();
+</script>
+</body>
+</html>

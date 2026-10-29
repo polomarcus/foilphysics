@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carte vitesse — relecture et propositions</title>
+<style>
+  :root{ --bg:#0f172a; --panel:#1e293b; --line:#334155; --txt:#e2e8f0; --muted:#94a3b8; --dim:#64748b;
+         --c300:#d95926; --c1k:#3987e5; --cboth:#199e70; --gray:#475569; --amber:#f59e0b; }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--txt); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; line-height:1.5; padding:24px 16px 80px;}
+  main{max-width:980px; margin:0 auto;}
+  h1{font-size:1.6rem; font-weight:900; letter-spacing:-.01em;}
+  h2{font-size:1.2rem; font-weight:900; margin:34px 0 4px;}
+  .sub{color:var(--muted); font-size:.92rem; margin-bottom:10px;}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin:10px 0;}
+  .crit{display:grid; grid-template-columns:repeat(auto-fit, minmax(270px, 1fr)); gap:10px;}
+  .crit div{background:var(--panel); border:1px solid var(--line); border-left:3px solid #e66767; border-radius:10px; padding:10px 12px; font-size:.86rem; color:#cbd5e1;}
+  .crit div b{color:var(--txt);}
+  .crit div.ok{border-left-color:var(--cboth);}
+  .ctl{position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; justify-content:center; padding:10px; margin:16px 0; background:rgba(15,23,42,.95); border:1px solid var(--line); border-radius:12px;}
+  .ctl label{font-size:.82rem; color:var(--muted); display:flex; gap:6px; align-items:center;}
+  .ctl b{color:var(--txt);}
+  .seg button{background:transparent; border:1px solid var(--line); color:var(--muted); padding:4px 10px; font:inherit; font-size:.8rem; font-weight:700; cursor:pointer;}
+  .seg button:first-child{border-radius:999px 0 0 999px;} .seg button:last-child{border-radius:0 999px 999px 0;}
+  .seg button.on{background:var(--amber); color:#1e1b0b; border-color:var(--amber);}
+  .budget{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin:6px 0 2px;}
+  .budget div{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:8px 14px; text-align:center; min-width:200px;}
+  .budget small{display:block; color:var(--muted); font-size:.74rem; font-weight:700;}
+  .budget b{font-size:1.4rem; font-weight:900;}
+  svg{display:block; width:100%; height:auto;}
+  .ax{stroke:var(--line);} .grid{stroke:rgba(148,163,184,.13);}
+  .tl{fill:var(--muted); font-size:11px;} .tt{fill:var(--txt); font-size:12px; font-weight:700;}
+  .lg{display:flex; flex-wrap:wrap; gap:6px 16px; justify-content:center; font-size:.8rem; color:#cbd5e1; margin-top:6px;}
+  .lg i{display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:5px; vertical-align:-1px;}
+  .tip{position:fixed; pointer-events:none; background:#0b1222; border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:.8rem; color:var(--txt); z-index:9; max-width:260px; line-height:1.45;}
+  .tip b{font-weight:800;}
+  .verdict{font-size:.86rem; color:#cbd5e1; margin-top:8px;} .verdict b{color:var(--txt);}
+  .pro{display:inline-block; font-size:.72rem; font-weight:800; padding:2px 8px; border-radius:999px; margin-right:6px;}
+  .p-y{background:rgba(25,158,112,.18); color:#5eead4;} .p-n{background:rgba(230,103,103,.18); color:#fca5a5;}
+  .bars{display:grid; grid-template-columns:1fr 1fr; gap:14px;} @media(max-width:700px){ .bars{grid-template-columns:1fr;} }
+  .bars h3{font-size:.95rem; font-weight:900; margin-bottom:6px;}
+  .row{display:grid; grid-template-columns:150px 1fr 52px; gap:6px; align-items:center; font-size:.76rem; margin:3px 0;}
+  .row .n{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#cbd5e1;}
+  .row .tr{height:12px; background:rgba(148,163,184,.12); border-radius:4px; overflow:hidden;}
+  .row .bf{height:100%; border-radius:0 4px 4px 0;}
+  .row .v{text-align:right; font-weight:800; font-variant-numeric:tabular-nums;}
+  .rec{border:2px solid var(--cboth);}
+</style>
+</head>
+<body>
+<main>
+  <h1>Carte vitesse : relecture critique et propositions</h1>
+  <p class="sub">Objectif de Paul : <b>repérer les ailes qui vont vite sur 300 m sans se cramer, et sur 1 km sans se cramer.</b> La vitesse est la clé, et les watts aussi. Toutes les données ci-dessous sortent du modèle de la page vitesse (mêmes formules), sur les 263 ailes réelles.</p>
+
+  <h2>1. Relecture critique de la carte actuelle</h2>
+  <div class="crit">
+    <div><b>Le graphique ne montre pas la réponse.</b> Les axes sont l'envergure et la surface : ce sont les <i>causes</i>. La question est « quelle aile va le plus vite ». La vitesse n'arrive qu'en lignes et en couleurs, donc il faut deux étapes de lecture pour l'avoir.</div>
+    <div><b>Deux questions pour un seul plan.</b> 300 m et 1 km ont des optimums différents. On les superpose (couleurs + contour + lignes), d'où les zones qui se recouvrent, le trait jaune incompris, « rapide » à deux endroits.</div>
+    <div><b>Trop de couches.</b> Hachures + 6 couleurs floutées + lignes d'AR + lignes km/h + étiquettes de zones + 260 points. Au-delà de 3-4 couches, l'œil ne sait plus où regarder.</div>
+    <div><b>Couleurs rose / vert non distinguables</b> pour ~8 % des hommes (deutéranopie) : le test de couleurs échoue (écart 2,4, il faut ≥ 8). Le « sprint » et le « 1 km » se confondent pour eux.</div>
+    <div><b>Les watts sont presque une constante.</b> Ce que tu peux donner dépend de ta forme et de la durée de la course, pas de l'aile (≈ 810 W sur 300 m, ≈ 380 W sur 1 km). Les afficher partout sur la carte ne différencie pas les ailes. Ce qui varie par aile, c'est <b>combien de watts elle demande</b> pour une vitesse donnée.</div>
+    <div><b>Les points se chevauchent</b> (paquet 800-1 200 cm²) et ne sont identifiables qu'au survol. Impossible de répondre à « et la Fireball 1250 ? » d'un coup d'œil.</div>
+    <div class="ok"><b>Ce qui marche :</b> la carte situe une aile par rapport aux autres et montre bien la règle « surface ↓ = vitesse ↑ ». Elle reste utile comme <i>carte d'exploration</i>, pas comme réponse.</div>
+  </div>
+
+  <div class="ctl" id="ctl">
+    <label>poids <input type="range" id="kg" min="55" max="100" value="75"> <b id="kgv">75 kg</b></label>
+    <span class="seg" id="lv"><button data-l="1">loisir</button><button data-l="2" class="on">régulier</button><button data-l="3">compétiteur</button></span>
+    <label><input type="checkbox" id="st"> straps</label>
+  </div>
+  <div class="budget" id="budget"></div>
+
+  <h2>2. Proposition A — « vite sur 300 m » × « vite sur 1 km » <span class="pro p-y">recommandée</span></h2>
+  <p class="sub">Un point = une aile. <b>À droite = rapide en sprint, en haut = rapide sur 1 km</b>, chacune à la puissance que tu peux tenir sur cette durée (donc « sans te cramer »). Les meilleures ailes sont en haut à droite. Les <b>zones</b> rangent les ailes en 5 cases, comme sur la carte carve. Les watts que tu donnes sont écrits sur chaque axe. Les deux axes sont en km/h : la vitesse est la mesure principale, lue directement.</p>
+  <div class="card rec"><svg id="sA" viewBox="0 0 900 520"></svg>
+    <div class="lg" id="lgA"></div>
+    <p class="verdict"><span class="pro p-y">+</span>Répond directement à la question, sans connaître envergure ni surface. Les zones donnent une case claire à chaque aile. Les noms des meilleures sont écrits.<br><span class="pro p-n">−</span>On perd le « pourquoi » (forme de l'aile) : à compléter par la bulle (envergure, surface, AR) ou par la carte actuelle en dessous.</p></div>
+
+  <h2>3. Proposition B — tes watts → ta vitesse (la physique en une image)</h2>
+  <p class="sub">Les courbes : <b>combien de watts il faut pour tenir chaque vitesse</b>, pour 4 ailes types. Les bandes : <b>ce que tu peux donner</b> sur 300 m et sur 1 km. Là où une courbe croise ta bande, c'est ta vitesse avec cette aile. On voit pourquoi la petite aile gagne le sprint (beaucoup de watts) et la grande le 1 km (peu de watts).</p>
+  <div class="card"><svg id="sB" viewBox="0 0 900 480"></svg><div class="lg" id="lgB"></div>
+    <p class="verdict"><span class="pro p-y">+</span>Montre vitesse ET watts sur le même graphique, et explique « sans se cramer » (la bande = ton budget). Parfait pour un post pédagogique.<br><span class="pro p-n">−</span>4-5 ailes maximum, pas un comparatif de toutes les ailes.</p></div>
+
+  <h2>4. Proposition C — classements (téléphone, Insta)</h2>
+  <p class="sub">Deux palmarès, une barre = la vitesse moyenne de l'aile sur la course, à ta puissance. Le chiffre de droite = <b>les watts qu'elle te demande pour tenir 28 km/h</b> (300 m) ou <b>22 km/h</b> (1 km) : moins = plus économe.</p>
+  <div class="card"><div class="bars"><div><h3 style="color:var(--c300)">Sprint 300 m — top 12</h3><div id="b3"></div></div><div><h3 style="color:var(--c1k)">Semi-fond 1 km — top 12</h3><div id="b1"></div></div></div>
+    <p class="verdict"><span class="pro p-y">+</span>Lisible en 2 secondes, idéal mobile et vidéo. Noms en clair.<br><span class="pro p-n">−</span>Pas de vue d'ensemble : on ne voit que les meilleures.</p></div>
+
+  <h2>5. Proposition D — garder la carte actuelle, mais allégée</h2>
+  <div class="card verdict" style="margin-top:0">Si on garde envergure × surface : <b>une seule question à la fois</b> (bouton « 300 m / 1 km »), couleur = <b>vitesse en dégradé d'une seule teinte</b> (clair = lent, foncé = rapide), plus de zones nommées ni d'hachures, les lignes km/h comme seules repères, et un surlignage des 10 meilleures. Utile comme <i>carte d'exploration</i> sous la proposition A.</div>
+
+  <h2>6. Recommandation</h2>
+  <div class="card verdict" style="margin-top:0"><b>A en graphique principal</b> (répond à la question), <b>B juste en dessous</b> pour expliquer watts ↔ vitesse, <b>C pour la vidéo Insta et le téléphone</b>. La carte envergure × surface descend en bas comme carte d'exploration (version D).</div>
+</main>
+<div class="tip" id="tip" hidden></div>
+<script src="ailes.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const LV = {1:{cp:2.8, wp:220}, 2:{cp:3.5, wp:280}, 3:{cp:4.5, wp:350}};
+  const S = {kg:75, lv:2, straps:1};
+  // même modèle que vitesse.html (vaRace / vaPow), stab 50
+  function race(b, Sa, kg, D){
+    const RHO = 1025, WN = kg*9.81, L = LV[S.lv], CP = L.cp*kg, WP = L.wp*kg;
+    const A = WN*WN/(0.5*RHO*Math.PI*(b/100)*(b/100)*0.91), Kp = Sa/1e4*0.013 + 0.065*0.55*0.008 + 0.028*0.010 + 0.020*0.020, ETA = 0.7*S.straps;
+    const vAt = P => { let a = 1, c = 18; for(let i = 0; i < 40; i++){ const v = (a+c)/2; ((A/v + 0.5*RHO*Kp*v*v*v)/ETA < P) ? a = v : c = v; } return (a+c)/2; };
+    let tt = D/7, vs = 5; for(let i = 0; i < 24; i++){ vs = vAt(CP + WP/tt); tt = 50/(vs*0.8) + Math.max(0, D-50)/vs; }
+    const vst = Math.sqrt(WN/(0.5*RHO*Sa/1e4*0.9));
+    return {t:tt, v:vs*3.6, P:CP + WP/tt, stall: vs*0.8 < 1.2*vst, lo: Math.sqrt(WN/(0.5*RHO*Sa/1e4*1.2))*3.6*1.15};
+  }
+  function pow(b, Sa, kg, vk){
+    const RHO = 1025, WN = kg*9.81, v = vk/3.6;
+    const A = WN*WN/(0.5*RHO*Math.PI*(b/100)*(b/100)*0.91), Kp = Sa/1e4*0.013 + 0.065*0.55*0.008 + 0.028*0.010 + 0.020*0.020;
+    return (A/v + 0.5*RHO*Kp*v*v*v)/(0.7*S.straps);
+  }
+  const fr = (v, d = 0) => v.toLocaleString('fr-FR', {minimumFractionDigits:d, maximumFractionDigits:d});
+  const NS = 'http://www.w3.org/2000/svg', el = (t, a, p) => { const e = document.createElementNS(NS, t); for(const k in a) e.setAttribute(k, a[k]); if(p) p.appendChild(e); return e; };
+  const txt = (p, x, y, s, cls, anchor) => { const e = el('text', {x, y, class:cls || 'tl', 'text-anchor':anchor || 'start'}, p); e.textContent = s; return e; };
+  const tip = $('tip'), showTip = (e, h) => { tip.innerHTML = h; tip.hidden = false; tip.style.left = Math.min(innerWidth - 270, e.clientX + 14)+'px'; tip.style.top = (e.clientY + 14)+'px'; };
+  const hideTip = () => { tip.hidden = true; };
+
+  function data(){
+    const out = [];
+    window.FOIL_WINGS.forEach(B => B.w.forEach(([n, b, Sa]) => {
+      const r3 = race(b, Sa, S.kg, 300), r1 = race(b, Sa, S.kg, 1000);
+      if(r1.lo > 17 || r3.stall) return;   // ne décolle pas pour toi : hors course
+      out.push({st1:r1.stall, n:B.n.replace(' Foils','').replace(' Foil','')+' '+n, b, S:Sa, ar:b*b/Sa, v3:r3.v, v1:r1.v, P3:r3.P, P1:r1.P, t3:r3.t, t1:r1.t});
+    }));
+    const m3 = Math.max(...out.map(w => w.v3)), m1 = Math.max(...out.filter(w => !w.st1).map(w => w.v1));
+    out.forEach(w => { w.a = w.v3/m3; w.d = w.v1/m1;
+      w.k = w.a >= .985 ? 's300' : !w.st1 && w.d >= .985 ? 'k1' : 'x'; });
+    // meilleurs compromis (front de Pareto) : aucune autre aile n'est à la fois plus rapide sur 300 m ET sur 1 km
+    const ok = out.filter(w => !w.st1);
+    ok.forEach(w => { if(w.k === 'x' && !ok.some(o => o !== w && o.v3 >= w.v3 && o.v1 >= w.v1 && (o.v3 > w.v3 || o.v1 > w.v1))) w.k = 'both'; });
+    out.pareto = ok.filter(w => !ok.some(o => o !== w && o.v3 >= w.v3 && o.v1 >= w.v1 && (o.v3 > w.v3 || o.v1 > w.v1))).sort((a, b) => a.v3 - b.v3);
+    return {W:out, m3, m1};
+  }
+  const COL = {s300:'#d95926', k1:'#3987e5', both:'#199e70', x:'#475569'};
+  const tipHtml = w => '<b>'+w.n+'</b><br>'+fr(w.b, w.b % 1 ? 1 : 0)+' cm · '+fr(w.S)+' cm² · AR '+fr(w.ar, 1)
+    + '<br>300 m : <b>'+fr(w.v3, 1)+' km/h</b> en donnant ~'+fr(Math.round(w.P3/10)*10)+' W'
+    + '<br>1 km : '+(w.st1 ? '<b style="color:#fca5a5">décroche en virage</b> (trop petite pour tenir 1 km)' : '<b>'+fr(w.v1, 1)+' km/h</b> en donnant ~'+fr(Math.round(w.P1/10)*10)+' W');
+
+  // ---------- A : nuage v300 × v1km ----------
+  // zones du nuage, façon carte carve : aplats vifs aux bords fondus, frontières en tirets blancs chiffrés,
+  // trait ambre qui sépare « plutôt sprint » / « plutôt 1 km », noms posés sur leur couleur
+  const ZA = {top:{c:'#199e70', n:'🏆 les plus rapides', d:'à moins de 2,5 % des meilleures, sur 300 m ET sur 1 km'},
+              s300:{c:'#d55181', n:'🏁 rapide en sprint', d:'à 2,5-6 % des meilleures, plutôt forte sur 300 m'},
+              k1:{c:'#3987e5', n:'🛣️ rapide sur 1 km', d:'à 2,5-6 % des meilleures, plutôt forte sur 1 km'},
+              mid:{c:'#9085e9', n:'👍 correcte', d:'à 6-12 % des meilleures'},
+              slow:{c:'#475569', n:'🐢 lente', d:'plus de 12 % derrière (trop grande pour la course)'}};
+  function drawA(D){
+    const sv = $('sA'); sv.innerHTML = '';
+    const X0 = 70, X1 = 870, Y0 = 30, Y1 = 470, W = D.W.filter(w => w.v1 > 12);
+    const M3 = Math.max(...W.map(w => w.v3)), M1 = Math.max(...W.map(w => w.v1));
+    const xa = Math.floor(Math.min(...W.map(w => w.v3))), xb = Math.ceil(M3) + .5, ya = Math.floor(Math.min(...W.map(w => w.v1))), yb = Math.ceil(M1) + .5;
+    const px = v => X0 + (v - xa)/(xb - xa)*(X1 - X0), py = v => Y1 - (v - ya)/(yb - ya)*(Y1 - Y0);
+    const ux = X => xa + (X - X0)/(X1 - X0)*(xb - xa), uy = Y => ya + (Y1 - Y)/(Y1 - Y0)*(yb - ya);
+    const zoneOf = (x, y) => { const sc = (x/M3 + y/M1)/2; return sc >= .975 ? 'top' : sc >= .94 ? (x/M3 >= y/M1 ? 's300' : 'k1') : sc >= .88 ? 'mid' : 'slow'; };
+    W.forEach(w => w.z = zoneOf(w.v3, w.v1));
+    // aplats : 1 pixel par case de 4 px, agrandi + flouté (bords fondus comme la carte carve)
+    const NX = 200, NY = 110, cv = document.createElement('canvas'); cv.width = NX; cv.height = NY; const cx = cv.getContext('2d'), im = cx.createImageData(NX, NY);
+    const hex = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16));
+    for(let j = 0; j < NY; j++) for(let i = 0; i < NX; i++){ const q = hex(ZA[zoneOf(ux(X0 + (i + .5)/NX*(X1 - X0)), uy(Y0 + (j + .5)/NY*(Y1 - Y0)))].c), o = (j*NX + i)*4;
+      im.data[o] = q[0]; im.data[o + 1] = q[1]; im.data[o + 2] = q[2]; im.data[o + 3] = 255; }
+    cx.putImageData(im, 0, 0);
+    const defs = el('defs', {}, sv), fl = el('filter', {id:'blA', x:'-5%', y:'-5%', width:'110%', height:'110%'}, defs); el('feGaussianBlur', {stdDeviation:5}, fl);
+    const cp = el('clipPath', {id:'clA'}, defs); el('rect', {x:X0, y:Y0, width:X1 - X0, height:Y1 - Y0}, cp);
+    const g = el('g', {'clip-path':'url(#clA)'}, sv);
+    el('image', {href:cv.toDataURL(), x:X0 - 6, y:Y0 - 6, width:X1 - X0 + 12, height:Y1 - Y0 + 12, preserveAspectRatio:'none', filter:'url(#blA)', opacity:.92}, g);
+    // frontières de vitesse : tirets blancs à score constant (droites), chiffrées en % du meilleur temps
+    [[.975, '−2,5 %'], [.94, '−6 %'], [.88, '−12 %']].forEach(([sc, lab]) => { const yA = x => M1*(2*sc - x/M3);
+      el('line', {x1:px(xa), y1:py(yA(xa)), x2:px(xb), y2:py(yA(xb)), stroke:'#0f172a', 'stroke-width':4, opacity:.6}, g);
+      el('line', {x1:px(xa), y1:py(yA(xa)), x2:px(xb), y2:py(yA(xb)), stroke:'#fff', 'stroke-width':2, 'stroke-dasharray':'8 6'}, g);
+      // pastille à l'endroit où la ligne sort par le bas ou la droite
+      let x = M3*(2*sc - ya/M1), y = ya; if(x > xb){ x = xb; y = yA(xb); }
+      const X = Math.min(X1 - 30, px(x)), Y = Math.min(Y1 - 12, py(y));
+      el('rect', {x:X - 26, y:Y - 10, width:52, height:19, rx:9.5, fill:'#0f172a', stroke:'#fff', 'stroke-width':1.5}, sv);
+      txt(sv, X, Y + 4, lab, 'tt', 'middle'); });
+    // trait ambre : même écart sur 300 m et sur 1 km → au-dessus plutôt 1 km, en dessous plutôt sprint
+    { const top = Math.min(xb/M3, yb/M1), bot = Math.max(xa/M3, ya/M1);
+      el('line', {x1:px(M3*bot), y1:py(M1*bot), x2:px(M3*top), y2:py(M1*top), stroke:'#0f172a', 'stroke-width':5, opacity:.6}, g);
+      el('line', {x1:px(M3*bot), y1:py(M1*bot), x2:px(M3*top), y2:py(M1*top), stroke:'#fbbf24', 'stroke-width':2.4}, g);
+      const k = bot + (top - bot)*.1, ax = px(M3*k), ay = py(M1*k);
+      const a1 = txt(sv, ax - 10, ay - 8, '↖ plutôt 1 km', 'tt', 'end'), a2 = txt(sv, ax + 10, ay + 18, 'plutôt sprint ↘', 'tt', 'start');
+      [a1, a2].forEach(t => { t.setAttribute('fill', '#fbbf24'); t.setAttribute('style', 'font-size:13px; font-weight:800'); t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke', '#0f172a'); t.setAttribute('stroke-width', '4'); }); }
+    for(let v = xa; v <= xb; v++) txt(sv, px(v), Y1 + 18, fr(v), 'tl', 'middle');
+    for(let v = ya; v <= yb; v++) txt(sv, X0 - 8, py(v) + 4, fr(v), 'tl', 'end');
+    const b3 = D.W.slice().sort((a, b) => b.v3 - a.v3)[0], b1 = D.W.slice().sort((a, b) => b.v1 - a.v1)[0];
+    txt(sv, (X0 + X1)/2, Y1 + 40, 'vitesse moyenne sur 300 m (km/h) → · tu donnes ~'+fr(Math.round(b3.P3/10)*10)+' W', 'tt', 'middle');
+    const ty = el('text', {x:18, y:(Y0 + Y1)/2, class:'tt', 'text-anchor':'middle', transform:'rotate(-90 18 '+((Y0 + Y1)/2)+')'}, sv); ty.textContent = 'vitesse moyenne sur 1 km (km/h) → · tu donnes ~'+fr(Math.round(b1.P1/10)*10)+' W';
+    // les ailes
+    W.forEach(w => { const c = el('circle', {cx:px(w.v3), cy:py(w.v1), r:5.5, fill:'#e2e8f0', stroke:'#0f172a', 'stroke-width':2}, sv);
+      c.addEventListener('pointermove', e => showTip(e, tipHtml(w)+'<br><b style="color:'+ZA[w.z].c+'">'+ZA[w.z].n+'</b>')); c.addEventListener('pointerleave', hideTip); });
+    // noms de zones posés SUR leur couleur, le plus loin possible des ailes
+    const used = [];
+    Object.keys(ZA).filter(k => k !== 'k1' && k !== 's300').forEach(k => { const z = ZA[k], tw = z.n.length*9.4; let best = null, bs = -1;
+      for(let X = X0 + tw/2 + 6; X < X1 - tw/2 - 6; X += 6) for(let Y = Y0 + 18; Y < Y1 - 10; Y += 5){
+        const pts = [[X - tw/2, Y - 6], [X + tw/2, Y - 6], [X, Y - 6]];
+        if(!pts.every(([a, b]) => zoneOf(ux(a), uy(b)) === k)) continue;
+        if(used.some(r => Math.abs(r[0] - X) < (r[2] + tw)/2 && Math.abs(r[1] - Y) < 22)) continue;
+        let d = 60; W.forEach(w => { const dx = Math.max(0, Math.abs(px(w.v3) - X) - tw/2), dy = Math.abs(py(w.v1) - Y + 5); d = Math.min(d, Math.hypot(dx, dy)); });
+        if(d > bs){ bs = d; best = [X, Y]; } }
+      if(!best) return; used.push([best[0], best[1], tw]);
+      const t = txt(sv, best[0], best[1], z.n, 'tt', 'middle'); t.setAttribute('style', 'font-size:17px; font-weight:900'); t.setAttribute('fill', z.c === '#475569' ? '#cbd5e1' : z.c);
+      t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke', '#fff'); t.setAttribute('stroke-width', '4.5'); t.setAttribute('stroke-linejoin', 'round'); });
+    // bandes étroites (rapide en sprint / sur 1 km) : nom penché le long de la bande, au bout de la bande loin du nuage
+    { const sc = (.975 + .94)/2, yA = x => M1*(2*sc - x/M3), ang = Math.atan2(py(yA(xb)) - py(yA(xa)), px(xb) - px(xa))*180/Math.PI;
+      [['k1', xa + (xb - xa)*.62], ['s300', xb - .9]].forEach(([k, x]) => { let y = yA(x); if(y > yb - .2) return; const z = ZA[k];
+        if(zoneOf(x, y) !== k) return; const X = px(x), Y = py(y);
+        const t = txt(sv, X, Y + 6, z.n, 'tt', 'middle'); t.setAttribute('transform', 'rotate('+ang.toFixed(1)+' '+X+' '+Y+')');
+        t.setAttribute('style', 'font-size:15px; font-weight:900'); t.setAttribute('fill', z.c); t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke', '#fff'); t.setAttribute('stroke-width', '4.5'); t.setAttribute('stroke-linejoin', 'round'); }); }
+    // noms des meilleures ailes
+    const pick = W.slice().sort((a, b) => (b.v3/M3 + b.v1/M1) - (a.v3/M3 + a.v1/M1)).slice(0, 6), boxes = used.map(r => [r[0] - r[2]/2, r[1] - 14, r[2], 18]);
+    pick.forEach(w => { const x = px(w.v3), y = py(w.v1), tw = w.n.length*6.4;
+      const ok = [[x - 9, y + 4, 'end'], [x + 9, y + 4, 'start'], [x - tw/2, y - 10, 'start'], [x - tw/2, y + 18, 'start']].find(([lx, ly, an]) => { const x0 = an === 'end' ? lx - tw : lx; return x0 > X0 && x0 + tw < X1 && !boxes.some(r => x0 < r[0] + r[2] && x0 + tw > r[0] && ly - 11 < r[1] + r[3] && ly + 2 > r[1]); });
+      if(!ok) return; const [lx, ly, an] = ok; boxes.push([an === 'end' ? lx - tw : lx, ly - 11, tw, 13]);
+      const t = txt(sv, lx, ly, w.n, 'tt', an); t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke', '#0f172a'); t.setAttribute('stroke-width', '4'); });
+    $('lgA').innerHTML = Object.values(ZA).map(z => '<span><i style="background:'+z.c+'; border-radius:3px"></i><b>'+z.n+'</b> '+z.d+'</span>').join('')
+      + '<span><i style="background:repeating-linear-gradient(90deg,#fff 0 6px,transparent 6px 10px); height:2px; width:22px; border-radius:0"></i>écart au meilleur temps (moyenne 300 m + 1 km)</span>'
+      + '<span><i style="background:#fbbf24; height:3px; width:22px; border-radius:2px"></i>même écart sur les deux distances : au-dessus plutôt 1 km, en dessous plutôt sprint</span>';
+  }
+
+  // ---------- B : courbes watts ↔ vitesse ----------
+  function drawB(D){
+    const sv = $('sB'); sv.innerHTML = '';
+    const W = D.W, best3 = W.slice().sort((a, b) => b.v3 - a.v3)[0], best1 = W.filter(w => !w.st1).sort((a, b) => b.v1 - a.v1)[0];
+    const find = s => W.find(w => w.n === s);
+    const set = [[best3, '#d95926', 'meilleure sprint'], [best1, '#3987e5', 'meilleure 1 km'], [find('Alpine RSX Carve 1100'), '#199e70', 'aile de carve'], [find('Takoon Pump Pro 1750'), '#94a3b8', 'grande aile de pump']].filter(s => s[0]);
+    const X0 = 70, X1 = 870, Y0 = 20, Y1 = 420, va = 12, vb = Math.ceil(Math.max(D.m3, 30)) + 2, Pa = 0, Pb = Math.ceil(Math.max(...W.map(w => w.P3))*1.25/100)*100;
+    const px = v => X0 + (v - va)/(vb - va)*(X1 - X0), py = P => Y1 - (P - Pa)/(Pb - Pa)*(Y1 - Y0);
+    for(let v = va; v <= vb; v += 2){ el('line', {x1:px(v), x2:px(v), y1:Y0, y2:Y1, class:'grid'}, sv); txt(sv, px(v), Y1 + 18, fr(v), 'tl', 'middle'); }
+    for(let P = 0; P <= Pb; P += 200){ el('line', {x1:X0, x2:X1, y1:py(P), y2:py(P), class:'grid'}, sv); txt(sv, X0 - 8, py(P) + 4, fr(P)+' W', 'tl', 'end'); }
+    txt(sv, (X0 + X1)/2, Y1 + 42, 'vitesse tenue (km/h) →', 'tt', 'middle');
+    // budgets : ce que tu peux donner
+    [[best3.P3, 'tu peux donner sur 300 m', '#d95926'], [best1.P1, 'tu peux donner sur 1 km', '#3987e5']].forEach(([P, l, c]) => {
+      el('rect', {x:X0, y:py(P*1.03), width:X1 - X0, height:py(P*.97) - py(P*1.03), fill:c, opacity:.16}, sv);
+      el('line', {x1:X0, x2:X1, y1:py(P), y2:py(P), stroke:c, 'stroke-width':2, 'stroke-dasharray':'6 4'}, sv);
+      txt(sv, X0 + 8, py(P) - 7, l+' : ~'+fr(Math.round(P/10)*10)+' W', 'tt').setAttribute('fill', c); });
+    set.forEach(([w, c]) => { let d = '';
+      for(let v = va; v <= vb; v += .25){ const P = pow(w.b, w.S, S.kg, v); if(P > Pb) break; d += (d ? 'L' : 'M')+px(v).toFixed(1)+','+py(P).toFixed(1); }
+      el('path', {d, fill:'none', stroke:c, 'stroke-width':2.5}, sv);
+      // points de croisement = ta vitesse
+      [[w.v3, best3.P3], [w.v1, best1.P1]].forEach(([v, P]) => { const cc = el('circle', {cx:px(v), cy:py(pow(w.b, w.S, S.kg, v)), r:5, fill:c, stroke:'#0f172a', 'stroke-width':2}, sv);
+        cc.addEventListener('pointermove', e => showTip(e, tipHtml(w))); cc.addEventListener('pointerleave', hideTip); }); });
+    $('lgB').innerHTML = set.map(([w, c, l]) => '<span><i style="background:'+c+'"></i><b>'+w.n+'</b> ('+l+', '+fr(w.b, w.b % 1 ? 1 : 0)+' cm · '+fr(w.S)+' cm²)</span>').join('');
+  }
+
+  // ---------- C : classements ----------
+  function drawC(D){
+    const mk = (id, key, col, vRef, no1) => { const top = D.W.filter(w => !no1 || !w.st1).sort((a, b) => b[key] - a[key]).slice(0, 12), mx = top[0][key], mn = top[top.length - 1][key]*.97;
+      $(id).innerHTML = top.map(w => '<div class="row" title="'+w.n+'"><span class="n">'+w.n+'</span><span class="tr"><span class="bf" style="display:block; width:'+(8 + 92*(w[key] - mn)/(mx - mn))+'%; background:'+col+'"></span></span><span class="v">'+fr(w[key], 1)+'</span></div>'
+        + '<div style="margin:-2px 0 4px 156px; font-size:.68rem; color:var(--dim)">'+fr(Math.round(pow(w.b, w.S, S.kg, vRef)/10)*10)+' W pour tenir '+vRef+' km/h</div>').join('')
+        + '<div style="font-size:.7rem; color:var(--muted); margin-top:4px">km/h de moyenne · barres comparées à la 12e</div>'; };
+    mk('b3', 'v3', '#d95926', 28); mk('b1', 'v1', '#3987e5', 22, true);
+  }
+
+  function render(){
+    const D = data(), b3 = D.W.slice().sort((a, b) => b.v3 - a.v3)[0], b1 = D.W.filter(w => !w.st1).sort((a, b) => b.v1 - a.v1)[0];
+    $('budget').innerHTML = '<div><small>ce que tu donnes sur 300 m (~'+fr(b3.t3)+' s)</small><b style="color:#d95926">~'+fr(Math.round(b3.P3/10)*10)+' W</b></div>'
+      + '<div><small>ce que tu donnes sur 1 km (~'+fr(b1.t1/60, 1)+' min)</small><b style="color:#3987e5">~'+fr(Math.round(b1.P1/10)*10)+' W</b></div>'
+      + '<div><small>ailes qui décollent pour toi</small><b>'+D.W.length+'</b></div>';
+    drawA(D); drawB(D); drawC(D);
+  }
+  $('kg').addEventListener('input', e => { S.kg = +e.target.value; $('kgv').textContent = S.kg+' kg'; render(); });
+  document.querySelectorAll('#lv button').forEach(b => b.addEventListener('click', () => { S.lv = +b.dataset.l; document.querySelectorAll('#lv button').forEach(x => x.classList.toggle('on', x === b)); render(); }));
+  $('st').addEventListener('change', e => { S.straps = e.target.checked ? 1.2 : 1; render(); });
+  render();
+})();
+</script>
+</body>
+</html>

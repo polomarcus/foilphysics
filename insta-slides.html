@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slides Insta 9:16 — Le Choc des Watts</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#1e293b; --line:#334155;
+    --txt:#f1f5f9; --muted:#94a3b8;
+    --eff:#3987e5;   /* aile efficace (validé dark) */
+    --cost:#c98500;  /* aile coûteuse (validé dark) */
+    --neutral:#64748b;
+  }
+  *{margin:0; padding:0; box-sizing:border-box;}
+  html,body{height:100%;}
+  body{background:#000; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--txt);}
+  main{height:100dvh; overflow-y:scroll; scroll-snap-type:y mandatory; scrollbar-width:none;}
+  main::-webkit-scrollbar{display:none;}
+
+  /* Scène 9:16 : occupe toute la hauteur, largeur plafonnée au ratio — letterbox en paysage */
+  .slide{position:relative; height:100dvh; width:min(100vw, calc(100dvh * 9 / 16));
+    margin:0 auto; scroll-snap-align:start; scroll-snap-stop:always;
+    background:var(--bg); overflow:hidden; display:flex; flex-direction:column;
+    padding:5vh 5% 0;}
+  .slide::before{content:""; position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(90vw 50vh at 50% -10%, rgba(57,135,229,.14), transparent 70%);}
+
+  .kicker{font-size:1.7vh; font-weight:800; letter-spacing:.25em; text-transform:uppercase; color:var(--eff); margin-bottom:1.2vh;}
+  h2{font-size:4.6vh; line-height:1.12; font-weight:800; letter-spacing:-.015em; margin-bottom:.8vh;}
+  .sub{font-size:2vh; color:var(--muted); line-height:1.45;}
+  .punch{font-size:2.3vh; font-weight:700; line-height:1.4; margin-top:2.2vh;}
+  .punch .hi{color:var(--eff);}
+  b{color:var(--txt);}
+
+  .fig{flex:0 0 auto; margin-top:3vh;}
+
+  .facezone{position:absolute; left:0; right:0; bottom:0; height:29%; pointer-events:none;}
+
+  .brand{position:absolute; top:2vh; right:5%; font-size:1.5vh; color:var(--muted); font-weight:700; letter-spacing:.04em;}
+  .num{position:absolute; top:2vh; left:5%; font-size:1.5vh; color:var(--neutral); font-weight:700;}
+
+  /* ============ barres horizontales génériques ============ */
+  .hbars{display:flex; flex-direction:column; gap:2.2vh;}
+  .hb .lab{display:flex; justify-content:space-between; align-items:baseline; font-size:2vh; font-weight:700; margin-bottom:.8vh;}
+  .hb .lab .v{font-size:2.6vh; font-weight:800; font-variant-numeric:tabular-nums;}
+  .hb .track{height:3.4vh; background:var(--panel); border-radius:.9vh; overflow:hidden;}
+  .hb .fill{display:block; height:100%; border-radius:.7vh; width:0;
+    transition:width 1.4s cubic-bezier(.22,1,.36,1);}
+  .on .hb .fill{width:var(--w);}
+  .hb.d2 .fill{transition-delay:.45s;}
+  .hb.d3 .fill{transition-delay:.9s;}
+  .hb.d4 .fill{transition-delay:1.35s;}
+  .hb.d5 .fill{transition-delay:1.8s;}
+
+  /* ============ S1 : duel de watts (colonnes) ============ */
+  .duel{display:flex; gap:8%; align-items:flex-end; justify-content:center; height:38vh; margin-top:2vh;}
+  .duel .col{display:flex; flex-direction:column; align-items:center; justify-content:flex-end; width:32%;}
+  .duel .bar{width:100%; border-radius:1.2vh 1.2vh .4vh .4vh; height:0; transition:height 1.6s cubic-bezier(.22,1,.36,1);}
+  .on .duel .bar{height:var(--h);}
+  .duel .watts{font-size:4.2vh; font-weight:800; font-variant-numeric:tabular-nums; margin-bottom:1vh;
+    opacity:0; transform:translateY(2vh); transition:all .6s ease 1.4s;}
+  .on .duel .watts{opacity:1; transform:none;}
+  .duel .who{font-size:1.9vh; color:var(--muted); font-weight:700; margin-top:1.4vh; text-align:center; line-height:1.3;}
+
+  /* ============ S2 : ruban d'eau ============ */
+  .ribbons{display:flex; gap:8%; justify-content:center; margin-top:2vh;}
+  .rib{width:38%; text-align:center;}
+  .rib .wing{height:2.2vh; border-radius:1.1vh; margin:0 auto 2vh;}
+  .rib.wide .wing{width:100%; background:var(--eff);}
+  .rib.narrow .wing{width:38%; background:var(--cost);}
+  .rib .flow{height:16vh; display:flex; justify-content:center; gap:4%;}
+  .rib .arr{font-weight:800; animation:none; opacity:.85;}
+  .rib.wide .arr{font-size:2.6vh; color:var(--eff);}
+  .rib.narrow .arr{font-size:5.2vh; color:var(--cost);}
+  .on .rib .arr{animation:drop 1.6s ease-in infinite;}
+  .rib.narrow .arr{animation-duration:.7s !important;}
+  @keyframes drop{0%{transform:translateY(0); opacity:0;} 15%{opacity:.9;} 100%{transform:translateY(11vh); opacity:0;}}
+  .rib figcaption{font-size:1.9vh; color:var(--muted); line-height:1.4;}
+  .formula{margin-top:2.4vh; text-align:center; background:var(--panel); border:1px solid var(--line);
+    border-radius:1.6vh; padding:2vh; font-size:2.5vh; font-weight:800;}
+
+  /* ============ S3 : la loi ============ */
+  .law{margin-top:3vh; text-align:center;}
+  .law .big{font-size:4.4vh; font-weight:800; color:var(--eff); letter-spacing:-.01em;}
+  .law .gloss{font-size:1.9vh; color:var(--muted); margin-top:1vh;}
+  .quarters{display:flex; align-items:center; justify-content:center; gap:6%; margin-top:4vh;}
+  .qgrid{display:grid; grid-template-columns:repeat(2,5.5vh); grid-auto-rows:5.5vh; gap:.7vh;}
+  .qgrid i{background:var(--cost); border-radius:1vh; transition:opacity .5s ease;}
+  .on .qgrid i:nth-child(n+2){transition-delay:1s; opacity:.14;}
+  .qarrow{font-size:4vh; color:var(--muted);}
+  .qone{width:5.5vh; height:5.5vh; background:var(--eff); border-radius:1vh; transform:scale(.4); opacity:.3; transition:all .8s ease 1.2s;}
+  .on .qone{transform:scale(1); opacity:1;}
+  .qcap{font-size:2vh; color:var(--muted); margin-top:1.6vh;}
+
+  /* ============ S4 : même surface ============ */
+  .wings2{margin-top:2.5vh; display:flex; flex-direction:column; gap:2.6vh; align-items:center;}
+  .w2{width:100%; text-align:center;}
+  .w2 .shape{height:0; margin:0 auto; border-radius:1.2vh; transition:none;}
+  .w2.long .shape{width:92%; height:3vh; background:var(--eff);}
+  .w2.short .shape{width:58%; height:4.7vh; background:var(--cost);}
+  .w2 .cap{font-size:1.9vh; color:var(--muted); margin-top:1vh;}
+  .w2 .cap b{font-variant-numeric:tabular-nums;}
+
+  /* ============ S6 : hero number ============ */
+  .hero{margin-top:5vh; text-align:center;}
+  .hero .n{font-size:11vh; font-weight:800; letter-spacing:-.03em; color:var(--cost);
+    opacity:0; transform:scale(.85); transition:all .8s cubic-bezier(.22,1,.36,1) .3s;}
+  .on .hero .n{opacity:1; transform:none;}
+  .hero .exp{font-size:2.4vh; color:var(--muted); margin-top:1.5vh; line-height:1.45;}
+
+  /* fin / CTA */
+  .cta{margin-top:6vh; text-align:center;}
+  .cta .url{display:inline-block; background:var(--panel); border:1px solid var(--eff); color:var(--txt);
+    border-radius:1.6vh; padding:2.2vh 5%; font-size:2.4vh; font-weight:800;}
+  .cta .free{font-size:1.9vh; color:var(--muted); margin-top:1.6vh;}
+
+</style>
+</head>
+<body>
+<main id="deck">
+
+  <!-- 1 · HOOK -->
+  <section class="slide" id="s1">
+    <div class="num">1/7</div><div class="brand">@polofoil</div>
+    <div class="kicker">Pump foil · la physique</div>
+    <h2>Même rider.<br>Même spot.<br><span style="color:var(--eff)">2× moins fatigué.</span></h2>
+    <div class="fig duel">
+      <div class="col">
+        <div class="watts">251 W</div>
+        <div class="bar" style="--h:30vh; background:var(--cost)"></div>
+        <div class="who">Aile classique<br>(courte)</div>
+      </div>
+      <div class="col">
+        <div class="watts">173 W</div>
+        <div class="bar" style="--h:20.5vh; background:var(--eff)"></div>
+        <div class="who">Aile longue<br>distance</div>
+      </div>
+    </div>
+    <div class="punch">La différence ? <span class="hi">Pas le muscle. La géométrie de l'aile.</span></div>
+    <div class="facezone"></div>
+  </section>
+
+  <!-- 2 · LE SECRET -->
+  <section class="slide" id="s2">
+    <div class="num">2/7</div><div class="brand">@polofoil</div>
+    <div class="kicker">Le secret</div>
+    <h2>Pour te porter, l'aile<br>pousse de l'eau vers le bas</h2>
+    <div class="fig ribbons">
+      <figure class="rib wide">
+        <div class="wing"></div>
+        <div class="flow"><span class="arr">↓</span><span class="arr" style="animation-delay:.2s">↓</span><span class="arr" style="animation-delay:.5s">↓</span><span class="arr" style="animation-delay:.1s">↓</span><span class="arr" style="animation-delay:.35s">↓</span><span class="arr" style="animation-delay:.6s">↓</span></div>
+        <figcaption><b>Grande envergure</b><br>beaucoup d'eau,<br>poussée doucement 😌</figcaption>
+      </figure>
+      <figure class="rib narrow">
+        <div class="wing"></div>
+        <div class="flow"><span class="arr">⇊</span><span class="arr" style="animation-delay:.3s">⇊</span></div>
+        <figcaption><b>Petite envergure</b><br>peu d'eau,<br>fouettée très fort 🥵</figcaption>
+      </figure>
+    </div>
+    <div class="formula">force = eau × vitesse<br><span style="font-size:1.8vh; color:var(--muted); font-weight:600">…mais le gaspillage grimpe au carré de la vitesse</span></div>
+    <div class="facezone"></div>
+  </section>
+
+  <!-- 3 · LA LOI -->
+  <section class="slide" id="s3">
+    <div class="num">3/7</div><div class="brand">@polofoil</div>
+    <div class="kicker">La loi (Prandtl, 1918)</div>
+    <h2>Une seule formule<br>à retenir</h2>
+    <div class="fig law">
+      <div class="big">effort gaspillé ∝ 1 / envergure²</div>
+      <div class="gloss">∝ = « proportionnel à »</div>
+      <div class="quarters">
+        <div class="qgrid"><i></i><i></i><i></i><i></i></div>
+        <div class="qarrow">→</div>
+        <div class="qone"></div>
+      </div>
+      <div class="qcap"><b>Double l'envergure → 4× moins d'effort perdu.</b><br>Les planeurs et les albatros le savent depuis toujours.</div>
+    </div>
+    <div class="facezone"></div>
+  </section>
+
+  <!-- 4 · LE PIÈGE -->
+  <section class="slide" id="s4">
+    <div class="num">4/7</div><div class="brand">@polofoil</div>
+    <div class="kicker">Le piège</div>
+    <h2>Même surface<br>≠ même effort</h2>
+    <p class="sub">Deux ailes de <b>1900 cm²</b> exactement :</p>
+    <div class="fig wings2">
+      <div class="w2 long"><div class="shape"></div><div class="cap"><b>190 cm</b> d'envergure — longue &amp; fine</div></div>
+      <div class="w2 short"><div class="shape"></div><div class="cap"><b>120 cm</b> — courte &amp; large (même surface !)</div></div>
+    </div>
+    <div class="fig hbars" style="margin-top:3vh">
+      <div class="hb"><div class="lab"><span>🟦 Longue — effort gaspillé</span><span class="v">1×</span></div>
+        <div class="track"><span class="fill" style="--w:40%; background:var(--eff)"></span></div></div>
+      <div class="hb d2"><div class="lab"><span>🟧 Courte — effort gaspillé</span><span class="v">2,5×</span></div>
+        <div class="track"><span class="fill" style="--w:100%; background:var(--cost)"></span></div></div>
+    </div>
+    <div class="punch">Ce n'est <b>pas la surface</b> qui t'économise.<br><span class="hi">C'est l'envergure.</span></div>
+    <div class="facezone"></div>
+  </section>
+
+  <!-- 5 · TA CONSO -->
+  <section class="slide" id="s5">
+    <div class="num">5/7</div><div class="brand">@polofoil</div>
+    <div class="kicker">Ta conso, comme une voiture</div>
+    <h2>Combien d'énergie<br>pour faire 1 km ?</h2>
+    <p class="sub">En Wh/km — sauf qu'ici, <b>le moteur c'est toi</b>.</p>
+    <div class="fig hbars" style="margin-top:2.6vh">
+      <div class="hb"><div class="lab"><span>🚴 Vélo tranquille</span><span class="v">~6</span></div>
+        <div class="track"><span class="fill" style="--w:20%; background:var(--neutral)"></span></div></div>
+      <div class="hb d2"><div class="lab"><span>🚶 Marche</span><span class="v">~15</span></div>
+        <div class="track"><span class="fill" style="--w:50%; background:var(--neutral)"></span></div></div>
+      <div class="hb d3"><div class="lab"><span>🏄 Foil aile longue</span><span class="v">~15</span></div>
+        <div class="track"><span class="fill" style="--w:50%; background:var(--eff)"></span></div></div>
+      <div class="hb d4"><div class="lab"><span>🏄 Foil aile courte</span><span class="v">~25</span></div>
+        <div class="track"><span class="fill" style="--w:83%; background:var(--cost)"></span></div></div>
+      <div class="hb d5"><div class="lab"><span>🚗 Voiture électrique</span><span class="v">150 →</span></div>
+        <div class="track"><span class="fill" style="--w:100%; background:var(--neutral)"></span></div></div>
+    </div>
+    <div class="punch">Une bonne aile te met <span class="hi">au niveau de la marche</span>…<br>sauf que tu voles sur l'eau. 🌊</div>
+    <div class="facezone"></div>
+  </section>
+
+  <!-- 6 · LE POIDS -->
+  <section class="slide" id="s6">
+    <div class="num">6/7</div><div class="brand">@polofoil</div>
+    <div class="kicker">Et ton poids ?</div>
+    <h2>Le levier que<br>tout le monde oublie</h2>
+    <div class="fig hero">
+      <div class="n">+10 kg<br>≈ +20 %</div>
+      <div class="exp">d'effort pour voler (toi <b>ou</b> ton matos —<br>la traînée grimpe au <b>carré du poids</b>).<br><br>Sur une aile déjà fine, alléger paie<br><b>autant qu'un gros upgrade</b>.</div>
+    </div>
+    <div class="facezone"></div>
+  </section>
+
+  <!-- 7 · CTA -->
+  <section class="slide" id="s7">
+    <div class="num">7/7</div><div class="brand">@polofoil</div>
+    <div class="kicker">À toi de jouer</div>
+    <h2>Compare tes ailes,<br>trouve ta croisière éco</h2>
+    <div class="fig hbars" style="margin-top:3vh">
+      <div class="hb"><div class="lab"><span>🥇 Envergure / AR</span><span class="v">~30 %</span></div>
+        <div class="track"><span class="fill" style="--w:100%; background:var(--eff)"></span></div></div>
+      <div class="hb d2"><div class="lab"><span>🥈 Profil fin</span><span class="v">~10 %</span></div>
+        <div class="track"><span class="fill" style="--w:33%; background:var(--neutral)"></span></div></div>
+      <div class="hb d3"><div class="lab"><span>Mât · stab · fuselage</span><span class="v">1-5 %</span></div>
+        <div class="track"><span class="fill" style="--w:12%; background:var(--neutral)"></span></div></div>
+    </div>
+    <p class="sub" style="margin-top:1.4vh">Gain d'effort par poste de matos — mets ton budget dans l'<b>envergure</b>.</p>
+    <div class="cta">
+      <div class="url">polomarcus.github.io/foilphysics</div>
+      <div class="free">Gratuit · bilingue · physique open source</div>
+    </div>
+    <div class="facezone"></div>
+  </section>
+
+</main>
+<script>
+(function(){
+  const slides = document.querySelectorAll('.slide');
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    e.target.classList.toggle('on', e.isIntersecting && e.intersectionRatio >= .6);
+  }), {threshold:[.6]});
+  slides.forEach(s => io.observe(s));
+
+  function current(){
+    let best=null, d=Infinity;
+    slides.forEach(s=>{const r=Math.abs(s.getBoundingClientRect().top); if(r<d){d=r; best=s;}});
+    return best;
+  }
+  addEventListener('keydown', e=>{
+    if(e.key==='r'||e.key==='R'){ const s=current(); s.classList.remove('on');
+      requestAnimationFrame(()=>requestAnimationFrame(()=>s.classList.add('on'))); }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vidéo Insta — bien débuter</title>
+<style>
+  :root{ --bg:#0f172a; --txt:#f1f5f9; --muted:#94a3b8; --amber:#fbbf24; }
+  html,body{margin:0; background:#000; color:var(--txt); font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}
+  .wrap{display:flex; gap:24px; padding:16px; align-items:flex-start; flex-wrap:wrap; justify-content:center;}
+  #stage{flex:0 0 auto; width:min(calc(min(92vh, 1280px)*9/16), 100%); height:auto; aspect-ratio:9/16; background:var(--bg); border-radius:14px; box-shadow:0 10px 40px rgba(0,0,0,.6);}
+  .side{flex:1 1 260px; max-width:340px; font-size:14px; line-height:1.5; color:var(--muted);}
+  .side h1{color:var(--txt); font-size:20px; margin:0 0 8px;}
+  .side button{display:block; width:100%; margin:8px 0; padding:10px 14px; border-radius:999px; border:1px solid var(--amber); background:transparent; color:var(--amber); font:inherit; font-weight:800; cursor:pointer;}
+  .side button.main{background:var(--amber); color:#1e1b0b;}
+  .side button:disabled{opacity:.5; cursor:default;}
+  #st{color:var(--txt); font-weight:700; min-height:1.5em;}
+  #dl a{color:var(--amber); font-weight:800;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <canvas id="stage" width="1080" height="1920"></canvas>
+  <div class="side">
+    <h1>🎬 Vidéo Insta · bien débuter</h1>
+    <p>Mêmes calculs que la page débutant (taille d'aile selon le poids, vitesse de décollage). 9:16, 1080 × 1920. <code>?lang=en</code> · <code>?auto=1</code> · <code>?t=12</code> (image fixe).</p>
+    <button id="lang">🇬🇧 Version anglaise</button>
+    <button class="main" id="rec">⏺ Enregistrer la vidéo</button>
+    <button id="play">▶ Prévisualiser</button>
+    <div id="st">prêt</div>
+    <div id="dl"></div>
+  </div>
+</div>
+<script>
+(function(){
+const cv = document.getElementById('stage'), c = cv.getContext('2d'), W = 1080, H = 1920, FONT = 'system-ui,-apple-system,sans-serif';
+const st = document.getElementById('st');
+let EN = /[?&]lang=en/.test(location.search);
+const L = (fr, en) => EN ? en : fr;
+const num = (v, d) => (d ? v.toFixed(d) : String(Math.round(v))).replace('.', EN ? '.' : ',');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = u => u < .5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2)/2;
+const rr = (x, y, w, h, r) => { c.beginPath(); if(c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); };
+const C_GREEN = '#34d399', C_RED = '#f87171', C_SKY = '#38bdf8';
+
+/* ---------- le modèle de la page débutant (étape A « jamais volé ») ---------- */
+const RHO = 1025, G = 9.81;
+const recoS = kg => clamp(Math.round(kg*24/50)*50, 1500, 2100);               // cm² (plancher 1500, plafond 2100)
+const spanOf = S => Math.round(Math.sqrt(9*S/1e4)*100);                       // AR ~9
+const stallKmh = (S, kg, AR, clMax) => { const cl = Math.min((2*Math.PI/(1 + 2/AR))*(13*Math.PI/180), clMax); return Math.sqrt(kg*G/(0.5*RHO*S/1e4*cl))*3.6; };
+
+/* ---------- scénario ---------- */
+const SC = [
+  {d:4.5, k:'hook', title:()=>L('Jamais fait\nde pump foil ?','Never tried\npump foiling?'), sub:()=>L('le matos qui **pardonne**','the gear that **forgives**')},
+  {d:7.0, k:'safe', title:()=>L('Règle n°1','Rule #1'), sub:()=>L('le **matos de sécurité** :\nun foil a des bords durs','**safety gear**:\na foil has hard edges')},
+  {d:8.5, k:'fall', title:()=>L('Règle n°2','Rule #2'), sub:()=>L('bien tomber : du **côté opposé**\nau foil','fall well: on the **opposite side**\nof the foil')},
+  {d:7.0, k:'alone', title:()=>L('Règle n°3','Rule #3'), sub:()=>L('ne commence **jamais seul** :\nplus **fun** et plus **sûr** à plusieurs','never start **alone**:\nit\'s more **fun** and **safer** together')},
+  {d:8.5, k:'big',  title:()=>L('Une aile\nde débutant','A beginner\nwing'), sub:()=>L('elle te porte dès **~10 km/h** :\nl\'élan de **2 pas** de ponton suffit','it carries you from **~10 km/h**:\n**2 steps** off a dock are enough')},
+  {d:8.5, k:'kg',   title:()=>L('Ta taille d\'aile','Your wing size'), sub:()=>L('selon **ton poids**','based on **your weight**')},
+  {d:8.0, k:'stab', title:()=>L('Gros stab\n+ mât court','Big stab\n+ short mast'), sub:()=>L('**stable**, et tu tombes\nde **moins haut**','**stable**, and you fall\nfrom **lower**')},
+  {d:7.5, k:'pat',  title:()=>L('Le pump foil,\nça prend du temps','Pump foil\ntakes time'), sub:()=>L('sois **patient** :\nau moins **10 sessions d\'1 h**','be **patient**:\nat least **10 × 1 h** sessions')},
+  {d:7.0, k:'cta',  title:()=>L('Prêt pour ton\npremier vol ?','Ready for your\nfirst flight?'), sub:()=>L('ta taille d\'aile, ton stab, ton mât :\nsur le site','your wing size, stab and mast:\non the site')}
+];
+const TOTAL = SC.reduce((a, s) => a + s.d, 0);
+
+/* ---------- dessins ---------- */
+function wrap(t, x, y, lh){ t.split('\n').forEach((l, i) => c.fillText(l, x, y + i*lh)); }
+function rich(t, x, y, lh, base, hi){
+  t.split('\n').forEach((l, i) => { const seg = l.split('**'), tw = seg.reduce((a, s) => a + c.measureText(s).width, 0); let cx = x - tw/2;
+    c.textAlign = 'left'; seg.forEach((s, j) => { c.fillStyle = j % 2 ? hi : base; c.fillText(s, cx, y + i*lh); cx += c.measureText(s).width; }); });
+  c.textAlign = 'center';
+}
+function water(y, tg, a){ c.globalAlpha = a; c.lineWidth = 5; c.strokeStyle = 'rgba(56,189,248,.5)'; c.beginPath();
+  for(let x = 40; x <= W - 40; x += 6){ const yy = y + 8*Math.sin(x/40 - tg*2.4); x === 40 ? c.moveTo(x, yy) : c.lineTo(x, yy); } c.stroke(); c.globalAlpha = 1; }
+// rider de pump foil (planche, mât, aile, bonhomme) — k : échelle · mast : longueur du mât (px avant échelle) · wingW : demi-largeur de l'aile
+function rider(x, y, col, pump, k, mast, wingW, stabW){
+  mast = mast || 58; wingW = wingW || 34; stabW = stabW || 10;
+  const crouch = 14*pump; c.save(); c.translate(x, y); c.scale(k, k); c.lineCap = 'round'; c.lineJoin = 'round';
+  c.strokeStyle = '#cbd5e1'; c.lineWidth = 4; c.beginPath(); c.moveTo(4, 6); c.lineTo(4, mast); c.stroke();
+  c.strokeStyle = '#cbd5e1'; c.lineWidth = 3; c.beginPath(); c.moveTo(-34, mast + 2); c.lineTo(30, mast + 2); c.stroke();   // fuselage
+  c.fillStyle = col; c.beginPath(); c.ellipse(16, mast + 2, wingW*.55, 6, 0, 0, 6.2832); c.fill();                          // aile avant (vue de côté)
+  c.fillStyle = col; c.beginPath(); c.ellipse(-34, mast + 2, stabW, 3.4, 0, 0, 6.2832); c.fill();                           // stab
+  c.fillStyle = '#f1f5f9'; c.beginPath(); c.ellipse(0, 2, 46, 8, 0, 0, 6.2832); c.fill();                                   // planche
+  c.strokeStyle = '#f1f5f9'; c.lineWidth = 7; const hip = -46 + crouch;
+  c.beginPath(); c.moveTo(-16, -2); c.lineTo(-10, hip + 22); c.lineTo(-4, hip); c.stroke();
+  c.beginPath(); c.moveTo(16, -2); c.lineTo(12, hip + 22); c.lineTo(-4, hip); c.stroke();
+  c.beginPath(); c.moveTo(-4, hip); c.lineTo(2, hip - 34); c.stroke();
+  c.beginPath(); c.moveTo(2, hip - 28); c.lineTo(-22, hip - 10); c.moveTo(2, hip - 28); c.lineTo(26, hip - 14); c.stroke();
+  c.fillStyle = '#f1f5f9'; c.beginPath(); c.arc(4, hip - 46, 10, 0, 6.2832); c.fill();
+  c.restore();
+}
+// aile vue du dessus (envergure en px, corde au centre en px)
+function wingTop(x, y, span, chord, col){ c.fillStyle = col; c.beginPath(); c.moveTo(x - span/2, y);
+  c.quadraticCurveTo(x, y - chord*1.15, x + span/2, y); c.quadraticCurveTo(x, y + chord*.5, x - span/2, y); c.fill(); }
+function check(x, y, ok, s){ c.save(); c.lineWidth = 9; c.lineCap = 'round'; c.strokeStyle = ok ? C_GREEN : C_RED; c.beginPath();
+  if(ok){ c.moveTo(x - 16*s, y); c.lineTo(x - 4*s, y + 13*s); c.lineTo(x + 18*s, y - 14*s); } else { c.moveTo(x - 14*s, y - 14*s); c.lineTo(x + 14*s, y + 14*s); c.moveTo(x + 14*s, y - 14*s); c.lineTo(x - 14*s, y + 14*s); }
+  c.stroke(); c.restore(); }
+
+/* ---------- les scènes ---------- */
+function sHook(lt, tg, fade){
+  // un rider qui pompe sur l'eau plate, au départ d'un ponton
+  const y = 1240; c.globalAlpha = fade;
+  c.fillStyle = '#475569'; c.fillRect(60, y - 40, 250, 40); c.fillStyle = '#334155'; for(let i = 0; i < 3; i++) c.fillRect(80 + i*90, y, 18, 160);   // ponton
+  water(y + 70, tg, fade);
+  const u = ease(clamp((lt - .1)/.8, 0, 1)), x = 330 + 470*u;
+  rider(x, y - 60, C_GREEN, .5 + .5*Math.sin(tg*6), 2.6, 58, 44, 14);
+  c.globalAlpha = 1;
+}
+// règle n°1 : la planche bascule d'un côté (foil dans l'eau, zone rouge), le rider saute de l'autre (zone verte)
+function sFall(lt, tg, fade){
+  const wy = 1180, cx = W/2 + 40; c.globalAlpha = fade;
+  // zones
+  const a0 = clamp((lt - .45)/.12, 0, 1);
+  c.globalAlpha = fade*a0;
+  c.fillStyle = 'rgba(248,113,113,.18)'; c.beginPath(); c.arc(cx + 120, wy + 105, 160, 0, 6.2832); c.fill();
+  c.fillStyle = 'rgba(52,211,153,.18)'; c.beginPath(); c.arc(cx - 330, wy + 40, 150, 0, 6.2832); c.fill();
+  c.globalAlpha = fade; water(wy, tg, fade);
+  // planche + foil qui basculent vers la droite
+  const tilt = .55*ease(clamp((lt - .1)/.35, 0, 1));
+  c.save(); c.translate(cx, wy - 40); c.rotate(-tilt); c.lineCap = 'round';   // le foil part vers la droite, loin du rider
+  c.strokeStyle = '#cbd5e1'; c.lineWidth = 9; c.beginPath(); c.moveTo(10, 10); c.lineTo(10, 170); c.stroke();
+  c.lineWidth = 6; c.beginPath(); c.moveTo(-60, 174); c.lineTo(80, 174); c.stroke();
+  c.fillStyle = C_RED; c.beginPath(); c.ellipse(40, 174, 70, 13, 0, 0, 6.2832); c.fill();
+  c.beginPath(); c.ellipse(-60, 174, 24, 7, 0, 0, 6.2832); c.fill();
+  c.fillStyle = '#f1f5f9'; c.beginPath(); c.ellipse(0, 0, 110, 18, 0, 0, 6.2832); c.fill();
+  c.restore();
+  // le rider saute à gauche (arc), bras autour de la tête
+  const u = ease(clamp((lt - .15)/.4, 0, 1)), rx = cx - 20 - 310*u, ry = wy - 170 - 120*Math.sin(Math.PI*u) + 200*u*u;
+  c.save(); c.translate(rx, ry); c.rotate(-.9*u); c.strokeStyle = '#f1f5f9'; c.fillStyle = '#f1f5f9'; c.lineWidth = 14; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(0, -60); c.lineTo(0, 30); c.stroke();                                       // corps
+  c.beginPath(); c.moveTo(0, 30); c.lineTo(-24, 90); c.moveTo(0, 30); c.lineTo(26, 88); c.stroke();     // jambes
+  c.beginPath(); c.arc(0, -86, 22, 0, 6.2832); c.fill();                                               // tête
+  c.beginPath(); c.moveTo(0, -50); c.lineTo(-30, -96); c.lineTo(-6, -116); c.moveTo(0, -50); c.lineTo(30, -96); c.lineTo(6, -116); c.stroke();   // bras autour de la tête
+  c.restore();
+  // flèche + repères
+  c.globalAlpha = fade*a0; c.strokeStyle = C_GREEN; c.lineWidth = 8; c.lineCap = 'round'; c.beginPath(); c.moveTo(cx - 60, wy - 330); c.quadraticCurveTo(cx - 220, wy - 420, cx - 330, wy - 200); c.stroke();
+  c.beginPath(); c.moveTo(cx - 352, wy - 232); c.lineTo(cx - 330, wy - 200); c.lineTo(cx - 300, wy - 226); c.stroke();
+  check(cx - 330, wy + 260, true, 1.6); check(cx + 120, wy + 330, false, 1.6);
+  c.font = '800 42px '+FONT; c.fillStyle = C_GREEN; c.fillText(L('toi ici','you here'), cx - 330, wy + 350);
+  c.fillStyle = C_RED; c.fillText(L('le foil là','the foil there'), cx + 120, wy + 420);
+  const a2 = clamp((lt - .65)/.1, 0, 1); c.globalAlpha = fade*a2; c.font = '700 40px '+FONT; c.fillStyle = '#cbd5e1';
+  c.fillText(L('bras autour de la tête','arms around your head'), W/2, 660);
+  c.globalAlpha = 1;
+}
+// règle n°3 : un pote sur le ponton qui te regarde (et qui peut t'aider)
+function sAlone(lt, tg, fade){
+  const y = 1240; c.globalAlpha = fade;
+  c.fillStyle = '#475569'; c.fillRect(60, y - 40, 300, 40); c.fillStyle = '#334155'; for(let i = 0; i < 3; i++) c.fillRect(80 + i*110, y, 18, 160);
+  water(y + 70, tg, fade);
+  // le pote, debout sur le ponton, qui fait signe
+  const wave = Math.sin(tg*6)*.5;
+  c.save(); c.translate(210, y - 40); c.scale(2.2, 2.2); c.strokeStyle = C_GREEN; c.fillStyle = C_GREEN; c.lineWidth = 7; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(-12, 0); c.lineTo(0, -34); c.lineTo(12, 0); c.moveTo(0, -34); c.lineTo(0, -74); c.stroke();   // jambes écartées
+  c.beginPath(); c.moveTo(0, -66); c.lineTo(-20, -44); c.moveTo(0, -66); c.lineTo(22 + 8*wave, -98); c.stroke();
+  c.beginPath(); c.arc(0, -88, 10, 0, 6.2832); c.fill(); c.restore();
+  // le rider sur l'eau
+  rider(760, y - 60, C_GREEN, .5 + .5*Math.sin(tg*6), 2.4, 58, 44, 14);
+  // regard : pointillés du pote vers le rider
+  const a = clamp((lt - .2)/.12, 0, 1); c.globalAlpha = fade*a; c.strokeStyle = 'rgba(52,211,153,.7)'; c.lineWidth = 5; c.setLineDash([14, 12]);
+  c.beginPath(); c.moveTo(260, y - 240); c.quadraticCurveTo(480, y - 380, 700, y - 260); c.stroke(); c.setLineDash([]);
+  const a2 = clamp((lt - .4)/.1, 0, 1); c.globalAlpha = fade*a2; c.font = '800 48px '+FONT; c.fillStyle = '#f1f5f9';
+  c.fillText(L('quelqu\'un qui te voit','someone who sees you'), W/2, 720); c.font = '700 40px '+FONT; c.fillStyle = '#cbd5e1';
+  c.fillText(L('et qui peut t\'aider en cas de besoin','and can help you in case you need it'), W/2, 785);
+  c.globalAlpha = 1;
+}
+function sSafe(lt, tg, fade){
+  const items = [[L('casque','helmet'), 'helmet'], [L('gilet d\'impact','impact vest'), 'vest'], [L('chaussons','booties'), 'boot']];
+  items.forEach(([t, ic], i) => {
+    const a = clamp((lt - .08 - i*.13)/.08, 0, 1); if(!a) return; const y = 820 + i*230;
+    c.globalAlpha = fade*a; c.fillStyle = 'rgba(30,41,59,.95)'; rr(110, y - 70, 860, 140, 30); c.fill();
+    // pictogramme dessiné
+    const ix = 200, iy = y; c.strokeStyle = C_GREEN; c.fillStyle = C_GREEN; c.lineWidth = 8; c.lineCap = 'round';
+    if(ic === 'helmet'){ c.beginPath(); c.arc(ix, iy + 14, 40, Math.PI, 0); c.closePath(); c.fill(); }
+    if(ic === 'vest'){ rr(ix - 34, iy - 40, 68, 80, 14); c.fill(); c.strokeStyle = '#0f172a'; c.lineWidth = 6; c.beginPath(); c.moveTo(ix, iy - 40); c.lineTo(ix, iy + 40); c.stroke(); }
+    if(ic === 'boot'){ c.beginPath(); c.moveTo(ix - 20, iy - 40); c.lineTo(ix - 20, iy + 20); c.lineTo(ix + 40, iy + 20); c.lineTo(ix + 40, iy + 4); c.lineTo(ix + 8, iy - 4); c.lineTo(ix + 8, iy - 40); c.closePath(); c.fill(); }
+    if(ic === 'depth'){ c.beginPath(); c.moveTo(ix, iy - 42); c.lineTo(ix, iy + 42); c.stroke(); c.beginPath(); c.moveTo(ix - 14, iy - 28); c.lineTo(ix, iy - 42); c.lineTo(ix + 14, iy - 28); c.moveTo(ix - 14, iy + 28); c.lineTo(ix, iy + 42); c.lineTo(ix + 14, iy + 28); c.stroke(); }
+    if(ic === 'zone'){ c.setLineDash([10, 9]); c.beginPath(); c.arc(ix, iy, 40, 0, 6.2832); c.stroke(); c.setLineDash([]); c.beginPath(); c.arc(ix, iy, 8, 0, 6.2832); c.fill(); }
+    c.font = '800 50px '+FONT; c.textAlign = 'left'; c.fillStyle = '#f1f5f9'; c.fillText(t, 290, y + 17); c.textAlign = 'center';
+  });
+  c.globalAlpha = 1;
+}
+function sBig(lt, tg, fade){
+  // jauge de vitesse 0 → 20 km/h : l'élan de 2 pas de ponton monte jusqu'à ~11 km/h ; grande aile ~9-10 km/h ✓ · petite aile ~15 km/h ✗
+  const kg = 75, vBig = stallKmh(1800, kg, 9, 1.25), vSmall = stallKmh(750, kg, 10, 1.10);
+  const x0 = 140, x1 = W - 140, y = 1080, X = v => x0 + (x1 - x0)*v/20;
+  c.globalAlpha = fade;
+  // les deux ailes (vues du dessus)
+  wingTop(X(vBig), 760, 380, 110, C_GREEN); wingTop(X(vSmall), 900, 200, 52, C_RED);
+  c.font = '800 40px '+FONT; c.fillStyle = C_GREEN; c.fillText(L('grande · 1800 cm²','big · 1800 cm²'), X(vBig), 690);
+  c.fillStyle = C_RED; c.fillText(L('petite · 750 cm²','small · 750 cm²'), X(vSmall), 860);
+  // la piste
+  c.lineCap = 'round'; c.lineWidth = 26; c.strokeStyle = 'rgba(148,163,184,.25)'; c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke();
+  const run = 11*ease(clamp((lt - .15)/.45, 0, 1));                                            // l'élan de 2 pas
+  c.strokeStyle = '#fbbf24'; c.beginPath(); c.moveTo(x0, y); c.lineTo(X(Math.max(.01, run)), y); c.stroke();
+  c.font = '700 34px '+FONT; c.fillStyle = '#94a3b8'; [0, 5, 10, 15, 20].forEach(v => c.fillText(String(v), X(v), y + 70)); c.fillText('km/h', W/2, y + 120);
+  c.font = '800 40px '+FONT; c.fillStyle = '#fbbf24'; c.fillText(L('élan de 2 pas de ponton','2 steps off the dock'), X(5.5), y - 50);
+  // les repères de décollage
+  [[vBig, C_GREEN, true], [vSmall, C_RED, false]].forEach(([v, col, ok], i) => {
+    c.strokeStyle = col; c.lineWidth = 6; c.beginPath(); c.moveTo(X(v), y - 26); c.lineTo(X(v), y + 26); c.stroke();
+    const a = clamp((lt - .55 - i*.1)/.1, 0, 1); if(!a) return; c.globalAlpha = fade*a;
+    // les deux repères sont proches (9 et 15 km/h) : grande à gauche (calée à droite), petite à droite (calée à gauche)
+    const lx = ok ? X(v) + 30 : X(v) - 90; c.textAlign = ok ? 'right' : 'left';
+    check(ok ? X(v) - 10 : X(v) + 10, y + 200, ok, 1.6);
+    c.font = '800 42px '+FONT; c.fillStyle = col; c.fillText(L('décolle ~','takes off ~')+num(v)+' km/h', lx, y + 300);
+    c.font = '700 36px '+FONT; c.fillText(ok ? L('à ta portée','within reach') : L('hors de portée','out of reach'), lx, y + 350); c.textAlign = 'center';
+    c.globalAlpha = fade;
+  });
+  c.globalAlpha = 1;
+}
+function sKg(lt, tg, fade){
+  const kg = Math.round(55 + 45*ease(clamp((lt - .08)/.75, 0, 1))), S = recoS(kg), b = spanOf(S);
+  c.globalAlpha = fade;
+  // jauge poids
+  const x0 = 170, x1 = W - 170, gy = 720, f = (kg - 55)/45, tx = x0 + (x1 - x0)*f;
+  c.lineCap = 'round'; c.lineWidth = 14; c.strokeStyle = 'rgba(148,163,184,.25)'; c.beginPath(); c.moveTo(x0, gy); c.lineTo(x1, gy); c.stroke();
+  c.strokeStyle = '#fbbf24'; c.beginPath(); c.moveTo(x0, gy); c.lineTo(tx, gy); c.stroke();
+  c.beginPath(); c.arc(tx, gy, 32, 0, 6.2832); c.fillStyle = '#fbbf24'; c.fill();
+  c.font = '900 64px '+FONT; c.fillStyle = '#fbbf24'; c.fillText(kg >= 100 ? '100 kg +' : kg+' kg', clamp(tx, x0 + 100, x1 - 100), gy - 60);
+  c.font = '700 32px '+FONT; c.fillStyle = '#94a3b8'; c.fillText('55 kg', x0, gy + 70); c.fillText('100 kg +', x1, gy + 70);
+  // l'aile vue du dessus, à l'échelle (150 cm ≈ 840 px)
+  const pxcm = 5.6; wingTop(W/2, 1080, b*pxcm, S/b*pxcm*1.25, C_GREEN);
+  c.font = '900 92px '+FONT; c.fillStyle = '#f1f5f9'; c.fillText(num(S)+(kg >= 100 ? '+ ' : ' ')+'cm²', W/2, 1300);
+  c.font = '800 46px '+FONT; c.fillStyle = '#cbd5e1'; c.fillText(L('envergure ~','span ~')+b+' cm', W/2, 1380);
+  c.font = '700 38px '+FONT; c.fillStyle = '#94a3b8'; c.fillText(L('même léger : 1500 cm² minimum','even light: 1500 cm² minimum'), W/2, 1480);
+  if(kg >= 100){ c.fillStyle = '#fbbf24'; c.fillText(L('100 kg et + : 2100 cm² ou plus, et une grande envergure','100 kg +: 2100 cm² or more, and a long span'), W/2, 1540); }
+  c.globalAlpha = 1;
+}
+function sStab(lt, tg, fade){
+  // deux setups côte à côte : mât court + gros stab (✓) vs mât long + petit stab (✗) — la hauteur de chute
+  const y = 1000; c.globalAlpha = fade;
+  water(y + 160, tg, fade);
+  const pump = .5 + .5*Math.sin(tg*5);
+  rider(330, y, C_GREEN, pump, 2.2, 66, 46, 18);
+  rider(760, y - 70, C_RED, pump, 2.2, 98, 32, 9);
+  // hauteur de chute (planche → eau)
+  const arrow = (x, ya, yb, col, t) => { c.strokeStyle = col; c.lineWidth = 6; c.beginPath(); c.moveTo(x, ya); c.lineTo(x, yb); c.stroke();
+    c.beginPath(); c.moveTo(x - 14, yb - 18); c.lineTo(x, yb); c.lineTo(x + 14, yb - 18); c.stroke(); c.font = '800 38px '+FONT; c.fillStyle = col; c.fillText(t, x, yb + 60); };
+  const a = clamp((lt - .3)/.12, 0, 1); c.globalAlpha = fade*a;
+  arrow(160, y + 20, y + 150, C_GREEN, L('mât 60-70 cm','mast 60-70 cm')); arrow(940, y - 50, y + 150, C_RED, L('mât long','long mast'));
+  c.font = '800 44px '+FONT; c.fillStyle = C_GREEN; c.fillText(L('stab 190-220 cm²','stab 190-220 cm²'), 330, y + 330);
+  c.fillStyle = C_GREEN; c.font = '700 36px '+FONT; c.fillText(L('ne bouge pas sous tes pieds','steady under your feet'), 330, y + 385);
+  c.globalAlpha = 1;
+}
+function sPat(lt, tg, fade){
+  // au moins 10 sessions d'1 h : les ronds se remplissent
+  c.globalAlpha = fade; const n = 10, cols = 5, x0 = 250, dx = 145, y0 = 820, dy = 150, filled = Math.floor(clamp((lt - .1)/.6, 0, 1)*n + .001);
+  for(let i = 0; i < n; i++){ const x = x0 + (i % cols)*dx, y = y0 + Math.floor(i/cols)*dy;
+    c.beginPath(); c.arc(x, y, 46, 0, 6.2832); c.fillStyle = i < filled ? (i >= 4 ? C_GREEN : '#64748b') : 'rgba(148,163,184,.15)'; c.fill();
+    c.font = '800 36px '+FONT; c.fillStyle = i < filled ? '#0f172a' : '#64748b'; c.fillText(String(i + 1), x, y + 13); }
+  c.font = '700 38px '+FONT; c.fillStyle = '#cbd5e1'; c.fillText(L('1 rond = 1 h sur l\'eau','1 dot = 1 h on the water'), W/2, 1140); c.fillText(L('premiers vols : 5 à 20 secondes','first flights: 5 to 20 seconds'), W/2, 1200);
+  const a = clamp((lt - .7)/.1, 0, 1); c.globalAlpha = fade*a;
+  c.fillStyle = 'rgba(52,211,153,.12)'; rr(110, 1330, 860, 230, 30); c.fill();
+  c.font = '800 48px '+FONT; rich(L('achète d\'**occasion** :\nce matos se **revend**\nquand tu progresses','buy **second-hand**:\nthis gear **resells**\nwhen you progress'), W/2, 1405, 62, '#f1f5f9', C_GREEN);
+  c.globalAlpha = 1;
+}
+function sCta(lt, tg, fade){
+  const pulse = 1 + .035*Math.sin(tg*5), by = 1080, bw = 900, bh = 140;
+  c.globalAlpha = fade; rider(W/2, 860, C_GREEN, .5 + .5*Math.sin(tg*6), 1.8, 58, 44, 14); water(990, tg, fade);
+  c.save(); c.translate(W/2, by + bh/2); c.scale(pulse, pulse);
+  const g = c.createLinearGradient(-bw/2, 0, bw/2, 0); g.addColorStop(0, '#fbbf24'); g.addColorStop(1, '#f59e0b');
+  c.shadowColor = 'rgba(251,191,36,.55)'; c.shadowBlur = 40; c.fillStyle = g; rr(-bw/2, -bh/2, bw, bh, 70); c.fill();
+  c.shadowBlur = 0; c.fillStyle = '#1e1b0b'; c.font = '900 58px '+FONT; c.fillText('simulator.foil-house.com', 0, 20); c.restore();
+  c.globalAlpha = fade; c.font = '800 44px '+FONT; c.fillStyle = '#e2e8f0'; c.fillText(L('lien en bio · page Débutant','link in bio · Beginner page'), W/2, by + bh + 74);
+  const acts = [L('dis-moi ta première aile en commentaire','tell me your first wing in the comments'), L('enregistre pour ta première session','save it for your first session'), L('envoie-la à ton pote qui veut s\'y mettre','send it to a friend who wants to start')];
+  c.font = '700 40px '+FONT; acts.forEach((a, i) => { const al = clamp((lt - .2 - i*.1)/.06, 0, 1); if(!al) return; c.globalAlpha = fade*al; c.fillStyle = i ? '#cbd5e1' : '#fbbf24'; c.fillText(a, W/2, by + bh + 170 + i*70); });
+  c.globalAlpha = 1;
+}
+const DRAW = {hook:sHook, fall:sFall, alone:sAlone, safe:sSafe, big:sBig, kg:sKg, stab:sStab, pat:sPat, cta:sCta};
+
+/* ---------- une image ---------- */
+function frame(tg){
+  let acc = 0, k = 0; while(k < SC.length - 1 && tg >= acc + SC[k].d){ acc += SC[k].d; k++; }
+  const S = SC[k], lt = clamp((tg - acc)/S.d, 0, 1), fade = clamp((tg - acc)/.35, 0, 1);
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b1222'); g.addColorStop(1, '#16213a'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.globalAlpha = fade; c.textAlign = 'center';
+  const ti = S.title(), tg2 = c.createLinearGradient(W/2 - 420, 0, W/2 + 420, 0); tg2.addColorStop(0, '#ecfdf5'); tg2.addColorStop(.55, '#6ee7b7'); tg2.addColorStop(1, '#34d399');
+  c.font = '900 92px '+FONT; const tmax = Math.max(...ti.split('\n').map(l => c.measureText(l).width)), tfs = Math.min(92, Math.floor(92*(W - 90)/tmax));
+  c.fillStyle = tg2; c.font = '900 '+tfs+'px '+FONT; wrap(ti, W/2, 230, 104);
+  c.font = '650 46px '+FONT; rich(S.sub(), W/2, ti.includes('\n') ? 470 : 360, 60, '#e2e8f0', '#fbbf24');
+  c.globalAlpha = 1;
+  DRAW[S.k](lt, tg, fade);
+  c.font = '800 38px '+FONT; c.fillStyle = '#64748b'; c.textAlign = 'center'; c.fillText('@polofoil · Piouz', W/2, H - 70);
+  c.fillStyle = 'rgba(148,163,184,.25)'; c.fillRect(80, H - 40, W - 160, 8); c.fillStyle = '#34d399'; c.fillRect(80, H - 40, (W - 160)*Math.min(1, tg/TOTAL), 8);
+}
+
+/* ---------- lecture / enregistrement ---------- */
+const AUTO = /[?&]auto=1/.test(location.search);
+let running = false;
+function run(record){
+  if(running) return; running = true; document.getElementById('rec').disabled = document.getElementById('play').disabled = true;
+  let rec = null, chunks = [], mime = '';
+  if(record){
+    const stream = cv.captureStream(30);
+    mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+    rec = new MediaRecorder(stream, mime ? {mimeType: mime, videoBitsPerSecond: 8e6} : {});
+    rec.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
+    rec.onstop = () => { const blob = new Blob(chunks, {type: rec.mimeType || mime || 'video/webm'}), ext = (rec.mimeType || mime).includes('mp4') ? 'mp4' : 'webm';
+      if(AUTO) fetch('/__save/'+(EN ? 'en' : 'fr')+'-insta-debutant-longue.'+ext, {method:'PUT', body:blob}).then(() => { document.title = 'SAVED'; });
+      document.getElementById('dl').innerHTML = '✅ <a href="'+URL.createObjectURL(blob)+'" download="'+(EN ? 'beginner-en' : 'debutant')+'.'+ext+'">'+(EN ? 'Download' : 'Télécharger')+' (.'+ext+')</a>'; };
+    rec.start();
+  }
+  const t0 = performance.now();
+  const tick = now => { const tg = Math.max(0, (now - t0)/1000); frame(tg);
+    st.textContent = (record ? '⏺ enregistrement… ' : '▶ ') + Math.min(TOTAL, tg).toFixed(1) + ' / ' + TOTAL.toFixed(0) + ' s';
+    if(tg < TOTAL + .6) requestAnimationFrame(tick);
+    else { if(rec) rec.stop(); running = false; st.textContent = record ? 'terminé' : 'prêt'; document.getElementById('rec').disabled = document.getElementById('play').disabled = false; } };
+  requestAnimationFrame(tick);
+}
+document.getElementById('rec').addEventListener('click', () => run(true));
+document.getElementById('play').addEventListener('click', () => run(false));
+document.getElementById('lang').addEventListener('click', () => { if(running) return; EN = !EN; document.getElementById('lang').textContent = EN ? '🇫🇷 Version française' : '🇬🇧 Version anglaise'; frame(0); });
+if(EN) document.getElementById('lang').textContent = '🇫🇷 Version française';
+window.vidAt = t => frame(t);
+const tq = /[?&]t=([\d.]+)/.exec(location.search);
+frame(tq ? +tq[1] : 0); st.textContent = tq ? 'image fixe à '+tq[1]+' s' : 'prêt · '+TOTAL.toFixed(0)+' s';
+if(AUTO) setTimeout(() => run(true), 400);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vidéo Insta — la carte sur téléphone</title>
+<style>
+  :root{ --bg:#0f172a; --txt:#f1f5f9; --muted:#94a3b8; --amber:#fbbf24; }
+  html,body{margin:0; background:#000; color:var(--txt); font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}
+  .wrap{display:flex; gap:24px; padding:16px; align-items:flex-start; flex-wrap:wrap; justify-content:center;}
+  /* largeur pilotée (jamais écrasée par le panneau de droite) ; la hauteur suit le ratio 9:16 */
+  #stage{flex:0 0 auto; width:min(calc(min(92vh, 1280px)*9/16), 100%); height:auto; aspect-ratio:9/16; background:var(--bg); border-radius:14px; box-shadow:0 10px 40px rgba(0,0,0,.6);}
+  .side{flex:1 1 260px;}
+  .side{max-width:340px; font-size:14px; line-height:1.5; color:var(--muted);}
+  .side h1{color:var(--txt); font-size:20px; margin:0 0 8px;}
+  .side button{display:block; width:100%; margin:8px 0; padding:10px 14px; border-radius:999px; border:1px solid var(--amber); background:transparent; color:var(--amber); font:inherit; font-weight:800; cursor:pointer;}
+  .side button.main{background:var(--amber); color:#1e1b0b;}
+  .side button:disabled{opacity:.5; cursor:default;}
+  #st{color:var(--txt); font-weight:700; min-height:1.5em;}
+  #dl a{color:var(--amber); font-weight:800;}
+  iframe{position:absolute; left:-4000px; top:0; width:390px; height:2600px; border:0;}   /* la vraie page carve, hors écran, à la largeur d'un téléphone */
+</style>
+</head>
+<body>
+<div class="wrap">
+  <canvas id="stage" width="1080" height="1920"></canvas>
+  <div class="side">
+    <h1>🎬 Vidéo Insta · la carte sur téléphone</h1>
+    <p>Les nouveautés de la carte des ailes sur mobile : toucher une aile, le tableau pour comparer, les couleurs, le tri, les réglages, le zoom, le lien vers la bonne taille. Tout vient de la <b>vraie</b> page carve, ouverte à la largeur d'un téléphone. 9:16, 1080 × 1920.</p>
+    <button id="short">⏱️ Version courte</button>
+    <button id="lang">🇬🇧 Version anglaise</button>
+    <button class="main" id="rec" disabled>⏺ Enregistrer la vidéo</button>
+    <button id="play" disabled>▶ Prévisualiser</button>
+    <div id="st">chargement de la carte…</div>
+    <div id="dl"></div>
+    <p style="margin-top:14px">À ouvrir via le petit serveur local (pas en double-clic) :<br><code>python3 -m http.server 8779</code><br>puis <code>localhost:8779/insta-mobile.html</code>.<br>Le fichier se télécharge en <b>.mp4</b> (Safari, Chrome récent) ou <b>.webm</b> sinon.<br><code>?t=12</code> : image fixe à 12 s.</p>
+  </div>
+</div>
+<iframe id="src" aria-hidden="true"></iframe>
+<script>
+(function(){
+const cv = document.getElementById('stage'), W = 1080, H = 1920;
+let c = cv.getContext('2d');
+// pas d'emojis dans la vidéo (retour : ça charge le texte) — retirés au moment d'écrire, partout
+const noEmo = t => String(t).replace(/(\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}])[️‍⃣\u{1F3FB}-\u{1F3FF}]*(\p{Extended_Pictographic}[️]*)*\s?/gu, '');
+const noEmoCtx = c => { const ft = c.fillText.bind(c), st = c.strokeText.bind(c), mt = c.measureText.bind(c);
+  c.fillText = (t, x, y, m) => m === undefined ? ft(noEmo(t), x, y) : ft(noEmo(t), x, y, m);
+  c.strokeText = (t, x, y, m) => m === undefined ? st(noEmo(t), x, y) : st(noEmo(t), x, y, m);
+  c.measureText = t => mt(noEmo(t)); return c; };
+noEmoCtx(c);
+// brouillon (même taille) : mesurer la hauteur d'une page sans rien afficher
+const DRY = (() => { const d = document.createElement('canvas'); d.width = W; d.height = H; return noEmoCtx(d.getContext('2d')); })();
+function dry(f){ const k = c; c = DRY; try{ return f(); } finally{ c = k; } }
+const fr = document.getElementById('src');
+let D, P = null;                                   // document de la page carve ; P = tout ce qu'on a relevé sur la page (images, tableaux)
+const st = document.getElementById('st');
+const FONT = 'system-ui, -apple-system, sans-serif';
+const rr = (x, y, w, h, r) => { c.beginPath(); if(c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); };
+const cl = v => Math.max(0, Math.min(1, v));
+const ease = v => { v = cl(v); return v < .5 ? 2*v*v : 1 - (-2*v + 2)**2/2; };
+const seg = (t, a, b) => cl((t - a)/(b - a));     // 0 → 1 entre les instants a et b
+const lerp = (a, b, k) => a + (b - a)*k;
+const backOut = v => { v = cl(v); const s1 = 1.70158; return 1 + (s1 + 1)*(v - 1)**3 + s1*(v - 1)**2; };   // arrivée avec un petit dépassement
+
+let EN = /[?&]lang=en/.test(location.search);
+const L = (fr, en) => EN ? en : fr;
+
+/* ---------- les 3 ailes du quiver de Paul (78 kg) — touchées dans cet ordre : le tri par envergure les remet dans l'ordre ---------- */
+const Q = [
+  {n:'RSX Carve 1100', full:'Alpine Foil RSX Carve 1100'},
+  {n:'RSX 1400 G2',    full:'Alpine Foil RSX 1400 G2'},
+  {n:'DW 980',         full:'Alpine Foil DW 980'}];
+const KG0 = 78, KG1 = 88;
+const LK = 1;   // aile du lien : la RSX 1400 G2 a sa propre page chez Alpine (la RSX Carve 1100 n'a que la page de la gamme)
+
+/* ---------- pilotage de la page carve ---------- */
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const setKg = v => { const k = D.getElementById('i-kg'); k.value = v; k.dispatchEvent(new Event('input', {bubbles:true})); };
+const setH  = v => { const b = D.querySelector('.ws-btn[data-h="'+v+'"]'); if(b) b.click(); const p = D.querySelector('#surf-ctl [data-rc="sr:porte"]'); if(p && !p.classList.contains('on')) p.click(); };
+const setStab = v => { const s = D.getElementById('i-stab'); s.value = v; s.dispatchEvent(new Event('input', {bubbles:true})); };
+const setLvl = v => { const l = D.getElementById('i-lvl'); l.value = v; l.dispatchEvent(new Event('change', {bubbles:true})); };
+const copy = s => { const cc = document.createElement('canvas'); cc.width = s.width; cc.height = s.height; cc.getContext('2d').drawImage(s, 0, 0); return cc; };
+const mapCv = () => D.getElementById('atl-cv');
+// position d'une aile sur la carte (fraction 0 → 1 de la largeur / hauteur)
+const wingAt = full => { const A = D.defaultView.atlPts(), p = A.pts.find(o => o.n === full); return p ? {x: p.x/A.W, y: p.y/A.H} : null; };
+// toucher la carte comme un doigt (ou une souris) à la position (fx, fy)
+function tapMap(fx, fy, touch){
+  const m = mapCv(), r = m.getBoundingClientRect(), x = r.left + fx*r.width, y = r.top + fy*r.height;
+  m.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true, clientX:x, clientY:y, pointerType: touch ? 'touch' : 'mouse'}));
+  m.dispatchEvent(new MouseEvent('click', {bubbles:true, clientX:x, clientY:y}));
+}
+async function pinWing(full){
+  const p = wingAt(full); if(!p) throw new Error('aile absente de la carte : '+full);
+  tapMap(p.x, p.y); await wait(150);
+  const ch = D.querySelector('.atl-choose:not([hidden])');   // ailes collées → « laquelle ? » : on coche la bonne
+  if(ch){ const b = [...ch.querySelectorAll('[data-ac]')].find(b => b.querySelector('b') && b.querySelector('b').textContent === full); if(b) b.click(); await wait(80);
+    const x = ch.querySelector('[data-ac="x"]'); if(x) x.click(); }
+  await wait(120);
+}
+// le tableau de comparaison tel que la page l'affiche : colonnes (n° d'épingle), lignes, valeurs, couleurs, barres, ★
+function readTbl(){
+  const tb = D.querySelector('#atl-pins .pin-tbl'); if(!tb) return null;
+  const cols = [...tb.querySelectorAll('thead th')].map(th => { const x = th.querySelector('[data-pin]'), pi = x ? +x.dataset.pin : 0;
+    const m = /border-top:\s*4px solid ([^;]+)/.exec(th.getAttribute('style') || ''); return {pi, zc: m ? m[1].trim() : '#64748b'}; });
+  const rows = [...tb.querySelectorAll('tbody tr')].map(tr => ({k: tr.querySelector('th').textContent.trim(), cells: [...tr.querySelectorAll('td')].map(td => {
+    const b = td.querySelector('b'), bar = td.querySelector('.qbar > i'), m = /--qc:\s*([^;"]+)/.exec(td.getAttribute('style') || '');
+    return {v: b ? b.textContent.replace(/ /g, ' ').trim() : '', qc: m ? m[1].trim() : null, q: bar ? parseFloat(bar.style.width)/100 : null, star: !!td.querySelector('.pt-star')}; })}))
+    .filter(r => r.k && r.k !== 'Zone');   // « Zone » (du texte, sans couleur) : retirée de la vidéo, le tableau tient dans l'écran
+  return {cols, rows};
+}
+// la barre de réglages au-dessus du tableau : [{t, pm (boutons − / +)}] — poids, stab, niveau (une seule ligne dans la vidéo)
+const readSet = () => [...D.querySelectorAll('#atl-pins .pin-set > *')].slice(0, 3).map(e => ({t: noEmo((e.matches('.rc') ? e.querySelector('b') : e).textContent).replace(/ /g, ' ').trim(), pm: e.matches('.rc')}));
+const reset = () => { setLvl('2'); setStab(90); setH('0.5'); setKg(KG0); };
+
+// relevé complet (une fois au chargement, puis à chaque changement de langue) : la vidéo ne fait ensuite que dessiner
+async function capture(){
+  const W8 = () => wait(160);
+  reset(); await W8();
+  const out = {};
+  out.map0 = copy(mapCv());
+  // « laquelle ? » : là où la carte a le plus d'ailes collées (au doigt)
+  { const A = D.defaultView.atlPts(), k = mapCv().getBoundingClientRect().width/A.W, R = 16/k;
+    let best = null; A.pts.forEach(p => { const n = A.pts.filter(o => Math.hypot(o.x - p.x, o.y - p.y) < R).length; if(!best || n > best.n) best = {p, n}; });
+    tapMap(best.p.x/A.W, best.p.y/A.H, true); await W8();
+    const ch = D.querySelector('.atl-choose:not([hidden])');
+    if(ch){ out.choose = {fx: best.p.x/A.W, fy: best.p.y/A.H,
+      head: ch.querySelector('.ac-h').childNodes[0].textContent.trim(), small: (ch.querySelector('.ac-h small') || {}).textContent || '',
+      items: [...ch.querySelectorAll('.ac-l [data-ac]')].slice(0, 5).map(b => ({n: b.querySelector('b').textContent, s: b.querySelector('span').textContent.replace(/ /g, ' '), col: (b.querySelector('i') || {style: {}}).style.background || '#94a3b8'}))};
+      ch.querySelector('[data-ac="x"]').click(); }
+    tapMap(-1, -1); }   // repasse en « souris » (toucher précis) pour épingler
+  // 📌 les 3 ailes, une par une
+  out.maps = []; out.T = []; out.pts = Q.map(q => wingAt(q.full));
+  for(const q of Q){ await pinWing(q.full); out.maps.push(copy(mapCv())); out.T.push(readTbl()); }
+  out.set = readSet();
+  // 🤏 zoom : 1 cran (× 1,6), recentré sur la RSX Carve 1100, avec les 3 ailes épinglées (leurs n°)
+  const sc = D.getElementById('atl-scroll'), p0 = wingAt(Q[0].full);
+  D.getElementById('atl-zp').click(); await wait(400);
+  { const m = mapCv(), r = m.getBoundingClientRect(), dpr = m.width/r.width;
+    sc.scrollLeft = p0.x*r.width - sc.clientWidth/2; sc.scrollTop = p0.y*r.height - sc.clientHeight/2; await W8();
+    const cw = sc.clientWidth, chh = sc.clientHeight, sl = sc.scrollLeft, stp = sc.scrollTop;
+    const z = document.createElement('canvas'); z.width = Math.round(cw*dpr); z.height = Math.round(chh*dpr);
+    z.getContext('2d').drawImage(m, sl*dpr, stp*dpr, cw*dpr, chh*dpr, 0, 0, z.width, z.height);
+    out.zoom = {img: z, fx: sl/r.width, fy: stp/r.height, fw: cw/r.width, fh: chh/r.height}; }
+  D.getElementById('atl-z1').click(); await wait(400);
+  // ↕️ tri par envergure
+  const so = D.querySelector('#atl-pins [data-sort="b"]'); if(so){ so.click(); await W8(); }
+  out.Tsort = readTbl();
+  // ⚖️ poids : 78 → 88 kg (tableau trié)
+  out.TK = []; out.setK = [];
+  for(let kg = KG0; kg <= KG1; kg++){ setKg(kg); await wait(60); out.TK.push(readTbl()); out.setK.push(readSet()); }
+  // 🔗 lien d'une aile (la bonne taille chez la marque)
+  const lk = D.defaultView.foilLink && D.defaultView.foilLink(Q[LK].full, 'carve');
+  out.link = lk ? lk.u : '';
+  // remise à zéro de la page
+  const ra = D.querySelector('#atl-pins [data-pin="all"]'); if(ra) ra.click();
+  const s0 = D.querySelector('#atl-pins [data-sort=""]'); if(s0) s0.click();
+  // 🎯 aile custom : les curseurs envergure puis surface bougent, l'aile « custom » se déplace sur la carte
+  { const setR = (id, v) => { const e = D.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', {bubbles:true})); };
+    setKg(KG0); await W8();
+    // repère carte → (envergure, surface) : ajusté sur 2 ailes connues (positions de atlPts + dimensions du catalogue)
+    const A = D.defaultView.atlPts(), dim = {}; D.defaultView.FOIL_WINGS.forEach(B => B.w.forEach(w => { dim[B.n+' '+w[0]] = [w[1], w[2]]; }));
+    const ks = A.pts.filter(p => dim[p.n]); const p1 = ks.reduce((m, p) => dim[p.n][0] < dim[m.n][0] ? p : m), p2 = ks.reduce((m, p) => dim[p.n][0] > dim[m.n][0] ? p : m);
+    const q1 = ks.reduce((m, p) => dim[p.n][1] < dim[m.n][1] ? p : m), q2 = ks.reduce((m, p) => dim[p.n][1] > dim[m.n][1] ? p : m);
+    const fx = b => (p1.x + (b - dim[p1.n][0])*(p2.x - p1.x)/(dim[p2.n][0] - dim[p1.n][0]))/A.W, fy = S => (q1.y + (S - dim[q1.n][1])*(q2.y - q1.y)/(dim[q2.n][1] - dim[q1.n][1]))/A.H;
+    const ib = D.getElementById('i-b'), is = D.getElementById('i-s');
+    out.rng = {b0: +ib.min, b1: +ib.max, s0: +is.min, s1: +is.max};
+    out.custom = [];
+    const path = [[96, 1050], [100, 1050], [104, 1050], [108, 1050], [112, 1050], [116, 1050], [120, 1050], [120, 1150], [120, 1250], [120, 1350], [120, 1450], [120, 1550]];
+    for(const [b, S] of path){ setR('i-b', b); setR('i-s', S); await wait(140); out.custom.push({b, S, img: copy(mapCv()), x: fx(b), y: fy(S)}); }
+    setR('i-b', 89); setR('i-s', 890); const pb = D.getElementById('wing-cur'); if(pb) pb.click(); await W8(); }
+  reset(); await W8();
+  return out;
+}
+
+/* ---------- scénario ---------- */
+// sorte de scène → dessin dans le téléphone ; « short » = gardée dans la version courte (avec cette durée mini)
+const SC_ALL = [
+  // accroche (retour Paul : « pas assez percutant ») : titre qui claque, adresse du site, tampon NOUVEAU sur le téléphone
+  {short:3.5, d:4, kind:'intro', pop:true, title:()=>L('Nouveau sur le\nsimulateur Foil House','New on the\nFoil House simulator'), sub:()=>L('merci pour **tous vos commentaires**\n**et vos messages**','thanks to **all your comments**\n**and messages**')},   // l'adresse du site est dans la barre du téléphone
+  {short:4.5, d:5, kind:'tap1', title:()=>L('Touche une aile','Tap a wing'), sub:()=>L('son **tableau** s\'affiche\njuste dessous','its **table** shows up\nright below')},
+  {short:5, d:5.5, kind:'tap23', title:()=>L('Compare','Compare'), sub:()=>L('touche-en d\'autres :\n**une colonne** par aile','tap more:\n**one column** per wing')},
+  {short:5, d:5.5, kind:'colors', title:()=>L('Lis les couleurs','Read the colours'), sub:()=>L('**vert** = mieux · **rouge** = moins bien\n**étoile** = la meilleure des trois','**green** = better · **red** = worse\n**star** = best of the three')},
+  {d:4.5, kind:'sort', title:()=>L('Trie','Sort'), sub:()=>L('par **envergure**, **surface** ou **AR**','by **span**, **area** or **AR**')},
+  {short:5, d:5.5, kind:'kg', title:()=>L('Tes réglages','Your settings'), sub:()=>L('ton **poids**, ton **stab** :\ntout se recalcule','your **weight**, your **stab**:\neverything updates')},
+  {short:5, d:5.5, kind:'custom', title:()=>L('Crée ton aile','Build your wing'), sub:()=>L('règle **envergure** et **surface** :\nelle apparaît **sur la carte**','set **span** and **area**:\nit shows up **on the map**')},
+  {d:4.5, kind:'zoom', title:()=>L('Pince pour zoomer','Pinch to zoom'), sub:()=>L('pour **viser la bonne aile**\nmême quand elles sont serrées','to **hit the right wing**\neven when they\'re packed')},
+  {d:5, kind:'choose', title:()=>L('Ailes collées ?','Wings too close?'), sub:()=>L('« **Laquelle ?** » te laisse choisir','“**Which one?**” lets you pick')},
+  {d:5, kind:'link', title:()=>L('Va voir l\'aile','Check the wing'), sub:()=>L('son nom ouvre **la bonne taille**\nsur le site de la marque','its name opens **the right size**\non the brand\'s site')},
+  {short:5.5, d:6, kind:'cta', cta:true, title:()=>L('Compare les tiennes','Compare yours'), sub:()=>L('**ton poids**, **ton stab**, **ta houle**','**your weight**, **stab** and **swell**')}
+];
+const AUTO = /[?&]auto=1/.test(location.search);
+let SC = SC_ALL, TOTAL = 0, SHORT = /[?&]court=1/.test(location.search);
+// temps de lecture : au moins 1,5 s + 1 s par 3,5 mots (lecture sur téléphone, sans le son) ; l'écran final tient au moins 5,5 s
+const nWords = t => String(t || '').replace(/\*\*/g, '').split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
+const readTime = s => Math.max(s.cta ? 5.5 : 0, 1.5 + (nWords(s.title()) + nWords(s.sub()))/3.5);
+function setMode(sh){
+  SHORT = sh;
+  SC_ALL.forEach(s => { if(s._d === undefined) s._d = s.d; s.d = Math.max(sh && s.short ? s.short : s._d, readTime(s)); });
+  SC = SC_ALL.filter(s => !sh || s.short);
+  TOTAL = SC.reduce((a, s) => a + s.d, 0);
+}
+setMode(SHORT);
+
+/* ---------- le téléphone ---------- */
+// cadre fixe d'une scène à l'autre (rien ne saute) : presque toute la largeur (textes lisibles), haut à y = 610, coupé en fondu juste avant y = 1600 (sous : interface Insta)
+const PH = {x: 36, y: 610, w: 1008, bot: 1600}, SCR = {x: PH.x + 16, y: PH.y + 16 + 64, w: PH.w - 32};   // 64 px : barre d'adresse
+SCR.bot = PH.bot; SCR.h = SCR.bot - SCR.y;
+// 🎥 caméra (motion design) : zoom doux vers le point important de la scène ; CAM = {z, F (point visé), C (où il arrive à l'écran)}
+let CAM = null;
+const camPt = (x, y) => !CAM ? {x, y} : {x: CAM.C.x + (x - CAM.F.x)*CAM.z, y: CAM.C.y + (y - CAM.F.y)*CAM.z};
+function setCam(z, F){ if(z <= 1.001 || !F){ CAM = null; return; } const m = Math.min(1, (z - 1)*3.5), C0 = {x: W/2, y: 1090};
+  CAM = {z, F, C: {x: lerp(F.x, C0.x, m), y: lerp(F.y, C0.y, m)}}; }
+function phone(content, dy, whole){   // dy : glissement vertical du téléphone entier (entrée) ; whole : téléphone entier, sans fondu (écran final)
+  if(CAM){ c.save(); c.beginPath(); c.rect(0, PH.y - 20, W, PH.bot - PH.y + 20); c.clip(); c.translate(CAM.C.x, CAM.C.y); c.scale(CAM.z, CAM.z); c.translate(-CAM.F.x, -CAM.F.y); }
+  c.save(); c.beginPath(); c.rect(0, 0, W, PH.bot + (CAM || whole ? 400 : 0)); c.clip(); c.translate(0, dy || 0);
+  // corps
+  c.fillStyle = '#1e293b'; rr(PH.x, PH.y, PH.w, PH.bot - PH.y + 80, 64); c.fill();
+  c.lineWidth = 4; c.strokeStyle = '#475569'; c.stroke();
+  c.fillStyle = '#0f172a'; rr(PH.x + 16, PH.y + 16, PH.w - 32, PH.bot - PH.y + 60, 50); c.fill();
+  // barre d'adresse
+  c.fillStyle = '#1e293b'; rr(SCR.x + 120, PH.y + 30, SCR.w - 240, 46, 23); c.fill();
+  c.font = '700 28px '+FONT; c.fillStyle = '#cbd5e1'; c.textAlign = 'center'; c.fillText('simulator.foil-house.com', W/2, PH.y + 62);
+  // écran
+  c.save(); c.beginPath(); c.rect(SCR.x, SCR.y, SCR.w, SCR.h + 60); c.clip(); content(); c.restore();
+  c.restore();
+  if(CAM) c.restore();
+  if(whole) return;
+  // fondu du bas (le téléphone continue sous l'interface Insta)
+  const g = c.createLinearGradient(0, PH.bot - 60, 0, PH.bot); g.addColorStop(0, 'rgba(19,29,52,0)'); g.addColorStop(1, 'rgba(19,29,52,1)');
+  c.fillStyle = g; c.fillRect(0, PH.bot - 60, W, 61);
+}
+const mapH = () => SCR.w*P.map0.height/P.map0.width;
+// contenu de la page dans l'écran : carte, puis réglages, tri, tableau ; scroll = px défilés
+function page(o){
+  const y0 = SCR.y - o.scroll, mh = mapH();
+  c.drawImage(o.map || P.map0, SCR.x, y0, SCR.w, mh);
+  if(o.map2 && o.mix > 0){ c.globalAlpha = o.mix; c.drawImage(o.map2, SCR.x, y0, SCR.w, mh); c.globalAlpha = 1; }
+  let y = y0 + mh + 26;
+  if(o.T){ c.globalAlpha = o.tA === undefined ? 1 : o.tA;
+    if(o.set){ y = setRow(o.set, y, o.setHi); y += 18; }
+    if(o.T.cols.length > 1){ y = sortRow(y, o.sortOn || '', o.sortHi); y += 14; }
+    y += tbl(o.T, SCR.x + 14, y, SCR.w - 28, o); c.globalAlpha = 1; }
+  return y;
+}
+// pastilles « tes réglages »
+function setRow(items, y, hi){
+  c.font = '800 34px '+FONT; const h = 70, gap = 12;
+  const ws = items.map(it => c.measureText(it.t).width + (it.pm ? 140 : 40));
+  let rows = [[]], rw = 0; ws.forEach((w, i) => { if(rw + w > SCR.w - 40 && rows[rows.length - 1].length){ rows.push([]); rw = 0; } rows[rows.length - 1].push(i); rw += w + gap; });
+  rows.forEach((r, ri) => { let x = SCR.x + 20; const yy = y + ri*(h + gap);
+    r.forEach(i => { const it = items[i], w = ws[i];
+      c.fillStyle = hi === i ? 'rgba(251,191,36,.18)' : '#1e293b'; c.strokeStyle = hi === i ? '#fbbf24' : '#334155'; c.lineWidth = 3; rr(x, yy, w, h, h/2); c.fill(); c.stroke();
+      c.fillStyle = '#f1f5f9'; c.textAlign = 'center';
+      if(it.pm){ c.fillStyle = '#94a3b8'; c.font = '900 42px '+FONT; c.fillText('−', x + 34, yy + 49); c.fillText('+', x + w - 34, yy + 49);
+        c.fillStyle = '#f1f5f9'; c.font = '800 34px '+FONT; c.fillText(it.t, x + w/2, yy + 47); it._p = {x: x + w - 34, y: yy + h/2}; }
+      else c.fillText(it.t, x + w/2, yy + 47);
+      x += w + gap; }); });
+  return y + rows.length*(h + gap) - gap;
+}
+function sortRow(y, on, hi){
+  const it = [['', L('ajout','added')], ['b', L('envergure','span')], ['S', L('surface','area')], ['ar', 'AR']];
+  c.font = '700 32px '+FONT; c.textAlign = 'left'; c.fillStyle = '#94a3b8'; c.fillText(L('Trier :','Sort:'), SCR.x + 22, y + 43);
+  let x = SCR.x + 22 + c.measureText(L('Trier :','Sort:')).width + 16; const h = 64;
+  it.forEach(([k, l]) => { const w = c.measureText(l).width + 40, a = on === k;
+    c.fillStyle = a ? 'rgba(148,163,184,.2)' : 'transparent'; c.strokeStyle = hi === k ? '#fbbf24' : a ? '#94a3b8' : '#334155'; c.lineWidth = hi === k ? 4 : 2;
+    rr(x, y, w, h, h/2); c.fill(); c.stroke(); c.fillStyle = a ? '#f1f5f9' : '#94a3b8'; c.textAlign = 'center'; c.fillText(l, x + w/2, y + 43);
+    if(k === 'b') sortRow.pt = {x: x + w/2, y: y + h/2};
+    x += w + 12; });
+  return y + h;
+}
+function star(x, y, r, col){ c.beginPath(); for(let i = 0; i < 10; i++){ const a = -Math.PI/2 + i*Math.PI/5, rr2 = i % 2 ? r*.45 : r; c.lineTo(x + rr2*Math.cos(a), y + rr2*Math.sin(a)); } c.closePath(); c.fillStyle = col; c.fill(); }
+// tableau de comparaison ; o.colX(pi, i) → x de la colonne (tri animé) ; o.newCol : épingle qui arrive (fondu) ; o.hiRow : ligne mise en avant
+// une valeur dans sa case : « 112 cm · 1100 cm² » → 2 lignes ; trop large → police plus petite, puis coupure au mot
+function cellLines(v, cw){
+  let lines = v.split(' · '), fs = 36;
+  c.font = '800 '+fs+'px '+FONT;
+  const wid = () => Math.max(...lines.map(l => c.measureText(l).width));
+  while(wid() > cw && fs > 28){ fs -= 1; c.font = '800 '+fs+'px '+FONT; }
+  if(wid() > cw && lines.length === 1 && v.includes(' ')){ const i = v.lastIndexOf(' ', Math.ceil(v.length/2) + 2); lines = [v.slice(0, i), v.slice(i + 1)]; }
+  return {lines, fs};
+}
+const TLW = n => n > 1 ? 225 : 300;   // largeur de la colonne des libellés
+function tbl(T, x, y, w, o){
+  const n = T.cols.length, lw = TLW(n), cw = (w - lw)/n, hh = 124;
+  const colX = (pi, i) => o.colX ? o.colX(pi, i) : x + lw + i*cw;
+  // hauteur de chaque ligne : la case la plus haute (lignes de texte + barre)
+  const L2 = T.rows.map(r => r.cells.map(cell => cellLines(cell.v, cw - (cell.star ? 62 : 28))));
+  const rowH = T.rows.map((r, ri) => Math.max(72, ...L2[ri].map((l, i) => 28 + l.lines.length*40 + (r.cells[i].q !== null ? 16 : 0))));
+  const tot = hh + rowH.reduce((a, h) => a + h, 0);
+  if(c !== DRY) tbl.last = {x, y, w, h: tot};
+  c.fillStyle = '#16213a'; c.strokeStyle = '#334155'; c.lineWidth = 2; rr(x, y, w, tot, 20); c.fill(); c.stroke();
+  const hOrder = T.cols.map((col, i) => i).sort((i, j) => (T.cols[i].pi === o.lift) - (T.cols[j].pi === o.lift));
+  hOrder.forEach(i => { const col = T.cols[i], cx = colX(col.pi, i), al = o.newCol === col.pi ? (o.newA || 0) : 1; if(!al) return;
+    c.globalAlpha *= al;
+    if(o.colX){ c.fillStyle = '#16213a'; c.fillRect(cx, y + 2, cw, 114); }
+    c.fillStyle = col.zc; c.fillRect(cx + 6, y + 6, cw - 12, 7);
+    // n° d'épingle (le même que sur la carte) + nom
+    c.beginPath(); c.arc(cx + 32, y + 48, 21, 0, 7); c.fillStyle = '#fff'; c.fill();
+    c.fillStyle = '#0f172a'; c.font = '900 27px '+FONT; c.textAlign = 'center'; c.fillText(String(col.pi + 1), cx + 32, y + 58);
+    const nm = Q[col.pi].n, sp = nm.lastIndexOf(' '), l1 = nm.slice(0, sp), l2 = nm.slice(sp + 1);
+    c.textAlign = 'left'; c.fillStyle = o.linkHi === col.pi ? '#93c5fd' : '#f1f5f9';
+    c.font = '900 34px '+FONT; const fs = Math.min(34, Math.floor(34*(cw - 76)/Math.max(1, c.measureText(l1).width)));
+    c.font = '900 '+fs+'px '+FONT; c.fillText(l1, cx + 62, y + 60); c.font = '900 36px '+FONT; c.fillText(l2, cx + 14, y + 106);
+    // souligné bleu : c'est un lien
+    c.strokeStyle = '#93c5fd'; c.lineWidth = o.linkHi === col.pi ? 4 : 2; c.beginPath(); c.moveTo(cx + 14, y + 114); c.lineTo(cx + 14 + c.measureText(l2).width, y + 114); c.stroke();
+    if(o.linkHi === col.pi) tbl.link = {x: cx + 14 + c.measureText(l2).width/2, y: y + 88};
+    c.globalAlpha /= al; });
+  // lignes : séparateurs + libellés (fixes)
+  const rowY = []; let yy = y + hh;
+  T.rows.forEach((r, ri) => { const h = rowH[ri]; rowY.push(yy);
+    c.strokeStyle = 'rgba(148,163,184,.18)'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, yy); c.lineTo(x + w, yy); c.stroke();
+    c.globalAlpha *= o.hiRow !== undefined && o.hiRow !== ri ? .35 : 1;
+    c.fillStyle = '#cbd5e1'; c.font = '800 32px '+FONT; c.textAlign = 'left';
+    let k = r.k, kf = 32; while(c.measureText(k).width > lw - 24 && kf > 25){ kf--; c.font = '800 '+kf+'px '+FONT; }
+    while(c.measureText(k).width > lw - 24 && k.length > 3) k = k.slice(0, -1); c.fillText(k, x + 16, yy + h/2 + 10);
+    c.globalAlpha /= o.hiRow !== undefined && o.hiRow !== ri ? .35 : 1;
+    yy += h; });
+  // cases, colonne par colonne (fond opaque : pendant le tri, une colonne glisse PAR-DESSUS les autres — o.lift = celle du dessus)
+  const order = T.cols.map((col, i) => i).sort((i, j) => (T.cols[i].pi === o.lift) - (T.cols[j].pi === o.lift));
+  order.forEach(i => { const col = T.cols[i], cx = colX(col.pi, i), al = o.newCol === col.pi ? (o.newA || 0) : 1; if(!al) return;
+    c.globalAlpha *= al;
+    if(o.lift === col.pi && o.liftK){ c.save(); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 30*o.liftK; c.fillStyle = '#16213a'; c.fillRect(cx, y + 116, cw, tot - 120); c.restore(); }
+    else if(o.colX){ c.fillStyle = '#16213a'; c.fillRect(cx, y + 116, cw, tot - 120); }
+    T.rows.forEach((r, ri) => { const cell = r.cells[i], h = rowH[ri], ry = rowY[ri], dim = o.hiRow !== undefined && o.hiRow !== ri ? .35 : 1;
+      c.globalAlpha *= dim;
+      if(cell.qc){ c.fillStyle = cell.qc; c.globalAlpha *= .16; c.fillRect(cx + 3, ry + 3, cw - 6, h - 6); c.globalAlpha /= .16; }
+      const Lc = L2[ri][i], bh = Lc.lines.length*40 + (cell.q !== null ? 16 : 0), ty = ry + (h - bh)/2 + 31;
+      c.fillStyle = '#f1f5f9'; c.textAlign = 'left'; c.font = '800 '+Lc.fs+'px '+FONT;
+      Lc.lines.forEach((l, j) => c.fillText(l, cx + 14, ty + j*40));
+      if(cell.q !== null){ const by = ty + (Lc.lines.length - 1)*40 + 15, g = (o.barK === undefined ? 1 : o.barK)*(o.newCol === col.pi ? ease(o.newA || 0) : 1);   // les barres poussent
+        c.fillStyle = 'rgba(148,163,184,.22)'; rr(cx + 14, by, cw - 28, 8, 4); c.fill(); c.fillStyle = cell.qc; rr(cx + 14, by, Math.max(8, (cw - 28)*cell.q*g), 8, 4); c.fill(); }
+      if(cell.star) star(cx + cw - 28, ty - 12, 18, '#fbbf24');
+      c.globalAlpha /= dim; });
+    if(o.lift === col.pi && o.liftK){ c.strokeStyle = 'rgba(251,191,36,'+o.liftK+')'; c.lineWidth = 3; c.strokeRect(cx, y + 4, cw, tot - 8); }
+    c.globalAlpha /= al; });
+  T.rows.forEach((r, ri) => { if(o.hiRow === ri){ c.strokeStyle = '#fbbf24'; c.lineWidth = 4; rr(x + 2, rowY[ri] + 2, w - 4, rowH[ri] - 4, 10); c.stroke(); } });
+  return tot;
+}
+// doigt : rond clair + onde au moment du toucher (k = 0 → 1 depuis le toucher)
+function finger(x, y, a, k){
+  if(a <= 0) return; c.globalAlpha = a; ({x, y} = camPt(x, y));   // le doigt suit la caméra
+  if(k > 0 && k < 1){ c.lineWidth = 5; c.strokeStyle = 'rgba(251,191,36,'+(1 - k)+')'; c.beginPath(); c.arc(x, y, 30 + 60*k, 0, 7); c.stroke(); }
+  c.fillStyle = 'rgba(241,245,249,.6)'; c.beginPath(); c.arc(x, y, k > 0 && k < .3 ? 34 : 42, 0, 7); c.fill();
+  c.lineWidth = 6; c.strokeStyle = 'rgba(11,18,34,.8)'; c.stroke(); c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke(); c.globalAlpha = 1;
+}
+const customI = (S, t) => Math.min(P.custom.length - 1, Math.floor(seg(t, .8, S.d - 1.2)*P.custom.length));   // image de l'aile custom à l'instant t
+const sTap0 = mh => Math.max(0, Math.min(...P.pts.map(p => p.y))*mh - 140);   // défilement des scènes « toucher »
+const mapPt = (p, scroll) => ({x: SCR.x + p.x*SCR.w, y: SCR.y - scroll + p.y*mapH()});
+// défilement qui montre le tableau en entier (bas du tableau ≈ bas visible)
+// (mesuré à blanc sur le tableau à 3 ailes, le plus haut : même défilement dans toutes les scènes « tableau »)
+const tblScroll = () => P._sT !== undefined ? P._sT : (P._sT = Math.max(0, dry(() => page({scroll: 0, T: P.T[2], set: P.set})) - SCR.y - (SCR.bot - 70 - SCR.y)));
+
+/* ---------- scènes ---------- */
+function scene(S, t, fade){
+  const mh = mapH(), sT = tblScroll(), up = (a, b) => ease(seg(t, a, b));
+  // caméra de chaque scène (point visé : mesuré à l'image précédente quand il dépend du dessin)
+    CAM = null;
+  if(S.kind === 'tap1') setCam(1 + .3*(up(.2, .8) - up(1.3, 1.9)), mapPt(P.pts[0], 0));
+  if(S.kind === 'tap23'){ const a = mapPt(P.pts[1], sTap0(mh)), b = mapPt(P.pts[2], sTap0(mh)); setCam(1 + .18*(up(.5, 1) - up(2.3, 2.9)), {x: (a.x + b.x)/2, y: (a.y + b.y)/2}); }
+  // (tableau : pas de zoom — il prend toute la largeur, un zoom couperait les libellés)
+  if(S.kind === 'kg' && P.setK[0][0]._p) setCam(1 + .2*up(.2, .8), {x: W/2 - 120, y: P.setK[0][0]._p.y + 170});
+  if(S.kind === 'choose' && P.choose) setCam(1 + .15*up(.9, 1.4), mapPt({x: P.choose.fx, y: P.choose.fy + .12}, 0));
+  if(S.kind === 'link' && tbl.link) setCam(1 + .2*(up(.2, .8) - up(1.3, 1.7)), tbl.link);
+  if(S.kind === 'intro'){   // le téléphone surgit (léger rebond), puis le tampon NOUVEAU s'écrase dessus
+    const k = backOut(seg(t, .15, .75));
+    phone(() => page({scroll: 0}), (1 - k)*800 + 140);   // plus bas : titre et sous-titre sur 2 lignes
+    const a = seg(t, .8, 1.05); if(a){ const sz = lerp(2.6, 1, backOut(seg(t, .8, 1.15)));
+      c.save(); c.globalAlpha = a; c.translate(PH.x + PH.w - 150, PH.y + 290); c.rotate(-0.22); c.scale(sz, sz);
+      c.beginPath(); for(let i = 0; i < 32; i++){ const an = i*Math.PI/16, r = i % 2 ? 108 : 128; c.lineTo(r*Math.cos(an), r*Math.sin(an)); } c.closePath();
+      c.shadowColor = 'rgba(251,191,36,.6)'; c.shadowBlur = 40; c.fillStyle = '#fbbf24'; c.fill(); c.shadowBlur = 0;
+      c.fillStyle = '#1e1b0b'; c.textAlign = 'center'; c.font = '900 '+(EN ? 58 : 40)+'px '+FONT; c.fillText(L('NOUVEAU','NEW'), 0, EN ? 20 : 14);
+      c.restore(); }
+    // « lien en bio » : pastille ambre posée sur le haut du téléphone, juste après le tampon
+    const lb = seg(t, 1.2, 1.45); if(lb){ const z = backOut(seg(t, 1.2, 1.55)), y = PH.y + 140 - 8 + (1 - k)*800;
+      c.save(); c.globalAlpha = lb; c.translate(W/2, y); c.scale(z, z); c.font = '900 46px '+FONT; const tw = c.measureText(L('lien en bio','link in bio')).width + 70;
+      c.shadowColor = 'rgba(251,191,36,.5)'; c.shadowBlur = 30; c.fillStyle = '#fbbf24'; rr(-tw/2, -38, tw, 76, 38); c.fill(); c.shadowBlur = 0;
+      c.fillStyle = '#1e1b0b'; c.textAlign = 'center'; c.fillText(L('lien en bio','link in bio'), 0, 16); c.restore(); }
+    return;
+  }
+  // défilement des scènes « toucher » : les 3 ailes restent visibles en haut, le début du tableau en bas
+  const sTap = sTap0(mh);
+  if(S.kind === 'tap1'){   // doigt sur la 1re aile → n° sur la carte, tableau dessous, la page défile un peu
+    const p = P.pts[0], tap = 0.9, sc = ease(seg(t, 1.6, 2.5))*sT, m = mapPt(p, sc);
+    phone(() => { page({scroll: sc, map2: P.maps[0], mix: seg(t, tap, tap + .15), T: P.T[0], tA: seg(t, tap + .1, tap + .5), set: P.set}); });
+    finger(m.x, m.y, Math.min(seg(t, .3, .6), 1 - seg(t, 1.3, 1.6)), seg(t, tap, tap + .6));
+    return;
+  }
+  if(S.kind === 'tap23'){  // 2e et 3e ailes : une colonne de plus à chaque fois
+    const t2 = 1.1, t3 = 2.0, sc = lerp(lerp(sT, sTap, ease(seg(t, 0, .7))), sT, ease(seg(t, 2.6, 3.4)));
+    const T = t < t3 ? P.T[1] : P.T[2], nc = t < t3 ? 1 : 2, nA = seg(t, t < t3 ? t2 : t3, (t < t3 ? t2 : t3) + .4);
+    const mp = t < t2 ? P.maps[0] : t < t3 ? P.maps[1] : P.maps[2];
+    phone(() => page({scroll: sc, map: mp, T: t < t2 ? P.T[0] : T, newCol: t < t2 ? -1 : nc, newA: nA, set: P.set}));
+    const pk = t < 1.5 ? 1 : 2, m = mapPt(P.pts[pk], sc), tk = pk === 1 ? t2 : t3, m1 = mapPt(P.pts[1], sc), mv = ease(seg(t, 1.5, 1.85));
+    finger(lerp(m1.x, m.x, pk === 2 ? mv : 0), lerp(m1.y, m.y, pk === 2 ? mv : 0), Math.min(seg(t, .6, .85), 1 - seg(t, 2.4, 2.6)), seg(t, tk, tk + .6));
+    return;
+  }
+  if(S.kind === 'colors'){ // le tableau seul, une ligne après l'autre
+    const rows = P.T[2].rows, qi = rows.map((r, i) => r.cells.some(x => x.q !== null) ? i : -1).filter(i => i >= 0);
+    const step = Math.floor(seg(t, 1, S.d - .6)*qi.length), hi = t > 1 && step < qi.length ? qi[step] : undefined;
+    phone(() => page({scroll: sT, map: P.maps[2], T: P.T[2], set: P.set, hiRow: hi, barK: ease(seg(t, .1, .9))}));
+    return;
+  }
+  if(S.kind === 'sort'){   // toucher « envergure » → les colonnes glissent à leur nouvelle place
+    const tap = 1, k = ease(seg(t, tap + .2, tap + 1));
+    const A = P.T[2], B = P.Tsort, n = A.cols.length, x0 = SCR.x + 14, lw = TLW(n), cw = (SCR.w - 28 - lw)/n;
+    const ia = pi => A.cols.findIndex(o => o.pi === pi), ib = pi => B.cols.findIndex(o => o.pi === pi);
+    const mover = A.cols.map(o => o.pi).sort((p, q) => Math.abs(ia(q) - ib(q)) - Math.abs(ia(p) - ib(p)))[0];
+    let pt = null;
+    phone(() => { page({scroll: sT, map: P.maps[2], T: B, set: P.set, sortOn: t < tap ? '' : 'b', sortHi: t < tap + .4 ? 'b' : undefined,
+      colX: pi => x0 + lw + lerp(ia(pi), ib(pi), k)*cw, lift: mover, liftK: Math.sin(Math.PI*k)}); pt = sortRow.pt; });
+    if(pt) finger(pt.x, pt.y, Math.min(seg(t, .4, .7), 1 - seg(t, 1.6, 1.9)), seg(t, tap, tap + .6));
+    return;
+  }
+  if(S.kind === 'kg'){     // + + + : 78 → 88 kg, le tableau suit
+    const n = P.TK.length, i = Math.min(n - 1, Math.floor(seg(t, 1, S.d - 1.4)*n)), tapK = ((t - 1)/((S.d - 2.4)/n)) % 1;
+    let pt = null;
+    phone(() => { page({scroll: sT, map: P.maps[2], T: P.TK[i], set: P.setK[i], setHi: 0, sortOn: 'b'}); pt = P.setK[i][0]._p; });
+    if(pt) finger(pt.x, pt.y, Math.min(seg(t, .5, .8), 1 - seg(t, S.d - 1.2, S.d - .9)), t > 1 && i < n - 1 ? tapK : 0);
+    return;
+  }
+  if(S.kind === 'custom'){ // curseurs envergure puis surface → l'aile « custom » bouge sur la carte (vraies images de la page)
+    const C = P.custom, i = customI(S, t), cur = C[i], R = P.rng, phase = i < 6 ? 0 : 1;
+    let thumbs = [];
+    const top = 270;   // les curseurs en haut de l'écran, la carte dessous (tout reste au-dessus de la zone Insta)
+    phone(() => { c.drawImage(cur.img, SCR.x, SCR.y + top, SCR.w, mh);
+      // anneau ambre qui bat autour de l'aile custom
+      const mx = SCR.x + cur.x*SCR.w, my = SCR.y + top + cur.y*mh, pr = 1 + .08*Math.sin(t*9);
+      c.lineWidth = 5; c.strokeStyle = 'rgba(251,191,36,.9)'; c.beginPath(); c.arc(mx, my, 40*pr, 0, 7); c.stroke();
+      // les 2 curseurs (comme sur la page : envergure violet, surface vert)
+      [[L('ENVERGURE','SPAN'), cur.b, ' cm', (cur.b - R.b0)/(R.b1 - R.b0), '#a855f7'], [L('SURFACE','AREA'), cur.S, ' cm²', (cur.S - R.s0)/(R.s1 - R.s0), '#4ade80']].forEach(([lab, v, u, f, col], k) => {
+        const y = SCR.y + 60 + k*120, x0 = SCR.x + 40, x1 = SCR.x + SCR.w - 40, tx = x0 + (x1 - x0)*f;
+        c.textAlign = 'left'; c.font = '800 32px '+FONT; c.fillStyle = '#94a3b8'; c.fillText(lab+' : ', x0, y);
+        const lw = c.measureText(lab+' : ').width; c.font = '900 44px '+FONT; c.fillStyle = col; c.fillText(String(v), x0 + lw, y + 2);
+        const vw = c.measureText(String(v)).width; c.font = '800 32px '+FONT; c.fillStyle = '#94a3b8'; c.fillText(u, x0 + lw + vw + 6, y);
+        c.lineCap = 'round'; c.lineWidth = 12; c.strokeStyle = '#e2e8f0'; c.beginPath(); c.moveTo(x0, y + 50); c.lineTo(x1, y + 50); c.stroke();
+        c.strokeStyle = col; c.beginPath(); c.moveTo(x0, y + 50); c.lineTo(tx, y + 50); c.stroke();
+        c.beginPath(); c.arc(tx, y + 50, 22, 0, 7); c.fillStyle = '#64748b'; c.fill(); c.lineWidth = 5; c.strokeStyle = '#fff'; c.stroke();
+        thumbs[k] = {x: tx, y: y + 50}; }); });
+    const th = thumbs[phase]; if(th) finger(th.x, th.y, Math.min(seg(t, .4, .7), 1 - seg(t, S.d - .8, S.d - .5)), 0);
+    return;
+  }
+  if(S.kind === 'zoom'){   // pince : la carte grossit vers la 1100, puis l'image zoomée (nette, avec plus de noms) prend le relais
+    const Z = P.zoom, k = ease(seg(t, .8, 2.2)), m0 = P.maps[2], sx = Z.fx*k*m0.width, sy = Z.fy*k*m0.height, sw = m0.width*lerp(1, Z.fw, k), sh = m0.height*lerp(1, Z.fh, k);
+    phone(() => { c.drawImage(m0, sx, sy, sw, sh, SCR.x, SCR.y, SCR.w, mh);
+      const a = seg(t, 2.1, 2.5); if(a){ c.globalAlpha = a; c.drawImage(Z.img, SCR.x, SCR.y, SCR.w, SCR.w*Z.img.height/Z.img.width); c.globalAlpha = 1; } });
+    // deux doigts qui s'écartent
+    const cx = W/2, cy = SCR.y + mh*.45, d = lerp(60, 240, k), a = Math.min(seg(t, .4, .7), 1 - seg(t, 2.4, 2.7));
+    finger(cx - d*.7, cy + d*.7, a, 0); finger(cx + d*.7, cy - d*.7, a, 0);
+    return;
+  }
+  if(S.kind === 'choose'){ // « laquelle ? » sous le doigt
+    const C = P.choose; if(!C) return;
+    const m = mapPt({x: C.fx, y: C.fy}, 0), tap = .8, a = ease(seg(t, tap + .1, tap + .5));
+    phone(() => { page({scroll: 0});
+      if(!a) return; c.globalAlpha = a;
+      const bw = 560, ih = 84, bh = 74 + C.items.length*ih + 12, bx = Math.max(SCR.x + 12, Math.min(SCR.x + SCR.w - bw - 12, m.x - bw/2)), by = m.y + 36 + bh > SCR.bot - 20 ? m.y - bh - 36 : m.y + 36;
+      c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 40; c.fillStyle = 'rgba(15,23,42,.98)'; c.strokeStyle = '#64748b'; c.lineWidth = 3; rr(bx, by, bw, bh, 24); c.fill(); c.stroke(); c.shadowBlur = 0;
+      c.fillStyle = '#e2e8f0'; c.font = '900 32px '+FONT; c.textAlign = 'left'; c.fillText(L('Laquelle ?','Which one?'), bx + 24, by + 50);
+      C.items.forEach((it, i) => { const y = by + 74 + i*ih, on = i === 0 && t > tap + 1.4;
+        c.fillStyle = on ? 'rgba(74,222,128,.15)' : '#1e293b'; rr(bx + 12, y, bw - 24, ih - 10, 16); c.fill();
+        c.fillStyle = it.col; c.beginPath(); c.arc(bx + 44, y + 37, 11, 0, 7); c.fill();
+        c.fillStyle = '#f1f5f9'; c.font = '800 28px '+FONT; let nm = it.n; while(c.measureText(nm).width > bw - 110 && nm.length > 4) nm = nm.slice(0, -1); c.fillText(nm, bx + 70, y + 33);
+        c.fillStyle = '#94a3b8'; c.font = '700 23px '+FONT; c.fillText(it.s, bx + 70, y + 63); });
+      C._p = {x: bx + bw/2, y: by + 74 + 37};
+      c.globalAlpha = 1; });
+    const f2 = C._p, mv = ease(seg(t, tap + .7, tap + 1.2));
+    finger(lerp(m.x, f2 ? f2.x : m.x, mv), lerp(m.y, f2 ? f2.y : m.y, mv), Math.min(seg(t, .3, .6), 1 - seg(t, S.d - .7, S.d - .4)), t < tap + 1 ? seg(t, tap, tap + .6) : seg(t, tap + 1.4, tap + 2));
+    return;
+  }
+  if(S.kind === 'link'){   // toucher le nom → la page de la marque, à la bonne taille
+    const tap = 1, a = ease(seg(t, tap + .4, tap + .9));
+    let pt = null;
+    phone(() => { page({scroll: sT, map: P.maps[2], T: P.T[2], set: P.set, linkHi: LK}); pt = tbl.link;
+      if(!a) return;
+      // la page de la marque glisse par-dessus (pas de logo ni de photo : juste l'adresse et le nom de l'aile)
+      const y = lerp(SCR.bot, SCR.y, a);
+      c.fillStyle = '#f8fafc'; c.fillRect(SCR.x, y, SCR.w, SCR.h + 60);
+      let u = P.link.replace(/^https?:\/\/(www\.)?/, '').replace(/\?.*$/, '');
+      c.fillStyle = '#e2e8f0'; rr(SCR.x + 30, y + 30, SCR.w - 60, 70, 35); c.fill();
+      c.fillStyle = '#334155'; c.font = '700 27px '+FONT; c.textAlign = 'left'; while(c.measureText(u).width > SCR.w - 120 && u.length > 8) u = u.slice(0, -2); c.fillText(u, SCR.x + 60, y + 75);
+      c.fillStyle = '#0f172a'; c.font = '900 64px '+FONT; c.textAlign = 'center'; c.fillText(Q[LK].n, W/2, y + 260);
+      c.fillStyle = '#64748b'; c.font = '700 34px '+FONT; c.fillText('Alpine Foil', W/2, y + 320);
+      c.fillStyle = '#16a34a'; c.font = '900 40px '+FONT; c.fillText(L('la bonne taille, direct','the right size, straight away'), W/2, y + 430); });
+    if(pt) finger(pt.x, pt.y, Math.min(seg(t, .4, .7), 1 - seg(t, tap + .7, tap + 1)), seg(t, tap, tap + .6));
+    return;
+  }
+  if(S.cta) cta(t, fade);
+}
+
+/* ---------- appel à l'action ---------- */
+function cta(t, fade){
+  const pulse = 1 + 0.035*Math.sin(t*5);
+  // le téléphone, petit et incliné : carte + tableau
+  c.save(); c.globalAlpha = fade; c.translate(W/2, 900); c.rotate(-0.05); c.scale(.5, .5); c.translate(-W/2, -1000);
+  CAM = null; phone(() => page({scroll: tblScroll()*.55, map: P.maps[2], T: P.T[2], set: P.set}), 0, true);
+  c.restore(); c.globalAlpha = 1;
+  const by = 1200, bw = 900, bh = 130;
+  const pop = backOut(seg(t, .3, .8)); if(!pop) return;   // le bouton surgit
+  c.save(); c.translate(W/2, by + bh/2); c.scale(pulse*pop, pulse*pop);
+  const g = c.createLinearGradient(-bw/2, 0, bw/2, 0); g.addColorStop(0, '#fbbf24'); g.addColorStop(1, '#f59e0b');
+  c.shadowColor = 'rgba(251,191,36,.55)'; c.shadowBlur = 40; c.fillStyle = g; rr(-bw/2, -bh/2, bw, bh, 70); c.fill();
+  c.shadowBlur = 0; c.fillStyle = '#1e1b0b'; c.textAlign = 'center'; c.font = '900 58px '+FONT; c.fillText('simulator.foil-house.com', 0, 20);
+  c.restore();
+  c.font = '800 46px '+FONT; c.fillStyle = '#e2e8f0'; c.textAlign = 'center';
+  c.fillText(L('lien en bio · page Carve','link in bio · Carve page'), W/2, by + bh + 78);
+  const acts = [L('dis-moi tes ailes en commentaire','tell me your wings in the comments'), L('enregistre pour ta prochaine aile','save it for your next wing')];
+  c.font = '700 42px '+FONT;
+  acts.forEach((a, i) => { const al = seg(t, 1.2 + i*0.7, 1.6 + i*0.7); if(!al) return; c.globalAlpha = al;
+    c.fillStyle = i ? '#cbd5e1' : '#fbbf24'; c.fillText(a, W/2, 1470 + i*66 + (1 - al)*20); });
+  c.globalAlpha = 1;
+}
+
+/* ---------- dessin d'une image ---------- */
+// sous-titre : chaque ligne monte en fondu (décalées), les mots-clés **en ambre** reçoivent un trait qui se dessine dessous
+function rich(txt, x, y, lh, base, hi, t){
+  const a0 = c.globalAlpha;
+  txt.split('\n').forEach((l, i) => {
+    const k = t === undefined ? 1 : seg(t, .35 + i*.15, .75 + i*.15); if(!k) return; c.globalAlpha = a0*k;
+    const sg = l.split('**'), tw = sg.reduce((a, s2) => a + c.measureText(s2).width, 0), yy = y + i*lh + (1 - ease(k))*30; let cx0 = x - tw/2;
+    c.textAlign = 'left'; sg.forEach((s2, j) => { const ww = c.measureText(s2).width;
+      if(j % 2 && t !== undefined){ const u = ease(seg(t, .8 + i*.15, 1.3 + i*.15)); if(u){ c.fillStyle = 'rgba(251,191,36,.35)'; rr(cx0, yy + 10, ww*u, 8, 4); c.fill(); } }
+      c.fillStyle = j % 2 ? hi : base; c.fillText(s2, cx0, yy); cx0 += ww; });
+  });
+  c.globalAlpha = a0; c.textAlign = 'center';
+}
+// titre : les mots arrivent un à un (montée + petit rebond)
+function kinetic(lines, y, lh, t){
+  const a0 = c.globalAlpha; let n = 0;
+  lines.forEach((l, i) => { const ws = l.split(' '), sp = c.measureText(' ').width, wd = ws.map(w => c.measureText(w).width), tw = wd.reduce((a, b) => a + b, 0) + sp*(ws.length - 1);
+    let x = W/2 - tw/2; c.textAlign = 'left';
+    ws.forEach((w, j) => { const k = seg(t, n*.07, n*.07 + .35); n++; if(k){ c.globalAlpha = a0*Math.min(1, k*2); c.fillText(w, x, y + i*lh + (1 - backOut(k))*60); } x += wd[j] + sp; }); });
+  c.globalAlpha = a0; c.textAlign = 'center';
+}
+function fitFont(txt, wgt, max){ c.font = wgt+' '+max+'px '+FONT; const w = Math.max(...txt.split('\n').map(l => c.measureText(l).width)); return Math.min(max, Math.floor(max*(W - 90)/w)); }
+function frame(tg){
+  let acc = 0, k = 0; while(k < SC.length - 1 && tg >= acc + SC[k].d){ acc += SC[k].d; k++; }
+  const S = SC[k], ls = tg - acc;
+  c.fillStyle = '#131d34'; c.fillRect(0, 0, W, H);
+  const g = c.createLinearGradient(0, 0, 0, 900); g.addColorStop(0, '#0b1222'); g.addColorStop(1, '#131d34'); c.fillStyle = g; c.fillRect(0, 0, W, 900);
+  // lueurs qui dérivent lentement (violet carve, ambre)
+  [[W*.2 + 160*Math.sin(tg*.35), 520 + 90*Math.cos(tg*.3), 620, 'rgba(168,85,247,.20)'], [W*.85 + 120*Math.cos(tg*.28), 1250 + 140*Math.sin(tg*.33), 560, 'rgba(251,191,36,.10)']].forEach(([x, y, r, col]) => {
+    const rg = c.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = rg; c.fillRect(0, 0, W, H); });
+  const fade = Math.min(1, ls/0.35);
+  if(P) scene(S, ls, fade);
+  // titre (blanc plein, une ligne, sous le pseudo Insta) + sous-titre (mots-clés en ambre)
+  // sortie de scène : titre et sous-titre s'effacent en montant (sauf la dernière)
+  const out = k < SC.length - 1 ? seg(ls, S.d - .3, S.d) : 0;
+  c.save(); c.translate(0, -40*ease(out));
+  c.globalAlpha = 1 - out; c.textAlign = 'center';
+  const ti = S.title(), su = S.sub();
+  c.fillStyle = '#f8fafc'; c.font = '900 '+fitFont(ti, '900', 108)+'px '+FONT;
+  const tl = ti.split('\n');
+  if(S.pop){ const z = lerp(1.6, 1, backOut(seg(ls, 0, .45))); c.save(); c.globalAlpha = (1 - out)*seg(ls, 0, .15); c.translate(W/2, 380 + (tl.length - 1)*56 - 30); c.scale(z, z);
+    tl.forEach((l, i) => c.fillText(l, 0, 30 - (tl.length - 1)*56 + i*112)); c.restore(); c.globalAlpha = 1 - out; }
+  else kinetic(tl, 380, 112, ls);
+  c.font = '700 '+Math.min(56, fitFont(su.replace(/\*\*/g, ''), '700', 56))+'px '+FONT;
+  rich(su, W/2, 480 + (tl.length - 1)*112, 66, '#e2e8f0', '#fbbf24', ls);
+  c.restore(); c.globalAlpha = 1;
+  // signature + barre de progression
+  c.font = '800 38px '+FONT; c.fillStyle = '#64748b'; c.textAlign = 'center'; c.fillText('@polofoil · Piouz', W/2, H - 70);
+  c.fillStyle = 'rgba(148,163,184,.25)'; c.fillRect(80, H - 40, W - 160, 8); c.fillStyle = '#fbbf24'; c.fillRect(80, H - 40, (W - 160)*Math.min(1, tg/TOTAL), 8);
+  return k;
+}
+
+/* ---------- lecture / enregistrement ---------- */
+let running = false;
+async function run(record){
+  if(running || !P) return; running = true; document.getElementById('rec').disabled = document.getElementById('play').disabled = true;
+  let rec = null, chunks = [], mime = '';
+  if(record){
+    const stream = cv.captureStream(30);
+    mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+    rec = new MediaRecorder(stream, mime ? {mimeType: mime, videoBitsPerSecond: 8e6} : {});
+    rec.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
+    rec.onstop = () => { const blob = new Blob(chunks, {type: rec.mimeType || mime || 'video/webm'}), ext = (rec.mimeType || mime).includes('mp4') ? 'mp4' : 'webm';
+      if(AUTO) fetch('/__save/'+(EN ? 'en' : 'fr')+'-'+location.pathname.replace(/^.*\/|\.html$/g, '')+(SHORT ? '-court' : '-longue')+'.'+ext, {method:'PUT', body:blob}).then(() => { document.title = 'SAVED'; });
+      const url = URL.createObjectURL(blob), nm = (EN ? 'wing-map-mobile-en' : 'carte-mobile')+(SHORT ? (EN ? '-short' : '-court') : '');
+      document.getElementById('dl').innerHTML = '✅ <a href="'+url+'" download="'+nm+'.'+ext+'">'+(EN ? 'Download' : 'Télécharger')+' (.'+ext+')</a>'
+        + (ext === 'webm' ? '<br><small>.webm : Instagram l\'accepte mal → ouvre cette page dans Safari pour un .mp4</small>' : ''); };
+    rec.start();
+  }
+  const t0 = performance.now();
+  const tick = now => {
+    const tg = Math.max(0, (now - t0)/1000);
+    frame(tg);
+    st.textContent = (record ? '⏺ enregistrement… ' : '▶ ') + Math.min(TOTAL, tg).toFixed(1) + ' / ' + TOTAL.toFixed(0) + ' s';
+    if(tg < TOTAL + 0.6) requestAnimationFrame(tick);
+    else { if(rec) rec.stop(); running = false; st.textContent = record ? 'terminé' : 'prêt'; document.getElementById('rec').disabled = document.getElementById('play').disabled = false; }
+  };
+  requestAnimationFrame(tick);
+}
+document.getElementById('rec').addEventListener('click', () => run(true));
+document.getElementById('play').addEventListener('click', () => run(false));
+document.getElementById('short').textContent = SHORT ? '🎬 Version longue' : '⏱️ Version courte';
+document.getElementById('short').addEventListener('click', () => {
+  if(running) return; setMode(!SHORT); document.getElementById('short').textContent = SHORT ? '🎬 Version longue' : '⏱️ Version courte';
+  frame(0); st.textContent = (SHORT ? 'version courte · ' : 'version longue · ')+TOTAL.toFixed(0)+' s';
+});
+const load = () => { P = null; document.getElementById('rec').disabled = document.getElementById('play').disabled = true;
+  st.textContent = EN ? 'loading the map…' : 'chargement de la carte…'; fr.src = 'carve.html?lang='+(EN ? 'en' : 'fr')+'&v='+Date.now()+'#atlas'; };
+document.getElementById('lang').addEventListener('click', () => {
+  if(running) return; EN = !EN; setMode(SHORT); document.getElementById('lang').textContent = EN ? '🇫🇷 Version française' : '🇬🇧 Version anglaise'; load();
+});
+
+/* ---------- attente de la carte, relevé, prêt ---------- */
+if(EN) document.getElementById('lang').textContent = '🇫🇷 Version française';
+fr.addEventListener('load', () => {
+  try{ D = fr.contentDocument; }catch(e){ D = null; }
+  if(!D){ st.textContent = '⚠️ ouvre la page via le serveur local (voir à droite)'; return; }
+  const go = async () => { const m = mapCv(); if(!m || !m.width || !D.defaultView.atlPts){ setTimeout(go, 200); return; }
+    D.querySelectorAll('.a-in').forEach(e => { e.style.opacity = 1; e.style.transform = 'none'; });
+    st.textContent = EN ? 'reading the page…' : 'relevé de la page…';
+    try{ P = await capture(); }catch(e){ st.textContent = '⚠️ '+e.message; console.error(e); return; }
+    frame(0); st.textContent = 'prêt · '+TOTAL.toFixed(1)+' s · scènes '+SC.map(x => x.d.toFixed(1)).join(' / ');
+    document.getElementById('rec').disabled = document.getElementById('play').disabled = false;
+    const tq = /[?&]t=([\d.]+)/.exec(location.search); if(tq){ frame(+tq[1]); st.textContent = 'image fixe à '+tq[1]+' s · total '+TOTAL.toFixed(1)+' s'; }
+    if(AUTO) setTimeout(() => run(true), 500);
+    // ?sheet=s,i:t,… : planche d'images (scène i, instant t) pour vérifier sans lire la vidéo
+    const sq = /[?&]sheet=([\d.:,]+)/.exec(location.search);
+    if(sq){ const T0 = SC.map((x, i) => SC.slice(0, i).reduce((a, b) => a + b.d, 0)), ts = sq[1].split(',').map(v => { const [i, t] = v.split(':'); return T0[+i] + +t; });
+      const sh = document.createElement('canvas'), w = 540, h = 960; sh.width = w*ts.length; sh.height = h; const x = sh.getContext('2d');
+      ts.forEach((t, i) => { frame(Math.max(0, t - .04)); frame(t); x.drawImage(cv, i*w, 0, w, h); });
+      document.body.innerHTML = ''; document.body.style.margin = 0; document.body.appendChild(sh); document.title = 'SHEET'; } };
+  setTimeout(go, 300);
+});
+load();
+window.__frame = t => frame(t); window.__SC = () => SC.map(s => s.d);   // vérification : image à l'instant t, durées des scènes
+})();
+</script>
+</body>
+</html>
