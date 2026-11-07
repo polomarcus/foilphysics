@@ -66,6 +66,7 @@ const SC_ALL = [
   {short:6, d:6.5, kind:'straps', title:()=>L('3. Des straps','3. Straps'), sub:()=>L('même aile, mêmes watts :\n**la clé pour gagner**','same wing, same watts:\n**the key to win**')},
   {short:5.5, d:6, kind:'watts', title:()=>L('4. Tes watts','4. Your watts'), sub:()=>{ const d = M ? '+'+Math.round(Math.round(M.w1*10)/10 - Math.round(M.w0*10)/10)+' km/h' : '+1 km/h'; return L('+100 W sur la même aile :\n**'+d+'**','+100 W on the same wing:\n**'+d+'**'); }},
   {short:6, d:6.5, kind:'recap', title:()=>L('La recette','The recipe'), sub:()=>L('**petite surface** · **petit stab**\n**straps** · **tes watts**','**small area** · **small stab**\n**straps** · **your watts**')},
+  {short:5, d:5.5, kind:'fun', title:()=>L('Et surtout…','Remember…'), sub:()=>L('le plus important,\nc\'est de **s\'amuser**','the most important thing\nis to **have fun**')},
   {short:5.5, d:6, kind:'cta', cta:true, title:()=>L('Et ton aile ?','And your wing?'), sub:()=>L('teste-la sur la **page Vitesse**','test it on the **Speed page**')}
 ];
 const AUTO = /[?&]auto=1/.test(location.search);
@@ -181,6 +182,11 @@ function scene(S, t, a){
   if(S.kind === 'watts'){ const s0 = S.sw != null ? S.sw : 1, k = ease(seg(t, s0, s0 + 1.6)); gauge(lerp(M.w0, M.w1, k), a, Math.round(M.P)+' → '+Math.round(M.P + 100*k)+' W', '#fbbf24');
     badge(gain(M.w0, M.w1), a*seg(t, SG(S, s0 + 1.6), SG(S, s0 + 1.6) + .4), '#fbbf24', '+100 W'); }
   if(S.kind === 'recap') recap(t, a);
+  if(S.kind === 'fun'){ gauge(26 + 4.5*Math.sin(t*3.2), a, '', '', false, true);
+    const v = vOf(S), b = v && v.beep; if(b && t - LEAD >= b.t0 - .05 && t - LEAD <= b.t1 + .25){   // 🤐 bip : barre de censure qui claque
+      const k = backOut(seg(t - LEAD, b.t0 - .05, b.t0 + .15)); c.save(); c.translate(W/2, TOP + 470); c.rotate(-.06); c.scale(k, k);
+      rr(-300, -70, 600, 140, 18); c.fillStyle = '#05070f'; c.fill(); c.lineWidth = 6; c.strokeStyle = '#fbbf24'; c.stroke();
+      c.font = '900 92px '+FONT; c.fillStyle = '#fbbf24'; c.textAlign = 'center'; c.fillText('BEEP', 0, 32); c.restore(); } }
   if(S.cta) cta(t, a);
 }
 
@@ -209,10 +215,10 @@ function captions(S, ls){
   // une phrase par sous-titre ; trop longue (> 30 lettres) → coupée en deux moitiés équilibrées (jamais un mot tout seul)
   const L_ = j => ws[j].w.length + 1, flush = () => { if(!b.length) return; const tot = b.reduce((a, j) => a + L_(j), 0);
     if(tot <= 30 || b.length < 4){ blocks.push(b); } else { let acc = 0, k = 0; while(k < b.length - 2 && acc + L_(b[k]) <= tot/2){ acc += L_(b[k]); k++; } k = Math.max(2, k); blocks.push(b.slice(0, k), b.slice(k)); } b = []; };
-  ws.forEach((w, i) => { b.push(i); if(/[.,?!:;]$/.test(w.w) || i === ws.length - 1) flush(); });
+  ws.forEach((w, i) => { b.push(i); if((w.w !== '#@%!' && /[.,?!:;]$/.test(w.w)) || i === ws.length - 1) flush(); });   // le mot censuré ne coupe pas la phrase
   const bi = blocks.find(B => t <= ws[B[B.length - 1]].t1 + 0.12) || blocks[blocks.length - 1];
   const keys = (v.key || []).map(k => k.toLowerCase()), clean = w => w.replace(/[^\p{L}\p{N}'’]/gu, '');
-  c.save(); c.font = '900 70px '+FONT; const sp = c.measureText(' ').width*2.1, items = bi.map(j => ({j, w: clean(ws[j].w)})).filter(o => o.w);
+  c.save(); c.font = '900 70px '+FONT; const sp = c.measureText(' ').width*2.1, items = bi.map(j => ({j, w: ws[j].w === '#@%!' ? '████' : clean(ws[j].w)})).filter(o => o.w);
   const wid = items.map(o => c.measureText(o.w).width), tw = wid.reduce((a, x) => a + x, 0) + sp*(items.length - 1), z = Math.min(1, (W - 160)/tw), y = 1545;
   c.translate(W/2, y); c.scale(z, z);
   c.shadowColor = 'rgba(0,0,0,.65)'; c.shadowBlur = 24; c.shadowOffsetY = 4;
@@ -220,6 +226,7 @@ function captions(S, ls){
   items.forEach((o, n) => { const w0 = ws[o.j], on = t >= w0.t0 && t <= w0.t1 + 0.05, said = t >= w0.t0, key = keys.includes(clean(w0.w).toLowerCase());
     const pop = on ? 1 + .12*Math.sin(Math.PI*cl((t - w0.t0)/Math.max(.12, w0.t1 - w0.t0))) : 1;
     c.save(); c.translate(x + wid[n]/2, 0); c.scale(pop, pop); c.fillStyle = key ? '#fbbf24' : said ? '#f8fafc' : 'rgba(248,250,252,.45)';
+    if(w0.w === '#@%!'){ c.fillStyle = '#05070f'; rr(-wid[n]/2 - 6, -52, wid[n] + 12, 70, 8); c.fill(); c.strokeStyle = '#fbbf24'; c.lineWidth = 3; c.stroke(); } else
     c.fillText(o.w, -wid[n]/2, 22);
     if(on){ c.shadowBlur = 0; c.fillStyle = 'rgba(251,191,36,.55)'; rr(-wid[n]/2, 40, wid[n], 8, 4); c.fill(); }   // trait ambre sous le mot dit (notre style)
     c.restore(); x += wid[n] + sp; });
@@ -256,7 +263,11 @@ function run(record){
   if(running || !PW) return; running = true; document.getElementById('rec').disabled = document.getElementById('play').disabled = true;
   let rec = null, chunks = [], mime = '', dest = null;
   if(VOICE && EN && ACTX){ ACTX.resume(); dest = ACTX.createMediaStreamDestination(); const now = ACTX.currentTime + 0.05; let acc = 0;
-    SC.forEach(sc => { const v = vOf(sc); if(v && v.buf){ const src = ACTX.createBufferSource(); src.buffer = v.buf; src.connect(dest); src.connect(ACTX.destination); src.start(now + acc + LEAD); } acc += sc.d; }); }
+    SC.forEach(sc => { const v = vOf(sc); if(v && v.buf){ const src = ACTX.createBufferSource(); src.buffer = v.buf; src.connect(dest); src.connect(ACTX.destination); src.start(now + acc + LEAD); }
+      if(v && v.beep){ const o = ACTX.createOscillator(), g = ACTX.createGain(), t0 = now + acc + LEAD + v.beep.t0, t1 = now + acc + LEAD + v.beep.t1;   // 🤐 bip de censure
+        o.frequency.value = 1000; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.22, t0 + .01); g.gain.setValueAtTime(.22, t1 - .01); g.gain.linearRampToValueAtTime(0, t1);
+        o.connect(g); g.connect(dest); g.connect(ACTX.destination); o.start(t0); o.stop(t1 + .02); }
+      acc += sc.d; }); }
   if(record){
     mime = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
     const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...(dest ? dest.stream.getAudioTracks() : [])]);

@@ -26,11 +26,18 @@ function mac(text, file){
   let t = 0.05; const span = dur - 0.15; const W = ws.map(w => { const d = span*weight(w)/tot, o = {w, t0:t, t1:t + d*0.85}; t += d; return o; });
   return {file: path.basename(file), dur, words: W};
 }
-const man = {id: spec.id, engine: KEY && VOICE ? 'elevenlabs' : 'mac-say', scenes: []};
+const man = {id: spec.id, engine: KEY && VOICE ? 'elevenlabs' : 'mac-say', voice: VOICE || 'Daniel', scenes: []};
+const old = (() => { try{ return JSON.parse(fs.readFileSync(path.join(out, 'manifest.json'), 'utf8')); }catch(e){ return null; } })();
 for(const [i, s] of spec.scenes.entries()){
-  const f = path.join(out, 'scene-'+i+'.wav'), r = KEY && VOICE ? await eleven(s.say, f) : mac(s.say, f);
+  const f = path.join(out, 'scene-'+i+'.wav'), prev = old && old.voice === man.voice && old.scenes.find(o => o.say === s.say && fs.existsSync(path.join(out, o.file)));
+  let r;
+  if(prev){ const nf = 'scene-'+i+path.extname(prev.file); if(prev.file !== nf) fs.copyFileSync(path.join(out, prev.file), path.join(out, nf)); r = {file: nf, dur: prev.dur, words: prev.words}; console.log(i, s.kind, '(réutilisé)'); }
+  else r = KEY && VOICE ? await eleven(s.say, f) : mac(s.say.replace(/<[^>]+>/g, ' '), f);
+  r.words = r.words.filter(w => !/[<>]|^(break|time=)/.test(w.w));   // balises de pause : pas des mots
+  if(s.beep){ const ia = r.words.findIndex(w => w.w.replace(/[^\p{L}]/gu, '') === s.beep[0]), a = r.words[ia], c = r.words[ia + 1];
+    if(a && c){ const t0 = a.t1 + 0.08, t1 = Math.max(t0 + 0.35, c.t0 - 0.08); r.beep = {t0, t1}; r.words.splice(ia + 1, 0, {w: '#@%!', t0, t1}); } }
   const at = s.at ? r.words.find(w => w.w === s.at || w.w.replace(/[^\p{L}\p{N}]/gu, '') === s.at.replace(/[^\p{L}\p{N}]/gu, '')) : null;
   const norm = x => x.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase(), gw = s.gain ? r.words.find(w => norm(w.w) === norm(s.gain)) : null;
-  man.scenes.push({kind: s.kind, key: s.key, at: at ? at.t0 : null, gain: gw ? gw.t0 : null, ...r}); console.log(i, s.kind, r.dur.toFixed(2)+' s', r.words.length+' mots');
+  man.scenes.push({kind: s.kind, say: s.say, key: s.key, at: at ? at.t0 : null, gain: gw ? gw.t0 : null, ...r}); console.log(i, s.kind, r.dur.toFixed(2)+' s', r.words.length+' mots');
 }
 fs.writeFileSync(path.join(out, 'manifest.json'), JSON.stringify(man, null, 1)); console.log('moteur', man.engine, '→', out);
