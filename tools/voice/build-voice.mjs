@@ -28,7 +28,18 @@ function mac(text, file){
 }
 const man = {id: spec.id, engine: KEY && VOICE ? 'elevenlabs' : 'mac-say', voice: VOICE || 'Daniel', scenes: []};
 const old = (() => { try{ return JSON.parse(fs.readFileSync(path.join(out, 'manifest.json'), 'utf8')); }catch(e){ return null; } })();
+const normW = x => x.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
 for(const [i, s] of spec.scenes.entries()){
+  if(s.group){   // une phrase continue répartie sur plusieurs scènes : chaque scène commence sur son mot-repère (marks), l'aiguille bouge sur « at »
+    const f = path.join(out, 'scene-'+i+'.wav'), prev = old && old.voice === man.voice && old.scenes.find(o => o.say === s.say && fs.existsSync(path.join(out, o.file)));
+    let r = prev ? {file: prev.file, dur: prev.dur, words: prev.words} : (KEY && VOICE ? await eleven(s.say, f) : mac(s.say.replace(/<[^>]+>/g, ' '), f));
+    r.words = r.words.filter(w => !/[<>]|^(break|time=)/.test(w.w));
+    let from = 0; const offs = s.marks.map(m => { const j = r.words.findIndex((w, k) => k >= from && normW(w.w) === normW(m)); from = j + 1; return j >= 0 ? r.words[j].t0 : null; });
+    s.kinds.forEach((k, j) => { const aw = r.words.find(w => w.t0 >= (offs[j] || 0) - 0.01 && normW(w.w) === normW(s.at[j]));
+      man.scenes.push({kind: k, group: s.group, first: j === 0, say: s.say, key: s.key, file: r.file, dur: r.dur, off: offs[j], end: j < s.kinds.length - 1 ? offs[j + 1] : r.dur, at: aw ? aw.t0 : offs[j], words: r.words}); });
+    console.log(i, 'groupe', s.group, r.dur.toFixed(2)+' s', offs.map(x => x && x.toFixed(2)).join(' / ')+(prev ? ' (réutilisé)' : ''));
+    continue;
+  }
   const f = path.join(out, 'scene-'+i+'.wav'), prev = old && old.voice === man.voice && old.scenes.find(o => o.say === s.say && fs.existsSync(path.join(out, o.file)));
   let r;
   if(prev){ const nf = 'scene-'+i+path.extname(prev.file); if(prev.file !== nf) fs.copyFileSync(path.join(out, prev.file), path.join(out, nf)); r = {file: nf, dur: prev.dur, words: prev.words}; console.log(i, s.kind, '(réutilisé)'); }
