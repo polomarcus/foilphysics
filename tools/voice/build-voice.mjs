@@ -49,6 +49,6 @@ for(const [i, s] of spec.scenes.entries()){
     if(a && c){ const t0 = a.t1 + 0.08, t1 = Math.max(t0 + 0.35, c.t0 - 0.08); r.beep = {t0, t1}; r.words.splice(ia + 1, 0, {w: '#@%!', t0, t1}); } }
   const at = s.at ? r.words.find(w => w.w === s.at || w.w.replace(/[^\p{L}\p{N}]/gu, '') === s.at.replace(/[^\p{L}\p{N}]/gu, '')) : null;
   const norm = x => x.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase(), gw = s.gain ? r.words.find(w => norm(w.w) === norm(s.gain)) : null;
-  man.scenes.push({kind: s.kind, say: s.say, key: s.key, at: at ? at.t0 : null, gain: gw ? gw.t0 : null, ...r}); console.log(i, s.kind, r.dur.toFixed(2)+' s', r.words.length+' mots');
+  man.scenes.push({kind: s.kind, say: s.say, key: s.key, nocap: !!s.nocap, at: at ? at.t0 : null, gain: gw ? gw.t0 : null, ...r}); console.log(i, s.kind, r.dur.toFixed(2)+' s', r.words.length+' mots');
 }
 fs.writeFileSync(path.join(out, 'manifest.json'), JSON.stringify(man, null, 1)); console.log('moteur', man.engine, '→', out);

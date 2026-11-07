@@ -67,7 +67,7 @@ const SC_ALL = [
   {short:6, d:6.5, kind:'straps', title:()=>L('4. Des straps','4. Straps'), sub:()=>L('même aile, mêmes watts :\n**la clé pour gagner**','same wing, same watts:\n**the key to win**')},
   {short:6, d:6.5, kind:'recap', title:()=>L('La recette','The recipe'), sub:()=>L('**petite surface** · **petit stab**\n**tes watts** · **straps**','**small area** · **small stab**\n**your watts** · **straps**')},
   {short:5, d:5.5, kind:'fun', title:()=>L('En compétition…','During competitions…'), sub:()=>L('**s\'amuser** · **rencontrer du monde**\npersonne sur l\'eau n\'est ton ennemi','**have fun** · **meet people**\nnobody on the water is your enemy')},
-  {short:5.5, d:6, kind:'cta', cta:true, title:()=>L('Et ton aile ?','And your wing?'), sub:()=>L('teste-la sur la **page Vitesse**','test it on the **Speed page**')}
+  {short:5.5, d:6, kind:'cta', cta:true, title:()=>L('Plus d\'infos sur','More info on'), sub:()=>''}
 ];
 const AUTO = /[?&]auto=1/.test(location.search);
 let SC = SC_ALL, TOTAL = 0, SHORT = /[?&]court=1/.test(location.search);
@@ -82,7 +82,7 @@ function setMode(sh){ SHORT = sh; SC_ALL.forEach(s => { if(s._d === undefined) s
     if(v && v.group){   // phrase continue : la scène commence sur son mot, finit au mot de la suivante ; la dernière garde 0,9 s de lecture
       const cs = v.first ? -LEAD : v.off - 0.15, ce = v.end < v.dur - 0.05 ? v.end - 0.15 : v.dur + 0.9;
       s.coff = cs; s.d = ce - cs; s.sw = v.at - cs; s.sg = null; return; }
-    s.d = v ? Math.max(2.5, LEAD + v.dur + 0.5, v.at != null ? LEAD + v.at + 3.2 : 0) : s.fixed ? s._d : Math.max(sh && s.short ? s.short : s._d, readTime(s)); s.sw = v && v.at != null ? LEAD + v.at : null; s.sg = v && v.gain != null ? LEAD + v.gain : null; });
+    s.d = v ? Math.max(s.cta ? 4.5 : 2.5, LEAD + v.dur + 0.5, v.at != null ? LEAD + v.at + 3.2 : 0) : s.fixed ? s._d : Math.max(sh && s.short ? s.short : s._d, readTime(s)); s.sw = v && v.at != null ? LEAD + v.at : null; s.sg = v && v.gain != null ? LEAD + v.gain : null; });
   SC = SC_ALL.filter(s => !sh || s.short); TOTAL = SC.reduce((a, s) => a + s.d, 0); }
 setMode(SHORT);
 const num = (v, d) => { const s = v.toFixed(d); return EN ? s : s.replace('.', ','); };
@@ -168,7 +168,7 @@ function cta(t, fade){
     c.shadowColor = 'rgba(251,191,36,.55)'; c.shadowBlur = 40; c.fillStyle = g; rr(-bw/2, -bh/2, bw, bh, 70); c.fill();
     c.shadowBlur = 0; c.fillStyle = '#1e1b0b'; c.textAlign = 'center'; c.font = '900 58px '+FONT; c.fillText('simulator.foil-house.com', 0, 20); c.restore(); }
   c.font = '800 46px '+FONT; c.fillStyle = '#e2e8f0'; c.textAlign = 'center'; c.globalAlpha = seg(t, .8, 1.2);
-  c.fillText(L('lien en bio','link in bio'), W/2, by + bh + 80); c.globalAlpha = 1;
+  c.globalAlpha = 1;
 }
 function scene(S, t, a){
   if(!M) return;
@@ -213,7 +213,7 @@ function kinetic(lines, y, lh, t){
 const fitFont = (txt, wgt, max) => { c.font = wgt+' '+max+'px '+FONT; const w = Math.max(...txt.split('\n').map(l => c.measureText(l).width)); return Math.min(max, Math.floor(max*(W - 90)/w)); };
 // sous-titres karaoké : un bloc de mots (coupé à la ponctuation / ~22 lettres), mot-clé en jaune, mot en cours qui « saute »
 function captions(S, ls){
-  const v = vOf(S); if(!v) return; const t = ls + S.coff; if(t < 0 || t > v.dur + 0.3) return;
+  const v = vOf(S); if(!v || v.nocap) return; const t = ls + S.coff; if(t < 0 || t > v.dur + 0.3) return;
   const ws = v.group ? v.words.filter(w => w.t0 >= v.off - .01 && w.t0 < v.end - .01) : v.words, blocks = []; let b = [];   // phrase continue : seulement les mots de cette scène
   // une phrase par sous-titre ; trop longue (> 30 lettres) → coupée en deux moitiés équilibrées (jamais un mot tout seul)
   const L_ = j => ws[j].w.length + 1, flush = () => { if(!b.length) return; const tot = b.reduce((a, j) => a + L_(j), 0);
