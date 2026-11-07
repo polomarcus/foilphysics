@@ -66,7 +66,7 @@ const SC_ALL = [
   {short:6, d:6.5, kind:'straps', title:()=>L('3. Des straps','3. Straps'), sub:()=>L('même aile, mêmes watts :\n**la clé pour gagner**','same wing, same watts:\n**the key to win**')},
   {short:5.5, d:6, kind:'watts', title:()=>L('4. Tes watts','4. Your watts'), sub:()=>{ const d = M ? '+'+Math.round(Math.round(M.w1*10)/10 - Math.round(M.w0*10)/10)+' km/h' : '+1 km/h'; return L('+100 W sur la même aile :\n**'+d+'**','+100 W on the same wing:\n**'+d+'**'); }},
   {short:6, d:6.5, kind:'recap', title:()=>L('La recette','The recipe'), sub:()=>L('**petite surface** · **petit stab**\n**straps** · **tes watts**','**small area** · **small stab**\n**straps** · **your watts**')},
-  {short:5, d:5.5, kind:'fun', title:()=>L('Et surtout…','Remember…'), sub:()=>L('le plus important,\nc\'est de **s\'amuser**','the most important thing\nis to **have fun**')},
+  {short:5, d:5.5, kind:'fun', title:()=>L('Et surtout…','Remember…'), sub:()=>L('le plus important : **s\'amuser**\net **rencontrer du monde**','the most important thing:\n**have fun** and **meet people**')},
   {short:5.5, d:6, kind:'cta', cta:true, title:()=>L('Et ton aile ?','And your wing?'), sub:()=>L('teste-la sur la **page Vitesse**','test it on the **Speed page**')}
 ];
 const AUTO = /[?&]auto=1/.test(location.search);
@@ -79,7 +79,7 @@ const vOf = s => VOICE && EN ? VOICE.scenes.find(v => v.kind === s.kind) : null;
 const SW = s => s.sw != null ? s.sw : s.d*.45;   // instant où « ça change » dans la scène
 const SG = (s, dflt) => s.sg != null ? Math.max(s.sg, (s.sw || 0) + 1.2) : dflt;   // instant du badge de gain (quand la voix dit le gain)
 function setMode(sh){ SHORT = sh; SC_ALL.forEach(s => { if(s._d === undefined) s._d = s.d; const v = vOf(s);
-    s.d = v ? Math.max(2.5, LEAD + v.dur + 0.5) : s.fixed ? s._d : Math.max(sh && s.short ? s.short : s._d, readTime(s)); s.sw = v && v.at != null ? LEAD + v.at : null; s.sg = v && v.gain != null ? LEAD + v.gain : null; });
+    s.d = v ? Math.max(2.5, LEAD + v.dur + 0.5, v.at != null ? LEAD + v.at + 3.2 : 0) : s.fixed ? s._d : Math.max(sh && s.short ? s.short : s._d, readTime(s)); s.sw = v && v.at != null ? LEAD + v.at : null; s.sg = v && v.gain != null ? LEAD + v.gain : null; });
   SC = SC_ALL.filter(s => !sh || s.short); TOTAL = SC.reduce((a, s) => a + s.d, 0); }
 setMode(SHORT);
 const num = (v, d) => { const s = v.toFixed(d); return EN ? s : s.replace('.', ','); };
