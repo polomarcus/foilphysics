@@ -126,7 +126,16 @@ const ringA = makeRing('#fbbf24'), ringB = makeRing('#38bdf8'), trailA = makeTra
 
 /* ---------- trajectoires (fonctions du temps → rejouables image par image) ---------- */
 // x avance le long de la vague ; z oscille sur la face (carve) ; vitesse affichée = vitesse sur la face (km/h)
+const CB = (() => {   // cutback + bottom turn en boucle : vers +x en bas de la face, demi-tour vers la crête, retour, demi-tour en bas…
+  const v = 4.4, T = 1.0, dt = 0.005, segs = [[0.6, 0], [T, 1], [0.35, 0], [T, 1], [0.35, 0], [T, 1], [0.35, 0], [T, 1], [3, 0]];   // rayon ≈ 1,4 m, boucle étroite (cadre vertical)
+  const X = [], Z = []; let x = 0, z = -3.6, th = 0, t = 0;
+  for(const [d, turn] of segs) for(let u = 0; u < d; u += dt){ const w = turn ? (Math.PI/T)*(1 - Math.cos(2*Math.PI*u/T)) : 0;
+    th += w*dt; x += v*Math.cos(th)*dt; z += v*Math.sin(th)*dt; X.push(x); Z.push(z); t += dt; }
+  const nLoop = Math.round((0.6 + 4*1.0 + 3*0.35)/dt), xc = X.slice(0, nLoop).reduce((a, b) => a + b, 0)/nLoop;   // centre de la boucle (sans la sortie)
+  return {dt, X, Z, xc, at: tt => { const i = Math.max(0, Math.min(X.length - 2, tt/dt)), k = Math.floor(i), f = i - k; return {x: lerp(X[k], X[k + 1], f), z: lerp(Z[k], Z[k + 1], f)}; }};
+})();
 const P = {
+  cutback: t => CB.at(t),
   hook:  t => ({x: 4.6*t, z: -2.6 + 1.5*Math.sin(0.9*t)}),
   cruise:t => ({x: 4.6*t, z: -2.5 + 1.0*Math.sin(0.8*t)}),
   tight: t => ({x: 4.2*t, z: -2.4 + 1.7*Math.sin(1.7*t)}),      // aile courte : bascule vite → virages serrés
@@ -136,18 +145,30 @@ const P = {
 const SC = [  // scènes : [début, fin, trajectoire, caméra, envergure de l'aile (m)]
   {t0: 0,  t1: 4,  path: 'hook',   cam: 'aerial', span: 1.12},
   {t0: 4,  t1: 9,  path: 'cruise', cam: 'side',   span: 1.12},
-  {t0: 9,  t1: 17, path: 'tight',  cam: 'side',   span: 0.93},
+  {t0: 9,  t1: 17, path: 'cutback', cam: 'stage', span: 0.93},
   {t0: 17, t1: 23, path: 'tight',  cam: 'follow', span: 0.93},
   {t0: 23, t1: 30, path: 'wide',   cam: 'side',   span: 1.32},
   {t0: 30, t1: 36, path: 'mid',    cam: 'follow', span: 1.12},
   {t0: 36, t1: 41, path: 'hook',   cam: 'pull',   span: 1.12},
 ];
-const TOTAL = 41;
+let TOTAL = 41;
+// 🎙️ voix off (?voice=carve3d-en) : un clip par scène (tools/voice/build-voice.mjs), durées recalées sur la voix, sous-titres karaoké
+const VOICE_ID = (/[?&]voice=([\w-]+)/.exec(location.search) || [])[1], LEAD = 0.3; let VOICE = null, ACTX = null;
+async function loadVoice(){
+  if(!VOICE_ID) return; const base = 'videos-insta/voice/'+VOICE_ID+'/', man = await (await fetch(base+'manifest.json?v='+Date.now())).json();
+  ACTX = new (window.AudioContext || window.webkitAudioContext)();
+  for(const v of man.scenes) v.buf = await ACTX.decodeAudioData(await (await fetch(base+v.file+'?v='+Date.now())).arrayBuffer());
+  VOICE = man; let acc = 0;   // une scène par clip, dans l'ordre : durée = max(prévue, voix + marge)
+  SC.forEach((sc, i) => { const v = VOICE.scenes[i], d = Math.max(sc.t1 - sc.t0, v ? LEAD + v.dur + 0.5 : 0); sc.t0 = acc; sc.t1 = acc + d; TXT[i].t0 = acc; TXT[i].t1 = acc + d; acc += d; });
+  TOTAL = acc;
+}
 const sceneAt = tg => SC.find(s => tg >= s.t0 && tg < s.t1) || SC[SC.length - 1];
 function poseAt(path, lt){
   const p = P[path](lt), q = P[path](lt + 0.05), dx = q.x - p.x, dz = q.z - p.z, sp = Math.hypot(dx, dz)/0.05;
-  const r = P[path](lt + 0.1), curv = ((r.z - q.z) - dz)/(0.05*0.05) / Math.max(1, sp*sp);   // ≈ courbure latérale
-  return {x: p.x, z: p.z, head: Math.atan2(dx, -dz), bank: Math.max(-0.65, Math.min(0.65, -curv*sp*sp*0.09)), sp, w: p.w};
+  const r = P[path](lt + 0.1), h1 = Math.atan2(dz, dx), h2 = Math.atan2(r.z - q.z, r.x - q.x);
+  let dh = h2 - h1; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); const om = dh/0.05;   // vitesse de rotation (rad/s)
+  // inclinaison physique (comme une moto) : tan φ = ω·v / g
+  return {x: p.x, z: p.z, head: Math.atan2(dx, -dz), bank: Math.max(-0.7, Math.min(0.7, -0.75*Math.atan(om*sp/9.81))), sp, w: p.w};   // plafonné ~40° : carve appuyé mais crédible
 }
 // vitesse affichée : base 16 km/h + gain en descendant la face (−dz/dt), perte en remontant ; décrochage si trop haut
 function kmhAt(path, lt){
@@ -167,6 +188,7 @@ const placeRider = (R, ring, trail, path, lt, tg, on) => {
 // caméras : positions relatives au rider (lissées entre scènes)
 function camFor(kind, p, lt){
   if(kind === 'aerial') return {pos: [p.x - 9, 9, p.z - 13], look: [p.x + 1, 3.2, p.z + 0.5]};
+  if(kind === 'stage') return {pos: [CB.xc - 0.5, 6.4, -16.5], look: [CB.xc, 2.6, -1.6]};   // fixe : on voit les demi-tours en entier
   if(kind === 'side') return {pos: [p.x - 4, 3.6, p.z - 11.5], look: [p.x + 0.6, 2.9, p.z + 0.4]};   // visée au-dessus du rider → il tombe sous les titres
   if(kind === 'follow') return {pos: [p.x - 7.5, 3.4, p.z - 5], look: [p.x + 1.2, 2.7, p.z + 0.5]};
   return {pos: [p.x - 14 - lt*2.5, 16 + lt*2.2, p.z - 20 - lt*2], look: [p.x + 2, 0.5, p.z]};
@@ -216,7 +238,8 @@ function overlay(tg, info){
   if(T.su){ c.globalAlpha = (1 - out)*seg(lt, .4, .8); rich(T.su, W/2, y + 92, 58); }
   c.restore();
   // étiquette au-dessus du rider : vitesse (et l'aile pendant la clé 1)
-  if(!T.cta && info.sy > 640 && info.sy < 1500){
+  const chipsBottom = T.chips ? 640 + (T.chips.length - 1)*92 + 60 : 640;   // l'étiquette du rider ne chevauche pas les puces
+  if(!T.cta && info.sy - 90 > chipsBottom && info.sy < 1500){
     const col = info.span < 1 ? '#fbbf24' : info.span > 1.25 ? '#38bdf8' : '#f1f5f9', lab = L('envergure ', 'span ')+Math.round(info.span*100)+' cm';
     c.font = '900 52px '+FONT; const w = c.measureText(lab).width + 50, x = Math.max(w/2 + 20, Math.min(W - w/2 - 20, info.sx)), yy = info.sy - 40;
     rr(x - w/2, yy - 48, w, 74, 37); c.fillStyle = 'rgba(8,14,32,.78)'; c.fill(); c.lineWidth = 4; c.strokeStyle = col; c.stroke();
@@ -233,32 +256,54 @@ function overlay(tg, info){
   c.font = '800 38px '+FONT; c.fillStyle = 'rgba(241,245,249,.75)'; c.textAlign = 'center'; c.fillText('@polofoil · Piouz', W/2, H - 70);
   c.fillStyle = 'rgba(148,163,184,.3)'; c.fillRect(80, H - 40, W - 160, 8); c.fillStyle = '#fbbf24'; c.fillRect(80, H - 40, (W - 160)*cl(tg/TOTAL), 8);
 }
+function captions(tg){
+  if(!VOICE) return; const i = SC.indexOf(sceneAt(tg)), v = VOICE.scenes[i]; if(!v || v.nocap) return; const t = tg - SC[i].t0 - LEAD; if(t < 0 || t > v.dur + 0.3) return;
+  const ws = v.words, blocks = []; let b = []; const Lw = j => ws[j].w.length + 1;
+  const flush = () => { if(!b.length) return; const tot = b.reduce((a, j) => a + Lw(j), 0);
+    if(tot <= 30 || b.length < 4){ blocks.push(b); } else { let acc = 0, k = 0; while(k < b.length - 2 && acc + Lw(b[k]) <= tot/2){ acc += Lw(b[k]); k++; } k = Math.max(2, k); blocks.push(b.slice(0, k), b.slice(k)); } b = []; };
+  ws.forEach((w, j) => { b.push(j); if(/[.,?!:;…]$/.test(w.w) || j === ws.length - 1) flush(); });
+  const bi = blocks.find(B => t <= ws[B[B.length - 1]].t1 + 0.12) || blocks[blocks.length - 1];
+  const keys = (v.key || []).map(k => k.toLowerCase()), clean = w => w.replace(/[^\p{L}\p{N}'’]/gu, '');
+  c.save(); c.font = '900 70px '+FONT; const sp = c.measureText(' ').width*2.1, items = bi.map(j => ({j, w: clean(ws[j].w)})).filter(o => o.w);
+  const wid = items.map(o => c.measureText(o.w).width), tw = wid.reduce((a, x) => a + x, 0) + sp*(items.length - 1), z = Math.min(1, (W - 160)/tw);
+  c.translate(W/2, 1545); c.scale(z, z); c.shadowColor = 'rgba(0,0,0,.75)'; c.shadowBlur = 26; c.shadowOffsetY = 4; let x = -tw/2; c.textAlign = 'left';
+  items.forEach((o, n) => { const w0 = ws[o.j], on = t >= w0.t0 && t <= w0.t1 + 0.05, said = t >= w0.t0, key = keys.includes(clean(w0.w).toLowerCase());
+    const pop = on ? 1 + .12*Math.sin(Math.PI*cl((t - w0.t0)/Math.max(.12, w0.t1 - w0.t0))) : 1;
+    c.save(); c.translate(x + wid[n]/2, 0); c.scale(pop, pop); c.fillStyle = key ? '#fbbf24' : said ? '#f8fafc' : 'rgba(248,250,252,.5)'; c.fillText(o.w, -wid[n]/2, 22);
+    if(on){ c.shadowBlur = 0; c.fillStyle = 'rgba(251,191,36,.6)'; rr(-wid[n]/2, 40, wid[n], 8, 4); c.fill(); }
+    c.restore(); x += wid[n] + sp; });
+  c.restore();
+}
 const RUN = {cont: false};
-function frame(tg){ const info = render3d(tg); c.drawImage(gl.domElement, 0, 0, W, H); overlay(tg, info); }
+function frame(tg){ const info = render3d(tg); c.drawImage(gl.domElement, 0, 0, W, H); overlay(tg, info); captions(tg); }
 
 /* ---------- lecture / enregistrement ---------- */
 let running = false;
 function run(record){
   if(running) return; running = true; RUN.cont = true; camS = null;
-  let rec = null, chunks = [];
-  if(record){ const mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '';
-    rec = new MediaRecorder(cv.captureStream(30), mime ? {mimeType: mime, videoBitsPerSecond: 10e6} : {});
+  let rec = null, chunks = [], dest = null;
+  if(VOICE && ACTX){ ACTX.resume(); dest = ACTX.createMediaStreamDestination(); const now = ACTX.currentTime + 0.05;
+    SC.forEach((sc, i) => { const v = VOICE.scenes[i]; if(!v || !v.buf) return; const src = ACTX.createBufferSource(); src.buffer = v.buf; src.connect(dest); src.connect(ACTX.destination); src.start(now + sc.t0 + LEAD); }); }
+  if(record){ const mime = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+    const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...(dest ? dest.stream.getAudioTracks() : [])]);
+    rec = new MediaRecorder(stream, mime ? {mimeType: mime, videoBitsPerSecond: 10e6, audioBitsPerSecond: 160000} : {});
     rec.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
     rec.onstop = () => { const blob = new Blob(chunks, {type: rec.mimeType}), ext = rec.mimeType.includes('mp4') ? 'mp4' : 'webm';
-      fetch('/__save/'+(EN ? 'en' : 'fr')+'-insta-carve3d.'+ext, {method: 'PUT', body: blob}).then(() => { document.title = 'SAVED'; }); };
+      fetch('/__save/'+(EN ? 'en' : 'fr')+'-insta-carve3d'+(VOICE ? '-voix' : '')+'.'+ext, {method: 'PUT', body: blob}).then(() => { document.title = 'SAVED'; }); };
     rec.start(); }
-  const t0 = performance.now();
-  const tick = now => { const tg = (now - t0)/1000; frame(Math.min(TOTAL, tg)); st.textContent = (record ? '⏺ ' : '▶ ')+Math.min(TOTAL, tg).toFixed(1)+' / '+TOTAL+' s';
+  const t0 = performance.now() + (dest ? 50 : 0);
+  const tick = now => { const tg = Math.max(0, (now - t0)/1000); frame(Math.min(TOTAL, tg)); st.textContent = (record ? '⏺ ' : '▶ ')+Math.min(TOTAL, tg).toFixed(1)+' / '+TOTAL+' s';
     if(tg < TOTAL + .4) requestAnimationFrame(tick); else { if(rec) rec.stop(); running = false; RUN.cont = false; st.textContent = 'prêt'; } };
   requestAnimationFrame(tick);
 }
 document.getElementById('rec').onclick = () => run(true);
 document.getElementById('play').onclick = () => run(false);
 const sq = /[?&]sheet=([\d.,]+)/.exec(location.search);
+await loadVoice().catch(e => { st.textContent = 'voix : '+e.message; });
 if(sq){ const ts = sq[1].split(',').map(Number), sh = document.createElement('canvas'), w = 540, h = 960; sh.width = w*ts.length; sh.height = h; const x = sh.getContext('2d');
   ts.forEach((t, i) => { camS = null; frame(Math.max(0, t - 1.5)); for(let k = 0; k < 45; k++) frame(t - 1.5 + (k + 1)/30); x.drawImage(cv, i*w, 0, w, h); });
   document.body.innerHTML = ''; document.body.style.margin = 0; document.body.appendChild(sh); document.title = 'SHEET';
-} else { frame(0); st.textContent = 'prêt · '+TOTAL+' s'; if(AUTO) setTimeout(() => run(true), 500); }
+} else { frame(0); st.textContent = 'prêt · '+TOTAL.toFixed(1)+' s'+(VOICE ? ' · voix' : ''); if(AUTO && !VOICE) setTimeout(() => run(true), 500); }   // avec voix : clic sur Enregistrer (le navigateur exige un geste pour le son)
 </script>
 </body>
 </html>
