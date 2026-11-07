@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vidéo Insta 3D — carver dans la vague</title>
+<!-- 🎬 Vidéo Insta 3D (locale, jamais déployée) : « Carving a wave · 3 keys » — scène Three.js (mer, vague ~1 m, pump foiler stylisé)
+     + textes à notre style par-dessus. 9:16, 1080 × 1920. ?lang=fr · ?auto=1 (enregistre) · ?sheet=t1,t2,… (planche d'images aux temps donnés)
+     Chiffres : maniabilité de la page carve (DW 980 ≈ 83, RSX 1400 G2 ≈ 20), vitesse d'une vague ≈ √(22·H) (1 m ≈ 17 km/h). -->
+<style>
+  html, body{margin:0; background:#000; color:#e2e8f0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}
+  .wrap{display:flex; gap:24px; padding:16px; align-items:flex-start; flex-wrap:wrap; justify-content:center;}
+  #stage{width:min(calc(min(92vh, 1280px)*9/16), 100%); aspect-ratio:9/16; border-radius:14px; box-shadow:0 10px 40px rgba(0,0,0,.6); background:#0b1222;}
+  .side{flex:1 1 260px; max-width:340px; font-size:14px; line-height:1.5; color:#94a3b8;}
+  .side h1{color:#f1f5f9; font-size:20px; margin:0 0 8px;}
+  .side button{display:block; width:100%; margin:8px 0; padding:10px 14px; border-radius:999px; border:1px solid #fbbf24; background:transparent; color:#fbbf24; font:inherit; font-weight:800; cursor:pointer;}
+  .side button.main{background:#fbbf24; color:#1e1b0b;}
+  #st{color:#f1f5f9; font-weight:700; min-height:1.5em;}
+  #gl{position:absolute; left:-5000px; top:0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <canvas id="stage" width="1080" height="1920"></canvas>
+  <div class="side">
+    <h1>🎬 Carving a wave · 3 keys (3D)</h1>
+    <p>Mer et vague en 3D (Three.js), pump foiler stylisé, textes Foil House par-dessus. 9:16, 1080 × 1920.</p>
+    <button class="main" id="rec">⏺ Enregistrer</button>
+    <button id="play">▶ Prévisualiser</button>
+    <div id="st">chargement…</div>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+const W = 1080, H = 1920, cv = document.getElementById('stage'), c = cv.getContext('2d'), st = document.getElementById('st');
+const EN = !/[?&]lang=fr/.test(location.search), L = (fr, en) => EN ? en : fr, AUTO = /[?&]auto=1/.test(location.search);
+const FONT = 'system-ui, -apple-system, sans-serif';
+const cl = v => Math.max(0, Math.min(1, v)), seg = (t, a, b) => cl((t - a)/(b - a)), lerp = (a, b, k) => a + (b - a)*k;
+const ease = v => { v = cl(v); return v < .5 ? 2*v*v : 1 - (-2*v + 2)**2/2; }, backOut = v => { v = cl(v); const s = 1.70158; return 1 + (s + 1)*(v - 1)**3 + s*(v - 1)**2; };
+const rr = (x, y, w, h, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); };
+
+/* ---------- la vague (repère de la vague : elle « reste » à l'écran, on avance avec elle) ---------- */
+// z < 0 : face (côté où l'on surfe, vers la plage en −z) · crête en z = 0 · 1 unité = 1 m
+const HW = 1.15;   // ~1 m de face visible (la crête dépasse un peu la moyenne)
+const swell = (x, z) => { const a = HW*(0.88 + 0.12*Math.sin(x/9)); return a*(z < 0 ? Math.exp(-((z/2.5)**2)) : Math.exp(-((z/1.8)**2))); };
+const ripple = (x, z, t) => 0.05*Math.sin(0.9*x + 1.3*t) + 0.035*Math.sin(1.4*z - 1.7*t + 0.6*x) + 0.02*Math.sin(2.7*x + 2.1*z + 2.9*t);
+const height = (x, z, t) => swell(x, z) + ripple(x, z, t);
+
+/* ---------- Three.js ---------- */
+const gl = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true}); gl.setPixelRatio(1); gl.setSize(W, H); gl.domElement.id = 'gl'; document.body.appendChild(gl.domElement);
+gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#9fb7cc'); scene.fog = new THREE.Fog('#a9bfd2', 40, 170);
+const cam = new THREE.PerspectiveCamera(42, W/H, 0.1, 400);
+scene.add(new THREE.HemisphereLight('#dbe8f5', '#244a63', 1.1));
+const sun = new THREE.DirectionalLight('#fff4e0', 2.2); sun.position.set(-30, 40, -20); scene.add(sun);
+// ciel : dégradé sur une grande sphère
+const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, fog: false,
+  vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }',
+  fragmentShader: 'varying vec3 vP; void main(){ float h = clamp(vP.y, 0.0, 1.0); vec3 c = mix(vec3(0.70,0.79,0.86), vec3(0.36,0.55,0.74), pow(h, 0.55)); gl_FragColor = vec4(c, 1.0); }'}));
+scene.add(sky);
+// mer : grille déformée dans le shader (même formule que height() en JS), couleur selon pente/hauteur, reflet du ciel, écume sur la crête
+const seaU = {t: {value: 0}, HW: {value: HW}, sunDir: {value: new THREE.Vector3(-30, 40, -20).normalize()}, camPos: {value: new THREE.Vector3()}};
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(260, 260, 420, 420).rotateX(-Math.PI/2), new THREE.ShaderMaterial({uniforms: seaU,
+  vertexShader: `uniform float t; uniform float HW; varying vec3 vW; varying vec3 vN; varying float vH;
+    float swell(float x, float z){ float a = HW*(0.88 + 0.12*sin(x/9.0)); return a*(z < 0.0 ? exp(-pow(z/2.5, 2.0)) : exp(-pow(z/1.8, 2.0))); }
+    float hgt(float x, float z){ return swell(x, z) + 0.05*sin(0.9*x + 1.3*t) + 0.035*sin(1.4*z - 1.7*t + 0.6*x) + 0.02*sin(2.7*x + 2.1*z + 2.9*t); }
+    void main(){ vec3 p = position; float h = hgt(p.x, p.z), e = 0.15; p.y = h; vH = swell(p.x, p.z);
+      vN = normalize(vec3(-(hgt(p.x + e, p.z) - h)/e, 1.0, -(hgt(p.x, p.z + e) - h)/e));
+      vec4 w = modelMatrix*vec4(p, 1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `uniform vec3 sunDir; uniform vec3 camPos; varying vec3 vW; varying vec3 vN; varying float vH;
+    void main(){ vec3 V = normalize(camPos - vW), N = normalize(vN);
+      float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+      vec3 deep = vec3(0.04, 0.27, 0.40), shallow = vec3(0.13, 0.55, 0.62), skyc = vec3(0.72, 0.81, 0.88);
+      vec3 col = mix(deep, shallow, clamp(vH*0.9 + (1.0 - N.y)*2.2, 0.0, 1.0));   // face de la vague plus claire (lumière à travers)
+      col = mix(col, skyc, fres*0.75);
+      float spec = pow(max(dot(reflect(-sunDir, N), V), 0.0), 120.0); col += vec3(1.0, 0.95, 0.85)*spec*1.6;
+      float n = 0.5 + 0.5*sin(vW.x*3.1 + vW.z*1.7) * sin(vW.x*1.3 - vW.z*2.9); float foam = smoothstep(0.80, 0.97, vH/1.15)*(0.55 + 0.45*n); col = mix(col, vec3(0.96, 0.98, 1.0), foam*0.85);
+      float d = length(camPos - vW); col = mix(col, vec3(0.66, 0.75, 0.82), smoothstep(60.0, 170.0, d));
+      gl_FragColor = vec4(col, 1.0); }`}));
+scene.add(sea);
+
+/* ---------- le pump foiler (stylisé) ---------- */
+const M = (col, r = .6, m = 0) => new THREE.MeshStandardMaterial({color: col, roughness: r, metalness: m});
+const suit = M('#16181d', .55), skin = M('#c98f6b', .7), boardM = M('#f3efe6', .35), carbon = M('#1f2933', .4, .3), accent = M('#fbbf24', .4);
+function capsule(r, len, mat){ const g = new THREE.CapsuleGeometry(r, len, 6, 12); return new THREE.Mesh(g, mat); }
+function makeRider(span){
+  const root = new THREE.Group(), board = new THREE.Group(), body = new THREE.Group();
+  // planche (pump board ~120 × 40 cm) + bande ambre sur les rails
+  const b = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.07, 1.25, 4, 1, 8), boardM); board.add(b);
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.02, 1.27), accent); rail.position.y = -0.03; board.add(rail);
+  // mât (75 cm), fuselage, aile avant (envergure selon l'aile), stab
+  const mast = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.75, 0.12), carbon); mast.position.set(0, -0.41, 0.05); board.add(mast);
+  const fus = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.75, 8).rotateX(Math.PI/2), carbon); fus.position.set(0, -0.78, 0.05); board.add(fus);
+  const wing = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 8), carbon); wing.scale.set(span/2/0.5, 0.025/0.5, 0.11/0.5); wing.position.set(0, -0.79, -0.3); board.add(wing);
+  const stab = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 6), carbon); stab.scale.set(0.42/2/0.5, 0.015/0.5, 0.06/0.5); stab.position.set(0, -0.78, 0.42); board.add(stab);
+  // rider en position de surf (de profil) : pieds sur l'axe, genoux fléchis côté orteils (+x), bras ouverts pour l'équilibre
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const limb = (a, b, r, mat) => { const d = b.clone().sub(a), m = capsule(r, Math.max(0.01, d.length() - 2*r*0.4), mat);
+    m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); body.add(m); return m; };
+  const J = {Ff: V3(0, .06, -.30), Fb: V3(0, .06, .30), Kf: V3(.17, .40, -.27), Kb: V3(.15, .38, .22), Hf: V3(.03, .74, -.10), Hb: V3(.03, .74, .10),
+    P: V3(.03, .76, 0), C: V3(.13, 1.13, -.06), Sf: V3(.13, 1.10, -.19), Sb: V3(.13, 1.10, .13), Hd: V3(.16, 1.33, -.10),
+    Ef: V3(.26, 1.00, -.42), Wf: V3(.30, .92, -.66), Eb: V3(.24, .98, .36), Wb: V3(.28, .88, .58)};
+  limb(J.Ff, J.Kf, .062, suit); limb(J.Kf, J.Hf, .075, suit); limb(J.Fb, J.Kb, .062, suit); limb(J.Kb, J.Hb, .075, suit);
+  limb(J.P, J.C, .15, suit);
+  limb(J.Sf, J.Ef, .048, suit); limb(J.Ef, J.Wf, .042, suit); limb(J.Sb, J.Eb, .048, suit); limb(J.Eb, J.Wb, .042, suit);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.105, 18, 14), skin); head.position.copy(J.Hd); body.add(head);
+  [J.Ff, J.Fb].forEach(f => { const ft = new THREE.Mesh(new THREE.BoxGeometry(.11, .06, .26), suit); ft.position.copy(f).add(V3(.02, -.01, 0)); ft.rotation.y = Math.PI/2; body.add(ft); });
+  body.position.y = 0.04; board.add(body);
+  root.add(board); root.userData = {board, body, wing};
+  return root;
+}
+const riderA = makeRider(0.93), riderB = makeRider(1.32); scene.add(riderA); scene.add(riderB);
+// anneau lumineux sur l'eau + traînée (ruban posé sur l'eau)
+function makeRing(col){ const m = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.05, 8, 64).rotateX(Math.PI/2), new THREE.MeshBasicMaterial({color: col, transparent: true, opacity: .9, depthWrite: false})); scene.add(m); return m; }
+function makeTrail(col){ const N = 140, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N*2*3), 3));
+  const a = new Float32Array(N*2); for(let i = 0; i < N; i++){ a[2*i] = a[2*i + 1] = i/(N - 1); } g.setAttribute('alpha', new THREE.BufferAttribute(a, 1));
+  const idx = []; for(let i = 0; i < N - 1; i++){ const k = 2*i; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } g.setIndex(idx);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({transparent: true, depthWrite: false, uniforms: {col: {value: new THREE.Color(col)}, op: {value: 1}},
+    vertexShader: 'attribute float alpha; varying float vA; void main(){ vA = alpha; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }',
+    fragmentShader: 'uniform vec3 col; uniform float op; varying float vA; void main(){ gl_FragColor = vec4(col, vA*vA*0.85*op); }'}));
+  m.frustumCulled = false; scene.add(m); return {m, N}; }
+const ringA = makeRing('#fbbf24'), ringB = makeRing('#38bdf8'), trailA = makeTrail('#fbbf24'), trailB = makeTrail('#38bdf8');
+
+/* ---------- trajectoires (fonctions du temps → rejouables image par image) ---------- */
+// x avance le long de la vague ; z oscille sur la face (carve) ; vitesse affichée = vitesse sur la face (km/h)
+const P = {
+  hook:  t => ({x: 4.6*t, z: -2.6 + 1.5*Math.sin(0.9*t), w: 'A'}),
+  tight: t => ({x: 4.4*t, z: -2.4 + 1.6*Math.sin(1.55*t), w: 'A'}),     // aile courte : virages serrés
+  wide:  t => ({x: 4.6*t, z: -2.4 + 1.6*Math.sin(0.62*t), w: 'B'}),     // aile longue : grands virages
+  speed: t => ({x: 4.8*t, z: -1.0 - 3.0*Math.sin(Math.PI*cl(t/7)), w: 'A'}),   // descend la face puis remonte
+  stall: t => ({x: 4.2*t, z: t < 3.6 ? -2.6 + 3.1*ease(t/3.6) : 0.5, w: 'A'}),   // monte trop haut → trop lent
+  ok:    t => ({x: 4.6*t, z: -2.4 + 1.9*Math.sin(1.25*t), w: 'A'}),
+};
+const SC = [  // scènes : [début, fin, trajectoire, caméra]
+  {t0: 0,   t1: 4.5,  path: 'hook',  cam: 'aerial'},
+  {t0: 4.5, t1: 9.5,  path: 'tight', cam: 'side'},
+  {t0: 9.5, t1: 14.5, path: 'wide',  cam: 'side'},
+  {t0: 14.5,t1: 24.5, path: 'speed', cam: 'follow'},
+  {t0: 24.5,t1: 29,   path: 'stall', cam: 'side'},
+  {t0: 29,  t1: 33,   path: 'ok',    cam: 'side'},
+  {t0: 33,  t1: 40,   path: 'hook',  cam: 'pull'},
+];
+const TOTAL = 40;
+const sceneAt = tg => SC.find(s => tg >= s.t0 && tg < s.t1) || SC[SC.length - 1];
+function poseAt(path, lt){
+  const p = P[path](lt), q = P[path](lt + 0.05), dx = q.x - p.x, dz = q.z - p.z, sp = Math.hypot(dx, dz)/0.05;
+  const r = P[path](lt + 0.1), curv = ((r.z - q.z) - dz)/(0.05*0.05) / Math.max(1, sp*sp);   // ≈ courbure latérale
+  return {x: p.x, z: p.z, head: Math.atan2(dx, -dz), bank: Math.max(-0.65, Math.min(0.65, -curv*sp*sp*0.09)), sp, w: p.w};
+}
+// vitesse affichée : base 16 km/h + gain en descendant la face (−dz/dt), perte en remontant ; décrochage si trop haut
+function kmhAt(path, lt){
+  if(path === 'speed'){ const a = Math.sin(Math.PI*cl(lt/7)), d = Math.cos(Math.PI*cl(lt/7)); return 15 + 5*a + 1.5*d; }
+  if(path === 'stall') return lt < 3.6 ? lerp(17, 11.5, ease(lt/3.6)) : 11;
+  return 16 + 1.2*Math.sin(lt*1.3);
+}
+const placeRider = (R, ring, trail, path, lt, tg, on) => {
+  R.visible = ring.visible = trail.m.visible = on; if(!on) return;
+  const p = poseAt(path, lt); let y = height(p.x, p.z, tg) + 0.45;
+  let sink = 0; if(path === 'stall' && lt > 3.6) sink = ease((lt - 3.6)/0.7); y -= sink*0.85;   // la planche touche l'eau
+  R.position.set(p.x, y, p.z); R.rotation.set(0, 0, 0); R.rotateY(-p.head); R.userData.board.rotation.z = p.bank; R.userData.board.rotation.x = -0.05 + 0.06*Math.sin(tg*6);   // petit pompage
+  R.userData.body.position.y = 0.04 + 0.05*Math.sin(tg*6);
+  ring.position.set(p.x, height(p.x, p.z, tg) + 0.03, p.z); ring.scale.setScalar(1 + 0.06*Math.sin(tg*4));
+  const pos = trail.m.geometry.attributes.position; for(let i = 0; i < trail.N; i++){
+    const ti = Math.max(0, lt - (trail.N - 1 - i)*0.045), a = poseAt(path, ti), nx = Math.cos(a.head)*0.07, nz = Math.sin(a.head)*0.07, h = height(a.x, a.z, tg) + 0.04;
+    pos.setXYZ(2*i, a.x - nx, h, a.z - nz); pos.setXYZ(2*i + 1, a.x + nx, h, a.z + nz); }
+  pos.needsUpdate = true; return {p, y};
+};
+// caméras : positions relatives au rider (lissées entre scènes)
+function camFor(kind, p, lt){
+  if(kind === 'aerial') return {pos: [p.x - 9, 9, p.z - 13], look: [p.x + 1, 3.2, p.z + 0.5]};
+  if(kind === 'side') return {pos: [p.x - 4, 3.6, p.z - 11.5], look: [p.x + 0.6, 2.9, p.z + 0.4]};   // visée au-dessus du rider → il tombe sous les titres
+  if(kind === 'follow') return {pos: [p.x - 7.5, 3.4, p.z - 5], look: [p.x + 1.2, 2.7, p.z + 0.5]};
+  return {pos: [p.x - 14 - lt*2.5, 16 + lt*2.2, p.z - 20 - lt*2], look: [p.x + 2, 0.5, p.z]};
+}
+let camS = null;
+function render3d(tg){
+  const S = sceneAt(tg), lt = tg - S.t0, path = S.path, two = S.path === 'tight' || S.path === 'wide';
+  seaU.t.value = tg;
+  const useB = path === 'wide', R = useB ? riderB : riderA, ring = useB ? ringB : ringA, trail = useB ? trailB : trailA;
+  placeRider(riderA, ringA, trailA, path, lt, tg, !useB); placeRider(riderB, ringB, trailB, path, lt, tg, useB);
+  const p = poseAt(path, lt), C = camFor(S.cam, p, lt), k = camS ? 0.08 : 1;
+  camS = camS ? {pos: camS.pos.map((v, i) => lerp(v, C.pos[i], k)), look: camS.look.map((v, i) => lerp(v, C.look[i], k))} : C;
+  if(tg - S.t0 < 0.02 && !RUN.cont) camS = C;
+  cam.position.set(...camS.pos); cam.lookAt(...camS.look); seaU.camPos.value.copy(cam.position);
+  sky.position.copy(cam.position);
+  gl.render(scene, cam);
+  // position écran du rider (pour l'étiquette de vitesse)
+  const v = new THREE.Vector3(p.x, height(p.x, p.z, tg) + 2.0, p.z).project(cam);
+  return {S, lt, sx: (v.x*0.5 + 0.5)*W, sy: (-v.y*0.5 + 0.5)*H, kmh: kmhAt(path, lt)};
+}
+
+/* ---------- textes à notre style ---------- */
+const TXT = [
+  {t0: 0,    t1: 4.5,  n: '',  ti: L('Carver une vague', 'Carving a wave'), su: L('3 clés en pump foil', '3 keys on a pump foil')},
+  {t0: 4.5,  t1: 9.5,  n: '1', ti: L("L'envergure", 'Span'), su: L('aile courte = **virages serrés**', 'short wing = **tight turns**'), tag: L('93 cm · maniabilité 83', '93 cm · maneuverability 83'), tc: '#fbbf24'},
+  {t0: 9.5,  t1: 14.5, n: '1', ti: L("L'envergure", 'Span'), su: L('aile longue = **grands virages**', 'long wing = **wide turns**'), tag: L('132 cm · maniabilité 20', '132 cm · maneuverability 20'), tc: '#38bdf8'},
+  {t0: 14.5, t1: 24.5, n: '2', ti: L('La vague donne la vitesse', 'The wave gives speed'), su: L('descends la face = **tu accélères**', 'drop down the face = **speed up**')},
+  {t0: 24.5, t1: 29,   n: '3', ti: L('Tourne avant de caler', 'Turn before you stall'), su: L('trop haut, trop lent = **le foil coule**', 'too high, too slow = **the foil sinks**')},
+  {t0: 29,   t1: 33,   n: '3', ti: L('Tourne avant de caler', 'Turn before you stall'), su: L('tourne plus tôt = **tu restes en vol**', 'turn earlier = **you keep flying**')},
+  {t0: 33,   t1: 40,   n: '',  ti: L('Trouve ton aile de carve', 'Find your carving wing'), su: '', cta: true},
+];
+function shadowText(txt, x, y, font, col, ow){ c.font = font; c.lineJoin = 'round'; c.lineWidth = ow; c.strokeStyle = 'rgba(5,10,25,.55)'; c.strokeText(txt, x, y); c.fillStyle = col; c.fillText(txt, x, y); }
+function rich(txt, x, y, size){   // **mot** en ambre
+  const sg = txt.split('**'); c.font = '800 '+size+'px '+FONT; const tw = sg.reduce((a, s) => a + c.measureText(s).width, 0); let cx = x - tw/2; c.textAlign = 'left';
+  sg.forEach((s, j) => { shadowText(s, cx, y, '800 '+size+'px '+FONT, j % 2 ? '#fbbf24' : '#f8fafc', 10); cx += c.measureText(s).width; }); c.textAlign = 'center'; }
+function overlay(tg, info){
+  const T = TXT.find(x => tg >= x.t0 && tg < x.t1) || TXT[TXT.length - 1], lt = tg - T.t0, k = backOut(seg(lt, 0, .45)), out = seg(lt, T.t1 - T.t0 - .3, T.t1 - T.t0);
+  // voile léger en haut pour lire les titres
+  const g = c.createLinearGradient(0, 0, 0, 760); g.addColorStop(0, 'rgba(8,14,32,.55)'); g.addColorStop(1, 'rgba(8,14,32,0)'); c.fillStyle = g; c.fillRect(0, 0, W, 760);
+  c.save(); c.globalAlpha = 1 - out; c.textAlign = 'center';
+  let y = 330;
+  if(T.n){ c.save(); c.translate(W/2, y); c.scale(k, k); shadowText(T.n, 0, 0, '900 150px '+FONT, '#fbbf24', 16); c.restore(); y += 120; }
+  c.save(); c.translate(0, (1 - ease(seg(lt, .05, .5)))*30); c.globalAlpha *= seg(lt, .05, .4);
+  const ts = Math.min(96, Math.floor(96*(W - 100)/Math.max(1, (c.font = '900 96px '+FONT, c.measureText(T.ti).width))));
+  shadowText(T.ti, W/2, y, '900 '+ts+'px '+FONT, '#f8fafc', 14); c.restore();
+  if(T.su){ c.globalAlpha = (1 - out)*seg(lt, .4, .8); rich(T.su, W/2, y + 92, 58); }
+  c.restore();
+  // étiquette au-dessus du rider : vitesse (et l'aile pendant la clé 1)
+  if(!T.cta && info.sy > 640 && info.sy < 1500){
+    const col = info.kmh < 12.5 ? '#f87171' : '#fbbf24', lab = Math.round(info.kmh)+' km/h' + (info.kmh < 12.5 ? L(' · trop lent', ' · too slow') : '');
+    c.font = '900 52px '+FONT; const w = c.measureText(lab).width + 50, x = Math.max(w/2 + 20, Math.min(W - w/2 - 20, info.sx)), yy = info.sy - 40;
+    rr(x - w/2, yy - 48, w, 74, 37); c.fillStyle = 'rgba(8,14,32,.78)'; c.fill(); c.lineWidth = 4; c.strokeStyle = col; c.stroke();
+    c.fillStyle = col; c.textAlign = 'center'; c.fillText(lab, x, yy + 6);
+  }
+  if(T.tag){ c.font = '800 46px '+FONT; const w2 = c.measureText(T.tag).width + 50, yt = 640, kk = backOut(seg(lt, .5, .9)); if(kk){ c.save(); c.translate(W/2, yt); c.scale(kk, kk);
+    rr(-w2/2, -40, w2, 72, 36); c.fillStyle = T.tc; c.fill(); c.fillStyle = '#0b1222'; c.textAlign = 'center'; c.fillText(T.tag, 0, 14); c.restore(); } }
+  if(T.cta){ const pop = backOut(seg(lt, .3, .8)), bw = 900, bh = 130, by = 900; if(pop){ c.save(); c.translate(W/2, by + bh/2); c.scale(pop, pop);
+    const gg = c.createLinearGradient(-bw/2, 0, bw/2, 0); gg.addColorStop(0, '#fbbf24'); gg.addColorStop(1, '#f59e0b'); c.shadowColor = 'rgba(251,191,36,.55)'; c.shadowBlur = 40;
+    c.fillStyle = gg; rr(-bw/2, -bh/2, bw, bh, 70); c.fill(); c.shadowBlur = 0; c.fillStyle = '#1e1b0b'; c.textAlign = 'center'; c.font = '900 58px '+FONT; c.fillText('simulator.foil-house.com', 0, 20); c.restore(); } }
+  c.font = '800 38px '+FONT; c.fillStyle = 'rgba(241,245,249,.75)'; c.textAlign = 'center'; c.fillText('@polofoil · Piouz', W/2, H - 70);
+  c.fillStyle = 'rgba(148,163,184,.3)'; c.fillRect(80, H - 40, W - 160, 8); c.fillStyle = '#fbbf24'; c.fillRect(80, H - 40, (W - 160)*cl(tg/TOTAL), 8);
+}
+const RUN = {cont: false};
+function frame(tg){ const info = render3d(tg); c.drawImage(gl.domElement, 0, 0, W, H); overlay(tg, info); }
+
+/* ---------- lecture / enregistrement ---------- */
+let running = false;
+function run(record){
+  if(running) return; running = true; RUN.cont = true; camS = null;
+  let rec = null, chunks = [];
+  if(record){ const mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+    rec = new MediaRecorder(cv.captureStream(30), mime ? {mimeType: mime, videoBitsPerSecond: 10e6} : {});
+    rec.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
+    rec.onstop = () => { const blob = new Blob(chunks, {type: rec.mimeType}), ext = rec.mimeType.includes('mp4') ? 'mp4' : 'webm';
+      fetch('/__save/'+(EN ? 'en' : 'fr')+'-insta-carve3d.'+ext, {method: 'PUT', body: blob}).then(() => { document.title = 'SAVED'; }); };
+    rec.start(); }
+  const t0 = performance.now();
+  const tick = now => { const tg = (now - t0)/1000; frame(Math.min(TOTAL, tg)); st.textContent = (record ? '⏺ ' : '▶ ')+Math.min(TOTAL, tg).toFixed(1)+' / '+TOTAL+' s';
+    if(tg < TOTAL + .4) requestAnimationFrame(tick); else { if(rec) rec.stop(); running = false; RUN.cont = false; st.textContent = 'prêt'; } };
+  requestAnimationFrame(tick);
+}
+document.getElementById('rec').onclick = () => run(true);
+document.getElementById('play').onclick = () => run(false);
+const sq = /[?&]sheet=([\d.,]+)/.exec(location.search);
+if(sq){ const ts = sq[1].split(',').map(Number), sh = document.createElement('canvas'), w = 540, h = 960; sh.width = w*ts.length; sh.height = h; const x = sh.getContext('2d');
+  ts.forEach((t, i) => { camS = null; frame(Math.max(0, t - 1.5)); for(let k = 0; k < 45; k++) frame(t - 1.5 + (k + 1)/30); x.drawImage(cv, i*w, 0, w, h); });
+  document.body.innerHTML = ''; document.body.style.margin = 0; document.body.appendChild(sh); document.title = 'SHEET';
+} else { frame(0); st.textContent = 'prêt · '+TOTAL+' s'; if(AUTO) setTimeout(() => run(true), 500); }
+</script>
+</body>
+</html>

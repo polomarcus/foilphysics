@@ -3,10 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vidéo Insta 3D — carver dans la vague</title>
+<title>Vidéo Insta 3D — l'envergure en vague</title>
 <!-- 🎬 Vidéo Insta 3D (locale, jamais déployée) : « Carving a wave · 3 keys » — scène Three.js (mer, vague ~1 m, pump foiler stylisé)
      + textes à notre style par-dessus. 9:16, 1080 × 1920. ?lang=fr · ?auto=1 (enregistre) · ?sheet=t1,t2,… (planche d'images aux temps donnés)
-     Chiffres : maniabilité de la page carve (DW 980 ≈ 83, RSX 1400 G2 ≈ 20), vitesse d'une vague ≈ √(22·H) (1 m ≈ 17 km/h). -->
+     Récit repris du film « envergure » (insta-envergure.html?film=env) : surface = quand tu décolles · envergure = comment ça tourne et ça glisse ;
+     résistance à basculer ∝ surface × envergure² (−20 % d'envergure → 1/0,8² ≈ 1,5× plus vite ; +20 % de surface → 20 %, +20 % d'envergure → 44 %) ;
+     frein des tourbillons ∝ 1/envergure² ((190/120)² ≈ 2,5) ; maniabilité de la page carve (aile seule) : 93 cm/980 ≈ 83 · 112/1100 ≈ 62 · 132/1400 ≈ 20. -->
 <style>
   html, body{margin:0; background:#000; color:#e2e8f0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}
   .wrap{display:flex; gap:24px; padding:16px; align-items:flex-start; flex-wrap:wrap; justify-content:center;}
@@ -125,23 +127,22 @@ const ringA = makeRing('#fbbf24'), ringB = makeRing('#38bdf8'), trailA = makeTra
 /* ---------- trajectoires (fonctions du temps → rejouables image par image) ---------- */
 // x avance le long de la vague ; z oscille sur la face (carve) ; vitesse affichée = vitesse sur la face (km/h)
 const P = {
-  hook:  t => ({x: 4.6*t, z: -2.6 + 1.5*Math.sin(0.9*t), w: 'A'}),
-  tight: t => ({x: 4.4*t, z: -2.4 + 1.6*Math.sin(1.55*t), w: 'A'}),     // aile courte : virages serrés
-  wide:  t => ({x: 4.6*t, z: -2.4 + 1.6*Math.sin(0.62*t), w: 'B'}),     // aile longue : grands virages
-  speed: t => ({x: 4.8*t, z: -1.0 - 3.0*Math.sin(Math.PI*cl(t/7)), w: 'A'}),   // descend la face puis remonte
-  stall: t => ({x: 4.2*t, z: t < 3.6 ? -2.6 + 3.1*ease(t/3.6) : 0.5, w: 'A'}),   // monte trop haut → trop lent
-  ok:    t => ({x: 4.6*t, z: -2.4 + 1.9*Math.sin(1.25*t), w: 'A'}),
+  hook:  t => ({x: 4.6*t, z: -2.6 + 1.5*Math.sin(0.9*t)}),
+  cruise:t => ({x: 4.6*t, z: -2.5 + 1.0*Math.sin(0.8*t)}),
+  tight: t => ({x: 4.2*t, z: -2.4 + 1.7*Math.sin(1.7*t)}),      // aile courte : bascule vite → virages serrés
+  wide:  t => ({x: 4.8*t, z: -2.4 + 1.6*Math.sin(0.55*t)}),     // aile longue : grands virages, glisse
+  mid:   t => ({x: 4.5*t, z: -2.4 + 1.7*Math.sin(1.1*t)}),
 };
-const SC = [  // scènes : [début, fin, trajectoire, caméra]
-  {t0: 0,   t1: 4.5,  path: 'hook',  cam: 'aerial'},
-  {t0: 4.5, t1: 9.5,  path: 'tight', cam: 'side'},
-  {t0: 9.5, t1: 14.5, path: 'wide',  cam: 'side'},
-  {t0: 14.5,t1: 24.5, path: 'speed', cam: 'follow'},
-  {t0: 24.5,t1: 29,   path: 'stall', cam: 'side'},
-  {t0: 29,  t1: 33,   path: 'ok',    cam: 'side'},
-  {t0: 33,  t1: 40,   path: 'hook',  cam: 'pull'},
+const SC = [  // scènes : [début, fin, trajectoire, caméra, envergure de l'aile (m)]
+  {t0: 0,  t1: 4,  path: 'hook',   cam: 'aerial', span: 1.12},
+  {t0: 4,  t1: 9,  path: 'cruise', cam: 'side',   span: 1.12},
+  {t0: 9,  t1: 17, path: 'tight',  cam: 'side',   span: 0.93},
+  {t0: 17, t1: 23, path: 'tight',  cam: 'follow', span: 0.93},
+  {t0: 23, t1: 30, path: 'wide',   cam: 'side',   span: 1.32},
+  {t0: 30, t1: 36, path: 'mid',    cam: 'follow', span: 1.12},
+  {t0: 36, t1: 41, path: 'hook',   cam: 'pull',   span: 1.12},
 ];
-const TOTAL = 40;
+const TOTAL = 41;
 const sceneAt = tg => SC.find(s => tg >= s.t0 && tg < s.t1) || SC[SC.length - 1];
 function poseAt(path, lt){
   const p = P[path](lt), q = P[path](lt + 0.05), dx = q.x - p.x, dz = q.z - p.z, sp = Math.hypot(dx, dz)/0.05;
@@ -150,14 +151,11 @@ function poseAt(path, lt){
 }
 // vitesse affichée : base 16 km/h + gain en descendant la face (−dz/dt), perte en remontant ; décrochage si trop haut
 function kmhAt(path, lt){
-  if(path === 'speed'){ const a = Math.sin(Math.PI*cl(lt/7)), d = Math.cos(Math.PI*cl(lt/7)); return 15 + 5*a + 1.5*d; }
-  if(path === 'stall') return lt < 3.6 ? lerp(17, 11.5, ease(lt/3.6)) : 11;
   return 16 + 1.2*Math.sin(lt*1.3);
 }
 const placeRider = (R, ring, trail, path, lt, tg, on) => {
   R.visible = ring.visible = trail.m.visible = on; if(!on) return;
   const p = poseAt(path, lt); let y = height(p.x, p.z, tg) + 0.45;
-  let sink = 0; if(path === 'stall' && lt > 3.6) sink = ease((lt - 3.6)/0.7); y -= sink*0.85;   // la planche touche l'eau
   R.position.set(p.x, y, p.z); R.rotation.set(0, 0, 0); R.rotateY(-p.head); R.userData.board.rotation.z = p.bank; R.userData.board.rotation.x = -0.05 + 0.06*Math.sin(tg*6);   // petit pompage
   R.userData.body.position.y = 0.04 + 0.05*Math.sin(tg*6);
   ring.position.set(p.x, height(p.x, p.z, tg) + 0.03, p.z); ring.scale.setScalar(1 + 0.06*Math.sin(tg*4));
@@ -177,8 +175,9 @@ let camS = null;
 function render3d(tg){
   const S = sceneAt(tg), lt = tg - S.t0, path = S.path, two = S.path === 'tight' || S.path === 'wide';
   seaU.t.value = tg;
-  const useB = path === 'wide', R = useB ? riderB : riderA, ring = useB ? ringB : ringA, trail = useB ? trailB : trailA;
-  placeRider(riderA, ringA, trailA, path, lt, tg, !useB); placeRider(riderB, ringB, trailB, path, lt, tg, useB);
+  riderA.userData.wing.scale.x = S.span/2/0.5;   // l'aile avant change de taille selon la scène
+  placeRider(riderA, ringA, trailA, path, lt, tg, true); placeRider(riderB, ringB, trailB, path, lt, tg, false);
+  ringA.material.color.set(S.span < 1 ? '#fbbf24' : S.span > 1.25 ? '#38bdf8' : '#e2e8f0'); trailA.m.material.uniforms.col.value.set(S.span < 1 ? '#fbbf24' : S.span > 1.25 ? '#38bdf8' : '#e2e8f0');
   const p = poseAt(path, lt), C = camFor(S.cam, p, lt), k = camS ? 0.08 : 1;
   camS = camS ? {pos: camS.pos.map((v, i) => lerp(v, C.pos[i], k)), look: camS.look.map((v, i) => lerp(v, C.look[i], k))} : C;
   if(tg - S.t0 < 0.02 && !RUN.cont) camS = C;
@@ -187,18 +186,18 @@ function render3d(tg){
   gl.render(scene, cam);
   // position écran du rider (pour l'étiquette de vitesse)
   const v = new THREE.Vector3(p.x, height(p.x, p.z, tg) + 2.0, p.z).project(cam);
-  return {S, lt, sx: (v.x*0.5 + 0.5)*W, sy: (-v.y*0.5 + 0.5)*H, kmh: kmhAt(path, lt)};
+  return {S, lt, sx: (v.x*0.5 + 0.5)*W, sy: (-v.y*0.5 + 0.5)*H, span: S.span};
 }
 
 /* ---------- textes à notre style ---------- */
-const TXT = [
-  {t0: 0,    t1: 4.5,  n: '',  ti: L('Carver une vague', 'Carving a wave'), su: L('3 clés en pump foil', '3 keys on a pump foil')},
-  {t0: 4.5,  t1: 9.5,  n: '1', ti: L("L'envergure", 'Span'), su: L('aile courte = **virages serrés**', 'short wing = **tight turns**'), tag: L('93 cm · maniabilité 83', '93 cm · maneuverability 83'), tc: '#fbbf24'},
-  {t0: 9.5,  t1: 14.5, n: '1', ti: L("L'envergure", 'Span'), su: L('aile longue = **grands virages**', 'long wing = **wide turns**'), tag: L('132 cm · maniabilité 20', '132 cm · maneuverability 20'), tc: '#38bdf8'},
-  {t0: 14.5, t1: 24.5, n: '2', ti: L('La vague donne la vitesse', 'The wave gives speed'), su: L('descends la face = **tu accélères**', 'drop down the face = **speed up**')},
-  {t0: 24.5, t1: 29,   n: '3', ti: L('Tourne avant de caler', 'Turn before you stall'), su: L('trop haut, trop lent = **le foil coule**', 'too high, too slow = **the foil sinks**')},
-  {t0: 29,   t1: 33,   n: '3', ti: L('Tourne avant de caler', 'Turn before you stall'), su: L('tourne plus tôt = **tu restes en vol**', 'turn earlier = **you keep flying**')},
-  {t0: 33,   t1: 40,   n: '',  ti: L('Trouve ton aile de carve', 'Find your carving wing'), su: '', cta: true},
+const TXT = [   // chips : étiquettes posées sous les titres (texte, couleur)
+  {t0: 0,  t1: 4,  n: '', ti: L("Parlons envergure", "Let's talk span"), su: L('et oublions **la surface**', 'and forget **the area**')},
+  {t0: 4,  t1: 9,  n: '', ti: L('2 rôles', '2 jobs'), su: '', chips: [[L('SURFACE = quand tu décolles', 'AREA = when you take off'), '#38bdf8'], [L('ENVERGURE = comment ça tourne', 'SPAN = how it turns'), '#fbbf24'], [L('… et comment ça glisse', '… and how it glides'), '#fbbf24']]},
+  {t0: 9,  t1: 17, n: '1', ti: L('Courte = ça tourne', 'Short = it turns'), su: L('résistance à basculer : surface × **envergure²**', 'resistance to flipping: area × **span²**'), chips: [[L('20 % plus courte = bascule 1,5× plus vite', '20% shorter = flips 1.5× faster'), '#fbbf24']]},
+  {t0: 17, t1: 23, n: '2', ti: L('Et la surface ?', 'And the area?'), su: L('elle compte… mais **beaucoup moins**', 'it counts… but **far less**'), chips: [[L('+20 % de surface → 20 % plus dur', '+20% area → 20% harder'), '#38bdf8'], [L('+20 % d\'envergure → 44 % plus dur', '+20% span → 44% harder'), '#fbbf24']]},
+  {t0: 23, t1: 30, n: '3', ti: L('Longue = ça glisse', 'Long = it glides'), su: L('190 cm au lieu de 120 = **2,5× moins** de frein', '190 cm instead of 120 = **2.5× less** brake')},
+  {t0: 30, t1: 36, n: '', ti: L('À toi de choisir', 'Your choice'), su: L('carver **serré**, **enchaîner**… ou **les deux**', 'carve **tight**, **link**… or **both**'), chips: [[L('93 cm · maniabilité 83 · surf radical', '93 cm · maneuverability 83 · radical surf'), '#e89fba'], [L('112 cm · maniabilité 62 · ça tourne bien', '112 cm · maneuverability 62 · turns well'), '#a59df0'], [L('132 cm · maniabilité 20 · enchaîner', '132 cm · maneuverability 20 · linking waves'), '#92bdf1']]},
+  {t0: 36, t1: 41, n: '', ti: L('Trouve ton aile', 'Find your wing'), su: '', cta: true},
 ];
 function shadowText(txt, x, y, font, col, ow){ c.font = font; c.lineJoin = 'round'; c.lineWidth = ow; c.strokeStyle = 'rgba(5,10,25,.55)'; c.strokeText(txt, x, y); c.fillStyle = col; c.fillText(txt, x, y); }
 function rich(txt, x, y, size){   // **mot** en ambre
@@ -218,11 +217,14 @@ function overlay(tg, info){
   c.restore();
   // étiquette au-dessus du rider : vitesse (et l'aile pendant la clé 1)
   if(!T.cta && info.sy > 640 && info.sy < 1500){
-    const col = info.kmh < 12.5 ? '#f87171' : '#fbbf24', lab = Math.round(info.kmh)+' km/h' + (info.kmh < 12.5 ? L(' · trop lent', ' · too slow') : '');
+    const col = info.span < 1 ? '#fbbf24' : info.span > 1.25 ? '#38bdf8' : '#f1f5f9', lab = L('envergure ', 'span ')+Math.round(info.span*100)+' cm';
     c.font = '900 52px '+FONT; const w = c.measureText(lab).width + 50, x = Math.max(w/2 + 20, Math.min(W - w/2 - 20, info.sx)), yy = info.sy - 40;
     rr(x - w/2, yy - 48, w, 74, 37); c.fillStyle = 'rgba(8,14,32,.78)'; c.fill(); c.lineWidth = 4; c.strokeStyle = col; c.stroke();
     c.fillStyle = col; c.textAlign = 'center'; c.fillText(lab, x, yy + 6);
   }
+  if(T.chips) T.chips.forEach(([txt, col], i) => { const kk = backOut(seg(lt, .5 + i*.45, .9 + i*.45)); if(!kk) return; c.font = '800 44px '+FONT;
+    const w2 = Math.min(W - 80, c.measureText(txt).width + 50), yt = 640 + i*92; c.save(); c.translate(W/2, yt); c.scale(kk, kk); rr(-w2/2, -40, w2, 72, 36); c.fillStyle = col; c.fill();
+    c.fillStyle = '#0b1222'; c.textAlign = 'center'; c.fillText(txt, 0, 14, W - 120); c.restore(); });
   if(T.tag){ c.font = '800 46px '+FONT; const w2 = c.measureText(T.tag).width + 50, yt = 640, kk = backOut(seg(lt, .5, .9)); if(kk){ c.save(); c.translate(W/2, yt); c.scale(kk, kk);
     rr(-w2/2, -40, w2, 72, 36); c.fillStyle = T.tc; c.fill(); c.fillStyle = '#0b1222'; c.textAlign = 'center'; c.fillText(T.tag, 0, 14); c.restore(); } }
   if(T.cta){ const pop = backOut(seg(lt, .3, .8)), bw = 900, bh = 130, by = 900; if(pop){ c.save(); c.translate(W/2, by + bh/2); c.scale(pop, pop);
