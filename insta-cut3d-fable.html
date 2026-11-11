@@ -343,10 +343,13 @@ const SC = [   // durées sans voix ; recalées sur la voix par loadVoice
   {k: 'cta', t0: 0, t1: 5},
 ];
 let TOTAL = 0; { let a = 0; SC.forEach(s => { const d = s.t1 - s.t0; s.t0 = a; s.t1 = a + d; a += d; }); TOTAL = a; }
+const FR = /[?&]lang=fr/.test(location.search), LG = (fr, en) => FR ? fr : en;   // ?lang=fr : textes, voix (cut3d-fr) et synchros en français
 const VOICE_ID = (/[?&]voice=([\w-]+)/.exec(location.search) || [])[1], LEAD = 0.12; let VOICE = null, ACTX = null;
 const atOf = (i, def) => VOICE && VOICE.scenes[i] && VOICE.scenes[i].at != null ? LEAD + VOICE.scenes[i].at : def;
 // instant (dans la scène) où un mot est prononcé : cale les étiquettes et le bouton sur la voix
-const wordT = (i, w, def, nth = 0) => { const v = VOICE && VOICE.scenes[i]; if(!v) return def; const m = v.words.filter(x => x.w.toLowerCase().replace(/[^a-z]/g, '').startsWith(w))[nth]; return m ? LEAD + m.t0 : def; };
+const WFR = {back: 'arriere', wing: 'bords', kook: 'kook', jump: 'saute', on: 'sur', stop: 'arrete', sharp: 'bords', safety: 'securite', legs: 'jambes', simulator: 'simulator', dot: 'point', foil: 'foil', house: 'house', com: 'com'};
+const nrm = x => x.toLowerCase().replace(/^[a-z]{1,2}['’]/, '').normalize('NFD').replace(/[^a-z]/g, '');
+const wordT = (i, w, def, nth = 0) => { const v = VOICE && VOICE.scenes[i]; if(!v) return def; if(FR) w = WFR[w] || w; const m = v.words.filter(x => nrm(x.w).startsWith(w))[nth]; return m ? LEAD + m.t0 : def; };
 // impact du genou calé sur « cuts » (scène 1) et sur « nothing » (scène 3)
 const RW0 = 0.15, RW1 = 1.15;   // rembobinage (scène 3)
 const OUCH_TAIL = 3.3, PROT_TAIL = 1.45;   // +1,3 s : on laisse le requin arriver   // ce qu'il reste à montrer après l'impact (pansement · pouce levé)
@@ -439,13 +442,13 @@ function render3d(tg){
 
 /* ---------- textes ---------- */
 const TXT = [
-  {ti: 'Your foil has blades', su: 'wing edges · **back of the mast**'},
-  {ti: 'One missed jump…', su: ''},
-  {ti: '1970s', su: 'the leash = “**kook cord**” 🤡', alt: {ti: 'Today', su: '**nobody** paddles out without one 🤙'}},
-  {ti: 'Same jump, protected', su: 'cut-resistant leggings 😎', chips: [['we’re just early', '#93c5fd']], chipAt: 2.4, chipY: 528, chipOut: -1.45},
-  {ti: '3 rules', su: '', chips: [['🪜 Jump low', '#fbbf24'], ['🌊 Flat water', '#38bdf8'], ['😮‍💨 Stop when tired', '#fca5a5']], chipW: [['jump', .15], ['on', .8], ['stop', 2.1]]},
-  {ti: 'Safety has no price', su: 'foil edges cut · **protect your legs**'},
-  {ti: 'Protect your legs!', su: 'full **safety guide** 👇', cta: true},
+  {ti: LG('Ton foil a des lames', 'Your foil has blades'), su: LG('bords des ailes · **arrière du mât**', 'wing edges · **back of the mast**')},
+  {ti: LG('Un saut raté…', 'One missed jump…'), su: ''},
+  {ti: LG('Années 70', '1970s'), su: LG('le leash = « **kook cord** » 🤡', 'the leash = “**kook cord**” 🤡'), alt: {ti: LG('Aujourd’hui', 'Today'), su: LG('**personne** ne va à l’eau sans 🤙', '**nobody** paddles out without one 🤙')}},
+  {ti: LG('Même saut, protégé', 'Same jump, protected'), su: LG('vêtements anti-coupure 😎', 'cut-resistant leggings 😎'), chips: [[LG('on a juste de l’avance', 'we’re just early'), '#93c5fd']], chipAt: 2.4, chipY: 528, chipOut: -1.45},
+  {ti: LG('3 règles', '3 rules'), su: '', chips: [[LG('🪜 Saute bas', '🪜 Jump low'), '#fbbf24'], [LG('🌊 Eau plate', '🌊 Flat water'), '#38bdf8'], [LG('😮‍💨 Stop si fatigué', '😮‍💨 Stop when tired'), '#fca5a5']], chipW: [['jump', .15], ['on', .8], ['stop', 2.1]]},
+  {ti: LG('La sécurité n’a pas de prix', 'Safety has no price'), su: LG('les bords coupent · **protège tes jambes**', 'foil edges cut · **protect your legs**')},
+  {ti: LG('Protège tes jambes !', 'Protect your legs!'), su: LG('le **guide sécurité** complet 👇', 'full **safety guide** 👇'), cta: true},
 ];
 function shadowText(txt, x, y, font, col, ow){ c.font = font; c.lineJoin = 'round'; c.lineWidth = ow; c.strokeStyle = 'rgba(5,10,25,.55)'; c.strokeText(txt, x, y); c.fillStyle = col; c.fillText(txt, x, y); }
 function rich(txt, x, y, size){
@@ -514,7 +517,7 @@ function jumpFx(tg, info){
     if(St.kneeW.y > .05 && d < 1.42){ c.save(); c.translate(kn.x, kn.y); c.rotate(-.5); c.scale(z, z); c.lineCap = 'round'; c.lineWidth = 16; c.strokeStyle = '#fff'; c.beginPath(); c.moveTo(-36, 0); c.lineTo(36, 0); c.stroke();
       c.lineWidth = 9; c.strokeStyle = '#e11d48'; c.beginPath(); c.moveTo(-34, 0); c.lineTo(34, 0); c.stroke(); c.restore(); }   // entaille dessin animé
     blood(d);
-    burst(Math.max(240, Math.min(W - 240, K.x + 350)), K.y - 300, 178, '#fde047', '#dc2626', 'OUCH!', '#dc2626', backOut(seg(d, 0, .22))*(1 - seg(d, 1.25, 1.4))*(1 + .05*Math.sin(d*30)*Math.exp(-d*3)), -.12 + .05*Math.sin(d*26)*Math.exp(-d*3));
+    burst(Math.max(240, Math.min(W - 240, K.x + 350)), K.y - 300, 178, '#fde047', '#dc2626', LG('AÏE !', 'OUCH!'), '#dc2626', backOut(seg(d, 0, .22))*(1 - seg(d, 1.25, 1.4))*(1 + .05*Math.sin(d*30)*Math.exp(-d*3)), -.12 + .05*Math.sin(d*26)*Math.exp(-d*3));
     const kr = backOut(seg(d, .28, .5))*(1 - seg(d, 1.05, 1.2)); if(kr > 0){ c.save(); c.translate(Math.max(210, K.x - 215), K.y + 150); c.rotate(-.1); c.scale(kr, kr); c.textAlign = 'center'; shadowText('RRRIP!', 0, 0, 'italic 900 78px '+FONT, '#fff', 12); c.restore(); }
     const ps = bump(d, .98, 1.08, 1.4); if(ps > 0 && d < B_END){ c.save(); c.globalAlpha = ps; c.translate(kn.x + 120, kn.y - 30 - 30*seg(d, 1, 1.4)); c.rotate(-.15); shadowText('pssht', 0, 0, 'italic 900 56px '+FONT, '#fff', 9); c.restore(); }
     if(info.shark > .35){ const sp = P2(info.sharkW), a = seg(info.shark, .35, .55); c.save(); c.globalAlpha = a; c.translate(sp.x, sp.y - 40 + 6*Math.sin(d*8)); c.rotate(-.08); c.textAlign = 'center';
@@ -650,7 +653,7 @@ function run(record){
     rec = new MediaRecorder(stream, mime ? {mimeType: mime, videoBitsPerSecond: 10e6, audioBitsPerSecond: 160000} : {});
     rec.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
     rec.onstop = () => { const blob = new Blob(chunks, {type: rec.mimeType}), ext = rec.mimeType.includes('mp4') ? 'mp4' : 'webm';
-      fetch('/__save/en-insta-cut3d-fable'+(VOICE ? '-voix' : '')+'.'+ext, {method: 'PUT', body: blob}).then(() => { document.title = 'SAVED'; }); };
+      fetch('/__save/'+(FR ? 'fr' : 'en')+'-insta-cut3d-fable'+(VOICE ? '-voix' : '')+'.'+ext, {method: 'PUT', body: blob}).then(() => { document.title = 'SAVED'; }); };
     rec.start(); }
   const t0 = performance.now() + (dest ? 50 : 0);
   const tick = now => { const tg = Math.max(0, (now - t0)/1000); frame(Math.min(TOTAL, tg)); st.textContent = (record ? '⏺ ' : '▶ ')+Math.min(TOTAL, tg).toFixed(1)+' / '+TOTAL.toFixed(1)+' s';
