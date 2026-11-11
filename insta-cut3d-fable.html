@@ -92,8 +92,14 @@ const dock = new THREE.Group(); scene.add(dock);
 // ombre portée (pastille) sous le rider sur le ponton
 const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.34, 24).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({color: '#000', transparent: true, opacity: .3, depthWrite: false})); scene.add(shadow);
 // 🩸 flaque rouge vif à la surface (aplat, façon dessin animé)
-const pool = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({color: '#e3121b', transparent: true, opacity: .88, depthWrite: false, toneMapped: false, fog: false}));
+const pool = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({color: '#e3121b', transparent: true, opacity: .62, depthWrite: false, toneMapped: false, fog: false}));
 pool.renderOrder = 3; scene.add(pool);
+const shark = new THREE.Group(); scene.add(shark); shark.visible = false;
+{ const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(0.12, 0.42, 0.42, 0.62); sh.quadraticCurveTo(0.36, 0.3, 0.55, 0); sh.lineTo(0, 0);
+  const fin = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, {depth: 0.05, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2}), new THREE.MeshStandardMaterial({color: '#4b5563', roughness: .5}));
+  fin.position.set(-0.27, -0.05, -0.025); fin.rotation.y = -Math.PI/2; shark.add(fin);
+  const wake = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.36, 32, 1, Math.PI*0.15, Math.PI*0.7).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({color: '#f8fafc', transparent: true, opacity: .75, depthWrite: false}));
+  wake.position.y = 0.02; shark.add(wake); }
 
 /* ---------- planche + foil (bords arrière en rouge, qui peuvent s'allumer) ---------- */
 const boardM = M('#f3efe6', .35), carbon = M('#1f2933', .4, .3), accent = M('#fbbf24', .4);
@@ -377,7 +383,12 @@ function render3d(tg){
     if(r.z > 2.02 && r.y > DOCK_Y - .02){ const hgt = r.y - DOCK_Y; shadow.visible = true; shadow.position.set(r.x, DOCK_Y + .004, r.z); shadow.scale.setScalar(1/(1 + 1.5*hgt)); shadow.material.opacity = .32/(1 + 4*hgt); }
     // le bord arrière du mât s'allume à l'approche du genou
     setRed(!St.hit ? .9*seg(St.u, 1.2, 1.4) : St.prot ? .9*(1 - seg(St.d, .1, .5)) : .9*(1 - seg(St.d, .5, 1)), 0);
-    if(!St.prot && St.d > .12){ const g = .12 + 1.05*ease(seg(St.d, .12, 1.7)); pool.visible = true; pool.position.set(RX - .05, .045, BZI + .42 + .3*ease(seg(St.d, .5, .9))); pool.scale.set(g, 1, g*.82); }
+    if(!St.prot && St.d > .12){ const g = .1 + .45*ease(seg(St.d, .12, 1.7)); pool.visible = true; pool.position.set(RX - .05, .045, BZI + .42 + .3*ease(seg(St.d, .5, .9))); pool.scale.set(g, 1, g*.82); }
+    // 🦈 dans la scène « ouch » : un aileron arrive du large pendant qu'il flotte avec son pansement
+    shark.visible = false;
+    if(S.k === 'ouch' && St.hit && !St.prot){ const k = seg(St.d, .35, 2.4); if(k > 0){ shark.visible = true;
+      const x = lerp(-9, -2.6, ease(k)), z = lerp(BZI - 2.2, BZI + .1, ease(k)) + .25*Math.sin(St.d*2.2);
+      shark.position.set(x, .02 + .03*Math.sin(St.d*5), z); shark.rotation.y = Math.atan2(BZI + .3 - z, RX - x) + Math.PI/2 + Math.PI; info.shark = k; info.sharkW = V3(x, .7, z); } }
     setCam(jumpCam(St)); gl.render(scene, cam); info.St = St; return info;
   }
   if(S.k === 'leash'){
@@ -446,18 +457,18 @@ function focusLines(K, a, col){ if(a <= 0) return; c.save(); c.globalAlpha = a; 
   for(let i = 0; i < 26; i++){ const an = i/26*6.283 + .3*rn(40 + i), w = .02 + .03*rn(70 + i), r0 = 340 + 140*rn(90 + i), R = 2600; c.beginPath(); c.moveTo(K.x + r0*Math.cos(an), K.y + r0*Math.sin(an));
     c.lineTo(K.x + R*Math.cos(an - w), K.y + R*Math.sin(an - w)); c.lineTo(K.x + R*Math.cos(an + w), K.y + R*Math.sin(an + w)); c.fill(); } c.restore(); }
 // 🩸 sang « South Park » : geyser pulsé rouge vif à contour sombre (aplats), taches sur l'objectif qui dégoulinent
-const B_END = 1.4, BLD = Array.from({length: 170}, (_, j) => ({te: .05 + j*.008, a: rn(900 + j), b: rn(1100 + j), s: rn(1300 + j), r: .03 + .04*rn(1500 + j)}));
-const SPLATS = [[190, 900, 84], [905, 660, 104], [250, 585, 58], [870, 1235, 64], [120, 1330, 48]];
+const B_END = 0.95, BLD = Array.from({length: 60}, (_, j) => ({te: .05 + j*.014, a: rn(900 + j), b: rn(1100 + j), s: rn(1300 + j), r: .02 + .025*rn(1500 + j)}));   // dosé : retour « too much »
+const SPLATS = [[905, 660, 70], [170, 1180, 48]];
 function blood(d){
   const pts = [];
   for(const b of BLD){ const t = d - b.te; if(t < 0) break; if(t > 1.5 || b.te > B_END) continue;
     const pr = (.5 + .5*Math.pow(Math.abs(Math.sin(b.te*10.5)), .6))*(b.te > .85 ? .6 : 1), o = kneeHist(b.te);   // ça gicle par à-coups, de moins en moins fort
-    const vy = (2.6 + 2.1*b.s)*pr, vz = (.9*Math.sin(b.te*7) + (b.a - .5)*1.3 + .4)*pr, y = o.y + vy*t - 4.9*t*t; if(y < -.02) continue;
+    const vy = (2.0 + 1.4*b.s)*pr, vz = (.9*Math.sin(b.te*7) + (b.a - .5)*1.3 + .4)*pr, y = o.y + vy*t - 4.9*t*t; if(y < -.02) continue;
     const p = P2(V3(o.x + .1 + (b.b - .5)*.8*t, y, o.z + vz*t)); pts.push([p.x, p.y, Math.max(5, b.r*p.m*(1 - .25*t))]); }
   c.save(); c.lineJoin = 'round'; c.lineWidth = 11; c.strokeStyle = '#6b0a0e'; pts.forEach(([x, y, r], j) => { blob(x, y, r, j); c.stroke(); });
   c.fillStyle = '#ee1620'; pts.forEach(([x, y, r], j) => { blob(x, y, r, j); c.fill(); });
   c.lineWidth = 6;
-  SPLATS.forEach(([x, y, r], j) => { const k = backOut(seg(d, 0.16 + j*0.09, 0.3 + j*0.09)); if(k <= 0) return; const drip = 190*seg(d, 0.4 + j*0.09, 1.9);
+  SPLATS.forEach(([x, y, r], j) => { const k = backOut(seg(d, 0.16 + j*0.09, 0.3 + j*0.09)); if(k <= 0) return; const drip = 90*seg(d, 0.4 + j*0.09, 1.9);
     c.fillStyle = '#d10f18'; c.beginPath(); c.moveTo(x - r*0.25, y); c.lineTo(x - r*0.25, y + r*0.6 + drip); c.arc(x - r*0.1, y + r*0.6 + drip, r*0.15, Math.PI, 0, true); c.lineTo(x + r*0.05, y); c.fill(); c.stroke();
     c.beginPath(); c.moveTo(x + r*0.3, y); c.lineTo(x + r*0.3, y + r*0.5 + drip*.55); c.arc(x + r*0.4, y + r*0.5 + drip*.55, r*0.1, Math.PI, 0, true); c.lineTo(x + r*0.5, y); c.fill(); c.stroke();
     blob(x, y, r*k, j + 3); c.fill(); c.stroke();
@@ -486,6 +497,8 @@ function jumpFx(tg, info){
     burst(Math.max(240, Math.min(W - 240, K.x + 350)), K.y - 300, 178, '#fde047', '#dc2626', 'OUCH!', '#dc2626', backOut(seg(d, 0, .22))*(1 - seg(d, 1.25, 1.4))*(1 + .05*Math.sin(d*30)*Math.exp(-d*3)), -.12 + .05*Math.sin(d*26)*Math.exp(-d*3));
     const kr = backOut(seg(d, .28, .5))*(1 - seg(d, 1.05, 1.2)); if(kr > 0){ c.save(); c.translate(Math.max(210, K.x - 215), K.y + 150); c.rotate(-.1); c.scale(kr, kr); c.textAlign = 'center'; shadowText('RRRIP!', 0, 0, 'italic 900 78px '+FONT, '#fff', 12); c.restore(); }
     const ps = bump(d, .98, 1.08, 1.4); if(ps > 0 && d < B_END){ c.save(); c.globalAlpha = ps; c.translate(kn.x + 120, kn.y - 30 - 30*seg(d, 1, 1.4)); c.rotate(-.15); shadowText('pssht', 0, 0, 'italic 900 56px '+FONT, '#fff', 9); c.restore(); }
+    if(info.shark > .35){ const sp = P2(info.sharkW), a = seg(info.shark, .35, .55); c.save(); c.globalAlpha = a; c.translate(sp.x, sp.y - 40 + 6*Math.sin(d*8)); c.rotate(-.08); c.textAlign = 'center';
+      shadowText(Math.floor(d*2.5) % 2 ? 'dun dun…' : 'dun…', 0, 0, 'italic 900 50px '+FONT, '#e2e8f0', 9); c.restore(); }
     // 🩹 pansement géant collé sur le genou : ça s'arrête net
     const kp = backOut(seg(d, 1.45, 1.62)); if(kp > 0){ const s = kn.m/360*kp; c.save(); c.translate(kn.x, kn.y); c.rotate(.5); c.scale(s, s); rr(-95, -34, 190, 68, 30); c.fillStyle = '#f2c9a0'; c.fill(); c.lineWidth = 6; c.strokeStyle = '#8a5a35'; c.stroke();
       rr(-34, -26, 68, 52, 10); c.fillStyle = '#fbe3cc'; c.fill(); c.fillStyle = '#8a5a35'; [[-62, -12], [-62, 12], [62, -12], [62, 12]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 4, 0, 7); c.fill(); }); c.restore();
