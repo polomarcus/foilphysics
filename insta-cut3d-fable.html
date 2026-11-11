@@ -133,7 +133,7 @@ function makeBoard(span){
 const SPAN = 0.93, BD = makeBoard(SPAN);
 
 /* ---------- le rider : squelette résolu par cinématique inverse, visage expressif ---------- */
-const suit = M('#171a21', .55), skin = M('#d39a74', .7), helmetM = M('#fbbf24', .35), white = M('#ffffff', .4), black = new THREE.MeshBasicMaterial({color: '#0b0b0f'});
+const suit = M('#171a21', .55), skin = M('#d39a74', .7), helmetM = M('#f4f6f8', .18, .05), helmetBand = M('#fbbf24', .3), helmetDark = M('#16181d', .45), white = M('#ffffff', .4), black = new THREE.MeshBasicMaterial({color: '#0b0b0f'});
 // pantalon anti-coupure : maille métallisée (texture hexagonale)
 const hexTex = (() => { const k = document.createElement('canvas'); k.width = k.height = 128; const x = k.getContext('2d'); x.fillStyle = '#b9c9da'; x.fillRect(0, 0, 128, 128);
   x.strokeStyle = '#5d7691'; x.lineWidth = 3; const r = 16, h = r*Math.sqrt(3);
@@ -154,7 +154,17 @@ const HU = (() => {
   // tête : grosse tête de dessin animé, casque ambre, yeux ronds, sourcils, bouche
   const head = new THREE.Group(); root.add(head);
   ball(.16, skin, head);
-  const helmet = new THREE.Mesh(new THREE.SphereGeometry(.174, 22, 12, 0, Math.PI*2, 0, Math.PI*.5), helmetM); helmet.rotation.x = -.5; helmet.position.y = .004; head.add(helmet);
+  // casque de sports nautiques (retour : le jaune passait pour des cheveux) : coque blanche brillante qui descend sur la nuque,
+  // visière noire, oreillettes, jugulaire, aérations, bande ambre
+  const hel = new THREE.Group(); hel.rotation.x = -.32; head.add(hel);
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(.182, 26, 14, 0, Math.PI*2, 0, Math.PI*.56), helmetM); shell.position.y = -.004; hel.add(shell);
+  const band = new THREE.Mesh(new THREE.SphereGeometry(.186, 8, 12, -.13, .26, 0, Math.PI*.5), helmetBand); band.rotation.y = Math.PI/2; hel.add(band);   // bande ambre d'avant en arrière
+  [-.07, 0, .07].forEach(x => { const v = new THREE.Mesh(new THREE.BoxGeometry(.022, .012, .1), helmetDark); v.position.set(x === 0 ? .055 : x, .176, -.03); v.rotation.x = .1; hel.add(v); });   // aérations
+  const visor = new THREE.Mesh(new THREE.RingGeometry(.16, .235, 24, 1, Math.PI*.22, Math.PI*.56).rotateX(-Math.PI/2), new THREE.MeshStandardMaterial({color: '#16181d', roughness: .4, side: THREE.DoubleSide}));
+  visor.rotation.y = Math.PI; visor.position.set(0, .03, 0); visor.rotateX(-.18); hel.add(visor);
+  [-1, 1].forEach(sd => { const ear = new THREE.Mesh(new THREE.SphereGeometry(.06, 14, 10), helmetDark); ear.scale.set(.45, 1, 1); ear.position.set(sd*.168, -.03, -.015); head.add(ear); });   // oreillettes
+  const strap = new THREE.Mesh(new THREE.TorusGeometry(.162, .009, 6, 28, Math.PI), helmetDark); strap.rotation.set(-.35, 0, Math.PI); strap.position.set(0, -.03, .02); head.add(strap);   // jugulaire sous le menton
+  const helmet = hel;
   const nose = ball(.024, skin, head); nose.position.set(0, -.025, .163);
   const eyes = [-1, 1].map(s => { const e = ball(.055, white, head); e.position.set(s*.064, .004, .136); const pu = ball(.023, black, head); const br = new THREE.Mesh(new THREE.BoxGeometry(.07, .016, .014), black); head.add(br); return {s, e, pu, br}; });
   const mouthO = ball(.05, black, head), mouthS = new THREE.Mesh(new THREE.TorusGeometry(.045, .01, 6, 14, Math.PI), black); head.add(mouthS);
