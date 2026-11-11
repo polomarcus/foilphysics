@@ -7,9 +7,9 @@ const out = path.join(path.dirname(new URL(import.meta.url).pathname), '../../vi
 const keyFile = path.join(os.homedir(), '.config/elevenlabs/key');
 const KEY = fs.existsSync(keyFile) ? fs.readFileSync(keyFile, 'utf8').trim() : null, VOICE = process.env.ELEVEN_VOICE;
 const words = t => t.split(/\s+/).filter(Boolean);
-async function eleven(text, file){
+async function eleven(text, file, sc = {}){
   const r = await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+VOICE+'/with-timestamps?output_format=mp3_44100_128', {method:'POST',
-    headers:{'xi-api-key':KEY, 'Content-Type':'application/json'}, body: JSON.stringify({text, model_id:'eleven_multilingual_v2', voice_settings:{stability:0.45, similarity_boost:0.8, style:0.35}})});
+    headers:{'xi-api-key':KEY, 'Content-Type':'application/json'}, body: JSON.stringify({text, model_id:'eleven_multilingual_v2', voice_settings:{stability: sc.stability ?? 0.45, similarity_boost:0.8, style: sc.style ?? 0.35}})});
   if(!r.ok) throw new Error('ElevenLabs '+r.status+' '+(await r.text()).slice(0, 200));
   const j = await r.json(); fs.writeFileSync(file.replace(/\.wav$/, '.mp3'), Buffer.from(j.audio_base64, 'base64'));
   const A = j.alignment, W = []; let cur = null;   // caractères → mots
@@ -40,15 +40,15 @@ for(const [i, s] of spec.scenes.entries()){
     console.log(i, 'groupe', s.group, r.dur.toFixed(2)+' s', offs.map(x => x && x.toFixed(2)).join(' / ')+(prev ? ' (réutilisé)' : ''));
     continue;
   }
-  const f = path.join(out, 'scene-'+i+'.wav'), prev = old && old.voice === man.voice && old.scenes.find(o => o.say === s.say && fs.existsSync(path.join(out, o.file)));
+  const f = path.join(out, 'scene-'+i+'.wav'), prev = old && old.voice === man.voice && old.scenes.find(o => o.say === s.say && (o.style ?? null) === (s.style ?? null) && fs.existsSync(path.join(out, o.file)));
   let r;
   if(prev){ const nf = 'scene-'+i+path.extname(prev.file); if(prev.file !== nf) fs.copyFileSync(path.join(out, prev.file), path.join(out, nf)); r = {file: nf, dur: prev.dur, words: prev.words}; console.log(i, s.kind, '(réutilisé)'); }
-  else r = KEY && VOICE ? await eleven(s.say, f) : mac(s.say.replace(/<[^>]+>/g, ' '), f);
+  else r = KEY && VOICE ? await eleven(s.say, f, s) : mac(s.say.replace(/<[^>]+>/g, ' '), f);
   r.words = r.words.filter(w => !/[<>]|^(break|time=)/.test(w.w));   // balises de pause : pas des mots
   if(s.beep){ const ia = r.words.findIndex(w => w.w.replace(/[^\p{L}]/gu, '') === s.beep[0]), a = r.words[ia], c = r.words[ia + 1];
     if(a && c){ const t0 = a.t1 + 0.08, t1 = Math.max(t0 + 0.35, c.t0 - 0.08); r.beep = {t0, t1}; r.words.splice(ia + 1, 0, {w: '#@%!', t0, t1}); } }
   const at = s.at ? r.words.find(w => w.w === s.at || w.w.replace(/[^\p{L}\p{N}]/gu, '') === s.at.replace(/[^\p{L}\p{N}]/gu, '')) : null;
   const norm = x => x.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase(), gw = s.gain ? r.words.find(w => norm(w.w) === norm(s.gain)) : null;
-  man.scenes.push({kind: s.kind, say: s.say, key: s.key, nocap: !!s.nocap, at: at ? at.t0 : null, gain: gw ? gw.t0 : null, ...r}); console.log(i, s.kind, r.dur.toFixed(2)+' s', r.words.length+' mots');
+  man.scenes.push({kind: s.kind, say: s.say, style: s.style ?? null, key: s.key, nocap: !!s.nocap, at: at ? at.t0 : null, gain: gw ? gw.t0 : null, ...r}); console.log(i, s.kind, r.dur.toFixed(2)+' s', r.words.length+' mots');
 }
 fs.writeFileSync(path.join(out, 'manifest.json'), JSON.stringify(man, null, 1)); console.log('moteur', man.engine, '→', out);

@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vidéo Insta 3D — protection anti-coupure</title>
+<!-- 🎬 Vidéo Insta 3D (locale, jamais déployée) : « Your foil has blades » — départ sauté raté (genou contre le bord arrière du mât),
+     « OUCH! » façon BD, histoire du leash (« kook cord » dans les années 70), rembobinage, même saut avec un pantalon anti-coupure (« CLINK! »),
+     3 règles, « Safety has no price ». Moteur repris de insta-carve3d.html. 9:16, 1080 × 1920. ?voice=cut3d-en · ?sheet=t1,t2,… -->
+<style>
+  html, body{margin:0; background:#000; color:#e2e8f0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}
+  .wrap{display:flex; gap:24px; padding:16px; align-items:flex-start; flex-wrap:wrap; justify-content:center;}
+  #stage{width:min(calc(min(92vh, 1280px)*9/16), 100%); aspect-ratio:9/16; border-radius:14px; box-shadow:0 10px 40px rgba(0,0,0,.6); background:#0b1222;}
+  .side{flex:1 1 260px; max-width:340px; font-size:14px; line-height:1.5; color:#94a3b8;}
+  .side h1{color:#f1f5f9; font-size:20px; margin:0 0 8px;}
+  .side button{display:block; width:100%; margin:8px 0; padding:10px 14px; border-radius:999px; border:1px solid #fbbf24; background:transparent; color:#fbbf24; font:inherit; font-weight:800; cursor:pointer;}
+  .side button.main{background:#fbbf24; color:#1e1b0b;}
+  #st{color:#f1f5f9; font-weight:700; min-height:1.5em;}
+  #gl{position:absolute; left:-5000px; top:0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <canvas id="stage" width="1080" height="1920"></canvas>
+  <div class="side">
+    <h1>🎬 Your foil has blades (3D)</h1>
+    <p>Départ sauté raté, « OUCH! », histoire du leash, rembobinage, même saut protégé. 9:16, 1080 × 1920.</p>
+    <button class="main" id="rec">⏺ Enregistrer</button>
+    <button id="play">▶ Prévisualiser</button>
+    <div id="st">chargement…</div>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+const W = 1080, H = 1920, cv = document.getElementById('stage'), c = cv.getContext('2d'), st = document.getElementById('st');
+const FONT = 'system-ui, -apple-system, sans-serif';
+const cl = v => Math.max(0, Math.min(1, v)), seg = (t, a, b) => cl((t - a)/(b - a)), lerp = (a, b, k) => a + (b - a)*k;
+const ease = v => { v = cl(v); return v < .5 ? 2*v*v : 1 - (-2*v + 2)**2/2; }, backOut = v => { v = cl(v); const s = 1.70158; return 1 + (s + 1)*(v - 1)**3 + s*(v - 1)**2; };
+const rr = (x, y, w, h, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); };
+
+/* ---------- eau plate (petites rides) ---------- */
+const height = (x, z, t) => 0.025*Math.sin(0.9*x + 1.3*t) + 0.018*Math.sin(1.4*z - 1.7*t + 0.6*x) + 0.01*Math.sin(2.7*x + 2.1*z + 2.9*t);
+
+/* ---------- Three.js ---------- */
+const gl = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true}); gl.setPixelRatio(1); gl.setSize(W, H); gl.domElement.id = 'gl'; document.body.appendChild(gl.domElement);
+gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.05;
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#9fb7cc'); scene.fog = new THREE.Fog('#a9bfd2', 40, 170);
+const cam = new THREE.PerspectiveCamera(42, W/H, 0.05, 400);
+scene.add(new THREE.HemisphereLight('#dbe8f5', '#244a63', 1.1));
+const sun = new THREE.DirectionalLight('#fff4e0', 2.2); sun.position.set(-30, 40, -20); scene.add(sun);
+const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, fog: false,
+  vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }',
+  fragmentShader: 'varying vec3 vP; void main(){ float h = clamp(vP.y, 0.0, 1.0); vec3 c = mix(vec3(0.70,0.79,0.86), vec3(0.36,0.55,0.74), pow(h, 0.55)); gl_FragColor = vec4(c, 1.0); }'}));
+scene.add(sky);
+// mer légèrement transparente : on voit le foil sous l'eau
+const seaU = {t: {value: 0}, sunDir: {value: new THREE.Vector3(-30, 40, -20).normalize()}, camPos: {value: new THREE.Vector3()}};
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(220, 220, 300, 300).rotateX(-Math.PI/2), new THREE.ShaderMaterial({uniforms: seaU, transparent: true,
+  vertexShader: `uniform float t; varying vec3 vW; varying vec3 vN;
+    float hgt(float x, float z){ return 0.025*sin(0.9*x + 1.3*t) + 0.018*sin(1.4*z - 1.7*t + 0.6*x) + 0.01*sin(2.7*x + 2.1*z + 2.9*t); }
+    void main(){ vec3 p = position; float h = hgt(p.x, p.z), e = 0.1; p.y = h;
+      vN = normalize(vec3(-(hgt(p.x + e, p.z) - h)/e, 1.0, -(hgt(p.x, p.z + e) - h)/e));
+      vec4 w = modelMatrix*vec4(p, 1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `uniform vec3 sunDir; uniform vec3 camPos; varying vec3 vW; varying vec3 vN;
+    void main(){ vec3 V = normalize(camPos - vW), N = normalize(vN);
+      float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+      vec3 col = mix(vec3(0.08, 0.38, 0.48), vec3(0.72, 0.81, 0.88), fres*0.7);
+      float spec = pow(max(dot(reflect(-sunDir, N), V), 0.0), 120.0); col += vec3(1.0, 0.95, 0.85)*spec*1.4;
+      float d = length(camPos - vW); col = mix(col, vec3(0.66, 0.75, 0.82), smoothstep(50.0, 160.0, d));
+      gl_FragColor = vec4(col, mix(0.62, 1.0, max(fres, smoothstep(20.0, 60.0, d)))); }`}));
+sea.renderOrder = 2; scene.add(sea);
+
+/* ---------- ponton haut (~1 m) ---------- */
+const M = (col, r = .6, m = 0) => new THREE.MeshStandardMaterial({color: col, roughness: r, metalness: m});
+const wood = M('#8b6b4a', .85), woodD = M('#6b4f35', .9);
+const dock = new THREE.Group(); scene.add(dock);
+{ const deck = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.12, 7), wood); deck.position.set(0, 0.94, 5.5); dock.add(deck);
+  for(let i = 0; i < 14; i++){ const pl = new THREE.Mesh(new THREE.BoxGeometry(2.62, 0.122, 0.02), woodD); pl.position.set(0, 0.94, 2.25 + i*0.5); dock.add(pl); }
+  [[-1.2, 2.1], [1.2, 2.1], [-1.2, 5], [1.2, 5], [-1.2, 8.8], [1.2, 8.8]].forEach(([x, z]) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 3, 10), woodD); p.position.set(x, -0.6, z); dock.add(p); }); }
+
+/* ---------- planche + foil (bords arrière en rouge, qui peuvent s'allumer) ---------- */
+const boardM = M('#f3efe6', .35), carbon = M('#1f2933', .4, .3), accent = M('#fbbf24', .4);
+const redM = new THREE.MeshBasicMaterial({color: '#ff3b3b', transparent: true, opacity: 0, depthTest: false});
+function makeBoard(span){
+  const root = new THREE.Group(), tilt = new THREE.Group(); root.add(tilt);
+  tilt.add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.07, 1.25, 4, 1, 8), boardM));
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.02, 1.27), accent); rail.position.y = -0.03; tilt.add(rail); tilt.userData.rail = rail;
+  const mast = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.75, 0.12), carbon); mast.position.set(0, -0.41, 0.05); tilt.add(mast);
+  const fus = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.75, 8).rotateX(Math.PI/2), carbon); fus.position.set(0, -0.78, 0.05); tilt.add(fus);
+  const wing = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 8), carbon); wing.scale.set(span/2/0.5, 0.025/0.5, 0.11/0.5); wing.position.set(0, -0.79, -0.3); tilt.add(wing);
+  const stab = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 6), carbon); stab.scale.set(0.42/2/0.5, 0.015/0.5, 0.06/0.5); stab.position.set(0, -0.78, 0.42); tilt.add(stab);
+  const edge = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), redM); m.position.set(x, y, z); m.renderOrder = 5; tilt.add(m); };
+  edge(0.014, 0.74, 0.014, 0, -0.41, 0.112);                 // bord arrière du mât
+  edge(span*0.78, 0.014, 0.014, 0, -0.79, -0.196);           // bord arrière de l'aile
+  edge(0.34, 0.012, 0.012, 0, -0.78, 0.452);                 // bord arrière du stab
+  scene.add(root); return {root, tilt};
+}
+const BD = makeBoard(0.93);
+
+/* ---------- le rider : articulations libres (cylindres + rotules) ---------- */
+const suit = M('#16181d', .55), skin = M('#c98f6b', .7);
+// pantalon anti-coupure : maille métallisée (texture hexagonale)
+const hexTex = (() => { const k = document.createElement('canvas'); k.width = k.height = 128; const x = k.getContext('2d'); x.fillStyle = '#5b6b7d'; x.fillRect(0, 0, 128, 128);
+  x.strokeStyle = '#c7d6e6'; x.lineWidth = 3; const r = 16, h = r*Math.sqrt(3);
+  for(let j = -1; j < 6; j++) for(let i = -1; i < 6; i++){ const cx = i*1.5*r, cy = j*h + (i % 2 ? h/2 : 0); x.beginPath(); for(let a = 0; a < 6; a++){ const an = a*Math.PI/3; x.lineTo(cx + r*Math.cos(an), cy + r*Math.sin(an)); } x.closePath(); x.stroke(); }
+  const t = new THREE.CanvasTexture(k); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 3); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const armorM = new THREE.MeshStandardMaterial({color: '#cfe0f2', map: hexTex, roughness: .28, metalness: .75, emissive: '#1d3a5c', emissiveIntensity: .35});
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const HU = (() => {
+  const root = new THREE.Group(); scene.add(root);
+  const cyl = (r, mat) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 14), mat); root.add(m); return m; };
+  const ball = (r, mat) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), mat); root.add(m); return m; };
+  const box = mat => { const m = new THREE.Mesh(new THREE.BoxGeometry(.26, .06, .11), mat); root.add(m); return m; };
+  const P = {thF: cyl(.075, suit), shF: cyl(.062, suit), thB: cyl(.075, suit), shB: cyl(.062, suit), torso: cyl(.14, suit),
+    uaF: cyl(.048, suit), faF: cyl(.042, suit), uaB: cyl(.048, suit), faB: cyl(.042, suit),
+    kF: ball(.07, suit), kB: ball(.07, suit), hF: ball(.077, suit), hB: ball(.077, suit), fF: box(suit), fB: box(suit),
+    pel: ball(.15, suit), che: ball(.15, suit), sF: ball(.05, suit), sB: ball(.05, suit), eF: ball(.046, suit), eB: ball(.046, suit), wF: ball(.05, skin), wB: ball(.05, skin),
+    head: ball(.105, skin)};
+  const legs = [P.thF, P.shF, P.thB, P.shB, P.kF, P.kB, P.hF, P.hB];
+  const put = (m, a, b) => { const d = b.clone().sub(a), L = d.length(); m.position.copy(a).add(b).multiplyScalar(.5); m.scale.set(1, Math.max(.01, L), 1); m.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); };
+  function set(J){
+    put(P.thF, J.Hf, J.Kf); put(P.shF, J.Kf, J.Ff); put(P.thB, J.Hb, J.Kb); put(P.shB, J.Kb, J.Fb); put(P.torso, J.P, J.C);
+    put(P.uaF, J.Sf, J.Ef); put(P.faF, J.Ef, J.Wf); put(P.uaB, J.Sb, J.Eb); put(P.faB, J.Eb, J.Wb);
+    [['kF', 'Kf'], ['kB', 'Kb'], ['hF', 'Hf'], ['hB', 'Hb'], ['pel', 'P'], ['che', 'C'], ['sF', 'Sf'], ['sB', 'Sb'], ['eF', 'Ef'], ['eB', 'Eb'], ['wF', 'Wf'], ['wB', 'Wb'], ['head', 'Hd']].forEach(([m, j]) => P[m].position.copy(J[j]));
+    P.fF.position.copy(J.Ff).add(V3(.03, -.01, 0)); P.fB.position.copy(J.Fb).add(V3(.03, -.01, 0));
+  }
+  return {root, set, armor: on => legs.forEach(m => m.material = on ? armorM : suit)};
+})();
+// poses (repère : origine = dessus de la planche au centre, axe planche = z, nez vers −z, orteils vers +x)
+const POSE = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, V3(...v)]));
+const RIDE = POSE({Ff: [0, .06, -.30], Fb: [0, .06, .30], Kf: [.17, .40, -.27], Kb: [.15, .38, .22], Hf: [.03, .74, -.10], Hb: [.03, .74, .10],
+  P: [.03, .76, 0], C: [.13, 1.13, -.06], Sf: [.13, 1.10, -.19], Sb: [.13, 1.10, .13], Hd: [.16, 1.33, -.10], Ef: [.26, 1.00, -.42], Wf: [.30, .92, -.66], Eb: [.24, .98, .36], Wb: [.28, .88, .58]});
+const CROUCH = POSE({Ff: [0, .06, -.30], Fb: [0, .06, .30], Kf: [.28, .32, -.28], Kb: [.26, .31, .24], Hf: [.0, .58, -.10], Hb: [.0, .58, .10],
+  P: [0, .6, 0], C: [.22, .93, -.03], Sf: [.22, .9, -.16], Sb: [.22, .9, .12], Hd: [.3, 1.1, -.04], Ef: [.02, .72, -.2], Wf: [-.12, .56, -.18], Eb: [.02, .72, .24], Wb: [-.12, .56, .22]});
+const AIR = POSE({Ff: [.05, .28, -.32], Fb: [.05, .28, .32], Kf: [.3, .58, -.26], Kb: [.3, .58, .24], Hf: [.05, .84, -.10], Hb: [.05, .84, .10],
+  P: [.05, .86, 0], C: [.14, 1.22, -.05], Sf: [.14, 1.19, -.18], Sb: [.14, 1.19, .12], Hd: [.18, 1.42, -.08], Ef: [.32, 1.32, -.36], Wf: [.38, 1.55, -.5], Eb: [.3, 1.3, .34], Wb: [.38, 1.52, .5]});
+// pied arrière à côté de la planche : la jambe tombe le long du bord, le genou vient sur le bord arrière du mât
+const MISS = POSE({Ff: [0, .06, -.30], Fb: [-.34, -.52, .30], Kf: [.2, .32, -.25], Kb: [-.08, -.13, .16], Hf: [-.06, .5, -.06], Hb: [-.1, .48, .1],
+  P: [-.08, .52, 0], C: [-.16, .88, -.05], Sf: [-.16, .86, -.18], Sb: [-.16, .86, .12], Hd: [-.2, 1.08, -.08], Ef: [-.1, 1.12, -.45], Wf: [-.05, 1.38, -.62], Eb: [-.22, 1.12, .4], Wb: [-.28, 1.4, .56]});
+// dans l'eau, tête dehors, pouce levé
+const TREAD = POSE({Ff: [-.1, -.55, -.15], Fb: [-.1, -.6, .2], Kf: [.05, -.2, -.15], Kb: [0, -.25, .2], Hf: [0, .12, -.08], Hb: [0, .12, .08],
+  P: [0, .14, 0], C: [0, .52, 0], Sf: [0, .5, -.16], Sb: [0, .5, .16], Hd: [0, .74, 0], Ef: [.1, .78, -.3], Wf: [.12, 1.06, -.34], Eb: [.15, .4, .35], Wb: [.25, .3, .45]});
+const mix = (A, B, k) => Object.fromEntries(Object.keys(A).map(j => [j, A[j].clone().lerp(B[j], k)]));
+
+/* ---------- le saut (temps physique u, en s) ---------- */
+const UI = 1.1;   // impact du genou
+const DOCK_Z = 2.15, DECK_Y = 1.0, FLOAT_Y = 0.04, TOP = 0.035;
+const zLand = 0.9, uLand = 0.75, boardZ = u => u < uLand ? null : zLand - 2.2*(1 - Math.exp(-1.4*(u - uLand)))/1.4;   // freinée par l'eau : reste dans le cadre
+function jumpPose(u, prot){
+  // planche : tenue à la hanche → lancée → glisse
+  let bz, by, brx = 0, brz = 0;
+  if(u < 0.3){ bz = DOCK_Z - 0.62; by = DECK_Y + 0.72 + 0.06*seg(u, 0.1, 0.3)*-1; brx = 0.15; }
+  else if(u < uLand){ const s = seg(u, 0.3, uLand); bz = lerp(DOCK_Z - 0.62, zLand, s); by = lerp(DECK_Y + 0.66, FLOAT_Y, s) + 0.35*s*(1 - s); brx = lerp(0.15, 0, s); }
+  else { bz = boardZ(u); by = FLOAT_Y; }
+  // rider
+  let rz, ry, J, rotZ = 0; const zPop = boardZ(1.75) + 0.45;
+  const zl = boardZ(0.95);
+  if(u < 0.35){ rz = DOCK_Z; ry = DECK_Y; J = mix(RIDE, CROUCH, ease(seg(u, 0.05, 0.33))); }
+  else if(u < 0.95){ const s = seg(u, 0.35, 0.95); rz = lerp(DOCK_Z, zl, s); ry = lerp(DECK_Y, FLOAT_Y + TOP, s) + 1.3*s*(1 - s);
+    J = s < .35 ? mix(CROUCH, AIR, ease(s/.35)) : mix(AIR, RIDE, ease((s - .35)/.65)); }
+  else if(u <= UI || !prot){ const s = ease(seg(u, 0.95, UI)); rz = boardZ(Math.min(u, UI)); ry = FLOAT_Y + TOP - 0.02*s; J = mix(RIDE, MISS, s); brz = -0.22*s; }
+  else if(u < 1.75){ const s = ease(seg(u, UI, 1.75)); rz = lerp(boardZ(u), zPop, s); ry = FLOAT_Y + TOP - 0.55*s; J = MISS; rotZ = 1.3*s; brz = -0.22*(1 - s); }
+  else { const s = ease(seg(u, 1.9, 2.3)); rz = zPop; ry = lerp(-1.4, -0.62, s) + 0.03*Math.sin(u*5); J = TREAD; rotZ = 0; brz = 0;
+    if(u < 1.9) ry = -1.4; }
+  if(u > UI && !prot){ bz = boardZ(UI); brz = -0.22; }
+  return {bz, by, brx, brz, rz, ry, J, rotZ};
+}
+
+/* ---------- planches de surf (histoire du leash) ---------- */
+const surf = new THREE.Group(); scene.add(surf);
+const surfM = M('#f4f1ea', .35), stripeM = M('#e4572e', .5), leashM = M('#111418', .5);
+function surfBoard(x, z, coil, rot){
+  const g = new THREE.Group(); g.position.set(x, 0.03, z); g.rotation.y = rot || 0;
+  const b = new THREE.Mesh(new THREE.SphereGeometry(0.5, 28, 10), surfM); b.scale.set(0.27/0.5, 0.035/0.5, 1.1/0.5); g.add(b);
+  const s = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.04, 1.8), stripeM); s.position.y = 0.012; g.add(s);
+  const pts = [V3(0, 0.03, 1.02)];
+  if(coil) for(let i = 0; i <= 28; i++){ const a = i*0.5, r = 0.18 + i*0.004; pts.push(V3(0.05 + r*Math.cos(a), 0.035, 1.35 + r*Math.sin(a) + i*0.006)); }
+  else for(let i = 1; i <= 10; i++) pts.push(V3(0.07*Math.sin(i*1.1), 0.03, 1.02 + i*0.16));
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.012, 6), leashM));
+  const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.022, 8, 18), leashM); cuff.position.copy(pts[pts.length - 1]); cuff.rotation.x = Math.PI/2; g.add(cuff);
+  surf.add(g); return g;
+}
+const S70 = surfBoard(0, 0, true, 0.3), NOW = [-1.6, -0.8, 0, 0.8, 1.6].map((x, i) => surfBoard(x, 0.15*Math.sin(i*2), false, 0.04*Math.sin(i*3)));
+surf.position.set(30, 0, -30);
+
+/* ---------- scènes ---------- */
+const SC = [   // t0/t1 recalés sur la voix
+  {k: 'hook', t0: 0, t1: 4.5},
+  {k: 'ouch', t0: 0, t1: 6.6},
+  {k: 'leash', t0: 0, t1: 7},
+  {k: 'protected', t0: 0, t1: 7.8},
+  {k: 'rules', t0: 0, t1: 5},
+  {k: 'end', t0: 0, t1: 5.6},
+  {k: 'cta', t0: 0, t1: 4.5},
+];
+let TOTAL = 0; { let a = 0; SC.forEach(s => { const d = s.t1 - s.t0; s.t0 = a; s.t1 = a + d; a += d; }); TOTAL = a; }
+const VOICE_ID = (/[?&]voice=([\w-]+)/.exec(location.search) || [])[1], LEAD = 0.12; let VOICE = null, ACTX = null;
+async function loadVoice(){
+  if(!VOICE_ID) return; const base = 'videos-insta/voice/'+VOICE_ID+'/', man = await (await fetch(base+'manifest.json?v='+Date.now())).json();
+  ACTX = new (window.AudioContext || window.webkitAudioContext)();
+  for(const v of man.scenes) v.buf = await ACTX.decodeAudioData(await (await fetch(base+v.file+'?v='+Date.now())).arrayBuffer());
+  VOICE = man; let acc = 0;
+  // rythme serré : chaque scène s'arrête juste après sa phrase ; sauf l'image qui doit finir (pansement, pouce levé, bouton)
+  const need = {ouch: atOf(1, 1.5) + 1.25, protected: atOf(3, 4.4) + 1.35, cta: 0, hook: 0, leash: 0, rules: 0, end: 0};
+  SC.forEach((sc, i) => { const v = VOICE.scenes[i], d = Math.max(need[sc.k] || 0, v ? LEAD + v.dur + 0.12 : sc.t1 - sc.t0); sc.t0 = acc; sc.t1 = acc + d; acc += d; });
+  TOTAL = acc;
+}
+const sceneAt = tg => SC.find(s => tg >= s.t0 && tg < s.t1) || SC[SC.length - 1];
+const atOf = (i, def) => VOICE && VOICE.scenes[i] && VOICE.scenes[i].at != null ? LEAD + VOICE.scenes[i].at : def;
+// minutage du saut : impact du genou calé sur « cuts » (scène 1) et sur « nothing » (scène 3)
+function ouchTime(lt){ const ti = atOf(1, 2.4) - 0.05, s0 = 0.25, slow = Math.max(1.3, (ti - s0)/UI); return {u: Math.min(UI, Math.max(0, (lt - s0)/slow)), ti: s0 + UI*slow}; }
+const RW0 = 0.15, RW1 = 1.15;   // rembobinage (scène 3)
+function protTime(lt){ const ti = atOf(3, 4.5) - 0.12, s0 = RW1 + 0.15, slow = Math.max(1.2, Math.min(3, (ti - s0)/UI));
+  if(lt < RW0) return {u: UI, prot: false, rw: 0, ti: s0 + UI*slow};
+  if(lt < RW1) return {u: UI*(1 - ease(seg(lt, RW0, RW1))), prot: false, rw: 1, ti: s0 + UI*slow};
+  const tI = s0 + UI*slow, u = lt < tI ? Math.max(0, (lt - s0)/slow) : UI + (lt - tI)/0.75;
+  return {u, prot: true, rw: 0, ti: tI}; }
+
+/* ---------- caméra ---------- */
+let camS = null;
+const proj = v => { const p = v.clone().project(cam); return {x: (p.x*.5 + .5)*W, y: (-p.y*.5 + .5)*H}; };
+function setCam(C, snap){ const k = snap || !camS ? 1 : 0.1; camS = camS && !snap ? {pos: camS.pos.map((v, i) => lerp(v, C.pos[i], k)), look: camS.look.map((v, i) => lerp(v, C.look[i], k))} : C;
+  cam.position.set(...camS.pos); cam.lookAt(...camS.look); seaU.camPos.value.copy(cam.position); sky.position.copy(cam.position); }
+// balade (règles / fin) : trajectoire en x, petits virages
+const ride = t => ({x: 4.4*t, z: -0.8*Math.sin(0.8*t)});
+function rideAt(t){ const p = ride(t), q = ride(t + 0.05), dx = q.x - p.x, dz = q.z - p.z; return {x: p.x, z: p.z, head: Math.atan2(dx, -dz)}; }
+
+let lastScene = null; const IMPACT = {};
+function render3d(tg){
+  const S = sceneAt(tg), i = SC.indexOf(S), lt = tg - S.t0, snap = S !== lastScene && !RUN.cont ? true : S !== lastScene; lastScene = S;
+  seaU.t.value = tg;
+  const info = {S, i, lt};
+  // valeurs par défaut
+  dock.visible = true; BD.root.visible = true; BD.tilt.userData.rail.visible = true; HU.root.visible = true; surf.visible = false; redM.opacity = 0;
+  if(S.k === 'hook'){
+    // planche retournée sur le ponton, foil en l'air : les bords arrière s'allument en rouge
+    HU.root.visible = false; BD.tilt.userData.rail.visible = false; BD.root.position.set(0, DECK_Y + 0.036, 4.2); BD.root.rotation.set(0, 0, 0); BD.tilt.rotation.set(0, 0, Math.PI);
+    redM.opacity = seg(lt, 0.9, 1.5)*(0.75 + 0.25*Math.sin(lt*7));
+    const a = -1.35 + 0.28*lt, R = 3.3;
+    setCam({pos: [R*Math.cos(a), DECK_Y + 1.25 + 0.08*lt, 4.2 + R*Math.sin(a)], look: [0, DECK_Y + 0.15, 4.2]}, snap || lt < 0.02);
+    gl.render(scene, cam); return info;
+  }
+  if(S.k === 'ouch' || S.k === 'protected'){
+    let u, prot = false;
+    if(S.k === 'ouch'){ const o = ouchTime(lt); u = o.u; info.ti = o.ti; info.frozen = lt >= o.ti; }
+    else { const o = protTime(lt); u = o.u; prot = o.prot; info.rw = o.rw; info.ti = o.ti; info.after = lt >= o.ti; }
+    HU.armor(prot || (S.k === 'protected' && lt >= RW1 - 0.05));
+    const P = jumpPose(u, prot);
+    BD.root.position.set(0, P.by, P.bz); BD.root.rotation.set(0, 0, 0); BD.tilt.rotation.set(P.brx, 0, P.brz);
+    HU.root.position.set(0, P.ry, P.rz); HU.root.rotation.set(0, 0, P.rotZ); HU.set(P.J);
+    redM.opacity = S.k === 'ouch' && info.frozen ? 0.9 : 0;
+    setCam({pos: [-6.8, 1.55, 0.75], look: [0, 0.95, 0.7]}, true);
+    gl.render(scene, cam);
+    HU.root.updateMatrixWorld(true);
+    info.knee = proj(HU.root.localToWorld(P.J.Kb.clone())); info.head = proj(HU.root.localToWorld(P.J.Hd.clone())); info.hand = proj(HU.root.localToWorld(P.J.Wf.clone()));
+    if(u <= UI + 0.02) IMPACT[S.k] = info.knee; info.impact = IMPACT[S.k] || info.knee; info.u = u; return info;
+  }
+  if(S.k === 'leash'){
+    dock.visible = false; BD.root.visible = false; HU.root.visible = false; surf.visible = true;
+    const sw = atOf(2, 3.6), now = lt >= sw; info.sw = sw; info.now = now;
+    S70.visible = !now; NOW.forEach(g => g.visible = now);
+    const o = surf.position;
+    if(!now) setCam({pos: [o.x - 1.6, 3.6 - 0.1*lt, o.z + 4.6], look: [o.x + 0.1, -0.35, o.z + 0.75]}, snap || lt < 0.02);
+    else { const l2 = lt - sw; setCam({pos: [o.x - 2.4, 5.4 + 0.1*l2, o.z + 5.6], look: [o.x, -0.6, o.z + 1.1]}, l2 < 0.03); }
+    gl.render(scene, cam); return info;
+  }
+  // balade protégée : règles / fin / cta
+  dock.visible = false; HU.armor(true);
+  const base = S.k === 'rules' ? 0 : S.k === 'end' ? 8 : 16, p = rideAt(base + lt), y = height(p.x, p.z, tg) + 0.45;
+  BD.root.position.set(p.x, y, p.z - 6); BD.root.rotation.set(0, -p.head, 0); BD.tilt.rotation.set(-0.05 + 0.06*Math.sin(tg*6), 0, 0.12*Math.sin(0.8*(base + lt)));
+  BD.tilt.add(HU.root); HU.root.position.set(0, 0.04 + 0.05*Math.sin(tg*6), 0); HU.root.rotation.set(0, 0, 0); HU.set(RIDE);
+  const P = BD.root.position;
+  const C = S.k === 'rules' ? {pos: [P.x - 2.6, 2.4, P.z - 6.6], look: [P.x + 0.4, 1.75, P.z]}
+    : S.k === 'end' ? {pos: [P.x - 6.5, 3.0, P.z - 4.2], look: [P.x + 1, 1.4, P.z + 0.4]}
+    : (a => ({pos: [P.x + 8*Math.cos(a), 3.2 + 0.4*lt, P.z + 8*Math.sin(a)], look: [P.x, 1.9, P.z]}))(-1.9 + 0.9*lt);   // tour rapide autour du rider
+  setCam(C, snap);
+  gl.render(scene, cam);
+  return info;
+}
+// la planche porte le rider seulement pendant la balade ; sinon il revient dans la scène
+const detach = () => { if(HU.root.parent !== scene) scene.add(HU.root); };
+
+/* ---------- textes ---------- */
+const TXT = [
+  {ti: 'Your foil has blades', su: 'wing edges · **back of the mast**'},
+  {ti: 'One missed jump…', su: ''},
+  {ti: '1970s', su: 'the leash = “**kook cord**” 🤡', alt: {ti: 'Today', su: '**nobody** paddles out without one 🤙'}},
+  {ti: 'Same jump, protected', su: 'cut-resistant leggings 😎', chips: [['we’re just early', '#93c5fd']], chipAt: 2.4},
+  {ti: '3 rules', su: '', chips: [['🪜 Jump low', '#fbbf24'], ['🌊 Flat water', '#38bdf8'], ['😮‍💨 Stop when tired', '#fca5a5']]},
+  {ti: 'Safety has no price', su: 'foil edges cut · **protect your legs**'},
+  {ti: 'Protect your legs!', su: 'full **safety guide** 👇', cta: true},
+];
+function shadowText(txt, x, y, font, col, ow){ c.font = font; c.lineJoin = 'round'; c.lineWidth = ow; c.strokeStyle = 'rgba(5,10,25,.55)'; c.strokeText(txt, x, y); c.fillStyle = col; c.fillText(txt, x, y); }
+function rich(txt, x, y, size){
+  const sg = txt.split('**'); c.font = '800 '+size+'px '+FONT; const tw = sg.reduce((a, s) => a + c.measureText(s).width, 0), z = Math.min(1, (W - 80)/tw); let cx = x - tw*z/2;
+  c.save(); c.textAlign = 'left'; sg.forEach((s, j) => { const f = '800 '+Math.floor(size*z)+'px '+FONT; c.font = f; shadowText(s, cx, y, f, j % 2 ? '#fbbf24' : '#f8fafc', 10); cx += c.measureText(s).width; }); c.restore(); }
+// bulle BD : étoile + texte
+function burst(x, y, r, fill, stroke, txt, tcol, k, rot){
+  c.save(); c.translate(x, y); c.rotate(rot); c.scale(k, k);
+  c.beginPath(); for(let a = 0; a < 28; a++){ const an = a*Math.PI/14, rad = a % 2 ? r*0.68 : r*(1 + 0.08*Math.sin(a*2.3)); c.lineTo(rad*Math.cos(an)*1.25, rad*Math.sin(an)); } c.closePath();
+  c.fillStyle = fill; c.fill(); c.lineWidth = 12; c.strokeStyle = stroke; c.lineJoin = 'round'; c.stroke();
+  c.font = '900 '+Math.round(r*0.62)+'px '+FONT; c.textAlign = 'center'; c.lineWidth = 14; c.strokeStyle = '#fff'; c.strokeText(txt, 0, r*0.22); c.fillStyle = tcol; c.fillText(txt, 0, r*0.22);
+  c.restore(); }
+const noise = (() => { const k = document.createElement('canvas'); k.width = 360; k.height = 640; const x = k.getContext('2d'), d = x.createImageData(360, 640);
+  for(let i = 0; i < d.data.length; i += 4){ const v = Math.random()*255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = Math.random() < .5 ? 38 : 0; } x.putImageData(d, 0, 0); return k; })();
+// 🩸 sang « South Park » : gouttes rouge vif à contour sombre, trajectoires balistiques (tirage fixe : rejouable image par image)
+const rnd = (() => { let a = 7; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0)/4294967296; }; })();
+const DROPS = Array.from({length: 46}, (_, j) => ({t: j*0.016, a: -Math.PI/2 + (rnd() - 0.5)*1.5, v: 900 + rnd()*900, r: 9 + rnd()*15}));
+const SPLATS = [[230, 980, 70], [800, 700, 95], [610, 1260, 55], [330, 560, 48]];
+function blob(x, y, r, seed){ c.beginPath(); for(let a = 0; a <= 14; a++){ const an = a/14*Math.PI*2, rr2 = r*(1 + 0.07*Math.sin(an*4 + seed) + 0.05*Math.sin(an*7 + seed*2)); c.lineTo(x + rr2*Math.cos(an), y + rr2*Math.sin(an)); } c.closePath(); }
+function blood(K, d){
+  c.save(); c.lineWidth = 5; c.strokeStyle = '#5b0a0a';
+  DROPS.forEach((p, j) => { const t = d - p.t; if(t < 0 || t > 1.4) return; const x = K.x + Math.cos(p.a)*p.v*t, y = K.y + Math.sin(p.a)*p.v*t + 0.5*2600*t*t; if(y > H) return;
+    c.fillStyle = '#e3121b'; blob(x, y, p.r, j); c.fill(); c.stroke(); });
+  SPLATS.forEach(([x, y, r], j) => { const k = backOut(seg(d, 0.18 + j*0.07, 0.3 + j*0.07)); if(!k) return; const drip = 140*seg(d, 0.4 + j*0.07, 1.6);
+    c.fillStyle = '#d10f18'; blob(x, y, r*k, j + 3); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(x - r*0.25, y); c.lineTo(x - r*0.25, y + r*0.6 + drip); c.arc(x - r*0.1, y + r*0.6 + drip, r*0.16, Math.PI, 0, true); c.lineTo(x + r*0.05, y); c.fill(); });
+  c.restore();
+}
+function fx(tg, info){
+  const {S, lt} = info;
+  if(S.k === 'leash' && !info.now){   // années 70 : sépia, grain, vignette, tampon
+    c.save(); c.globalCompositeOperation = 'source-over';
+    c.drawImage(noise, -Math.random()*60, -Math.random()*60, W + 60, H + 60);
+    const g = c.createRadialGradient(W/2, H/2, H*0.25, W/2, H/2, H*0.7); g.addColorStop(0, 'rgba(40,20,0,0)'); g.addColorStop(1, 'rgba(40,20,0,.55)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.restore();
+    const k = backOut(seg(lt, 0.8, 1.2)); if(k){ c.save(); c.translate(W/2 + 230, 1180); c.rotate(-0.12); c.scale(k, k); rr(-190, -62, 380, 110, 18); c.lineWidth = 8; c.strokeStyle = 'rgba(160,30,20,.85)'; c.stroke();
+      c.font = '900 64px '+FONT; c.fillStyle = 'rgba(160,30,20,.85)'; c.textAlign = 'center'; c.fillText('KOOK CORD', 0, 14); c.restore(); }
+  }
+  if(S.k === 'leash' && info.now){ const f = 1 - seg(lt - info.sw, 0, 0.35); if(f){ c.fillStyle = 'rgba(255,255,255,'+(0.8*f)+')'; c.fillRect(0, 0, W, H); } }
+  if(S.k === 'ouch' && info.frozen){
+    const d = lt - info.ti, K = info.knee;
+    const f = 1 - seg(d, 0, 0.45); if(f){ c.fillStyle = 'rgba(220,30,30,'+(0.5*f)+')'; c.fillRect(0, 0, W, H); }
+    // entaille : trait rouge dessin animé sur le genou
+    c.save(); c.translate(K.x, K.y); c.rotate(-0.5); c.lineCap = 'round'; c.lineWidth = 14; c.strokeStyle = '#fff'; c.beginPath(); c.moveTo(-34, 0); c.lineTo(34, 0); c.stroke();
+    c.lineWidth = 8; c.strokeStyle = '#e11d48'; c.beginPath(); c.moveTo(-32, 0); c.lineTo(32, 0); c.stroke(); c.restore();
+    blood(K, d);
+    burst(Math.min(W - 250, K.x + 210), K.y - 230, 175, '#fde047', '#dc2626', 'OUCH!', '#dc2626', backOut(seg(d, 0, 0.3)), -0.12);
+    const kr = backOut(seg(d, 0.35, 0.65)); if(kr){ c.save(); c.translate(K.x - 150, K.y + 70); c.rotate(0.15); c.scale(kr, kr); shadowText('rrrip', 0, 0, 'italic 900 64px '+FONT, '#fff', 10); c.restore(); }
+    const kp = backOut(seg(d, 0.75, 1.0)); if(kp){ c.save(); c.translate(K.x, K.y); c.rotate(0.55); c.scale(kp, kp); rr(-95, -34, 190, 68, 30); c.fillStyle = '#f2c9a0'; c.fill(); c.lineWidth = 5; c.strokeStyle = '#b07d55'; c.stroke();
+      rr(-34, -26, 68, 52, 10); c.fillStyle = '#fbe3cc'; c.fill(); c.fillStyle = '#b07d55'; [[-62, -12], [-62, 12], [62, -12], [62, 12]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 4, 0, 7); c.fill(); }); c.restore(); }
+  }
+  if(S.k === 'protected'){
+    if(info.rw){   // rembobinage : lignes, décalages, ◀◀
+      c.fillStyle = 'rgba(0,0,0,.18)'; for(let y = 0; y < H; y += 7) c.fillRect(0, y, W, 2);
+      for(let b = 0; b < 4; b++){ const y = (tg*900 + b*517) % H; c.drawImage(cv, 0, y, W, 40, 18*Math.sin(tg*40 + b), y, W, 40); }
+      if(Math.floor(tg*4) % 2 === 0) shadowText('◀◀', 170, 860, '900 120px '+FONT, '#fff', 12);
+      shadowText('REWIND', W - 230, 860, '900 64px '+FONT, '#fff', 10);
+    }
+    if(info.after){ const d = lt - info.ti, K = info.impact;
+      if(d < 0.7){ c.save(); c.lineCap = 'round'; c.strokeStyle = '#fde68a'; c.lineWidth = 7; for(let a = 0; a < 10; a++){ const an = a*0.63 + 0.3, r0 = 30 + 260*d, r1 = r0 + 50*(1 - d); c.globalAlpha = 1 - d/0.7;
+        c.beginPath(); c.moveTo(K.x + r0*Math.cos(an), K.y + r0*Math.sin(an)); c.lineTo(K.x + r1*Math.cos(an), K.y + r1*Math.sin(an)); c.stroke(); } c.restore(); }
+      burst(Math.min(W - 250, K.x + 210), K.y - 230, 160, '#e0f2fe', '#1d4ed8', 'CLINK!', '#1d4ed8', backOut(seg(d, 0, 0.25))*(1 - seg(d, 0.8, 1.0)), 0.1);
+      const kt = backOut(seg(lt, info.ti + 0.95, info.ti + 1.2)); if(kt){ const Hh = info.hand; c.save(); c.translate(Hh.x + 40, Hh.y - 40); c.scale(kt, kt); c.font = '150px '+FONT; c.textAlign = 'center'; c.fillText('👍', 0, 0); c.restore(); }
+    }
+  }
+}
+function overlay(tg, info){
+  let T = TXT[info.i], lt = info.lt; const T1 = info.S.t1 - info.S.t0;
+  if(T.alt && info.now){ lt = lt - info.sw; T = T.alt; }
+  const k = backOut(seg(lt, 0, .45)), out = seg(info.lt, T1 - .3, T1);
+  const g = c.createLinearGradient(0, 0, 0, 760); g.addColorStop(0, 'rgba(8,14,32,.55)'); g.addColorStop(1, 'rgba(8,14,32,0)'); c.fillStyle = g; c.fillRect(0, 0, W, 760);
+  c.save(); c.globalAlpha = 1 - out; c.textAlign = 'center'; const y = 330;
+  c.save(); c.translate(0, (1 - ease(seg(lt, .05, .5)))*30); c.globalAlpha *= seg(lt, .05, .4);
+  const ts = Math.min(104, Math.floor(104*(W - 100)/Math.max(1, (c.font = '900 104px '+FONT, c.measureText(T.ti).width))));
+  shadowText(T.ti, W/2, y, '900 '+ts+'px '+FONT, '#f8fafc', 14); c.restore();
+  if(T.su){ c.globalAlpha = (1 - out)*seg(lt, .4, .8); rich(T.su, W/2, y + 96, 60); }
+  c.restore();
+  if(T.chips) T.chips.forEach(([txt, col], i) => { const a0 = T.chipAt || .5, kk = backOut(seg(lt, a0 + i*.45, a0 + .4 + i*.45)); if(!kk) return; c.font = '800 52px '+FONT;
+    const w2 = Math.min(W - 80, c.measureText(txt).width + 60), yt = 600 + i*100; c.save(); c.globalAlpha = 1 - out; c.translate(W/2, yt); c.scale(kk, kk); rr(-w2/2, -44, w2, 80, 40); c.fillStyle = col; c.fill();
+    c.fillStyle = '#0b1222'; c.textAlign = 'center'; c.fillText(txt, 0, 16, W - 120); c.restore(); });
+  if(T.cta){ const pop = backOut(seg(lt, .15, .5))*(1 + 0.06*Math.sin(lt*9)), bw = 900, bh = 130, by = 600; if(pop){
+    c.save(); c.translate(W/2, by + bh/2); c.rotate(lt*0.8); c.globalAlpha = 0.35*seg(lt, .2, .6); c.fillStyle = '#fde68a';
+    for(let a = 0; a < 16; a++){ c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 900, a*Math.PI/8, a*Math.PI/8 + 0.12); c.fill(); } c.restore();
+    c.save(); c.translate(W/2, by + bh/2); c.scale(pop, pop);
+    const gg = c.createLinearGradient(-bw/2, 0, bw/2, 0); gg.addColorStop(0, '#fbbf24'); gg.addColorStop(1, '#f59e0b'); c.shadowColor = 'rgba(251,191,36,.55)'; c.shadowBlur = 40;
+    c.fillStyle = gg; rr(-bw/2, -bh/2, bw, bh, 70); c.fill(); c.shadowBlur = 0;
+    c.save(); rr(-bw/2, -bh/2, bw, bh, 70); c.clip(); const sx = -bw/2 - 200 + ((lt*700) % (bw + 600)); const sh = c.createLinearGradient(sx, 0, sx + 160, 0); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(.5, 'rgba(255,255,255,.6)'); sh.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = sh; c.fillRect(-bw/2, -bh/2, bw, bh); c.restore();
+    c.fillStyle = '#1e1b0b'; c.textAlign = 'center'; c.font = '900 58px '+FONT; c.fillText('simulator.foil-house.com', 0, 20); c.restore(); } }
+  c.font = '800 38px '+FONT; c.fillStyle = 'rgba(241,245,249,.75)'; c.textAlign = 'center'; c.fillText('@polofoil · Piouz', W/2, H - 70);
+  c.fillStyle = 'rgba(148,163,184,.3)'; c.fillRect(80, H - 40, W - 160, 8); c.fillStyle = '#fbbf24'; c.fillRect(80, H - 40, (W - 160)*cl(tg/TOTAL), 8);
+}
+function captions(tg){
+  if(!VOICE) return; const i = SC.indexOf(sceneAt(tg)), v = VOICE.scenes[i]; if(!v || v.nocap) return; const t = tg - SC[i].t0 - LEAD; if(t < 0 || t > v.dur + 0.3) return;
+  const ws = v.words, blocks = []; let b = []; const Lw = j => ws[j].w.length + 1;
+  const flush = () => { if(!b.length) return; const tot = b.reduce((a, j) => a + Lw(j), 0);
+    if(tot <= 30 || b.length < 4){ blocks.push(b); } else { let acc = 0, k = 0; while(k < b.length - 2 && acc + Lw(b[k]) <= tot/2){ acc += Lw(b[k]); k++; } k = Math.max(2, k); blocks.push(b.slice(0, k), b.slice(k)); } b = []; };
+  ws.forEach((w, j) => { b.push(j); if(/[.,?!:;…]$/.test(w.w) || j === ws.length - 1) flush(); });
+  const bi = blocks.find(B => t <= ws[B[B.length - 1]].t1 + 0.12) || blocks[blocks.length - 1];
+  const keys = (v.key || []).map(k => k.toLowerCase()), clean = w => w.replace(/[^\p{L}\p{N}'’-]/gu, '');
+  c.save(); c.font = '900 70px '+FONT; const sp = c.measureText(' ').width*2.1, items = bi.map(j => ({j, w: clean(ws[j].w)})).filter(o => o.w);
+  const wid = items.map(o => c.measureText(o.w).width), tw = wid.reduce((a, x) => a + x, 0) + sp*(items.length - 1), z = Math.min(1, (W - 160)/tw);
+  c.translate(W/2, 1560); c.scale(z, z); c.shadowColor = 'rgba(0,0,0,.75)'; c.shadowBlur = 26; c.shadowOffsetY = 4; let x = -tw/2; c.textAlign = 'left';
+  items.forEach((o, n) => { const w0 = ws[o.j], on = t >= w0.t0 && t <= w0.t1 + 0.05, said = t >= w0.t0, key = keys.includes(clean(w0.w).toLowerCase());
+    const pop = on ? 1 + .12*Math.sin(Math.PI*cl((t - w0.t0)/Math.max(.12, w0.t1 - w0.t0))) : 1;
+    c.save(); c.translate(x + wid[n]/2, 0); c.scale(pop, pop); c.fillStyle = key ? '#fbbf24' : said ? '#f8fafc' : 'rgba(248,250,252,.5)'; c.fillText(o.w, -wid[n]/2, 22);
+    if(on){ c.shadowBlur = 0; c.fillStyle = 'rgba(251,191,36,.6)'; rr(-wid[n]/2, 40, wid[n], 8, 4); c.fill(); }
+    c.restore(); x += wid[n] + sp; });
+  c.restore();
+}
+const RUN = {cont: false};
+function frame(tg){
+  const S = sceneAt(tg); if(!['rules', 'end', 'cta'].includes(S.k)) detach();
+  const info = render3d(tg);
+  const sepia = S.k === 'leash' && !info.now, rw = S.k === 'protected' && info.rw;
+  c.filter = sepia ? 'sepia(.85) saturate(.75) contrast(1.08) brightness(.97)' : rw ? 'saturate(.35) contrast(1.25) brightness(1.05)' : 'none';
+  c.drawImage(gl.domElement, 0, 0, W, H); c.filter = 'none';
+  fx(tg, info); overlay(tg, info); captions(tg);
+}
+
+/* ---------- lecture / enregistrement ---------- */
+let running = false;
+function run(record){
+  if(running) return; running = true; RUN.cont = true; camS = null;
+  let rec = null, chunks = [], dest = null;
+  if(VOICE && ACTX){ ACTX.resume(); dest = ACTX.createMediaStreamDestination(); const now = ACTX.currentTime + 0.05;
+    SC.forEach((sc, i) => { const v = VOICE.scenes[i]; if(!v || !v.buf) return; const src = ACTX.createBufferSource(); src.buffer = v.buf; src.connect(dest); src.connect(ACTX.destination); src.start(now + sc.t0 + LEAD); }); }
+  if(record){ const mime = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+    const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...(dest ? dest.stream.getAudioTracks() : [])]);
+    rec = new MediaRecorder(stream, mime ? {mimeType: mime, videoBitsPerSecond: 10e6, audioBitsPerSecond: 160000} : {});
+    rec.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
+    rec.onstop = () => { const blob = new Blob(chunks, {type: rec.mimeType}), ext = rec.mimeType.includes('mp4') ? 'mp4' : 'webm';
+      fetch('/__save/en-insta-cut3d'+(VOICE ? '-voix' : '')+'.'+ext, {method: 'PUT', body: blob}).then(() => { document.title = 'SAVED'; }); };
+    rec.start(); }
+  const t0 = performance.now() + (dest ? 50 : 0);
+  const tick = now => { const tg = Math.max(0, (now - t0)/1000); frame(Math.min(TOTAL, tg)); st.textContent = (record ? '⏺ ' : '▶ ')+Math.min(TOTAL, tg).toFixed(1)+' / '+TOTAL.toFixed(1)+' s';
+    if(tg < TOTAL + .4) requestAnimationFrame(tick); else { if(rec) rec.stop(); running = false; RUN.cont = false; st.textContent = 'prêt'; } };
+  requestAnimationFrame(tick);
+}
+document.getElementById('rec').onclick = () => run(true);
+document.getElementById('play').onclick = () => run(false);
+const sq = /[?&]sheet=([\d.,]+)/.exec(location.search);
+await loadVoice().catch(e => { st.textContent = 'voix : '+e.message; });
+if(sq){ const ts = sq[1].split(',').map(Number), sh = document.createElement('canvas'), w = 360, h = 640; sh.width = w*Math.min(6, ts.length); sh.height = h*Math.ceil(ts.length/6); const x = sh.getContext('2d');
+  ts.forEach((t, i) => { camS = null; lastScene = null; frame(Math.max(0, t - 1)); for(let k = 0; k < 30; k++) frame(t - 1 + (k + 1)/30); x.drawImage(cv, (i % 6)*w, Math.floor(i/6)*h, w, h); });
+  window.SHEET = sh.toDataURL('image/jpeg', .8); document.title = 'SHEET';
+  fetch('/__save/sheet-cut3d.jpg', {method: 'PUT', body: await (await fetch(window.SHEET)).blob()}).catch(() => {});
+} else { frame(0); st.textContent = 'prêt · '+TOTAL.toFixed(1)+' s'+(VOICE ? ' · voix' : ''); }
+</script>
+</body>
+</html>
