@@ -1232,7 +1232,7 @@ let DBG_HOLD = false; const TEST = {dur: 120, z0: -15}, ZONE = {warn: 190, max: 
 // trough : frein du creux · cap : au-delà, l'accélération due à la vague est écrasée (pas de coup de pied) · vRef : la poussée orbitale ne croît plus sous vRef × décollage
 const TURN = {k: 0.35, bank0: 45*Math.PI/180, bank1: 58*Math.PI/180, bankFlat: 0.7, fade0: 1.05, fadeW: 0.25};   // virage en Carve : k = coût de la gîte (m/s² à tan² = 1, à 1,15 × décollage) · bank0 → bank1 = gîte maxi tenable, d'une aile pas maniable (0/100) à très maniable (100/100) : à vitesse égale une aile notée « Tourner » haut vire vraiment plus serré · bankFlat = gîte maxi affichée hors Carve · fade0, fadeW : sous fade0 × décollage le surcoût s'efface (il ralentit, il ne fait pas tomber)
 const FOOT_S = 1300;   // cm² : à partir de cette surface le foil veut sortir de l'eau (pied avant)
-const SW = {K: 0.46, back: 0.8, cruise: 0.6, cruiseMax: 0.75, trough: 0.7, cap: 1.5, vRef: 1.2, safe0: 0.95, safeW: 0.25};   // safe0, safeW : sous safe0 × décollage les freins de houle ajoutés s'effacent
+const SW = {K: 0.46, back: 0.8, cruise: 1.2, cruiseMax: 2.4, trough: 0.7, cap: 1.5, vRef: 1.2, safe0: 0.95, safeW: 0.25};   // safe0, safeW : sous safe0 × décollage les freins de houle ajoutés s'effacent
 // gain selon la hauteur de houle choisie : multiplie des termes déjà proportionnels à la hauteur (maintenant crête à creux = l'étiquette : 0,5 / 1 / 1,75 m)
 // pour garder l'effet total calibré, ×0,3 / ×1 / ×1,3. SWG.lo = gain à 0,5 m, SWG.hi = gain à 1,75 m, 1 à 1 m, linéaire entre les trois.
 const SWG = {lo: 0.66, hi: 0.64};
@@ -1298,7 +1298,7 @@ const pump = () => { if(!test || test.done || test.swim || test.crashA) return; 
   // 🫀 eau plate (Apprendre, Longue distance) : tout est dans le rythme ; trop tôt ou trop tard, le pump pousse moins
   if(test.pumpUp){ test.pushGain = 2.1; test.puPumps = (test.puPumps || 0) + 1; }   // retour Paul (« frustrant ») : chaque pump compte plus pour décoller
   else test.pushGain = 1;
-  test.lastPump = now; test.pushT = .3; test.squatT = 1; test.extAt = now + 200; test.armT = test.armT > 0 ? -1 : 1;   // 🙌 bras en balancier : 1er pump devant, 2e derrière (retour Paul) test.sta -= test.speedUp ? 0 : test.pumpCost; test.pumps++; if(!test.flat && test.onFace) bumpFlow(-6);   // pumper pour relier les vagues n'est pas puni, seulement dans la pente
+  test.lastPump = now; test.pushT = .3; test.squatT = 1; test.extAt = now + 200; test.armT = test.armT > 0 ? -1 : 1; test.sta -= test.speedUp ? 0 : test.pumpCost; test.pumps++; if(!test.flat && test.onFace) bumpFlow(-6);   // pumper pour relier les vagues n'est pas puni, seulement dans la pente   // 🙌 bras en balancier : 1er pump devant, 2e derrière (retour Paul)
   $('tp').classList.add('on'); setTimeout(() => $('tp').classList.remove('on'), 160); };
 // 🦶 pied avant (demande Paul) : seulement en vague, avec une aile ≥ 1300 cm², une fois en vol
 const footOn = () => test && test.ff && !test.takeoff && !test.pumpUp && !test.done;
@@ -1591,7 +1591,7 @@ function startTest(){ $('ntime').classList.remove('hide'); gc('test/' + MODE);
   if(test) return; const [n, b, S] = current(), m = manOf(b, S), L = turnLimits(m);
   const vl = liftoffKmh(S, ST.kg)/3.6, vs = vl/1.15*0.88, g = glideScore(b, S), P = takeoffPower(b, S, ST.kg);
   test = {t0: performance.now(), last: performance.now(), m, n, L, S, x: -5, z: TEST.z0, h: Math.PI/2, om: 0, v: vl*1.4, vl, vs, vmax: 0,
-    cd: 0.024 + 0.036*(1 - g/100), pumpCost: Math.min(4.5, 0.35*100/(Math.min(60, Math.max(1, waveSession(b, S, ST.kg, ST.H)))*60/SES.comp)), sta: 100, pushT: 0, pumps: 0,
+    cd: 0.024 + 0.036*(1 - g/100), pumpCost: 1.2 + 6.3*Math.pow(1 - g/100, 1.3),   /* 🔋 retour utilisateur : la barre d'énergie doit montrer la différence entre foils ; % par pump : ~1,3 pour un foil qui glisse très bien, ~7 pour un foil qui glisse mal */ sta: 100, pushT: 0, pumps: 0,
     flat: MODE === 'apprendre' || MODE === 'loin', slalom: MODE === 'vite' && !VID ? {next: 0, pen: 0, t0: 0} : null, I: 0.55 + 0.65*Math.max(0, Math.min(1, (S - 700)/1300)),
     manual: false, hist: [], acc: 0, dir: 0, turns: 0, rMin: Infinity, sample: 0, score: 0, flow: 0, tAng: 0, tDir: 0, tBank: 0, tV0: 0, tQuiet: 0, lastPop: 0, swellT: 0, swellPaid: false, wasLow: false, swim: null, falls: 0};
   // 🦶 gros foils (demande Paul) : à partir de 1300 cm², trop de portance quand ça va vite → la planche monte sur le mât, il faut appuyer sur le pied avant.
@@ -1690,7 +1690,10 @@ function testFrame(now){
       aTurn = surf ? aOld + Math.max(0, TURN.k*Math.pow(1.15*test.vl/Math.max(test.v, 0.5), 2)*tanB*tanB - aOld)*Math.max(0, Math.min(1, (test.v/test.vl - TURN.fade0)/TURN.fadeW)) : 0;   // près du décrochage on retombe sur l'ancien coût (le virage ralentit, il ne fait pas tomber)   // Carve : force de houle calibrée (gH = gain selon la hauteur) ; slalom et eau plate : inchangés
     // les freins ajoutés par le calibrage (dos de vague, creux plus marqué) s'effacent près du décrochage : ils ralentissent, ils ne font pas tomber
     const safe = Math.max(0, Math.min(1, (test.v/test.vl - SW.safe0)/SW.safeW)), aSlope = test.flat ? 0 : 9.81*slope*0.55*gH;
-    let a = -(test.cd + (test.pumpUp ? 0.02 : 0) + (surf ? 0 : 0.0035*Math.abs(test.om)))*test.v*test.v - aTurn - aSlope;
+    // 🪶 Carve : polaire de foil (retour utilisateur : « on ne dépasse quasiment pas la houle, l'inertie n'est pas assez forte ») : traînée induite (∝ 1/v²) + profil (∝ v²),
+    // minimale vers 1,4 × décollage, finesse 6 à 16 selon la glisse ; l'ancien cd·v² rendait la vitesse hors de prix (3 m/s² à 1,5 × décollage pour un petit foil)
+    const LD = 6 + 10*Math.max(0, Math.min(1, 1 - (test.cd - 0.024)/0.036)), vo = 1.4*test.vl, rr = test.v/vo, aDrag = surf && !test.pumpUp ? 9.81/LD*0.5*(rr*rr + 1/Math.max(rr*rr, 0.3)) : (test.cd + (test.pumpUp ? 0.02 : 0) + (surf ? 0 : 0.0035*Math.abs(test.om)))*test.v*test.v;
+    let a = -aDrag - aTurn - aSlope;
     // retour Paul : remonter contre la houle ralentit, et un creux aussi (pas d'énergie de vague sous les pieds)
     const Hs = seaU.H.value, along = fx*WAVE.dx + fz*WAVE.dz;   // along > 0 = dans le sens de la houle, < 0 = à contre-sens
     const a0 = a + aSlope;   // traînée seule : le reste (a − a0) est la force de la houle, affichée et ressentie
@@ -1704,9 +1707,10 @@ function testFrame(now){
     // et pas à contre-sens, la vague te tire vers ~1,45× ta vitesse de décollage ; elle avance à ~15 km/h, donc avec un bon angle tu restes dessus
     // (au-dessus de la croisière la vague ne retient presque plus : sur une belle face on peut vraiment prendre de la vitesse)
     // calibrage : en Carve le rappel est doux et plafonné (avant : 1,3 × l'écart, soit +2,3 m/s² au décollage, un coup de pied irréaliste)
+    // ⚖️ retour utilisateur (2026-11-29) : même avec un petit foil on ne dépasse pas la houle → la face porte jusqu'à 1,3 × la vitesse de la houle sur ton cap (au moins 1,5 × décollage), et le rappel peut contrer la traînée d'un petit foil rapide (plafond 2,4 m/s²)
     // ⚖️ retour Paul (2026-11-27) : « la vague me double alors que je suis bien placé ». Cause : la croisière visait 1,45 × décollage (~12 km/h) alors que la houle avance à √(22·H) m/s (17 à 27 km/h).
     // Bien placé dans la pente, la vague te tire maintenant jusqu'à SA vitesse projetée sur ton cap (c / cos de l'angle à la houle), plafonné à 3 × décollage : tu restes dessus, sauf si tu coupes trop en travers.
-    if(!test.flat && !test.pumpUp && slope < -0.01 && along > -0.3){ const cw = WAVE.w/WAVE.k, vc = surf ? Math.max(test.vl*1.45, Math.min(cw/Math.max(along, 0.55), test.vl*3)) : test.vl*1.45, d = vc - test.v;
+    if(!test.flat && !test.pumpUp && slope < -0.01 && along > -0.3){ const cw = WAVE.w/WAVE.k, vc = surf ? Math.max(test.vl*1.5, Math.min(1.3*cw/Math.max(along, 0.55), test.vl*3.2)) : test.vl*1.45, d = vc - test.v;
       a += Math.min(1, -slope/0.08)*(surf ? (d > 0 ? Math.min(SW.cruiseMax, SW.cruise*d) : 0.3*d)*Math.min(1, gH) : 1.3*d); }
     test.inTrough = !test.flat && hn < -0.2; test.against = !test.flat && along < -0.3 && !backDown;
     // 🌊 force de houle réaliste (demande Paul : « ça accélère, et ça ralentit ») : vitesse orbitale de la houle. Sur la face avant, devant la crête,
@@ -2124,6 +2128,7 @@ if(/[?&]video=1/.test(location.search)){
     if(SCENE === 'houle') return houleFrame(now, s);
     if(SCENE === 'defi') return defiFrame(now, s);
     if(SCENE === 'news') return newsFrame(now, s);
+    if(SCENE === 'fish') return fishFrame(now, s);
     // ---- pilotage ----
     const go = p => { if(phase !== p){ phase = p; ph0 = now; return true; } return false; };
     if(s < 2.2){ if(go('hook')){ MODE = 'carve'; goW(WINGS[0]); } }
@@ -2353,6 +2358,39 @@ if(/[?&]video=1/.test(location.search)){
       if(now - VID.endT > 700){ txt(VL('Tu les fais', 'Can you get'), W/2, 880, {s: 120, sk: true, st: 16, z: pop(VID.endT + 700, now)}); txt(VL('toutes ?? 👇', 'them all?? 👇'), W/2, 1020, {s: 120, sk: true, st: 16, c: '#7dd3fc', z: pop(VID.endT + 900, now)}); }
       if(now - VID.endT > 1300) txt(VL('🎮 Le Dock : lien dans la bio de @polofoil', '🎮 The Dock: link in @polofoil\'s bio'), W/2, 1300, {s: 50, w: 800, c: '#fde68a', max: W - 100}); x.globalAlpha = 1; }
   }
+  // 🎣 vidéo « le pêcheur » (~18 s) : intro sur le pêcheur, la rideuse fonce dans sa ligne, il la ramène au bord, appel à jouer
+  function fishFrame(now, s){
+    if(!VID.started){ VID.started = true; VID.missions = true; VID.obj = true; MODE = 'carve'; ST.H = 1; goW('Alpine Foil RSX Carve 1100'); $('big').classList.add('hide'); startTest(); SET.on = SET.gain; waveSync();
+      $('beat').classList.add('hide'); $('nfs').classList.add('hide'); test.mt0 = now; test.t0 = now; VID.seg = -1; VID.hitT = 0; }
+    const reel = test && test.swim && test.swim.reel; if(reel && !VID.hitT) VID.hitT = now;
+    const seg = s < 4 ? 0 : (!VID.hitT && s < 12) || (VID.hitT && now - VID.hitT < 5400) ? 1 : 2;
+    if(seg !== VID.seg){ VID.seg = seg; VID.segT = now;
+      if(seg === 1) newsReset(now, -25.5, 15, -Math.PI/2, 1.5);
+      if(seg === 2){ VID.endT = now; keys.l = keys.r = false; } }
+    if(seg <= 1 && !VID.hitT){ test.sta = 100; test.mt0 = now; keys.l = keys.r = false; if(!test.crashA && !test.swim) test.v = Math.max(test.v, test.vl*1.45); }
+    if(test && !reel) test.mt0 = now;
+    const F = FISH;
+    VID.camOverride = () => { if(!test) return;
+      if(seg === 0){ cam.position.set(F.bx + 4.5, 2.1, F.bz - 8); cam.lookAt(F.bx, 1.6, F.bz); }
+      else if(seg === 1 && !VID.hitT){ cam.position.set(test.x - 7, 2.4, test.z - 5); cam.lookAt(test.x + 4, 0.8, test.z + 7); } };
+    if(VID.endT && now - VID.endT > 3800 && !ended){ ended = true; if(rec) rec.stop(); }
+    if(s < 0.25){ x.fillStyle = '#0b1222'; x.fillRect(0, 0, W, H); return; }
+    x.drawImage(cv, 0, 0, W, H);
+    const g = x.createLinearGradient(0, 0, 0, 520); g.addColorStop(0, 'rgba(11,18,34,.8)'); g.addColorStop(1, 'rgba(11,18,34,0)'); x.fillStyle = g; x.fillRect(0, 0, W, 520);
+    const k0 = VID.segT || now, ss = (now - k0)/1000;
+    if(VID.cutT && now - VID.cutT < 220){ x.globalAlpha = 1 - (now - VID.cutT)/220; x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
+    if(seg === 0){ txt(VL('🎣 NOUVEAU DANS LE DOCK', '🎣 NEW IN THE DOCK'), W/2, 150, {s: 54, sk: true, st: 10, c: '#fbbf24', z: pop(k0, now)});
+      txt(VL('LE PÊCHEUR', 'THE BEACH'), W/2, 280, {s: 116, sk: true, st: 16, c: '#fde68a', z: pop(k0 + 150, now)}); txt(VL('DE LA PLAGE !!!', 'FISHERMAN!!!'), W/2, 420, {s: 110, sk: true, st: 16, z: pop(k0 + 350, now)});
+      if(ss > 1.6) txt(VL('et sa ligne de 65 m... 👀', 'and his 65 m line... 👀'), W/2, 530, {s: 56, w: 800, c: '#7dd3fc', z: pop(k0 + 1600, now), max: W - 80}); }
+    if(seg === 1 && !VID.hitT){ txt(VL('ATTENTION', 'WATCH OUT'), W/2, 230, {s: 110, sk: true, st: 16, c: '#fde68a', z: pop(k0, now)}); txt(VL('À LA LIGNE !!! 😱', 'FOR THE LINE!!! 😱'), W/2, 370, {s: 104, sk: true, st: 16, c: '#fca5a5', z: pop(k0 + 200, now)}); }
+    if(seg === 1 && VID.hitT){ const e = (now - VID.hitT)/1000; txt(VL('PÊCHÉ !!! 🎣', 'CAUGHT!!! 🎣'), W/2, 230, {s: 120, sk: true, st: 16, c: '#fde68a', z: pop(VID.hitT, now)});
+      if(e > 1.2){ pill(W/2 - 450, 1500, 900, 150, 'rgba(255,253,247,.97)'); txt(VL('LE PÊCHEUR : « BELLE PRISE !', 'FISHERMAN: "NICE CATCH!'), W/2, 1565, {s: 48, sh: false, c: '#1e3a8a', max: 860}); txt(VL('Allez, je te ramène au bord. »', 'Let me reel you in."'), W/2, 1620, {s: 40, w: 700, sh: false, c: '#1e3a8a', max: 860}); } }
+    if(seg === 2){ const a = Math.min(1, (now - VID.endT)/300); x.globalAlpha = a; x.fillStyle = 'rgba(11,18,34,.86)'; x.fillRect(0, 0, W, H);
+      txt(VL('🎯 MISSION', '🎯 MISSION'), W/2, 420, {s: 100, sk: true, st: 16, c: '#fde68a', z: pop(VID.endT, now)}); txt(VL('« Fais-toi pêcher »', '"Get caught by the fisherman"'), W/2, 540, {s: 66, sk: true, st: 12, z: pop(VID.endT + 150, now), max: W - 80});
+      txt('+5 000', W/2, 660, {s: 80, sk: true, st: 12, c: '#86efac', z: pop(VID.endT + 300, now)});
+      if(now - VID.endT > 700){ txt(VL('Tu oses', 'Dare to'), W/2, 880, {s: 120, sk: true, st: 16, z: pop(VID.endT + 700, now)}); txt(VL('essayer ?? 👇', 'try it?? 👇'), W/2, 1020, {s: 120, sk: true, st: 16, c: '#7dd3fc', z: pop(VID.endT + 900, now)}); }
+      if(now - VID.endT > 1300) txt(VL('🎮 Le Dock : lien dans la bio de @polofoil', '🎮 The Dock: link in @polofoil\'s bio'), W/2, 1300, {s: 50, w: 800, c: '#fde68a', max: W - 100}); x.globalAlpha = 1; }
+  }
   function defiFrame(now, s){
     const go = p => { if(phase !== p){ phase = p; ph0 = now; return true; } return false; };
     go('ride');
@@ -2404,7 +2442,7 @@ if(/[?&]video=1/.test(location.search)){
     const dest = AC.createMediaStreamDestination(); BUS.connect(dest);
     rec = new MediaRecorder(new MediaStream([...comp.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]), mime ? {mimeType: mime, videoBitsPerSecond: 10e6, audioBitsPerSecond: 160000} : {}); rec.ondataavailable = e => e.data.size && chunks.push(e.data);
     rec.onstop = () => { const blob = new Blob(chunks, {type: rec.mimeType}), ext = rec.mimeType.includes('mp4') ? 'mp4' : 'webm';
-      fetch('/__save/' + (LANG === 'en' ? 'en' : 'fr') + '-insta-' + ({loin: 'longue-distance', houle: 'lire-la-houle', defi: 'defi-2-minutes', news: 'nouveautes-carve'}[SCENE] || 'dock') + '.' + ext, {method: 'PUT', body: blob}).then(() => { document.title = 'SAVED ' + ext + ' ' + Math.round(blob.size/1e5)/10 + ' Mo'; }); };
+      fetch('/__save/' + (LANG === 'en' ? 'en' : 'fr') + '-insta-' + ({loin: 'longue-distance', houle: 'lire-la-houle', defi: 'defi-2-minutes', news: 'nouveautes-carve', fish: 'pecheur'}[SCENE] || 'dock') + '.' + ext, {method: 'PUT', body: blob}).then(() => { document.title = 'SAVED ' + ext + ' ' + Math.round(blob.size/1e5)/10 + ' Mo'; }); };
     rec.start(500); }
 }
 </script>
