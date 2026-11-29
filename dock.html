@@ -220,7 +220,7 @@ seoLang((/[?&]lang=(en|es|it|de)\b/i.exec(location.search) || [])[1] || 'fr');</
   .endc{position:fixed; z-index:6; left:50%; top:46%; transform:translate(-50%,-50%) skewX(-8deg); text-align:center; background:rgba(11,18,34,.88); border:2px solid #fbbf24; border-radius:18px; padding:18px 40px; box-shadow:0 0 40px rgba(251,191,36,.35); animation:endc .5s ease-out;}
   @keyframes endc{from{transform:translate(-50%,-50%) skewX(-8deg) scale(.5); opacity:0;}}
   .endc .etitle{font-weight:900; font-size:1.05rem; color:#fff; background:#b45309; border-radius:999px; padding:4px 14px; display:inline-block; margin-bottom:6px; font-style:italic;} .endc .medal{font-size:2.2rem;} .endc small{display:block; letter-spacing:.25em; font-weight:900; color:#fde68a;} .endc b{font-size:2.8rem; font-weight:900; font-style:italic; color:#fff; text-shadow:0 0 14px #22d3ee;}
-  .endc{flex-wrap:wrap;} .endc .rec{font-weight:900; color:#86efac; min-height:1.2em;} .endc .rec.old{color:#94a3b8; font-weight:700;} .tmid{display:flex; flex-direction:column; gap:4px; flex:1; min-width:420px;} .thint{font-size:.78rem; opacity:.8; font-weight:700;} .tbar{width:min(980px, calc(100vw - 40px));} .thud{display:flex; align-items:center; gap:10px;} .thud b{font-size:1.4rem; min-width:5.5em;} .tst{flex:none; width:170px; height:12px; border-radius:6px; background:rgba(255,255,255,.18); overflow:hidden; display:block;} .tst i{display:block; height:100%; width:100%; background:#0e7490; box-shadow:inset 0 0 0 1px #22d3ee; transition:width .1s;} .tlab{font-size:.78rem; font-weight:800; opacity:.85; white-space:nowrap;} .thud b{min-width:4.5em;} #tspd{display:none;} .thud.hide2{display:none;} .tbar .hide2{display:none;}
+  .endc{flex-wrap:wrap;} .endc .rec{font-weight:900; color:#86efac; min-height:1.2em;} .endc .rec.old{color:#94a3b8; font-weight:700;} .tmid{display:flex; flex-direction:column; gap:4px; flex:1; min-width:420px;} .thint{font-size:.78rem; opacity:.8; font-weight:700;} .tbar{width:min(980px, calc(100vw - 40px));} .thud{display:flex; align-items:center; gap:10px;} .thud b{font-size:1.4rem; min-width:5.5em;} .tst{flex:none; width:300px; height:22px; border-radius:11px; border:2px solid rgba(255,255,255,.35); background:rgba(255,255,255,.18); overflow:hidden; display:block;} .tst i{display:block; height:100%; width:100%; background:linear-gradient(90deg, #0e7490, #22d3ee); transition:width .1s, background .3s;} .tst i.low{background:linear-gradient(90deg, #b91c1c, #f97316);}   /* plus grande (retour Paul), rouge quand il reste peu d'énergie */ .tlab{font-size:.78rem; font-weight:800; opacity:.85; white-space:nowrap;} .thud b{min-width:4.5em;} #tspd{display:none;} .thud.hide2{display:none;} .tbar .hide2{display:none;}
   .bnrow{display:flex; align-items:center; gap:10px;} .bnrow small{flex:1;}
   #q{width:230px; padding:6px 12px; border-radius:999px; border:2px solid #0f172a; background:#fff; color:#0f172a; font:inherit; font-size:.9rem;}
   .mine{padding:6px 12px; border-radius:999px; border:2px solid #0f172a; background:#fff; color:#0f172a; font-weight:900; cursor:pointer; white-space:nowrap;} .mine.on{background:#fbbf24;}
@@ -311,7 +311,7 @@ seoLang((/[?&]lang=(en|es|it|de)\b/i.exec(location.search) || [])[1] || 'fr');</
   body.touch .tbar{left:calc(8px + env(safe-area-inset-left)); top:calc(6px + env(safe-area-inset-top)); transform:none; width:auto; max-width:calc(50vw - 64px - env(safe-area-inset-left)); padding:4px 4px 4px 12px; gap:6px;}
   body.touch .tmid{min-width:0;} body.touch .keys, body.touch .thint{display:none !important;}
   body.touch .tbar b{font-size:.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;} body.touch .tbar button{padding:8px 11px; font-size:.85rem;}
-  body.touch .tst{width:80px;} body.touch .tlab{font-size:.7rem;}
+  body.touch .tst{width:150px; height:16px;} body.touch .tlab{font-size:.7rem;}
   body.touch .nfs{right:calc(8px + env(safe-area-inset-right)); top:calc(6px + env(safe-area-inset-top)); bottom:auto; transform:scale(.55); transform-origin:top right; gap:6px;}
   body.touch .plane, body.touch .beat{top:calc(54px + env(safe-area-inset-top)); bottom:auto; left:50%; width:min(620px, 66vw); padding:6px 12px 8px;}
   body.touch .plane{border-width:3px; box-shadow:0 5px 0 #9d174d;} body.touch .ptrack{height:44px;} body.touch .pk{width:36px; height:36px; font-size:1.2rem; border-width:3px;}
@@ -1240,7 +1240,7 @@ const swGain = h => h < 1 ? Math.max(0.2, SWG.lo + (1 - SWG.lo)*(h - 0.5)/0.5) :
 // ⏱️ « Tenir la session » se ressent dans le test : même modèle que la stat du garage (waveSession). Une aile annoncée N minutes vide sa jauge en N/SES.comp minutes
 // de pump continu (le test dure 2 min, on comprime le temps) ; la récupération est lente (SES.tau s), comme une vraie réserve, plus un « second souffle » SES.base %/s.
 // La vague avance à la vitesse que suppose waveSession : √(22·H) m/s (12 / 17 / 22 km/h pour 0,5 / 1 / 1,75 m), au lieu de 15,4 km/h fixes.
-const SES = {comp: 4, tau: 20, base: 0.4}, waveSpeed = H => Math.sqrt(22*H);
+const SES = {comp: 4, tau: 12, base: 1.0},   /* récupération plus rapide (retour Paul : l'énergie part trop vite) */ waveSpeed = H => Math.sqrt(22*H);
 const turnLimits = m => ({Rmin: 1.4 + 6.5*(1 - m/100), tau: 0.12 + 0.55*(1 - m/100)});
 const TRAIL_N = 600, trailGeo = new THREE.BufferGeometry(); trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL_N*3), 3));
 trailGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TRAIL_N*3), 3));
@@ -1591,7 +1591,7 @@ function startTest(){ $('ntime').classList.remove('hide'); gc('test/' + MODE);
   if(test) return; const [n, b, S] = current(), m = manOf(b, S), L = turnLimits(m);
   const vl = liftoffKmh(S, ST.kg)/3.6, vs = vl/1.15*0.88, g = glideScore(b, S), P = takeoffPower(b, S, ST.kg);
   test = {t0: performance.now(), last: performance.now(), m, n, L, S, x: -5, z: TEST.z0, h: Math.PI/2, om: 0, v: vl*1.4, vl, vs, vmax: 0,
-    cd: 0.024 + 0.036*(1 - g/100), pumpCost: 1.2 + 6.3*Math.pow(1 - g/100, 1.3),   /* 🔋 retour utilisateur : la barre d'énergie doit montrer la différence entre foils ; % par pump : ~1,3 pour un foil qui glisse très bien, ~7 pour un foil qui glisse mal */ sta: 100, pushT: 0, pumps: 0,
+    cd: 0.024 + 0.036*(1 - g/100), pumpCost: 0.7 + 3.0*Math.pow(1 - g/100, 1.3),   /* 🔋 retour utilisateur : la barre d'énergie doit montrer la différence entre foils ; % par pump : ~1 pour un foil qui glisse très bien, ~4,5 pour un foil qui glisse mal (6,4 rendait l'après-départ trop dur, retour Paul) */ sta: 100, pushT: 0, pumps: 0,
     flat: MODE === 'apprendre' || MODE === 'loin', slalom: MODE === 'vite' && !VID ? {next: 0, pen: 0, t0: 0} : null, I: 0.55 + 0.65*Math.max(0, Math.min(1, (S - 700)/1300)),
     manual: false, hist: [], acc: 0, dir: 0, turns: 0, rMin: Infinity, sample: 0, score: 0, flow: 0, tAng: 0, tDir: 0, tBank: 0, tV0: 0, tQuiet: 0, lastPop: 0, swellT: 0, swellPaid: false, wasLow: false, swim: null, falls: 0};
   // 🦶 gros foils (demande Paul) : à partir de 1300 cm², trop de portance quand ça va vite → la planche monte sur le mât, il faut appuyer sur le pied avant.
@@ -1692,7 +1692,7 @@ function testFrame(now){
     const safe = Math.max(0, Math.min(1, (test.v/test.vl - SW.safe0)/SW.safeW)), aSlope = test.flat ? 0 : 9.81*slope*0.55*gH;
     // 🪶 Carve : polaire de foil (retour utilisateur : « on ne dépasse quasiment pas la houle, l'inertie n'est pas assez forte ») : traînée induite (∝ 1/v²) + profil (∝ v²),
     // minimale vers 1,4 × décollage, finesse 6 à 16 selon la glisse ; l'ancien cd·v² rendait la vitesse hors de prix (3 m/s² à 1,5 × décollage pour un petit foil)
-    const LD = 6 + 10*Math.max(0, Math.min(1, 1 - (test.cd - 0.024)/0.036)), vo = 1.4*test.vl, rr = test.v/vo, aDrag = surf && !test.pumpUp ? 9.81/LD*0.5*(rr*rr + 1/Math.max(rr*rr, 0.3)) : (test.cd + (test.pumpUp ? 0.02 : 0) + (surf ? 0 : 0.0035*Math.abs(test.om)))*test.v*test.v;
+    const LD = 6 + 10*Math.max(0, Math.min(1, 1 - (test.cd - 0.024)/0.036)), vo = 1.4*test.vl, rr = test.v/vo, aOldD = (test.cd + (test.pumpUp ? 0.02 : 0) + (surf ? 0 : 0.0035*Math.abs(test.om)))*test.v*test.v, aDrag = surf && !test.pumpUp ? Math.min(aOldD, 9.81/LD*0.5*(rr*rr + 1/Math.max(rr*rr, 0.3))) : aOldD;   // jamais plus de traînée qu'avant (retour Paul : la phase juste après le départ était devenue dure) : la polaire ne fait que soulager la vitesse
     let a = -aDrag - aTurn - aSlope;
     // retour Paul : remonter contre la houle ralentit, et un creux aussi (pas d'énergie de vague sous les pieds)
     const Hs = seaU.H.value, along = fx*WAVE.dx + fz*WAVE.dz;   // along > 0 = dans le sens de la houle, < 0 = à contre-sens
@@ -1845,7 +1845,7 @@ function testFrame(now){
   $('nspd').textContent = Math.round(v*3.6); $('garc').setAttribute('d', arcPath(0, Math.max(0.005, Math.min(1, v*3.6/GMAX)))); $('garc').style.stroke = ride < .35 ? '#ef4444' : ride < .7 ? '#fbbf24' : '#22d3ee';
   // HUD : vitesse (rouge près du décrochage) + énergie pour pumper
   const kmh = Math.round(v*3.6); $('tspd').textContent = kmh + ' km/h'; $('tspd').style.color = ride < .35 ? '#fca5a5' : ride < .7 ? '#fde68a' : '#86efac';
-  $('tsta').style.width = test.sta + '%';
+  $('tsta').style.width = test.sta + '%'; $('tsta').classList.toggle('low', test.sta < 25);
   // 💪 quand pumper : la vitesse approche du décrochage → le bouton clignote et un gros « PUMP ! » apparaît au-dessus du rider
   const need = test.manual && (ride < 0.5 || test.pumpUp || test.speedUp) && !test.done; $('tp').classList.toggle('need', need); $('pcue').classList.toggle('on', need);
   $('pcue').textContent = test.pumpUp ? (TOUCH ? (T.pumpUpTap || '👆 TAPE POUR PUMPER !') : (T.pumpUpKey || '␣ ESPACE POUR PUMPER !')) : test.speedUp ? fill(T.speedUpCue || '💪 {v} km/h', {v: Math.round(test.speedUp.target*3.6)}) : test.sta < test.pumpCost ? (T.noEnergy || '😮‍💨') : (T.pumpNow || '💪 PUMP !');
