@@ -975,7 +975,7 @@ const piouz = new THREE.Group(); scene.add(piouz);
   // ✍️ « PIOUZ » sur les deux flancs de la poutre (demande Paul), lisible de loin : lettres bleues sur alu brossé
   const logo = flip => { const k = document.createElement('canvas'); k.width = 1024; k.height = 64; const c = k.getContext('2d'); c.fillStyle = '#c8ccd2'; c.fillRect(0, 0, 1024, 64);
     c.fillStyle = '#1f5fbf'; c.font = '900 50px system-ui, sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'center';
-    if(flip){ c.translate(1024, 0); c.scale(-1, 1); } c.font = '900 56px system-ui, sans-serif'; c.fillText('piouz.org', 650, 34); c.font = 'italic 700 28px system-ui, sans-serif'; c.fillText('pump your limit', 895, 36);   // côté avant, loin des échelles : plus rien ne masque le « p »
+    if(flip){ c.translate(1024, 0); c.scale(-1, 1); } c.font = '900 56px system-ui, sans-serif'; c.fillText('piouz.org', 230, 34); c.fillText('piouz.org', 650, 34); c.font = 'italic 700 28px system-ui, sans-serif'; c.fillText('pump your limit', 895, 36);   // côté avant, loin des échelles : plus rien ne masque le « p »
     const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return new THREE.MeshStandardMaterial({map: t, roughness: 0.4, metalness: 0.5}); };
   const deck = new THREE.Mesh(new THREE.BoxGeometry(W, 0.13, L), [logo(false), logo(false), new THREE.MeshStandardMaterial({map: tex, roughness: 0.85, metalness: 0.2}), new THREE.MeshStandardMaterial({color: '#5a2c18', roughness: 0.9}), new THREE.MeshStandardMaterial({color: '#7a3c22', roughness: 0.9}), new THREE.MeshStandardMaterial({color: '#7a3c22', roughness: 0.9})]);
   deck.position.set(X, 0.205, Z0 + L/2); deck.castShadow = deck.receiveShadow = true; piouz.add(deck);
@@ -1048,7 +1048,7 @@ const suit = new THREE.MeshStandardMaterial({color: '#1d3147', roughness: 0.6}),
 // 👤 bonhomme v2 (retour Paul : « moche ») d'après ses photos : combinaison noire en haut, jambes grises avec genouillères noires, casquette grise, lunettes ;
 // membres en LATHE effilés (cuisse/mollet galbés, poignets et chevilles fins) au lieu de tubes ; torse en V (épaules larges, taille fine) ; tête plus petite, cou court
 const suitTop = new THREE.MeshStandardMaterial({color: '#16191f', roughness: 0.78}), suitLeg = new THREE.MeshStandardMaterial({color: '#1b1f26', roughness: 0.76}),
-  suitTopB = new THREE.MeshStandardMaterial({color: '#16191f', roughness: 0.78, side: THREE.BackSide}), suitLegB = new THREE.MeshStandardMaterial({color: '#1b1f26', roughness: 0.76, side: THREE.BackSide}),   // formes en lathe : enroulement inversé → BackSide (éclairage juste, sans couture claire du DoubleSide)
+  suitTopB = new THREE.MeshStandardMaterial({color: '#16191f', roughness: 0.78, side: THREE.BackSide}), suitLegB = new THREE.MeshStandardMaterial({color: '#1b1f26', roughness: 0.76, side: THREE.BackSide}),   // plus utilisées : les lathe de three r160 s'enroulent vers l'extérieur, le buste en BackSide montrait la paroi intérieure (plaque noire, bras qui passait « derrière le dos », retour Paul)
   padM = new THREE.MeshStandardMaterial({color: '#4b5563', roughness: 0.6}), eyeM = new THREE.MeshStandardMaterial({color: '#f8fafc', roughness: 0.3}), pupilM = new THREE.MeshStandardMaterial({color: '#1e293b', roughness: 0.2}),
   hairM = new THREE.MeshStandardMaterial({color: '#3a2a1f', roughness: 0.9, side: THREE.DoubleSide}), stubM = new THREE.MeshStandardMaterial({color: '#80583f', roughness: 1, side: THREE.DoubleSide, emissive: '#3a2218', emissiveIntensity: 0.3}), lipM = new THREE.MeshStandardMaterial({color: '#8a4b3c', roughness: 0.6}), whiteM = new THREE.MeshStandardMaterial({color: '#eef0f2', roughness: 0.5}), capM = new THREE.MeshStandardMaterial({color: '#e5e7eb', roughness: 0.7}),
   capD = new THREE.MeshStandardMaterial({color: '#0ea5b7', roughness: 0.6}), shadesM = new THREE.MeshStandardMaterial({color: '#07090c', roughness: 0.1, metalness: 0.7});
@@ -1092,7 +1092,7 @@ HG.foot = new THREE.CapsuleGeometry(0.044, 0.17, 4, 8).rotateX(Math.PI/2).scale(
 function makeHuman(){
   const g = new THREE.Group(), M = (geo, mat, par, sh) => { const m = new THREE.Mesh(geo, mat); m.castShadow = sh !== false; par.add(m); return m; };   // sh = false : petite pièce, pas d'ombre portée (moins d'appels de dessin)
   const torso = new THREE.Group(); g.add(torso);
-  M(HG.pelvis, suitLeg, torso).position.set(0, 0.0, 0.0); M(HG.chest, suitTopB, torso).position.y = 0.0; M(HG.neck, suitTop, torso, false).position.y = 0.55;
+  M(HG.pelvis, suitLeg, torso).position.set(0, 0.0, 0.0); M(HG.chest, suitTop, torso).position.y = 0.0; M(HG.neck, suitTop, torso, false).position.y = 0.55;
   for(const sx of [-1, 1]){ M(HG.shoulder, suitTop, torso, false).position.set(sx*0.182, 0.462, 0); }
   M(HG.chestBand, whiteM, torso, false).position.set(0, 0.37, 0);   // bande blanche sur la poitrine (photos)
   const head = new THREE.Group(); g.add(head); M(HG.head, skin, head); { const hm = M(HG.cap, capM, head, false); hm.position.set(0, 0.016, 0.004); hm.rotation.x = 0.3; }   // casque basculé vers l'arrière : le front et les yeux restent dégagés, la nuque est couverte
