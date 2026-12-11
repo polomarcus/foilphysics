@@ -296,6 +296,16 @@ seoLang((/[?&]lang=(en|es|it|de)\b/i.exec(location.search) || [])[1] || 'fr');</
   body.playing, body.playing *{touch-action:none;}
   .pad #tu, .pad #td{display:none;} .pad[data-k="flat"] #tu, .pad[data-k="flat"] #td, .pad[data-k="wave"][data-ff="1"] #td{display:block;} .pad .hide2{display:none !important;}
   .pad .lk{background:#1e3a8a; min-width:64px;}
+  .boot{position:fixed; inset:0; z-index:300; display:grid; place-items:center; background:radial-gradient(120% 80% at 50% 110%, #f59e0b55, transparent 60%), linear-gradient(#fbbf24 0%, #f97316 38%, #0e7490 62%, #0b1222 100%); transition:opacity .5s; color:#fff; font-family:system-ui, sans-serif;}
+  .boot.off{opacity:0; pointer-events:none;} .boot[hidden]{display:none;}
+  .bwrap{display:flex; flex-direction:column; align-items:center; gap:18px; padding:24px; text-align:center;}
+  .blogo{font-weight:900; font-style:italic; font-size:clamp(2.2rem, 7vw, 3.6rem); letter-spacing:.02em; text-shadow:0 4px 0 #0b1222, 0 8px 24px #0006;}
+  .bwave{display:flex; gap:7px; height:46px; align-items:flex-end;} .bwave i{display:block; width:12px; height:46px; border-radius:7px; background:#fff; transform-origin:50% 100%; animation:bwv 1s ease-in-out infinite; will-change:transform;}
+  .bwave i:nth-child(2){animation-delay:.1s;} .bwave i:nth-child(3){animation-delay:.2s;} .bwave i:nth-child(4){animation-delay:.3s;} .bwave i:nth-child(5){animation-delay:.4s;} .bwave i:nth-child(6){animation-delay:.5s;} .bwave i:nth-child(7){animation-delay:.6s;}
+  @keyframes bwv{0%, 100%{transform:scaleY(.25);} 50%{transform:scaleY(1);}}
+  .bbar{width:min(320px, 70vw); height:10px; border-radius:999px; background:#0b122266; overflow:hidden; border:2px solid #fff;} .bbar b{display:block; height:100%; width:6%; background:#fde68a; border-radius:999px; transition:width .4s;}
+  .btip{font-weight:800; font-size:1.05rem; min-height:1.4em; text-shadow:0 2px 0 #0b1222aa;}
+  @media (prefers-reduced-motion: reduce){ .bwave i{animation:none; transform:scaleY(.6);} }
   .rot{position:fixed; inset:0; z-index:50; background:rgba(11,18,34,.95); display:grid; place-items:center; text-align:center; padding:24px;} .rot.hide{display:none;}
   .rot-ico{display:inline-block; font-size:4rem; animation:rotph 1.8s ease-in-out infinite;} @keyframes rotph{0%,25%{transform:rotate(0);} 55%,100%{transform:rotate(-90deg);}}
   .rot p{font-size:1.15rem; font-weight:800; max-width:320px; margin:16px auto 20px;}
@@ -347,22 +357,42 @@ seoLang((/[?&]lang=(en|es|it|de)\b/i.exec(location.search) || [])[1] || 'fr');</
   }
   /* 📱 téléphone en paysage (accueil + garage, après une partie) */
   @media (max-height: 500px){
-    .tabs{top:calc(8px + env(safe-area-inset-top)); gap:5px;} .tabs button{width:220px; padding:7px 14px 7px 18px; font-size:.88rem;}
+    .tabs{top:calc(8px + env(safe-area-inset-top)); gap:5px; flex-direction:column; flex-wrap:nowrap; right:auto; left:calc(8px + env(safe-area-inset-left));} .tabs button{width:220px; padding:7px 14px 7px 18px; font-size:.88rem;}
     .big{width:150px; height:150px; right:3%; bottom:auto; top:10px; transform:none;} .big.hide{transform:scale(.6);}
     .dlg{left:calc(236px + env(safe-area-inset-left)); right:12px; width:auto; transform:none; bottom:8px;}
     .dlg .face{display:none;} .dlg .box{min-height:0; padding:10px 14px; gap:6px;} .dlg .say{font-size:1rem; min-height:3em;} .dlg .ch button{padding:7px 10px; font-size:.88rem;}
     .sel{top:6px; left:calc(12px + env(safe-area-inset-left)); right:calc(12px + env(safe-area-inset-right)); gap:4px;} .track, #q, .cmp, .tip .mini{display:none !important;}
     .circ{width:34px; height:34px;} body.indock .banner{padding:5px 12px;} body.indock .bn b{font-size:1.25rem;} .bn small{font-size:.7rem;}
-    body.indock .tabs{top:calc(6px + env(safe-area-inset-top)); left:env(safe-area-inset-left);} body.indock .sel{left:calc(66px + env(safe-area-inset-left));} body.indock .tabs button{width:50px; padding:6px 0; font-size:1.2rem;}
+    body.indock .tabs{top:calc(6px + env(safe-area-inset-top)); left:env(safe-area-inset-left);} body.indock .sel{left:calc(66px + env(safe-area-inset-left));} .sel{right:calc(76px + env(safe-area-inset-right));} body.indock .tabs button{width:50px; padding:6px 0; font-size:1.2rem;}
     body.indock .statsbar{left:calc(70px + env(safe-area-inset-left)); bottom:54px; padding:6px 12px 4px;} body.indock .st .lab{font-size:.74rem !important;} .st .bar{height:7px; margin-top:3px;}
     .go{bottom:8px !important;} .go button, .go .cont{padding:8px 14px; font-size:.85rem;}
     body.indock .tip{display:none;}   /* pas la place à côté du bandeau : la bulle du Prof reste en portrait et sur ordinateur */
     body.indock.showset .set{bottom:100px !important; max-height:calc(100vh - 120px); overflow:auto;}
   }
+  /* 🧹 garage allégé (retour Paul : « page trop chargée ») : une seule action forte (Tester), le reste en retrait ; la bulle du Prof s'efface après lecture */
+  body.indock .go .alt{background:rgba(11,18,34,.42); border-color:rgba(255,255,255,.16); box-shadow:none;}
+  body.indock .go .alt:hover, body.indock .go .alt:focus-visible{background:var(--panel);}
+  @media (min-width: 900px) and (min-height: 560px){ body.indock .go .alt{font-size:.88rem; padding:10px 16px;} body.indock .go .main{font-size:1.08rem; padding:15px 28px;} }
+  body.indock .bn .chips{gap:0; margin-top:4px;} body.indock .bn .chips span{background:none; padding:0; font-size:.8rem; font-weight:700; color:#475569;}
+  body.indock .bn .chips span + span::before{content:'·'; margin:0 7px; color:#94a3b8;}
+  @media (min-width:900px){ body.indock .banner{width:fit-content; max-width:min(820px, 48vw); grid-template-columns:auto 52px 52px; column-gap:18px;}
+    body.indock.statsup .statsbar{bottom:auto; right:24px; display:flex; flex-direction:column; justify-content:center; padding:8px 16px 6px;} body.indock.statsup #stats{grid-template-columns:repeat(2, minmax(0, 1fr)); gap:4px 22px;} }   /* stats de l'aile à côté de son nom (retour Paul) */   /* bandeau à la taille de son contenu, flèches collées au nom : la droite de l'écran reste au décor (retour Paul) */
+  body.indock .cmp:not(:empty){display:inline-block; float:right; align-self:flex-end; margin-top:6px; padding:3px 12px; border-radius:999px; background:#fbbf24; color:#1e1b0b; font-size:.88rem; font-weight:800;} body.indock .cmp:not(:empty)::before{content:'⚖️ ';}   /* « comparé à ta … » bien visible (retour Paul : trop discret) */
+  body.indock #q{width:260px; background:#eaf4ff; border-color:#1f5fbf; font-weight:700; box-shadow:0 2px 0 #1f5fbf33;} body.indock #q::placeholder{color:#1e3a8a; opacity:1; font-weight:700;} body.indock #q:focus{outline:3px solid #fbbf24; outline-offset:1px;}   /* recherche bien visible (retour Paul : « hyper discret ») */
+  body.indock .statsbar{background:rgba(11,18,34,.5); padding:10px 16px 6px;}
+  body.indock .tip .bub{transition:opacity .5s, transform .5s;} body.indock .tip.quiet .bub{opacity:0; transform:translateX(12px); pointer-events:none;}
+  body.indock .tip.quiet .mini{cursor:pointer; outline:3px solid rgba(251,191,36,.7); outline-offset:2px; border-radius:14px;}
 </style>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
+<!-- ⏳ écran de chargement (retour Paul : l'intro « freeze » pendant que le ciel, l'eau et le décor se préparent). Animations CSS en transform/opacity : elles restent fluides même quand le navigateur calcule. -->
+<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div></div>
+<script>(function(){ var b = document.getElementById('boot'); if(/[?&](video=1|poselab=|posecam=)/.test(location.search)){ b.hidden = true; return; }
+  var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
+  var T = {fr: ['Chargement de la mer…', 'On gonfle la houle…', 'La Prof cherche son foil…', 'On cire la Piouz…', 'Les dauphins arrivent…'], en: ['Loading the sea…', 'Pumping up the swell…', 'The Prof is looking for her foil…', 'Waxing the Piouz…', 'Dolphins incoming…'], es: ['Cargando el mar…', 'Inflando el oleaje…', 'La Profe busca su foil…', 'Encerando la Piouz…', 'Llegan los delfines…'], it: ['Carico il mare…', 'Gonfio l\'onda…', 'La Prof cerca il suo foil…', 'Incero la Piouz…', 'Arrivano i delfini…'], de: ['Das Meer lädt…', 'Die Dünung wird aufgepumpt…', 'Die Prof sucht ihr Foil…', 'Die Piouz wird gewachst…', 'Delfine im Anmarsch…']}[L] || null;
+  if(!T) T = ['Loading the sea…', 'Pumping up the swell…', 'The Prof is looking for her foil…', 'Waxing the Piouz…', 'Dolphins incoming…'];
+  var t = document.getElementById('boottip'), i = 0; t.textContent = T[0]; var iv = setInterval(function(){ if(!document.getElementById('boot')) return clearInterval(iv); i = (i + 1) % T.length; t.textContent = T[i]; }, 1400); })();</script>
 <canvas id="scene"></canvas>
 <div class="hud top"><b>⚓ Le Dock</b><span>Carve · choisis ton aile comme dans un jeu de course</span></div>
 
@@ -449,7 +479,7 @@ seoLang((/[?&]lang=(en|es|it|de)\b/i.exec(location.search) || [])[1] || 'fr');</
   var last = 0; document.addEventListener('touchend', function(e){ var n = Date.now(); if(n - last < 300 && !(e.target.closest && e.target.closest('button, a, input, select, [role=button]'))) e.preventDefault(); last = n; }, {passive: false});
   document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, {passive: false}); })();
 </script>
-<script src="dock-i18n.js?v=20261128f1"></script>
+<script src="dock-i18n.js?v=20261211a"></script>
 <script src="ailes.js?v=20261122"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -532,6 +562,11 @@ const sortW = B => B.w.slice().sort((a, c) => a[2] - c[2]);
 
 /* ---------- scène 3D : plage au coucher du soleil, ponton, plateau tournant ---------- */
 const cv = $('scene'), gl = new THREE.WebGLRenderer({canvas: cv, antialias: true});
+// ⏳ écran de chargement : barre selon les fichiers chargés (ciel, décor), puis les shaders sont compilés en tâche de fond (compileAsync) avant de lever le rideau ; l'accueil du Prof attend la fin
+const BOOT = (() => { const el = document.getElementById('boot'), bar = document.getElementById('bootbar'), q = []; let ok = !el || el.hidden;
+  const fin = () => { if(ok) return; ok = true; if(el){ el.classList.add('off'); setTimeout(() => el.remove(), 650); } q.splice(0).forEach(f => f()); };
+  return {then: f => { if(ok) f(); else q.push(f); }, fin, bar}; })();
+THREE.DefaultLoadingManager.onProgress = (u, l, t) => { if(BOOT.bar) BOOT.bar.style.width = Math.round(8 + 72*l/Math.max(1, t)) + '%'; };
 gl.setPixelRatio(Math.min(MOB ? 1.5 : 2, devicePixelRatio)); gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.1;
 gl.shadowMap.enabled = !MOB;   // 📱 téléphone : pas d'ombres portées (le plus gros coût)
 gl.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -662,9 +697,11 @@ const sea = new THREE.Mesh(new THREE.PlaneGeometry(600, 600, MOB ? 200 : 300, MO
       c += vec3(1.0,0.86,0.62)*path*(smoothstep(0.3, 0.55, tw)*2.2*mix(0.35, 1.0, fade) + 0.12)*fxq;
 
       float fn = noise(vW.xz*0.9 + t*0.15)*0.6 + noise(vW.xz*3.1 - t*0.2)*0.4, fo = smoothstep(0.88, 1.05, vH + (fn - 0.5)*0.5)*smoothstep(0.45, 0.7, fn)*smoothstep(0.55, 0.75, noise(vW.xz*0.12 + 7.0));
+      float fz = noise(vW.xz*5.0 + vec2(t*0.35, -t*0.2)), fy = noise(vW.xz*11.0 - vec2(t*0.3, t*0.45)), lace = clamp(smoothstep(0.72, 0.9, 1.0 - abs(2.0*fz - 1.0)) + smoothstep(0.62, 0.76, fy), 0.0, 1.0);
+      fo *= mix(1.0, lace, fade*0.9);
       c = mix(c, vec3(0.92,0.95,0.95), fo*0.85);
       float cr = smoothstep(0.48, 0.82, vH + (fn - 0.5)*0.4)*smoothstep(0.12, 0.45, H*WA*4.0), cp = smoothstep(0.56, 0.66, fn)*(0.35 + 0.65*smoothstep(0.3, 0.7, noise(vW.xz*0.09 - vec2(0.0, t*0.05) + 3.0)));
-      cp *= mix(1.0, smoothstep(0.25, 0.6, noise(vW.xz*3.5 + vec2(t*0.4, -t*0.25))), fade);
+      cp *= mix(1.0, smoothstep(0.25, 0.6, noise(vW.xz*3.5 + vec2(t*0.4, -t*0.25)))*lace, fade);
       c = mix(c, vec3(0.93,0.96,0.96), cr*cp*mix(0.45, 0.8, fade)*fxq);
 
 
@@ -701,16 +738,25 @@ const TOD = (() => { const q = (location.search.match(/[?&]tod=(\w+)/) || [])[1]
   let k = V ? 'coucher' : (q === 'alea' ? ['matin', 'midi', 'coucher'][Math.floor(Math.random()*3)] : q);
   if(!['matin', 'midi', 'coucher'].includes(k)) k = 'coucher';
   return {k, env: k === 'coucher'}; })();
-{ const P = {
+const TODP = {
     matin: {sun: [-0.55, 0.30, 0.78], c0: [1.0, 0.86, 0.70], c1: [0.80, 0.87, 0.94], c2: [0.46, 0.66, 0.92], gw: [1.0, 0.82, 0.55], cl: [1.0, 0.97, 0.93], cs: [0.70, 0.74, 0.84],
       light: ['#ffe3c0', 2.4], hemi: ['#d6e6ff', '#5a6470', 0.75], fill: ['#eaf2ff', 1.1], fog: ['#d4dde6', 0.0038], skyLo: [0.82, 0.86, 0.90], skyHi: [0.46, 0.62, 0.86], fogC: [0.80, 0.84, 0.88], sunGw: [1.0, 0.80, 0.55], exp: 1.0},
     midi: {sun: [-0.35, 0.80, 0.48], c0: [0.86, 0.92, 0.97], c1: [0.64, 0.80, 0.95], c2: [0.30, 0.54, 0.90], gw: [1.0, 0.97, 0.88], cl: [1.0, 1.0, 1.0], cs: [0.78, 0.82, 0.88],
-      light: ['#fff4e2', 3.0], hemi: ['#dbeeff', '#6a6a5a', 0.8], fill: ['#ffffff', 0.9], fog: ['#cbdbe8', 0.0033], skyLo: [0.80, 0.88, 0.94], skyHi: [0.36, 0.58, 0.88], fogC: [0.78, 0.86, 0.92], sunGw: [1.0, 0.95, 0.85], exp: 1.0}}[TOD.k];
-  if(P){ const d = new THREE.Vector3(...P.sun).normalize(), su = sky.material.uniforms;
-    su.sun.value.copy(d); seaU.sun.value.copy(d); sun.position.copy(d).multiplyScalar(55); sun.color.set(P.light[0]); sun.intensity = P.light[1];
-    ['c0', 'c1', 'c2', 'gw', 'cl', 'cs'].forEach(n => su[n].value.set(...P[n])); ['skyLo', 'skyHi', 'fogC', 'sunGw'].forEach(n => seaU[n].value.set(...P[n]));
-    if(ENV.hemi){ ENV.hemi.color.set(P.hemi[0]); ENV.hemi.groundColor.set(P.hemi[1]); ENV.hemi.intensity = P.hemi[2]; } fillL.color.set(P.fill[0]); fillL.intensity = P.fill[1];
-    scene.fog.color.set(P.fog[0]); scene.fog.density = P.fog[1]; gl.toneMappingExposure = P.exp; ENV.k *= 0.6; } }
+      light: ['#fff4e2', 3.0], hemi: ['#dbeeff', '#6a6a5a', 0.8], fill: ['#ffffff', 0.9], fog: ['#cbdbe8', 0.0033], skyLo: [0.80, 0.88, 0.94], skyHi: [0.36, 0.58, 0.88], fogC: [0.78, 0.86, 0.92], sunGw: [1.0, 0.95, 0.85], exp: 1.0}};
+// mode vidéo « nouveau décor » : on passe d'une ambiance à l'autre en direct ; la photo de l'ambiance de départ (coucher) permet de revenir
+const TODD = (() => { const su = sky.material.uniforms, o = {sun: su.sun.value.clone(), sunPos: sun.position.clone(), lc: sun.color.clone(), li: sun.intensity, fc: fillL.color.clone(), fi: fillL.intensity, fogc: scene.fog.color.clone(), fogd: scene.fog.density, exp: gl.toneMappingExposure, envK: ENV.k};
+  ['c0', 'c1', 'c2', 'gw', 'cl', 'cs'].forEach(n => o[n] = su[n].value.clone()); ['skyLo', 'skyHi', 'fogC', 'sunGw'].forEach(n => o[n] = seaU[n].value.clone()); return o; })();
+function applyTod(k){ const P = TODP[k], su = sky.material.uniforms, D = TODD;
+  if(!D.hemi && ENV.hemi) D.hemi = [ENV.hemi.color.clone(), ENV.hemi.groundColor.clone(), ENV.hemi.intensity];
+  if(!P && D.hemi && ENV.hemi){ ENV.hemi.color.copy(D.hemi[0]); ENV.hemi.groundColor.copy(D.hemi[1]); ENV.hemi.intensity = D.hemi[2]; }
+  if(!P){ su.sun.value.copy(D.sun); seaU.sun.value.copy(D.sun); sun.position.copy(D.sunPos); sun.color.copy(D.lc); sun.intensity = D.li; ['c0', 'c1', 'c2', 'gw', 'cl', 'cs'].forEach(n => su[n].value.copy(D[n])); ['skyLo', 'skyHi', 'fogC', 'sunGw'].forEach(n => seaU[n].value.copy(D[n]));
+    fillL.color.copy(D.fc); fillL.intensity = D.fi; scene.fog.color.copy(D.fogc); scene.fog.density = D.fogd; gl.toneMappingExposure = D.exp; ENV.k = D.envK; TOD.k = 'coucher'; TOD.env = true; if(seaU.envOn) seaU.envOn.value = QUAL.lvl < 3 ? 1 : 0; return; }
+  const d = new THREE.Vector3(...P.sun).normalize();
+  su.sun.value.copy(d); seaU.sun.value.copy(d); sun.position.copy(d).multiplyScalar(55); sun.color.set(P.light[0]); sun.intensity = P.light[1];
+  ['c0', 'c1', 'c2', 'gw', 'cl', 'cs'].forEach(n => su[n].value.set(...P[n])); ['skyLo', 'skyHi', 'fogC', 'sunGw'].forEach(n => seaU[n].value.set(...P[n]));
+  if(ENV.hemi){ ENV.hemi.color.set(P.hemi[0]); ENV.hemi.groundColor.set(P.hemi[1]); ENV.hemi.intensity = P.hemi[2]; } fillL.color.set(P.fill[0]); fillL.intensity = P.fill[1];
+  scene.fog.color.set(P.fog[0]); scene.fog.density = P.fog[1]; gl.toneMappingExposure = P.exp; ENV.k = TODD.envK*0.6; TOD.k = k; TOD.env = false; if(seaU.envOn) seaU.envOn.value = 0; }
+if(TODP[TOD.k]) applyTod(TOD.k);
 // plage (bande de sable en arc derrière) + dunes
 
 // grain de sable (embellissement) : texture de bruit générée, répétée ; les dunes la partagent
@@ -878,13 +924,22 @@ function decorTick(t, dt){ dt = Math.min(dt || 0, 0.1);
 const DROPS = {on: !/[?&]drops=0\b/.test(location.search) && !/[?&]video=1\b/.test(location.search), el: null, last: null, lastS: null, t: 0};
 function dropsShow(){ if(!DROPS.on) return; const now = performance.now(); if(now - DROPS.t < 1500) return; DROPS.t = now;
   if(!DROPS.el){ DROPS.el = document.createElement('div'); DROPS.el.id = 'drops'; DROPS.el.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden;'; document.body.appendChild(DROPS.el); }
-  const W = innerWidth, H = innerHeight, n = MOB ? 9 : 16;
-  for(let i = 0; i < n; i++){ const d = document.createElement('i'), r = (MOB ? 10 : 14) + Math.random()*(MOB ? 22 : 34), x = Math.random()*W, y = Math.random()*H*0.85;
-    d.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${r}px;height:${r*1.15}px;border-radius:50% 50% 48% 48%;` +
-      'background:radial-gradient(circle at 34% 30%, rgba(255,255,255,.75) 0 12%, rgba(255,255,255,.18) 30%, rgba(190,230,240,.10) 58%, rgba(10,40,50,.22) 78%, transparent 82%);' +
-      'box-shadow:inset 0 -2px 3px rgba(0,0,0,.18), 0 1px 2px rgba(255,255,255,.25);' + (MOB ? '' : 'backdrop-filter:blur(1.5px);');
-    DROPS.el.appendChild(d); const fall = 40 + Math.random()*140, dur = 900 + Math.random()*700, del = Math.random()*250;
-    d.animate([{transform: 'translateY(0) scaleY(1)', opacity: 0}, {opacity: 1, offset: 0.08}, {transform: `translateY(${fall*0.35}px) scaleY(1.1)`, opacity: 1, offset: 0.45}, {transform: `translateY(${fall}px) scaleY(1.5)`, opacity: 0}], {duration: dur, delay: del, easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'both'}).onfinish = () => d.remove(); } }
+  const W = innerWidth, H = innerHeight, n = MOB ? 7 : 12, nb = MOB ? 14 : 26;
+  const head = 'radial-gradient(ellipse at 38% 30%, rgba(255,255,255,.85) 0 9%, rgba(255,255,255,0) 20%), radial-gradient(ellipse at 50% 62%, rgba(255,255,255,0) 48%, rgba(255,255,255,.30) 66%, rgba(8,35,45,.40) 82%, rgba(0,0,0,0) 88%)';
+  for(let i = 0; i < nb; i++){ const d = document.createElement('i'), r = 3 + Math.random()*(MOB ? 5 : 7);
+    d.style.cssText = `position:absolute;left:${Math.random()*W}px;top:${Math.random()*H*0.9}px;width:${r}px;height:${r}px;border-radius:50%;background:${head};`;
+    DROPS.el.appendChild(d); d.animate([{opacity: 0}, {opacity: 0.9, offset: 0.06}, {opacity: 0.9, offset: 0.7}, {opacity: 0}], {duration: 1800 + Math.random()*900, delay: Math.random()*200, fill: 'both'}).onfinish = () => d.remove(); }
+  for(let i = 0; i < n; i++){ const w = (MOB ? 9 : 12) + Math.random()*(MOB ? 8 : 12), h = w*1.25, x = Math.random()*W, y = Math.random()*H*0.6, fall = H*(0.25 + Math.random()*0.45);
+    const dur = 1500 + Math.random()*1200, del = Math.random()*350, drift = (Math.random() - 0.5)*w*1.2;
+    const t = document.createElement('b'), tw = w*0.42;
+    t.style.cssText = `position:absolute;left:${x + (w - tw)/2}px;top:${y + h*0.3}px;width:${tw}px;height:${fall}px;border-radius:${tw}px;transform-origin:50% 0;` +
+      'background:linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,.16) 55%, rgba(255,255,255,.28)), linear-gradient(90deg, rgba(8,35,45,.22), rgba(255,255,255,0) 35%, rgba(255,255,255,0) 65%, rgba(8,35,45,.22));';
+    const d = document.createElement('i');
+    d.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:50% 50% 50% 50% / 38% 38% 62% 62%;background:${head};`;
+    DROPS.el.appendChild(t); DROPS.el.appendChild(d);
+    const K = [0, 0.08, 0.13, 0.32, 0.4, 0.62, 0.7, 1], P = [0, 0.05, 0.06, 0.3, 0.33, 0.6, 0.62, 1];
+    d.animate(K.map((o, j) => ({offset: o, transform: `translate(${drift*P[j]}px, ${fall*P[j]}px) scaleY(${j % 2 ? 1.12 : 1})`, opacity: j === 0 ? 0 : j === K.length - 1 ? 0 : 1})), {duration: dur, delay: del, easing: 'ease-in', fill: 'both'}).onfinish = () => d.remove();
+    t.animate(K.map((o, j) => ({offset: o, transform: `skewX(${-Math.atan2(drift, fall)*57.3*Math.min(1, P[j]*3)}deg) scaleY(${Math.max(0.001, P[j])})`, opacity: 0.95})), {duration: dur, delay: del, easing: 'ease-in', fill: 'both'}).onfinish = () => t.animate([{opacity: 0.95}, {opacity: 0}], {duration: 700}).onfinish = () => t.remove(); } }
 function dropsTick(){ if(!DROPS.on || typeof test === 'undefined' || !test) return;
   if(test.crashA && test.crashA !== DROPS.last){ DROPS.last = test.crashA; dropsShow(); }
   if(test.swim && test.swim !== DROPS.lastS){ DROPS.lastS = test.swim; dropsShow(); } }
@@ -995,6 +1050,22 @@ const piouz = new THREE.Group(); scene.add(piouz);
       const wheelG = new THREE.CylinderGeometry(0.14, 0.14, 0.08, 18).rotateZ(Math.PI/2), tyre = new THREE.MeshStandardMaterial({color: '#151515', roughness: 0.85}), hub = new THREE.MeshStandardMaterial({color: '#2a2a2a', roughness: 0.5, metalness: 0.4});
       for(const sx of [-1, 1]){ const w = new THREE.Mesh(wheelG, tyre); w.position.set(X + sx*(hw + 0.09), wy, wz + 0.1); const hb = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.09, 12).rotateZ(Math.PI/2), hub); hb.position.copy(w.position); piouz.add(w, hb); } } }
   tube(X - hw, 0.2, zA - 0.25, X - hw, 0.2, zA + 0.25, 0.02); tube(X + hw, 0.2, zA - 0.25, X + hw, 0.2, zA + 0.25, 0.02); }
+// 🖼️ cadrage du garage (retour Paul : la planche passait sous le bandeau de l'aile) : le foil est recentré et, si besoin, dézoomé
+// pour tenir dans l'espace libre entre le bandeau du haut (.banner) et la barre des stats (.statsbar). Asservissement doux, image par image.
+const GF = {dy: 0, s: 1, on: false, box: new THREE.Box3(), v: new THREE.Vector3()};
+function statsUp(bn, sb){ const up = innerWidth >= 900; document.body.classList.toggle('statsup', up);
+  if(up){ const r = bn.getBoundingClientRect(); sb.style.top = r.top + 'px'; sb.style.left = (r.right + 14) + 'px'; sb.style.minHeight = r.height + 'px'; } else { sb.style.top = sb.style.left = sb.style.minHeight = ''; } }
+function garageFit(off){
+  if(off || VID){ if(GF.on){ cam.clearViewOffset(); GF.on = false; GF.dy = 0; GF.s = 1; } return; }
+  const bn = document.querySelector('.banner'), sb = document.querySelector('.statsbar'), go = document.querySelector('.go'); if(!bn || !sb) return;
+  statsUp(bn, sb);
+  const H = innerHeight, Wd = innerWidth, sbr = sb.getBoundingClientRect(), top = Math.max(bn.getBoundingClientRect().bottom, document.body.classList.contains('statsup') ? sbr.bottom : 0) + 12, bot = (document.body.classList.contains('statsup') && go ? go.getBoundingClientRect().top : sbr.top) - 12; if(bot - top < 80) return;
+  GF.box.makeEmpty(); foil.updateWorldMatrix(true, true); foil.traverseVisible(o => { if(o.isMesh && o.geometry){ if(!o.geometry.boundingBox) o.geometry.computeBoundingBox(); GF.b2 = (GF.b2 || new THREE.Box3()).copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); GF.box.union(GF.b2); } });
+  if(GF.box.isEmpty()) return; let y0 = Infinity, y1 = -Infinity;
+  for(let i = 0; i < 8; i++){ GF.v.set(i & 1 ? GF.box.max.x : GF.box.min.x, i & 2 ? GF.box.max.y : GF.box.min.y, i & 4 ? GF.box.max.z : GF.box.min.z).project(cam); const py = (1 - GF.v.y)/2*H; y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
+  const want = (top + bot)/2, have = (y0 + y1)/2, ratio = (y1 - y0)/(bot - top);
+  GF.dy += (want - have)*0.12; GF.s = Math.max(0.6, Math.min(1.8, GF.s*(1 + (ratio > 1 ? (ratio - 1)*0.1 : ratio < 0.92 ? (ratio - 0.92)*0.1 : 0))));
+  const w = Wd*GF.s, h = H*GF.s; cam.setViewOffset(Wd, H, (Wd - w)/2, (H - h)/2 - GF.dy*GF.s, w, h); GF.on = true; }
 // plateau tournant (le « garage ») + anneau lumineux
 const turn = new THREE.Group(); scene.add(turn);
 const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.3, 0.12, 64), new THREE.MeshStandardMaterial({color: '#1c2232', roughness: 0.35, metalness: 0.6})); plate.position.y = 0.33; plate.receiveShadow = true; scene.add(plate);
@@ -1280,14 +1351,14 @@ function runnerPose(mode, k, ph, bx, by, bz){ const p = RUN.p; k = k || 0; ph = 
   if(mode === 'run'){ const mv = k, S = 0.3*mv, lift = 0.2*mv, sL = Math.sin(ph), cL = Math.cos(ph);
     p.pel.set(-0.02, 0.9 - 0.05*mv + 0.035*mv*Math.abs(sL), 0); p.neck.set(-0.07, p.pel.y + 0.5, -0.1 - 0.14*mv); p.face.set(-0.35, 0, -1); p.look.set(-0.1, -0.08, -1);
     p.fL.set(-0.1, 0.075 + lift*Math.max(0, cL), -S*sL); p.fR.set(0.1, 0.075 + lift*Math.max(0, -cL), S*sL); p.toeL.set(0, -0.5*mv*Math.max(0, cL), -1); p.toeR.set(0, -0.5*mv*Math.max(0, -cL), -1); p.kL.set(0, 0, -1); p.kR.set(0, 0, -1);
-    p.hL.set(RB.x - 0.17, RB.y + 0.04 + 0.01*mv*sL, RB.z - 0.2); p.hR.set(RB.x + 0.19, RB.y + 0.04 - 0.01*mv*sL, RB.z + 0.14); p.eL.set(-0.6, -0.4, 1); p.eR.set(0.5, -0.5, 1); }
+    p.hL.set(RB.x - 0.17, RB.y + 0.04 + 0.01*mv*sL, RB.z - 0.2); p.hR.set(RB.x + 0.24, RB.y + 0.02 - 0.01*mv*sL, RB.z - 0.14); p.eL.set(-0.6, -0.4, 1); p.eR.set(0.8, -0.5, -0.1); }
   else if(mode === 'jump'){ const w = sstep((k - 0.3)/0.55), tuck = Math.sin(Math.PI*Math.min(1, k*1.15)), hold = 1 - sstep((k - 0.25)/0.3);
     p.pel.set(lerp(-0.02, bx + 0.05, w), 0.9 - 0.2*tuck*(1 - w) - 0.2*w + by*w, lerp(0, bz + 0.02, w)); p.neck.set(p.pel.x + lerp(-0.05, 0.13, w), p.pel.y + 0.5, p.pel.z - lerp(0.2, 0.08, w));
     p.face.set(lerp(-0.35, 1, w), 0, lerp(-1, -0.75, w)); p.look.set(0.1*w, -0.2*(1 - w), -1);
     p.fL.set(lerp(-0.1, bx, w), lerp(0.075 + 0.3*tuck, by + 0.111, w), lerp(-0.25*(1 - k), bz - 0.33, w)); p.fR.set(lerp(0.1, bx, w), lerp(0.075 + 0.22*tuck, by + 0.111, w), lerp(0.2*(1 - k), bz + 0.33, w));
     p.toeL.set(w, -0.4*tuck*(1 - w), -1 + 0.7*w); p.toeR.set(w, -0.4*tuck*(1 - w), -1 + 1.08*w); p.kL.set(w, 0, -1 + 0.55*w); p.kR.set(w, 0, -1 + 1.5*w);
-    p.hL.set(lerp(bx + 0.26, bx - 0.17, hold), lerp(p.pel.y + 0.3 + 0.2*(1 - w), by + 0.04, hold), lerp(bz - 0.5, bz - 0.2, hold)); p.hR.set(lerp(bx + 0.2, bx + 0.19, hold), lerp(p.pel.y + 0.24 + 0.2*(1 - w), by + 0.04, hold), lerp(bz + 0.5, bz + 0.14, hold));
-    p.eL.set(lerp(0.2, -0.6, hold), -1, lerp(0.3, 1, hold)); p.eR.set(lerp(0.2, 0.5, hold), -1, lerp(-0.3, 1, hold)); }
+    p.hL.set(lerp(bx + 0.26, bx - 0.17, hold), lerp(p.pel.y + 0.3 + 0.2*(1 - w), by + 0.04, hold), lerp(bz - 0.5, bz - 0.2, hold)); p.hR.set(lerp(bx + 0.2, bx + 0.24, hold), lerp(p.pel.y + 0.24 + 0.2*(1 - w), by + 0.02, hold), lerp(bz + 0.5, bz - 0.14, hold));
+    p.eL.set(lerp(0.2, -0.6, hold), -1, lerp(0.3, 1, hold)); p.eR.set(lerp(0.2, 0.8, hold), lerp(-1, -0.5, hold), lerp(-0.3, -0.1, hold)); }
   else if(mode === 'plouf'){ const a = ph*3;
     p.pel.set(0, 0.9, 0); p.neck.set(0.04*Math.sin(a), 1.4, 0.06); p.face.set(0, 0, -1); p.look.set(0, 0.3, -1);
     p.fL.set(-0.14, 0.2 + 0.18*Math.sin(a), -0.25*Math.cos(a)); p.fR.set(0.14, 0.2 - 0.18*Math.sin(a), 0.25*Math.cos(a)); p.toeL.set(0, -0.4, -1); p.toeR.set(0, -0.4, -1); p.kL.set(0, 0, -1); p.kR.set(0, 0, -1);
@@ -1432,7 +1503,7 @@ function render(anim = true, wingChanged = false){
     // UX : libellé court dans la puce (« Carver à fond », sans « (recommandé, le plus fun) »), la carte est moins chargée
     { const gr = fitGrade(BR[bi], current()), mS = T.tabs[MODE].replace(/\s*\([^)]*\)\s*$/, ''); $('fitb').textContent = gr === 2 ? fill(T.fitOk, {m: mS}) : gr === 1 ? fill(T.fitHard || '✅ mais exigeante pour « {m} »', {m: mS}) : fill(T.fitNo, {m: mS}); $('fitb').className = 'wfit ' + (gr === 2 ? 'ok' : gr === 1 ? 'hard' : 'no'); }
     $('fitall').textContent = showAll ? fill(T.fitOnly, {k: nf, b: BR[bi].n}) : fill(T.fitAll, {k: tot}); $('fitall').style.display = nf === tot ? 'none' : ''; }
-  const isMine = MINE && MINE.full === fullName(); $('mine').textContent = isMine ? T.mineOn : T.mine; $('mine').classList.toggle('on', !!isMine); $('mine').setAttribute('aria-pressed', isMine ? 'true' : 'false');
+  const isMine = MINE && MINE.full === fullName(); $('mine').textContent = isMine ? T.mineOn : T.mine; $('mine').title = isMine ? (T.mineOnTip || '') : (T.mineTip || ''); $('mine').classList.toggle('on', !!isMine); $('mine').setAttribute('aria-pressed', isMine ? 'true' : 'false');
   // barres dans l'ordre du mode ; écart dans l'unité affichée (km/h et min : vraies valeurs ; tourner et glisse : points)
   const order = MODES[MODE].order;
   document.querySelectorAll('#stats .st').forEach((el, slot) => { const i = order[slot], s = sc[i], r = RF && RF.sc[i];
@@ -2231,7 +2302,7 @@ function endCard(title){ $('ntime').classList.add('hide'); gc('fin/' + MODE); $(
   $('endc').classList.remove('hide'); $('nfs').classList.add('hide'); }
 function sessionTick(now, el){
   const air = test.manual ? (now - test.mt0)/1000 : 0, left = Math.max(0, TEST.dur - air);
-  $('ntime').textContent = Math.floor(left/60) + ':' + String(Math.floor(left % 60)).padStart(2, '0'); $('ntime').classList.toggle('low', test.manual && left < 10);
+  const ntEl = $('ntime'); if(ntEl){ ntEl.textContent = Math.floor(left/60) + ':' + String(Math.floor(left % 60)).padStart(2, '0'); ntEl.classList.toggle('low', test.manual && left < 10); }
   if(!((test.manual && air >= TEST.dur) || (!test.manual && el > 25))) return false;
   test.done = true; ['good', 'shore', 'slow', 'foot'].forEach(id => $(id) && $(id).classList.remove('on')); $('pad').classList.add('hide'); keys.l = keys.r = keys.f = false; ['tl', 'tr', 'tp', 'thint', 'thud'].forEach(id => $(id).classList.add('hide2')); $('pcue').classList.remove('on'); $('plane').classList.add('hide'); $('vig').style.opacity = 0; $('slow').classList.remove('on'); $('foot').classList.remove('on'); $('td').classList.remove('on', 'need');
   const [n] = current(), sec = Math.round(air);
@@ -2383,7 +2454,7 @@ function comment(){
   if(Object.prototype.hasOwnProperty.call(MODES, qm) && !/[?&]video=1/.test(location.search)){ $('dlg').classList.add('hide'); $('big').classList.add('hide'); start(qm);
     if(qw && qm !== 'apprendre') for(let i = 0; i < BR.length; i++){ const w = sortW(BR[i]), j = w.findIndex(x => BR[i].n + ' ' + x[0] === qw);
       if(j >= 0){ bi = i; showAll = true; wi = listW(BR[i]).findIndex(x => x[0] === w[j][0]); render(true, true); break; } } }
-  else start('intro'); }
+  else BOOT.then(() => start('intro')); }
 
 /* ---------- boucle ---------- */
 function resize(){ if(VID) return; const w = innerWidth, h = innerHeight; gl.setSize(w, h, false); cam.aspect = w/h; cam.fov = FOV0 = w/h < 0.9 ? Math.min(64, 38*0.9/(w/h)*0.72) : 38; cam.updateProjectionMatrix(); }   // 📱 portrait : champ élargi pour voir toute l'aile
@@ -2420,6 +2491,10 @@ if(!MOB && (/[?&]video=1\b/.test(location.search) || /[?&]bloom=1\b/.test(locati
 BLOOM.render = () => { gl.getDrawingBufferSize(BLOOM.v); if(BLOOM.v.x !== BLOOM.w || BLOOM.v.y !== BLOOM.h){ BLOOM.w = BLOOM.v.x; BLOOM.h = BLOOM.v.y; BLOOM.c.setPixelRatio(1); BLOOM.c.setSize(BLOOM.w, BLOOM.h); } BLOOM.c.render(); };
 if(/[?&]debug=1/.test(location.search)){ window.__BLOOM = BLOOM; BLOOM.L = LINU; }
 render(false);
+{ let go = false; const ready = () => { if(go) return; go = true; if(BOOT.bar) BOOT.bar.style.width = '88%';
+    (gl.compileAsync ? gl.compileAsync(scene, cam) : Promise.resolve()).catch(() => {}).then(() => { if(BOOT.bar) BOOT.bar.style.width = '100%'; requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(BOOT.fin, 200))); }); };
+  const m = THREE.DefaultLoadingManager, prev = m.onLoad; m.onLoad = () => { if(prev) prev(); ready(); };
+  setTimeout(ready, 9000); setTimeout(BOOT.fin, 16000); }
 const clock = new THREE.Clock();
 gl.setAnimationLoop(now => {
   const dt = clock.getDelta(); if(DBG_HOLD) clock.elapsedTime -= dt; if(VID && VID.warp) clock.elapsedTime += dt*(VID.warp - 1);   // vidéo « défi » : accéléré   // en pause debug la houle est figée elle aussi (sinon la mer continue de bouger sous des objets figés)
@@ -2436,7 +2511,8 @@ gl.setAnimationLoop(now => {
     if(intro){ cam.position.lerp(VID ? CAM_VID : CAM_INTRO, k); camBack = 1; } else if(camBack > 0){ cam.position.lerp(CAM_HOME, k); camBack -= dt*1.2; }
     foil.position.y = SHOW_Y + foilLift + 0.04*Math.sin(t*1.6); turn.rotation.x = 0.3;   // vitrine penchée vers la caméra (retour Paul : on voyait l'aile en tranche)
     if(pop > 0){ pop = Math.max(0, pop - dt*2.5); const s = 1 + 0.06*Math.sin(pop*Math.PI); foil.scale.setScalar(s); ring.material.emissive = ring.material.emissive || new THREE.Color(); ring.material.emissive.setRGB(pop*0.6, pop*0.45, 0); }
-    ctl.update(); }
+    ctl.update(); garageFit(intro); }
+  if(test) garageFit(true);
   // 🔍 caméra d'étude de la posture (outil, ?posecam=side|front|nose) : filme le rider comme les photos de référence (side = de face côté orteils, front = depuis le nez, nose = 3/4 avant)
   missionTick(t, dt, now); wakeTick(t, dt); decorTick(t, dt); dropsTick(); lifeTick(t, dt);
 
@@ -2493,6 +2569,9 @@ if(/[?&]video=1/.test(location.search)){
     if(SCENE === 'defi') return defiFrame(now, s);
     if(SCENE === 'news') return newsFrame(now, s);
     if(SCENE === 'fish') return fishFrame(now, s);
+    if(SCENE === 'decor') return decorFrame(now, s);
+    if(SCENE === 'gag1' || SCENE === 'gag2' || SCENE === 'gag3') return gagFrame(now, s, SCENE);
+    if(SCENE === 'gag4' || SCENE === 'gag5' || SCENE === 'gag6' || SCENE === 'gag7') return gagBFrame(now, s, SCENE);
     // ---- pilotage ----
     const go = p => { if(phase !== p){ phase = p; ph0 = now; return true; } return false; };
     if(s < 2.2){ if(go('hook')){ MODE = 'carve'; goW(WINGS[0]); } }
@@ -2722,21 +2801,202 @@ if(/[?&]video=1/.test(location.search)){
       if(now - VID.endT > 700){ txt(VL('Tu les fais', 'Can you get'), W/2, 880, {s: 120, sk: true, st: 16, z: pop(VID.endT + 700, now)}); txt(VL('toutes ?? 👇', 'them all?? 👇'), W/2, 1020, {s: 120, sk: true, st: 16, c: '#7dd3fc', z: pop(VID.endT + 900, now)}); }
       if(now - VID.endT > 1300) txt(VL('🎮 Le Dock : lien dans la bio de @polofoil', '🎮 The Dock: link in @polofoil\'s bio'), W/2, 1300, {s: 50, w: 800, c: '#fde68a', max: W - 100}); x.globalAlpha = 1; }
   }
+  // 😂 mini vidéos drôles (8 à 12 s, un seul gag) : gag1 le surfeur qui poireaute, gag2 pumper à vide, gag3 caméra embarquée et gouttes sur l'objectif
+  function gagDrops(now){ if(!VID.drops) return; const e = (now - VID.drops.t0)/1000; if(e > 2.6) return;
+    for(const d of VID.drops.list){ const k = Math.max(0, e - d.del), y = d.y + d.fall*Math.pow(Math.min(1, k/d.dur), 1.6), a = Math.max(0, Math.min(1, k*6))*(1 - Math.max(0, (k - d.dur*0.7)/(d.dur*0.5)));
+      if(a <= 0) continue; x.save(); x.globalAlpha = a;
+      const tr = x.createLinearGradient(0, d.y, 0, y); tr.addColorStop(0, 'rgba(220,240,250,0)'); tr.addColorStop(1, 'rgba(220,240,250,.35)'); x.fillStyle = tr; x.fillRect(d.x - d.r*0.22, d.y, d.r*0.44, Math.max(0, y - d.y));
+      const g = x.createRadialGradient(d.x - d.r*0.3, y - d.r*0.35, d.r*0.08, d.x, y, d.r); g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(0.25, 'rgba(230,245,255,.28)'); g.addColorStop(0.75, 'rgba(150,200,215,.18)'); g.addColorStop(1, 'rgba(10,40,50,.35)');
+      x.fillStyle = g; x.beginPath(); x.ellipse(d.x, y, d.r*0.82, d.r, 0, 0, 7); x.fill(); x.restore(); } }
+  function gagFrame(now, s, G){
+    if(!VID.started){ VID.started = true; VID.missions = true; VID.obj = true; MODE = 'carve'; ST.H = 1; goW('Alpine Foil RSX Carve 1100'); $('big').classList.add('hide'); startTest(); SET.on = SET.gain; waveSync();
+      $('beat').classList.add('hide'); $('nfs').classList.add('hide'); test.mt0 = now; test.t0 = now; VID.seg = -1; VID.pi = new Image(); VID.hitT = 0; VID.lp = 0; VID.t0 = now;
+      if(G === 'gag1'){ SURF.ko = null; newsReset(now, SURF.x + 0.3, SURF.z + 19, 0, 1.55); }
+      else if(G === 'gag2'){ newsReset(now, 20, -60, Math.PI - 0.3, 1.25); }
+      else { newsReset(now, -30, -38, Math.PI - 0.3, 1.5); VID.ch = test.h; }
+      VID.cutT = 0; }
+    if(!VID.piSet && window.PROF_FACES && window.PROF_FACES.ouch){ VID.piSet = true; VID.pi.src = window.PROF_FACES.ouch; }
+    const fell = test && (test.crashA || test.swim);
+    if(G === 'gag1' && !VID.hitT && SURF.ko) VID.hitT = now;
+    if(G !== 'gag1' && !VID.hitT && fell) VID.hitT = now;
+    if(G === 'gag3' && VID.hitT && !VID.drops){ const L = []; for(let i = 0; i < 18; i++) L.push({x: 40 + Math.random()*(W - 80), y: 120 + Math.random()*H*0.7, r: 26 + Math.random()*46, fall: 60 + Math.random()*260, dur: 0.9 + Math.random()*0.9, del: Math.random()*0.35}); VID.drops = {t0: now + 250, list: L}; }
+    const endAt = VID.hitT ? VID.hitT + (G === 'gag1' ? 4300 : 3000) : (s > (G === 'gag1' ? 9 : 8.5) ? now : 0);
+    if(endAt && now >= endAt && !VID.endT){ VID.endT = now; keys.l = keys.r = false; }
+    if(test && !fell && !VID.endT){ test.mt0 = now;
+      if(G === 'gag1'){ test.sta = 100; keys.l = keys.r = false; if(!SURF.ko && now - VID.lp > 650){ VID.lp = now; pump(); } }
+      else if(G === 'gag2'){ keys.l = keys.r = false; if(s < 2.6){ test.sta = 100; if(now - VID.lp > 480){ VID.lp = now; test.lastPump = 0; pump(); } test.v = Math.max(test.v, test.vl*1.25); }
+        else { test.sta = 0; if(now - VID.lp > 760){ VID.lp = now; test.lastPump = 0; pump(); } VID.vB = VID.vB || test.v; if(s < 5.6) test.v = Math.max(test.v, VID.vB*(1 - (s - 2.6)*0.05)); else test.v = Math.min(test.v, test.vs*0.4); } }
+      else { test.sta = 100; const ph = Math.floor(s/1.1) % 2; keys.l = ph === 0; keys.r = ph === 1; test.v = Math.max(test.v, test.vl*1.4); if(s > 3.4) test.v = Math.min(test.v, test.vs*0.4); } }
+    const dt = 1/30;
+    VID.camOverride = () => { if(!test) return;
+      const px = test.crashA ? test.crashA.x : test.swim ? test.swim.x : test.x, pz = test.crashA ? test.crashA.z : test.swim ? test.swim.z : test.z;
+      if(G === 'gag1'){ const dx = SURF.x - px, dz = SURF.z - pz, n = Math.hypot(dx, dz) || 1; if(!VID.camLock) VID.camLock = [px - dx/n*5 + dz/n*1.2, pz - dz/n*5 - dx/n*1.2]; cam.position.set(VID.camLock[0], 1.5, VID.camLock[1]); cam.lookAt((px + SURF.x)/2, 0.5, (pz + SURF.z)/2); }
+      else if(G === 'gag2'){ const gx = -Math.sin(test.h), gz = -Math.cos(test.h); cam.position.set(px + gz*6.2 + gx*1.5, 1.9, pz - gx*6.2 + gz*1.5); cam.lookAt(px, 1.1, pz); }
+      else { VID.ch = VID.ch ?? test.h; VID.ch += wrapA(test.h - VID.ch)*(1 - Math.exp(-dt*2.2)); const gx = -Math.sin(VID.ch), gz = -Math.cos(VID.ch); const lo = VID.hitT ? 0.35 : 1.0; cam.position.set(px - gx*3.2 + gz*0.6, lo + 0.4, pz - gz*3.2 - gx*0.6); cam.lookAt(px + gx*2, lo, pz + gz*2); } };
+    if(VID.endT && now - VID.endT > 2600 && !ended){ ended = true; if(rec) rec.stop(); }
+    if(s < 0.25){ x.fillStyle = '#0b1222'; x.fillRect(0, 0, W, H); return; }
+    x.drawImage(cv, 0, 0, W, H);
+    const g = x.createLinearGradient(0, 0, 0, 520); g.addColorStop(0, 'rgba(11,18,34,.75)'); g.addColorStop(1, 'rgba(11,18,34,0)'); x.fillStyle = g; x.fillRect(0, 0, W, 520);
+    if(G === 'gag3') gagDrops(now);
+    const e = VID.hitT ? (now - VID.hitT)/1000 : -1;
+    if(G === 'gag1'){
+      if(!VID.hitT){ txt(VL('LE SURFEUR', 'THE SURFER'), W/2, 220, {s: 104, sk: true, st: 16, c: '#fde68a', z: pop(VID.t0, now)}); txt(VL('QUI POIREAUTE... 🫖', 'JUST CHILLING... 🫖'), W/2, 350, {s: 92, sk: true, st: 14, z: 1, max: W - 60});
+        if(s > 2.2) txt(VL('il t\'a vu ? 👀', 'did he see you? 👀'), W/2, 470, {s: 60, w: 800, c: '#7dd3fc', z: 1}); }
+      else { txt(VL('BOUM !!! 🎳', 'BOOM!!! 🎳'), W/2, 280, {s: 150, sk: true, st: 18, c: '#fca5a5', z: pop(VID.hitT, now)});
+        if(e > 0.8){ const z = pop(VID.hitT + 800, now), R = 250, cx = W/2 + 10*Math.sin(now/40)*(e < 1.7 ? 1 : 0), cy = 800; x.save(); x.beginPath(); x.arc(cx, cy, R*z, 0, 7); x.fillStyle = '#fde68a'; x.fill(); x.lineWidth = 12; x.strokeStyle = '#b91c1c'; x.stroke(); x.clip();
+          if(VID.pi && VID.pi.complete && VID.pi.naturalWidth) x.drawImage(VID.pi, cx - R*z, cy - R*z, 2*R*z, 2*R*z); x.restore();
+          pill(W/2 - 430, 1080, 860, 150, 'rgba(255,253,247,.97)'); txt(VL('PROF FOIL : « ÇA VA PAS ?! »', 'PROF FOIL: "ARE YOU CRAZY?!"'), W/2, 1150, {s: 50, sh: false, c: '#7f1d1d', max: 820}); txt(VL('(pas dans la vraie vie, hein !)', '(never in real life, OK!)'), W/2, 1205, {s: 38, w: 700, sh: false, c: '#7f1d1d', max: 820}); } } }
+    if(G === 'gag2'){
+      txt(VL('QUAND TU PUMPES', 'WHEN YOU PUMP'), W/2, 220, {s: 96, sk: true, st: 14, c: '#fde68a', z: 1, max: W - 60});
+      if(s > 2.6) txt(VL('SANS ÉNERGIE... 😮‍💨', 'ON EMPTY... 😮‍💨'), W/2, 350, {s: 96, sk: true, st: 14, c: '#fca5a5', z: pop(VID.t0 + 2600, now), max: W - 60});
+      const k = s < 2.6 ? 1 - s/2.6*0.85 : Math.max(0, 0.15 - (s - 2.6)*0.1), bw = 640; pill(W/2 - bw/2 - 6, 1500, bw + 12, 56, 'rgba(11,18,34,.8)'); pill(W/2 - bw/2, 1506, Math.max(44, bw*k), 44, k < 0.25 ? '#ef4444' : '#38bdf8');
+      txt(VL('💪 énergie', '💪 energy'), W/2, 1470, {s: 44, w: 800, c: '#e2e8f0', z: 1});
+      if(VID.hitT) txt('PLOUF 💦', W/2, 760, {s: 170, sk: true, st: 18, c: '#7dd3fc', z: pop(VID.hitT, now)}); }
+    if(G === 'gag3'){
+      if(!VID.hitT){ txt(VL('📷 CAMÉRA EMBARQUÉE', '📷 ON-BOARD CAM'), W/2, 200, {s: 64, sk: true, st: 12, c: '#fbbf24', z: 1}); txt(VL('ÇA CARVE...', 'CARVING...'), W/2, 330, {s: 110, sk: true, st: 16, c: '#fde68a', z: 1}); }
+      else { txt(VL('...ET ÇA BOIT', '...AND THEN'), W/2, 260, {s: 104, sk: true, st: 16, c: '#fde68a', z: pop(VID.hitT, now)}); txt(VL('LA TASSE !!! 💦', 'A FACEFUL!!! 💦'), W/2, 400, {s: 110, sk: true, st: 16, c: '#7dd3fc', z: pop(VID.hitT + 250, now)}); } }
+    if(VID.endT){ const a = Math.min(1, (now - VID.endT)/300); x.globalAlpha = a; x.fillStyle = 'rgba(11,18,34,.84)'; x.fillRect(0, 0, W, H);
+      txt(VL('Et toi ?', 'Your turn?'), W/2, 620, {s: 130, sk: true, st: 16, c: '#fde68a', z: pop(VID.endT, now)}); txt('👇', W/2, 790, {s: 130, z: pop(VID.endT + 200, now)});
+      if(now - VID.endT > 500) txt(VL('🎮 Le Dock : lien dans la bio de @polofoil', '🎮 The Dock: link in @polofoil\'s bio'), W/2, 1000, {s: 50, w: 800, c: '#fde68a', max: W - 100}); x.globalAlpha = 1; }
+  }
+  // 😂 mini vidéos drôles, série 2 : gag4 le dauphin te pique la vague, gag5 départ Piouz raté, gag6 PERFECT x4 puis le shore break, gag7 le 360 « pit style »
+  function gagFace(img, cx, cy, R, z, shake, col){ x.save(); x.beginPath(); x.arc(cx + shake, cy, R*z, 0, 7); x.fillStyle = '#fde68a'; x.fill(); x.lineWidth = 12; x.strokeStyle = col; x.stroke(); x.clip();
+    if(img && img.complete && img.naturalWidth) x.drawImage(img, cx + shake - R*z, cy - R*z, 2*R*z, 2*R*z); x.restore(); }
+  function gagDots(tk, now){ const L = ['1', '2', '3', 'HOP'], hs = tk ? tk.hits : [1, 1, 1, 1]; VID.hT = VID.hT || [];
+    for(let i = 0; i < 4; i++){ const cx = W/2 + (i - 1.5)*165, h = hs[i], on = h !== null && h !== undefined, ok = on && h >= 1; if(on && !VID.hT[i]) VID.hT[i] = now; const z = on ? pop(VID.hT[i], now) : 1;
+      x.save(); x.translate(cx, 1500); x.scale(z, z); x.beginPath(); x.arc(0, 0, i === 3 ? 70 : 58, 0, 7); x.fillStyle = ok ? '#22c55e' : on ? '#ef4444' : 'rgba(11,18,34,.75)'; x.fill(); x.lineWidth = 8; x.strokeStyle = ok ? '#bbf7d0' : on ? '#fecaca' : '#e2e8f0'; x.stroke(); x.restore();
+      txt(on && !ok ? '✗' : L[i], cx, 1500 + 16, {s: i === 3 && !(on && !ok) ? 42 : 52, w: 900, c: ok ? '#052e16' : '#fff', sh: false, z: 1}); } }
+  function gagBFrame(now, s, G){
+    if(!VID.started){ VID.started = true; VID.missions = true; VID.obj = true; MODE = 'carve'; ST.H = 1; goW('Alpine Foil RSX Carve 1100'); $('big').classList.add('hide'); startTest(); SET.on = SET.gain; waveSync();
+      $('beat').classList.add('hide'); $('nfs').classList.add('hide'); test.mt0 = now; test.t0 = now; VID.seg = -1; VID.pi = new Image(); VID.py = new Image(); VID.hitT = 0; VID.lp = 0; VID.t0 = now; VID.cutT = 0;
+      if(G === 'gag4'){ newsReset(now, -30, -38, Math.PI - 0.3, 1.5); VID.ch = test.h; }
+      else if(G === 'gag5' || G === 'gag6'){ VID.beatOff = () => G === 'gag5' ? 0.3 : 0.01; test.didDemo = true; beginTakeoff(); VID.tkT = now; }
+      else { newsReset(now, -30, -38, Math.PI - 0.3, 1.55); VID.ch = test.h; }
+      VID.cutT = 0; }
+    const F = window.PROF_FACES; if(!VID.piSet && F && F.ouch){ VID.piSet = true; VID.pi.src = F.ouch; VID.py.src = F.yay || F.ok; }
+    const fell = test && (test.crashA || test.swim), tk = test && test.takeoff, dt = 1/30;
+    if(G === 'gag4'){ if(s > 3.2 && VID.seg !== 2){ VID.seg = 2; VID.dT = now; VID.cutT = now; whoosh(); }
+      if(!VID.hitT && fell) VID.hitT = now;
+      if(!fell && !VID.endT){ test.sta = 100; test.mt0 = now; keys.l = keys.r = false;
+        if(s < 5.6){ if(now - VID.lp > 650){ VID.lp = now; pump(); } test.v = Math.max(test.v, test.vl*1.3); } else test.v = Math.min(test.v, test.vs*0.4); } }
+    if(G === 'gag5'){ if(tk && tk.phase === 'plouf' && !VID.hitT) VID.hitT = now; if(VID.hitT && test.takeoff && test.takeoff !== tk) test.takeoff = null; }
+    if((G === 'gag6' || G === 'gag5') && tk && tk.phase === 'show' && s < (G === 'gag5' ? 1.2 : 0.8)) tk.t0 = now;
+    if(G === 'gag6'){ if(tk && !VID.p4T && tk.hits.every(h => h !== null && h >= 1)) VID.p4T = now;
+      if(test.pumpUp && now - VID.lp > 380){ VID.lp = now; pump(); }
+      if(VID.p4T && now - VID.p4T > 2600 && VID.seg !== 1){ VID.seg = 1; newsReset(now, 26, shoreZ(26) - 24, Math.PI, 1.5); VID.sT = now; VID.ch = test.h; }
+      if(VID.seg === 1){ if(!VID.hitT && fell) VID.hitT = now;
+        if(!fell && !VID.endT){ test.sta = 100; test.mt0 = now; keys.l = keys.r = false; if(now - VID.sT < 3500) test.v = Math.max(test.v, test.vl*1.5); else test.v = Math.min(test.v, test.vs*0.35); } } }
+    if(G === 'gag7'){ if(!fell && !VID.endT){ test.sta = 100; test.mt0 = now; test.v = Math.max(test.v, test.vl*1.45);
+        if(s < 1.8){ const ph = Math.floor(s/0.9) % 2; keys.l = ph === 0; keys.r = ph === 1; test.spinAcc = 0; }
+        else if(!VID.hitT){ keys.l = true; keys.r = false; if(!VID.spT) VID.spT = now; if(Math.abs(test.spinAcc || 0) >= Math.PI*2) VID.hitT = now; }
+        else { keys.l = keys.r = false; } }
+      if(!VID.hitT && fell) VID.hitT = now; }
+    const hold = G === 'gag7' ? 3000 : G === 'gag5' ? 4000 : G === 'gag6' ? 2600 : 3000;
+    const endAt = VID.hitT ? VID.hitT + hold : (s > 11 ? now : 0);
+    if(endAt && now >= endAt && !VID.endT){ VID.endT = now; keys.l = keys.r = false; }
+    VID.camOverride = () => { if(!test) return;
+      const px = test.crashA ? test.crashA.x : test.swim ? test.swim.x : test.x, pz = test.crashA ? test.crashA.z : test.swim ? test.swim.z : test.z;
+      if(G === 'gag5' || (G === 'gag6' && VID.seg !== 1)) return;
+      if(G === 'gag7'){ if(!VID.camLock || (!VID.spT && 0)){ } if(VID.spT && !VID.camLock){ const gx = -Math.sin(test.h), gz = -Math.cos(test.h); VID.camLock = [px + gx*3 - gz*11, pz + gz*3 + gx*11]; }
+        if(VID.camLock){ cam.position.set(VID.camLock[0], 3.6, VID.camLock[1]); cam.lookAt(px, 0.7, pz); return; } }
+      VID.ch = VID.ch ?? test.h; VID.ch += wrapA(test.h - VID.ch)*(1 - Math.exp(-dt*2)); const gx = -Math.sin(VID.ch), gz = -Math.cos(VID.ch);
+      cam.position.set(px - gx*5.5 + gz*1.4, 1.6, pz - gz*5.5 - gx*1.4); cam.lookAt(px + gx*4, 0.5, pz + gz*4); };
+    if(VID.endT && now - VID.endT > (G === 'gag6' || G === 'gag7' ? 2200 : 2600) && !ended){ ended = true; if(rec) rec.stop(); }
+    if(s < 0.25){ x.fillStyle = '#0b1222'; x.fillRect(0, 0, W, H); return; }
+    x.drawImage(cv, 0, 0, W, H);
+    const g = x.createLinearGradient(0, 0, 0, 520); g.addColorStop(0, 'rgba(11,18,34,.75)'); g.addColorStop(1, 'rgba(11,18,34,0)'); x.fillStyle = g; x.fillRect(0, 0, W, 520);
+    if(VID.cutT && now - VID.cutT < 220){ x.globalAlpha = 1 - (now - VID.cutT)/220; x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
+    const e = VID.hitT ? (now - VID.hitT)/1000 : -1;
+    if(G === 'gag4'){
+      if(VID.seg !== 2){ txt('LA VAGUE PARFAITE', W/2, 220, {s: 92, sk: true, st: 14, c: '#fde68a', z: pop(VID.t0, now), max: W - 60}); txt('elle est pour toi... 😎', W/2, 340, {s: 70, w: 800, c: '#e2e8f0', z: 1, max: W - 60}); }
+      else if(!VID.hitT){ txt('🐬 ?!', W/2, 260, {s: 150, sk: true, st: 16, c: '#7dd3fc', z: pop(VID.dT, now)}); if(now - VID.dT > 900) txt('...ou pas.', W/2, 420, {s: 84, sk: true, st: 14, c: '#fde68a', z: pop(VID.dT + 900, now)}); }
+      else { txt('LE DAUPHIN : 1', W/2, 250, {s: 104, sk: true, st: 16, c: '#7dd3fc', z: pop(VID.hitT, now), max: W - 60}); txt('TOI : 0', W/2, 390, {s: 120, sk: true, st: 16, c: '#fca5a5', z: pop(VID.hitT + 350, now)}); } }
+    if(G === 'gag5'){
+      if(!VID.hitT){ txt('DÉPART PIOUZ 🎵', W/2, 220, {s: 96, sk: true, st: 14, c: '#fde68a', z: pop(VID.t0, now), max: W - 60}); txt('facile, je connais 😎', W/2, 340, {s: 66, w: 800, c: '#e2e8f0', z: 1, max: W - 60}); if(tk) gagDots(tk, now); }
+      else { txt('PLOUF 💦', W/2, 250, {s: 150, sk: true, st: 18, c: '#7dd3fc', z: pop(VID.hitT, now)}); if(e < 0.9) gagDots(tk, now);
+        if(e > 0.7){ gagFace(VID.pi, W/2, 720, 270, pop(VID.hitT + 700, now), 10*Math.sin(now/40)*(e < 1.5 ? 1 : 0), '#b91c1c');
+          pill(W/2 - 450, 1040, 900, 250, 'rgba(255,253,247,.97)'); txt('PROF FOIL :', W/2, 1100, {s: 44, w: 800, sh: false, c: '#7f1d1d'}); txt('« On recommence. »', W/2, 1215, {s: 96, sh: false, c: '#7f1d1d', z: pop(VID.hitT + 1000, now), max: 860}); } } }
+    if(G === 'gag6'){
+      const np = tk ? tk.hits.filter(h => h !== null && h >= 1).length : 4; if(np !== (VID.np || 0)){ VID.np = np; VID.npT = now; }
+      if(!VID.p4T){ txt('LE DÉPART PARFAIT ?', W/2, 220, {s: 84, sk: true, st: 14, c: '#fde68a', z: pop(VID.t0, now), max: W - 60}); if(!VID.np) txt('🎵 1... 2... 3... HOP !', W/2, 340, {s: 66, w: 800, c: '#e2e8f0', z: 1, max: W - 60}); }
+      if(tk && VID.seg !== 1 && !VID.p4T || (VID.p4T && now - VID.p4T < 1500)) gagDots(tk, now);
+      if(VID.np && VID.seg !== 1){ const n = VID.np; txt('PERFECT x' + n + (n === 4 ? ' !!!' : ''), W/2, n === 4 ? 360 : 380, {s: 70 + n*22, sk: true, st: 12 + n*2, c: n === 4 ? '#86efac' : '#fde68a', z: pop(VID.npT, now), max: W - 40});
+        if(VID.p4T && now - VID.p4T > 900) txt('LA CLASSE 😎', W/2, 520, {s: 80, sk: true, st: 14, c: '#fde68a', z: pop(VID.p4T + 900, now)}); }
+      if(VID.seg === 1 && !VID.hitT) txt('LE SHORE BREAK... 🌊', W/2, 250, {s: 88, sk: true, st: 14, c: '#fde68a', z: pop(VID.sT, now), max: W - 60});
+      else if(VID.seg === 1){ txt('...et après ? 🤷', W/2, 260, {s: 108, sk: true, st: 16, c: '#fca5a5', z: pop(VID.hitT, now), max: W - 40}); if(e > 0.8) txt('PLOUF 💦', W/2, 760, {s: 150, sk: true, st: 18, c: '#7dd3fc', z: pop(VID.hitT + 800, now)}); } }
+    if(G === 'gag7'){
+      if(!VID.spT) txt('ÇA CARVE TRANQUILLE...', W/2, 230, {s: 84, sk: true, st: 14, c: '#fde68a', z: pop(VID.t0, now), max: W - 60});
+      else if(!VID.hitT) txt('ET LÀ... 😳', W/2, 240, {s: 120, sk: true, st: 16, c: '#fde68a', z: pop(VID.spT, now)});
+      else { txt('360 !!!', W/2, 210, {s: 90, sk: true, st: 14, c: '#7dd3fc', z: pop(VID.hitT, now)}); txt('PIT STYLE !!!', W/2, 350, {s: 112, sk: true, st: 18, c: '#fde68a', z: pop(VID.hitT + 300, now), max: W - 16});
+        if(e > 0.8){ gagFace(VID.py, W/2, 820, 230, pop(VID.hitT + 800, now), 0, '#16a34a'); const cl = Math.floor(now/180) % 2; txt('👏', W/2 - 330, 820 + (cl ? -20 : 10), {s: 120, z: 1}); txt('👏', W/2 + 330, 820 + (cl ? 10 : -20), {s: 120, z: 1});
+          pill(W/2 - 430, 1110, 860, 130, 'rgba(255,253,247,.97)'); txt('PROF FOIL : « BRAVO !!! »', W/2, 1190, {s: 56, sh: false, c: '#14532d', max: 820}); } } }
+    if(VID.endT){ const a = Math.min(1, (now - VID.endT)/300); x.globalAlpha = a; x.fillStyle = 'rgba(11,18,34,.84)'; x.fillRect(0, 0, W, H);
+      txt('Et toi ?', W/2, 620, {s: 130, sk: true, st: 16, c: '#fde68a', z: pop(VID.endT, now)}); txt('👇', W/2, 790, {s: 130, z: pop(VID.endT + 200, now)});
+      if(now - VID.endT > 500) txt('🎮 Le Dock : lien dans la bio de @polofoil', W/2, 1000, {s: 50, w: 800, c: '#fde68a', max: W - 100}); x.globalAlpha = 1; }
+  }
+  // 🎨 vidéo « nouveau décor » (~23 s) : cathédrale au coucher, carves qui envoient de l'écume, plage vivante et eau turquoise, matin / midi / coucher, dauphins, appel à jouer
+  function decorFrame(now, s){
+    if(!VID.started){ VID.started = true; VID.missions = true; VID.obj = true; MODE = 'carve'; ST.H = 1; goW('Alpine Foil RSX Carve 1100'); $('big').classList.add('hide'); startTest(); SET.on = SET.gain; waveSync();
+      $('beat').classList.add('hide'); $('nfs').classList.add('hide'); test.mt0 = now; test.t0 = now; VID.seg = -1; VID.tod = 'coucher'; }
+    const seg = s < 4.5 ? 0 : s < 9.5 ? 1 : s < 13 ? 2 : s < 17.5 ? 3 : s < 20.5 ? 4 : 5;
+    if(seg !== VID.seg){ VID.seg = seg; VID.segT = now; VID.c0 = s;
+      if(seg === 0){ newsReset(now, -40, 4, -Math.PI/2, 1.4); VID.cutT = 0; }
+      if(seg === 1){ newsReset(now, -30, -38, Math.PI - 0.3, 1.5); VID.ch = test.h; }
+      if(seg === 2){ newsReset(now, 60, -40, -Math.PI/2, 1.4); }
+      if(seg === 3){ newsReset(now, -45, -6, -Math.PI/2, 1.45); }
+      if(seg === 4){ const x0 = DOLPH.cx - 8, z0 = DOLPH.cz + 13; newsReset(now, x0, z0, Math.atan2(-(DOLPH.cx - x0), -(DOLPH.cz - z0)), 1.5); VID.lp = 0; }
+      if(seg === 5){ VID.endT = now; keys.l = keys.r = false; } }
+    const dt = 1/30;
+    const tod = seg === 3 ? (s - VID.c0 < 1.5 ? 'matin' : s - VID.c0 < 3 ? 'midi' : 'coucher') : 'coucher';
+    if(tod !== VID.tod){ VID.tod = tod; applyTod(tod); VID.cutT = now; }
+    if(test && !test.crashA && !test.swim){ test.sta = 100; test.mt0 = now;
+      if(seg === 1){ const ph = Math.floor((s - VID.c0)/1.35) % 2; keys.l = ph === 0; keys.r = ph === 1; test.v = Math.max(test.v, test.vl*1.35); }
+      else if(seg === 4){ keys.l = keys.r = false; if(now - (VID.lp || 0) > 650){ VID.lp = now; pump(); } test.v = Math.max(test.v, test.vl*1.3); }
+      else if(seg < 5){ const ph = Math.floor((s - VID.c0)/1.8) % 2; keys.l = ph === 1; keys.r = false; test.v = Math.max(test.v, test.vl*1.4); } }
+    VID.camOverride = () => { if(!test) return;
+      if(seg === 0){ cam.position.set(test.x - 4, 1.6, test.z - 6); cam.lookAt(test.x + 1.5, 2.2, test.z + 30); }
+      else if(seg === 1){ VID.ch = VID.ch ?? test.h; VID.ch += wrapA(test.h - VID.ch)*(1 - Math.exp(-dt*1.8)); const gx = -Math.sin(VID.ch), gz = -Math.cos(VID.ch); cam.position.set(test.x - gx*7 + gz*2, 1.4, test.z - gz*7 - gx*2); cam.lookAt(test.x + gx*2, 0.8, test.z + gz*2); }
+      else if(seg === 2){ const k = (s - VID.c0)/3.5, x0 = 22 + 14*k, sz = shoreZ(x0); cam.position.set(x0, 1.1, sz - 13); cam.lookAt(x0 + 4, 0.6, sz + 8); }
+      else if(seg === 3){ cam.position.set(test.x - 9, 3.2, test.z - 10); cam.lookAt(test.x + 4, 2.5, test.z + 40); }
+      else if(seg === 4){ const mx = (test.x + DOLPH.cx)/2, mz = (test.z + DOLPH.cz)/2; cam.position.set(mx + 7, 2.4, mz + 7); cam.lookAt(mx, 0.2, mz); }
+      else { cam.position.set(test.x + 4, 2.2, test.z + 4); cam.lookAt(test.x, 0.6, test.z); } };
+    if(VID.endT && now - VID.endT > 3200 && !ended){ ended = true; if(rec) rec.stop(); }
+    if(s < 0.25){ x.fillStyle = '#0b1222'; x.fillRect(0, 0, W, H); return; }
+    x.drawImage(cv, 0, 0, W, H);
+    const g = x.createLinearGradient(0, 0, 0, 520); g.addColorStop(0, 'rgba(11,18,34,.75)'); g.addColorStop(1, 'rgba(11,18,34,0)'); x.fillStyle = g; x.fillRect(0, 0, W, 520);
+    const k0 = VID.segT || now, ss = (now - k0)/1000;
+    if(VID.cutT && now - VID.cutT < 220){ x.globalAlpha = 1 - (now - VID.cutT)/220; x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
+    if(seg === 0){ txt(VL('🎨 NOUVEAU', '🎨 BRAND NEW'), W/2, 150, {s: 54, sk: true, st: 10, c: '#fbbf24', z: pop(k0, now)});
+      txt(VL('LE DOCK FAIT', 'THE DOCK GOT'), W/2, 280, {s: 108, sk: true, st: 16, c: '#fde68a', z: pop(k0 + 150, now)}); txt(VL('PEAU NEUVE !!!', 'A MAKEOVER!!!'), W/2, 420, {s: 112, sk: true, st: 16, z: pop(k0 + 350, now)});
+      if(ss > 1.6) txt(VL('coucher de soleil sur Maguelone 🌅', 'sunset over Maguelone 🌅'), W/2, 530, {s: 50, w: 800, c: '#7dd3fc', z: pop(k0 + 1600, now), max: W - 80}); }
+    if(seg === 1){ txt(VL('DES CARVES', 'CARVES THAT'), W/2, 230, {s: 108, sk: true, st: 16, c: '#fde68a', z: pop(k0, now)}); txt(VL('QUI ENVOIENT !!! 🌊', 'THROW SPRAY!!! 🌊'), W/2, 370, {s: 100, sk: true, st: 16, z: pop(k0 + 200, now)});
+      if(ss > 1.4) txt(VL('écume · sillage · gerbes d\'eau', 'foam · wake · spray'), W/2, 480, {s: 50, w: 800, c: '#7dd3fc', z: pop(k0 + 1400, now), max: W - 80}); }
+    if(seg === 2){ txt(VL('LA PLAGE', 'THE BEACH'), W/2, 230, {s: 110, sk: true, st: 16, c: '#fde68a', z: pop(k0, now)}); txt(VL('EST VIVANTE !!! 🏖️', 'COMES ALIVE!!! 🏖️'), W/2, 370, {s: 100, sk: true, st: 16, z: pop(k0 + 200, now)});
+      if(ss > 1.2) txt(VL('et l\'eau turquoise du bord 😍', 'and turquoise shallows 😍'), W/2, 480, {s: 50, w: 800, c: '#7dd3fc', z: pop(k0 + 1200, now), max: W - 80}); }
+    if(seg === 3){ const lab = {matin: VL('MATIN ☀️', 'MORNING ☀️'), midi: VL('MIDI 😎', 'NOON 😎'), coucher: VL('COUCHER 🌅', 'SUNSET 🌅')}[tod];
+      txt(VL('CHOISIS TON HEURE', 'PICK YOUR TIME'), W/2, 230, {s: 84, sk: true, st: 14, c: '#fde68a', z: pop(k0, now), max: W - 60}); txt(lab, W/2, 370, {s: 120, sk: true, st: 16, z: pop(VID.cutT || k0, now)}); }
+    if(seg === 4){ txt(VL('ET TOUJOURS', 'AND STILL'), W/2, 230, {s: 104, sk: true, st: 16, c: '#fde68a', z: pop(k0, now)}); txt(VL('LES DAUPHINS !!! 🐬', 'THE DOLPHINS!!! 🐬'), W/2, 370, {s: 104, sk: true, st: 16, z: pop(k0 + 200, now)}); }
+    if(seg === 5){ const a = Math.min(1, (now - VID.endT)/300); x.globalAlpha = a; x.fillStyle = 'rgba(11,18,34,.84)'; x.fillRect(0, 0, W, H);
+      txt(VL('VIENS', 'COME'), W/2, 520, {s: 130, sk: true, st: 16, c: '#fde68a', z: pop(VID.endT, now)}); txt(VL('TESTER !!! 👇', 'RIDE IT!!! 👇'), W/2, 680, {s: 130, sk: true, st: 16, c: '#7dd3fc', z: pop(VID.endT + 200, now)});
+      if(now - VID.endT > 800) txt(VL('🎮 Le Dock : lien dans la bio de @polofoil', '🎮 The Dock: link in @polofoil\'s bio'), W/2, 1000, {s: 50, w: 800, c: '#fde68a', max: W - 100}); x.globalAlpha = 1; }
+  }
   // 🎣 vidéo « le pêcheur » (~18 s) : intro sur le pêcheur, la rideuse fonce dans sa ligne, il la ramène au bord, appel à jouer
   function fishFrame(now, s){
     if(!VID.started){ VID.started = true; VID.missions = true; VID.obj = true; MODE = 'carve'; ST.H = 1; goW('Alpine Foil RSX Carve 1100'); $('big').classList.add('hide'); startTest(); SET.on = SET.gain; waveSync();
       $('beat').classList.add('hide'); $('nfs').classList.add('hide'); test.mt0 = now; test.t0 = now; VID.seg = -1; VID.hitT = 0; }
-    const reel = test && test.swim && test.swim.reel; if(reel && !VID.hitT) VID.hitT = now;
-    const seg = s < 4 ? 0 : (!VID.hitT && s < 12) || (VID.hitT && now - VID.hitT < 5400) ? 1 : 2;
+    const reel = test && test.swim && test.swim.reel; if(reel && !VID.hitT && VID.seg === 1 && now - VID.segT > 600) VID.hitT = now;
+    // la prise ne compte qu'après le départ du segment 1 (avant, le rider de l'intro pouvait toucher la ligne : « PÊCHÉ » immédiat puis rider remis debout par newsReset)
+    const seg = s < 4.5 ? 0 : (!VID.hitT && s < 14) || (VID.hitT && now - VID.hitT < 6000) ? 1 : 2;
     if(seg !== VID.seg){ VID.seg = seg; VID.segT = now;
-      if(seg === 1) newsReset(now, -25.5, 15, -Math.PI/2, 1.5);
+      if(seg === 0) newsReset(now, 40, -10, Math.PI/2, 1.3);
+      if(seg === 1) newsReset(now, -37, 15, -Math.PI/2, 1.5);
       if(seg === 2){ VID.endT = now; keys.l = keys.r = false; } }
     if(seg <= 1 && !VID.hitT){ test.sta = 100; test.mt0 = now; keys.l = keys.r = false; if(!test.crashA && !test.swim) test.v = Math.max(test.v, test.vl*1.45); }
     if(test && !reel) test.mt0 = now;
     const F = FISH;
     VID.camOverride = () => { if(!test) return;
       if(seg === 0){ cam.position.set(F.bx + 4.5, 2.1, F.bz - 8); cam.lookAt(F.bx, 1.6, F.bz); }
-      else if(seg === 1 && !VID.hitT){ cam.position.set(test.x - 7, 2.4, test.z - 5); cam.lookAt(test.x + 4, 0.8, test.z + 7); } };
+      else if(seg === 1 && !VID.hitT){ cam.position.set(test.x - 5.5, 2.3, test.z - 3.2); cam.lookAt(test.x + 3.5, 1.0, test.z + 1.5); } };
     if(VID.endT && now - VID.endT > 3800 && !ended){ ended = true; if(rec) rec.stop(); }
     if(s < 0.25){ x.fillStyle = '#0b1222'; x.fillRect(0, 0, W, H); return; }
     x.drawImage(cv, 0, 0, W, H);
@@ -2806,9 +3066,16 @@ if(/[?&]video=1/.test(location.search)){
     const dest = AC.createMediaStreamDestination(); BUS.connect(dest);
     rec = new MediaRecorder(new MediaStream([...comp.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]), mime ? {mimeType: mime, videoBitsPerSecond: 10e6, audioBitsPerSecond: 160000} : {}); rec.ondataavailable = e => e.data.size && chunks.push(e.data);
     rec.onstop = () => { const blob = new Blob(chunks, {type: rec.mimeType}), ext = rec.mimeType.includes('mp4') ? 'mp4' : 'webm';
-      fetch('/__save/' + (LANG === 'en' ? 'en' : 'fr') + '-insta-' + ({loin: 'longue-distance', houle: 'lire-la-houle', defi: 'defi-2-minutes', news: 'nouveautes-carve', fish: 'pecheur'}[SCENE] || 'dock') + '.' + ext, {method: 'PUT', body: blob}).then(() => { document.title = 'SAVED ' + ext + ' ' + Math.round(blob.size/1e5)/10 + ' Mo'; }); };
+      fetch('/__save/' + (LANG === 'en' ? 'en' : 'fr') + '-insta-' + ({loin: 'longue-distance', houle: 'lire-la-houle', defi: 'defi-2-minutes', news: 'nouveautes-carve', fish: LANG === 'en' ? 'fisherman' : 'pecheur', decor: LANG === 'en' ? 'new-look' : 'nouveau-decor', gag1: 'gag-surfeur', gag2: 'gag-energie', gag3: 'gag-gouttes', gag4: 'gag-dauphin', gag5: 'gag-on-recommence', gag6: 'gag-perfect', gag7: 'gag-pit-style'}[SCENE] || 'dock') + '.' + ext, {method: 'PUT', body: blob}).then(() => { document.title = 'SAVED ' + ext + ' ' + Math.round(blob.size/1e5)/10 + ' Mo'; }); };
     rec.start(500); }
 }
+</script>
+<script>
+/* 🧹 garage allégé : la bulle du Prof reste ~8 s après chaque nouveau message, puis s'efface ; un clic sur son portrait la rouvre */
+(() => { const tip = document.getElementById('tip'), bub = document.getElementById('bub'), mini = document.getElementById('mini'); if(!tip || !bub) return; let tm = 0;
+  const show = () => { tip.classList.remove('quiet'); clearTimeout(tm); tm = setTimeout(() => { if(document.body.classList.contains('indock')) tip.classList.add('quiet'); }, 8000); };
+  new MutationObserver(show).observe(bub, {childList: true, characterData: true, subtree: true});
+  if(mini) mini.addEventListener('click', show); })();
 </script>
 </body>
 </html>
