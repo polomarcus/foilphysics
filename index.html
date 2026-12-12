@@ -7,7 +7,7 @@
 <meta name="description" content="Le simulateur de pump foil de Foil House : un jeu, un comparateur d'ailes longue distance, le carve, la vitesse, bien débuter et nos formules.">
 <link rel="canonical" href="https://simulator.foil-house.com/">
 <link rel="alternate" hreflang="fr" href="https://simulator.foil-house.com/">
-<link rel="alternate" hreflang="en" href="https://simulator.foil-house.com/?lang=en">
+<link rel="alternate" hreflang="en" href="https://simulator.foil-house.com/en/">
 <link rel="alternate" hreflang="x-default" href="https://simulator.foil-house.com/">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f172a'/><rect x='9' y='33' width='82' height='13' rx='6.5' fill='%2338bdf8'/><path d='M57 53 L40 76 h10 l-6 18 18-24 h-10 z' fill='%23f59e0b'/></svg>">
 <meta property="og:title" content="Simulateur de pump foil · Foil House">
@@ -42,13 +42,18 @@ if(!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){ var s = document.crea
 <main>
   <header>
     <div><h1 id="h1"></h1><p class="sub" id="sub"></p></div>
-    <nav class="lang" aria-label="Langue"><a href="./" data-l="fr">FR</a><a href="./?lang=en" data-l="en">EN</a></nav>
+    <nav class="lang" aria-label="Langue"><a href="./" data-l="fr">FR</a><a href="en/" data-l="en">EN</a></nav>
   </header>
   <div class="grid" id="grid"></div>
   <footer id="ft"></footer>
 </main>
 <script>
-var L = /[?&]lang=en\b/i.test(location.search) ? 'en' : 'fr', Q = L === 'en' ? '?lang=en' : '';
+// 🔗 adresse par langue : / (FR) et /en/ (copie faite par tools/i18n-pages.py, <head> déjà en anglais pour les aperçus de partage)
+var D = /\/en\/(index\.html)?$/.test(location.pathname), R = D ? '../' : '';
+if(!D && /[?&]lang=en\b/i.test(location.search)) location.replace('en/' + location.hash);   // vieux liens ?lang=en
+var L = D || /[?&]lang=en\b/i.test(location.search) ? 'en' : 'fr';
+var EN = {'long-distance.html': 'long-distance.html', 'carve.html': 'carve.html', 'debutant.html': 'beginner.html', 'vitesse.html': 'speed.html'};   // pages qui ont aussi /en/… (noms : X.SLUG de lang/xl.js)
+var U = function(p){ return L === 'fr' ? p : EN[p] ? (D ? '' : 'en/') + EN[p] : R + p + '?lang=en'; };
 var T = {
   fr: {h1: 'Le simulateur de <b>pump foil</b>', sub: 'La physique du foil, expliquée et jouable. Choisis ta partie.', ft: 'Par <a href="https://www.instagram.com/polofoil/">@polofoil</a> · Foil House',
     cards: [['dock.html', '🎮', 'Le jeu : Le Dock', 'Le défi des 2 minutes : lis la houle, pumpe, carve, attrape les lettres. Tu penses y arriver ?', 1],
@@ -66,10 +71,10 @@ var T = {
       ['formules.html', '📐', 'Our formulas', 'All the physics behind the numbers.']]}
 }[L];
 document.documentElement.lang = L;
-if(L === 'en'){ document.title = 'Pump foil simulator | Foil House'; document.querySelector('meta[name=description]').content = 'The Foil House pump foil simulator: a game, a long-distance wing comparator, carving, speed, getting started and our formulas.'; document.querySelector('link[rel=canonical]').href = 'https://simulator.foil-house.com/?lang=en'; }
+if(L === 'en'){ document.title = 'Pump foil simulator | Foil House'; document.querySelector('meta[name=description]').content = 'The Foil House pump foil simulator: a game, a long-distance wing comparator, carving, speed, getting started and our formulas.'; document.querySelector('link[rel=canonical]').href = 'https://simulator.foil-house.com/en/'; }
 document.getElementById('h1').innerHTML = T.h1; document.getElementById('sub').textContent = T.sub; document.getElementById('ft').innerHTML = T.ft;
-document.getElementById('grid').innerHTML = T.cards.map(function(c){ return '<a class="c' + (c[4] ? ' star' : '') + '" href="' + c[0] + Q + '"><span class="e" aria-hidden="true">' + c[1] + '</span><h2>' + c[2] + '</h2><p>' + c[3] + '</p></a>'; }).join('');
-document.querySelectorAll('.lang a').forEach(function(a){ a.classList.toggle('on', a.dataset.l === L); });
+document.getElementById('grid').innerHTML = T.cards.map(function(c){ return '<a class="c' + (c[4] ? ' star' : '') + '" href="' + U(c[0]) + '"><span class="e" aria-hidden="true">' + c[1] + '</span><h2>' + c[2] + '</h2><p>' + c[3] + '</p></a>'; }).join('');
+document.querySelectorAll('.lang a').forEach(function(a){ a.classList.toggle('on', a.dataset.l === L); a.setAttribute('href', a.dataset.l === 'en' ? (D ? './' : 'en/') : (D ? '../' : './')); });
 </script>
 </body>
 </html>
