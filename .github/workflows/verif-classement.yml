@@ -1,0 +1,43 @@
+# Vérification différée du classement du Dock.
+# Toutes les 20 min : récupère les parties en attente (GET /pending), les rejoue dans le vrai jeu (Chrome sans écran) et publie ou rejette (POST /verify).
+# À mettre dans le dépôt du site (polomarcus/foilphysics, qui contient dock.html) ou un dépôt privé qui en a une copie.
+# Secrets GitHub à créer : LB_URL (adresse du Worker, ex. https://dock-leaderboard.<compte>.workers.dev) et LB_ADMIN (même valeur que le secret ADMIN du Worker).
+# Coût : gratuit sur un dépôt public (minutes Actions illimitées) ; sur un dépôt privé, 2000 min/mois gratuites ; un passage sans partie en attente
+# (le cas normal, « 0 joueur par jour ») ne fait qu'un GET et dure ~10 s (arrondi à 1 min facturée) : 72 passages/jour = ~2200 min/mois rien qu'à vide, donc sur un dépôt privé passer à toutes les 30-60 min. GitHub peut retarder un cron de plusieurs minutes et le suspend après 60 jours sans commit sur un dépôt public.
+name: Vérification du classement du Dock
+on:
+  schedule:
+    - cron: '*/20 * * * *'
+  workflow_dispatch: {}
+concurrency:
+  group: verif-classement
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  verif:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Parties en attente ? (un seul GET, rien d'installé si personne n'a joué)
+        id: n
+        env:
+          LB_URL: ${{ secrets.LB_URL }}
+          LB_ADMIN: ${{ secrets.LB_ADMIN }}
+        run: node tools/leaderboard/verify.mjs --save "$RUNNER_TEMP/pend.json"
+      - name: Playwright + Chromium
+        if: steps.n.outputs.n != '0'
+        run: |
+          npm init -y >/dev/null
+          npm install --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Rejeu des parties en attente
+        if: steps.n.outputs.n != '0'
+        env:
+          LB_URL: ${{ secrets.LB_URL }}
+          LB_ADMIN: ${{ secrets.LB_ADMIN }}
+        run: node tools/leaderboard/verify.mjs --rows "$RUNNER_TEMP/pend.json"
