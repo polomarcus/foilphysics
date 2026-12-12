@@ -385,11 +385,11 @@ window.DOCK_I18N_EXTRA = {
 
 // 📱 mobile : écran « tourne ton téléphone », bouton du départ au doigt
 (function(){ const add = {
-  fr: {rotTxt: 'Tourne ton téléphone à l\'horizontale : Le Dock se joue à deux pouces.', rotOk: '⛶ Plein écran', kTap: 'TAPE'},
-  en: {rotTxt: 'Turn your phone sideways: The Dock is played with both thumbs.', rotOk: '⛶ Full screen', kTap: 'TAP'},
-  es: {rotTxt: 'Gira el móvil en horizontal: El Dock se juega con los dos pulgares.', rotOk: '⛶ Pantalla completa', kTap: 'TOCA'},
-  it: {rotTxt: 'Gira il telefono in orizzontale: Il Dock si gioca con due pollici.', rotOk: '⛶ Schermo intero', kTap: 'TOCCA'},
-  de: {rotTxt: 'Dreh dein Handy quer: Der Dock wird mit beiden Daumen gespielt.', rotOk: '⛶ Vollbild', kTap: 'TIPP'}};
+  fr: {rotTxt: 'Tourne ton téléphone à l\'horizontale : Le Dock se joue à deux pouces.', rotOk: '⛶ Plein écran', kTap: 'TAPE', beatHintTap: '🎵 TAPE sur chaque note, HOP au bout !'},
+  en: {rotTxt: 'Turn your phone sideways: The Dock is played with both thumbs.', rotOk: '⛶ Full screen', kTap: 'TAP', beatHintTap: '🎵 TAP each note, HOP at the end!'},
+  es: {rotTxt: 'Gira el móvil en horizontal: El Dock se juega con los dos pulgares.', rotOk: '⛶ Pantalla completa', kTap: 'TOCA', beatHintTap: '🎵 TOCA cada nota, ¡HOP al final!'},
+  it: {rotTxt: 'Gira il telefono in orizzontale: Il Dock si gioca con due pollici.', rotOk: '⛶ Schermo intero', kTap: 'TOCCA', beatHintTap: '🎵 TOCCA ogni nota, HOP alla fine!'},
+  de: {rotTxt: 'Dreh dein Handy quer: Der Dock wird mit beiden Daumen gespielt.', rotOk: '⛶ Vollbild', kTap: 'TIPP', beatHintTap: '🎵 TIPPE jede Note, HOP am Ende!'}};
   for(const l in add) window.DOCK_I18N_EXTRA[l] = Object.assign(window.DOCK_I18N_EXTRA[l] || {}, add[l]); })();
 
 // 🌊 force de houle + 🦶 gros foils (≥ 1300 cm²) qui veulent sortir de l'eau : pied avant, ventilation
@@ -551,4 +551,29 @@ window.DOCK_I18N_EXTRA = {
   it: {pCollide: '💥 COLLISIONE!', ruleWind: '🚦 I windsurf tengono la loro rotta: guarda lontano e gira presto!'},
   de: {pCollide: '💥 KOLLISION!', ruleWind: '🚦 Windsurfer halten ihren Kurs: weit vorausschauen und früh ausweichen!'}};
   const objN = {fr: {nocol: 'Zéro collision en 2 min'}, en: {nocol: 'Zero collisions in 2 min'}, es: {nocol: 'Cero choques en 2 min'}, it: {nocol: 'Zero collisioni in 2 min'}, de: {nocol: 'Null Kollisionen in 2 min'}};
+  for(const l in add){ const E = window.DOCK_I18N_EXTRA[l] = Object.assign(window.DOCK_I18N_EXTRA[l] || {}, add[l]); E.objN = Object.assign(E.objN || {}, objN[l]); } })();
+
+// 🌊 pump de crête (l'eau qui monte devant la crête soulève le foil) et 🔁 pump de sortie de carve (rapport carve et houle, 2026-12-11)
+(function(){ const add = {
+  fr: {pCrest: '🌊 PUMP DE CRÊTE', pExit: '🔁 SORTIE DE CARVE', crestTip: '🌊 Devant la crête, l\'eau monte et soulève ton foil : pompe pile à ce moment-là, ça relance fort ! Et pompe juste à la sortie de chaque carve.'},
+  en: {pCrest: '🌊 CREST PUMP', pExit: '🔁 CARVE EXIT', crestTip: '🌊 In front of the crest the water rises and lifts your foil: pump right then for a big boost! And pump right as you exit each carve.'},
+  es: {pCrest: '🌊 PUMP DE CRESTA', pExit: '🔁 SALIDA DE CARVE', crestTip: '🌊 Delante de la cresta el agua sube y levanta tu foil: bombea justo en ese momento, ¡relanza fuerte! Y bombea justo al salir de cada carve.'},
+  it: {pCrest: '🌊 PUMP DI CRESTA', pExit: '🔁 USCITA DAL CARVE', crestTip: '🌊 Davanti alla cresta l\'acqua sale e solleva il tuo foil: pompa proprio in quel momento, rilancia forte! E pompa appena esci da ogni carve.'},
+  de: {pCrest: '🌊 KAMM-PUMP', pExit: '🔁 CARVE-AUSGANG', crestTip: '🌊 Vor dem Wellenkamm steigt das Wasser und hebt dein Foil: genau dann pumpen, das gibt richtig Schub! Und direkt am Ende jedes Carves pumpen.'}};
+  const objN = {fr: {crest: 'Pump de crête : 5 dans une session', chain: '4 sorties de carve pompées de suite'}, en: {crest: 'Crest pump: 5 in one session', chain: '4 pumped carve exits in a row'}, es: {crest: 'Pump de cresta: 5 en una sesión', chain: '4 salidas de carve bombeadas seguidas'}, it: {crest: 'Pump di cresta: 5 in una sessione', chain: '4 uscite dal carve pompate di fila'}, de: {crest: 'Kamm-Pump: 5 in einer Session', chain: '4 gepumpte Carve-Ausgänge am Stück'}};
+  for(const l in add){ const E = window.DOCK_I18N_EXTRA[l] = Object.assign(window.DOCK_I18N_EXTRA[l] || {}, add[l]); E.objN = Object.assign(E.objN || {}, objN[l]); } })();
+
+// 💧 Source Palavas (boutique partenaire) : boost à attraper, paddle de l'équipe Source à saluer, planche perdue d'un client à lui ramener (2026-12-12)
+(function(){ const add = {
+  fr: {pBoost: '⚡ BOOST SOURCE !', pBoostEnd: '⚡ Boost terminé', pPaddle: '🤙 SALUT LA TEAM SOURCE !', pLost: '📦 PLANCHE RÉCUPÉRÉE !', pDeliver: '📦 LIVRÉE ! MERCI DE LA PART DE SOURCE 💧', boostTip: '⚡ Boost Source : 15 s de turbo, file au large et enchaîne les carves !', lostTip: '📦 Ramène cette planche au paddle de l\'équipe Source, il patrouille au large.'},
+  en: {pBoost: '⚡ SOURCE BOOST!', pBoostEnd: '⚡ Boost over', pPaddle: '🤙 HI TEAM SOURCE!', pLost: '📦 BOARD RECOVERED!', pDeliver: '📦 DELIVERED! THANKS FROM SOURCE 💧', boostTip: '⚡ Source boost: 15 s of turbo, head out to sea and chain your carves!', lostTip: '📦 Bring this board back to the Source team paddler, out at sea.'},
+  es: {pBoost: '⚡ ¡BOOST SOURCE!', pBoostEnd: '⚡ Fin del boost', pPaddle: '🤙 ¡HOLA EQUIPO SOURCE!', pLost: '📦 ¡TABLA RECUPERADA!', pDeliver: '📦 ¡ENTREGADA! GRACIAS DE PARTE DE SOURCE 💧', boostTip: '⚡ Boost Source: 15 s de turbo, ¡vete mar adentro y encadena carves!', lostTip: '📦 Lleva esta tabla al padelista del equipo Source, patrulla mar adentro.'},
+  it: {pBoost: '⚡ BOOST SOURCE!', pBoostEnd: '⚡ Boost finito', pPaddle: '🤙 CIAO TEAM SOURCE!', pLost: '📦 TAVOLA RECUPERATA!', pDeliver: '📦 CONSEGNATA! GRAZIE DA SOURCE 💧', boostTip: '⚡ Boost Source: 15 s di turbo, vai al largo e concatena i carve!', lostTip: '📦 Riporta questa tavola al paddler del team Source, pattuglia al largo.'},
+  de: {pBoost: '⚡ SOURCE-BOOST!', pBoostEnd: '⚡ Boost vorbei', pPaddle: '🤙 HALLO TEAM SOURCE!', pLost: '📦 BRETT GEBORGEN!', pDeliver: '📦 GELIEFERT! DANKE VON SOURCE 💧', boostTip: '⚡ Source-Boost: 15 s Turbo, ab aufs offene Meer und Carves aneinanderreihen!', lostTip: '📦 Bring dieses Brett zum Paddler vom Team Source, er ist draußen unterwegs.'}};
+  const objN = {
+    fr: {boost: 'Prends le boost Source ⚡ et file au large', paddle: 'Fais un check au paddle Source 🤙', lostb: 'Ramène la planche perdue au paddle Source 📦'},
+    en: {boost: 'Grab the Source boost ⚡ and head out to sea', paddle: 'High-five the Source paddler 🤙', lostb: 'Bring the lost board back to the Source paddler 📦'},
+    es: {boost: 'Coge el boost Source ⚡ y vete mar adentro', paddle: 'Saluda al padelista de Source 🤙', lostb: 'Devuelve la tabla perdida al padelista de Source 📦'},
+    it: {boost: 'Prendi il boost Source ⚡ e vai al largo', paddle: 'Batti il cinque al paddler Source 🤙', lostb: 'Riporta la tavola persa al paddler Source 📦'},
+    de: {boost: 'Schnapp dir den Source-Boost ⚡ und ab aufs Meer', paddle: 'Klatsch den Source-Paddler ab 🤙', lostb: 'Bring das verlorene Brett zum Source-Paddler 📦'}};
   for(const l in add){ const E = window.DOCK_I18N_EXTRA[l] = Object.assign(window.DOCK_I18N_EXTRA[l] || {}, add[l]); E.objN = Object.assign(E.objN || {}, objN[l]); } })();
