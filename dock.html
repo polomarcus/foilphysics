@@ -2226,7 +2226,7 @@ function startTest(){ if(!VID && MODE === 'carve' && !DEFI) defiSetup(); else if
   keys.l = keys.r = keys.f = false; ['tl', 'tr', 'tp', 'td', 'tu'].forEach(id => $(id).classList.remove('on', 'hide2')); $('thud').classList.remove('hide2');
   turn.rotation.y = 0; turn.rotation.x = 0; foil.scale.setScalar(1); foil.rotation.order = 'YXZ'; rider.visible = true; ctl.enabled = false; test.surf = !test.flat && !test.slalom; test.bankMax = TURN.bank0 + (TURN.bank1 - TURN.bank0)*m/100;   // Carve : houle calibrée, virage réaliste, pied avant, shore break
   seaU.H.value = test.flat ? 0.12 : test.slalom ? 0.3 : 2*ST.H; shoreMesh.visible = test.surf;   // Carve : hauteur crête à creux = 2 × amp × H = l'étiquette choisie
-  WAVE.k = test.surf && (!VID || VFULL) && FX.wk ? WAVE_K(ST.H) : 0.35; test.kC = 0.35/WAVE.k; WAVE.w = test.surf ? WAVE.k*waveSpeed(ST.H) : WAVE_W0; SET.on = test.surf && !VID ? SET.gain : 0; { const wi = WAVES.findIndex(w => Math.abs(w.h - ST.H) < 0.01); IRR.on = test.surf && wi > 0 ? wi/(WAVES.length - 1) : 0; } waveSync(); test.read = {g: 0, b: 0, n: 0, a: 0}; trail.visible = true; trailGeo.setDrawRange(0, 0); $('treplay').classList.add('hide2');
+  WAVE.k = test.surf && (!VID || VFULL) && FX.wk ? WAVE_K(ST.H) : 0.35; test.kC = 0.35/WAVE.k; WAVE.w = test.surf ? WAVE.k*waveSpeed(ST.H) : WAVE_W0; SET.on = test.surf && !VID ? SET.gain : 0; { const wi = WAVES.findIndex(w => Math.abs(w.h - ST.H) < 0.01); IRR.on = test.surf && wi > 0 ? wi/(WAVES.length - 1) : 0; } waveSync(); test.read = {g: 0, b: 0, n: 0, a: 0}; trail.visible = false; trailGeo.setDrawRange(0, 0); $('treplay').classList.add('hide2');
   plate.visible = ring.visible = pole.visible = false;
   $('nfswave').style.display = test.flat ? 'none' : ''; $('prhy').style.display = 'none'; $('plane').classList.add('hide'); test.beat0 = 0; $('prz').style.left = (100*(test.I - 0.14)/2.5) + '%'; $('prz').style.width = (100*0.28/2.5) + '%';
   if(DEFI && !VID) defiBanner();
@@ -3699,11 +3699,10 @@ if(/[?&]video=1/.test(location.search)){
     if(s >= T1 - 0.3 && s < T2){ const a = Math.min(1, (s - (T1 - 0.3))/0.3, (T2 - s)/0.3); x.globalAlpha = a; x.fillStyle = 'rgba(11,18,34,.86)'; x.fillRect(0, 0, W, H);
       if(s >= T1){ const k0 = VID.iT + T1*1000;
         txt('🏆 DÉFI DU JOUR', W/2, 470, {s: 92, sk: true, st: 14, c: '#fde68a', z: pop(k0, now)});
-        txt(VID.spot, W/2, 620, {s: 96, sk: true, st: 14, c: '#fff', z: pop(k0 + 150, now), max: W - 80});
-        pill(W/2 - 430, 690, 860, 86, 'rgba(255,255,255,.12)'); txt('🌊 ' + VID.wave, W/2, 748, {s: 44, w: 800, c: '#e2e8f0', sh: false, max: 820});
-        pill(W/2 - 430, 800, 860, 86, 'rgba(255,255,255,.12)'); txt(VID.mod, W/2, 858, {s: 44, w: 800, c: '#e2e8f0', sh: false, max: 820});
-        if(s > T1 + 0.5){ txt('Chaque jour,', W/2, 1060, {s: 96, sk: true, st: 14, c: '#7dd3fc', z: pop(k0 + 500, now)}); txt('un nouveau spot 🌊', W/2, 1180, {s: 96, sk: true, st: 14, c: '#7dd3fc', z: pop(k0 + 650, now), max: W - 60}); }
-        if(s > T1 + 0.9) txt('même mer pour tous', W/2, 1300, {s: 54, w: 800, c: '#cbd5e1', z: pop(k0 + 900, now)}); }
+        const sp = String(VID.spot).split(' : '); txt(sp[0], W/2, 600, {s: 96, sk: true, st: 14, c: '#fff', z: pop(k0 + 150, now), max: W - 80}); if(sp[1]) txt(sp.slice(1).join(' : '), W/2, 700, {s: 68, sk: true, st: 12, c: '#fff', z: pop(k0 + 250, now), max: W - 80});
+        pill(W/2 - 430, 780, 860, 86, 'rgba(255,255,255,.12)'); txt('🌊 ' + VID.wave, W/2, 838, {s: 44, w: 800, c: '#e2e8f0', sh: false, max: 820});
+        if(s > T1 + 0.5){ txt('Chaque jour,', W/2, 1060, {s: 96, sk: true, st: 14, c: '#7dd3fc', z: pop(k0 + 500, now)}); txt('une nouvelle mer 🌊', W/2, 1180, {s: 96, sk: true, st: 14, c: '#7dd3fc', z: pop(k0 + 650, now), max: W - 60}); }
+        if(s > T1 + 0.9) txt('la même pour tout le monde', W/2, 1300, {s: 54, w: 800, c: '#cbd5e1', z: pop(k0 + 900, now)}); }
       x.globalAlpha = 1; }
     if(s >= T2 && s < T3){ const k0 = VID.iT + T2*1000;
       txt('Choisis ton aile,', W/2, 230, {s: 92, sk: true, st: 14, c: '#fde68a', z: pop(k0, now), max: W - 50});
