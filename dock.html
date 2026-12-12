@@ -530,7 +530,7 @@ seoLang((/[?&]lang=(en|es|it|de)\b/i.exec(location.search) || [])[1] || 'fr');</
   var last = 0; document.addEventListener('touchend', function(e){ var n = Date.now(); if(n - last < 300 && !(e.target.closest && e.target.closest('button, a, input, select, [role=button]'))) e.preventDefault(); last = n; }, {passive: false});
   document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, {passive: false}); })();
 </script>
-<script src="dock-i18n.js?v=20261212a"></script>
+<script src="dock-i18n.js?v=20261212b"></script>
 <script src="ailes.js?v=20261122"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -554,6 +554,7 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TOUCH = /[?&]touch=1/.test(location.search) || (matchMedia('(pointer: coarse)').matches && !/[?&]video=1/.test(location.search)), MOB = TOUCH;
 document.body.classList.toggle('touch', TOUCH); if(TOUCH){ const nt = document.getElementById('ntime'); nt.classList.add('hide'); document.body.appendChild(nt); }   // caché hors partie
 const buzz = ms => { if(TOUCH && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) try{ navigator.vibrate(ms); }catch(e){} };   // P2 : vibration (Android ; iPhone l'ignore)
+const VFULL = /[?&]video=1\b/.test(location.search) && /[?&]scene=turbo\b/.test(location.search);   /* 🎬 scène vidéo « turbo » : seule scène où boost Source, pump de crête, sortie de carve, coût selon l'envergure et houle longue sont actifs */
 let VID = null;   // 🎬 mode vidéo Instagram (?video=1), défini en fin de script
 const fill = (str, o) => str.replace(/\{(\w+)\}/g, (_, k) => o[k] !== undefined ? o[k] : '{' + k + '}');
 document.documentElement.lang = LANG;
@@ -1265,7 +1266,20 @@ function makeHuman(){
 const lerp = (a, b, k) => a + (b - a)*k, sstep = k => { k = Math.max(0, Math.min(1, k)); return k*k*(3 - 2*k); };
 
 /* le rider sur sa planche : pieds en travers (pied gauche devant), torse tourné vers l'avant, genoux qui plient au pump, bras qui équilibrent en virage */
-const rider = new THREE.Group(); rider.visible = false; const RID = makeHuman(); rider.add(RID.g);
+/* 👕 retour Paul : maillot « PIOUZ » lisible dans le dos du personnage principal (rider, coureur, nageur ; pas le paddleur Source ni les autres). Panneau courbé qui épouse le dos du buste (même profil que HG.chest), collé au groupe torso : il suit toutes les poses */
+const PIOUZ_BACK = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d');
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.font = 'italic 900 118px system-ui, -apple-system, Segoe UI, sans-serif'; x.lineWidth = 12; x.strokeStyle = 'rgba(11,18,34,.55)'; x.strokeText('PIOUZ', 256, 104); x.fillStyle = '#fff7e6'; x.fillText('PIOUZ', 256, 104);
+  x.font = '800 40px system-ui, -apple-system, Segoe UI, sans-serif'; x.fillStyle = '#7dd3fc'; x.fillText('piouz.org', 256, 200);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
+  const P = [[0.16, 0.122], [0.3, 0.15], [0.41, 0.17], [0.47, 0.16]], R = y => { for(let i = 1; i < P.length; i++) if(y <= P[i][0]){ const [y0, r0] = P[i - 1], [y1, r1] = P[i]; return r0 + (r1 - r0)*(y - y0)/(y1 - y0); } return P[P.length - 1][1]; };
+  const mat = new THREE.MeshStandardMaterial({map: tx, transparent: true, alphaTest: 0.05, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide, depthWrite: false});
+  /* tc : angle du centre du lettrage autour du buste (0 = plein dos). Le rider se tient de biais sur sa planche : on décale vers la partie du dos que voit la caméra de jeu */
+  const build = tc => { const NU = 14, NV = 6, T0 = tc - 0.82, T1 = tc + 0.82, Y0 = 0.2, Y1 = 0.45, pos = [], uv = [], idx = [];
+  for(let j = 0; j <= NV; j++){ const y = Y0 + (Y1 - Y0)*j/NV, r = R(y)*1.025 + 0.002; for(let i = 0; i <= NU; i++){ const th = T0 + (T1 - T0)*i/NU; pos.push(r*Math.sin(th), y, r*0.64*Math.cos(th) + 0.003); uv.push(i/NU, j/NV); } }
+  for(let j = 0; j < NV; j++) for(let i = 0; i < NU; i++){ const a = j*(NU + 1) + i, b = a + 1, d = a + NU + 1, e = d + 1; idx.push(a, b, d, b, e, d); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals(); return geo; };
+  return (H, tc = 0) => { const m = new THREE.Mesh(build(tc), mat); m.renderOrder = 2; H.torso.add(m); H.piouz = m; return m; }; })();
+const rider = new THREE.Group(); rider.visible = false; const RID = makeHuman(); rider.add(RID.g); PIOUZ_BACK(RID, 0.5);
 // sq : flexion (−0,6 délesté … 1 écrasé) · pb : rebond du pump (0…1) · bk : gîte (−1 virage à droite/pointes de pieds … +1 à gauche/talons) · press : pied avant chargé · t : temps
 // 📸 posture réelle (14 photos de Paul décomposées, 2026-11-27) :
 //  1. la TÊTE est à l'aplomb du PIED ARRIÈRE : le triangle tête / pied arrière / pied avant est vertical côté arrière (le poids est sur le pied arrière, au-dessus du mât)
@@ -1300,7 +1314,7 @@ function riderPose(sq, pb, bk, press, t){ const p = RID.p, c = Math.max(-0.6, Ma
 riderPose(0, 0, 0, 0, 0); rider.position.y = 0.036; foil.add(rider);
 
 // 🏊 le nageur (retour Paul : « il faut que le bonhomme nage quand il est tombé ») : vrai crawl, à plat ventre, vers sa planche retournée
-const swimmer = new THREE.Group(); swimmer.visible = false; scene.add(swimmer); const SWM = makeHuman(); SWM.p.hu = new THREE.Vector3(0, 0.45, 1); swimmer.add(SWM.g);
+const swimmer = new THREE.Group(); swimmer.visible = false; scene.add(swimmer); const SWM = makeHuman(); PIOUZ_BACK(SWM); SWM.p.hu = new THREE.Vector3(0, 0.45, 1); swimmer.add(SWM.g);
 // th : phase des bras · kick : phase du battement de jambes · k : 1 = il nage, < 1 = au ralenti · pr : 0 = crawl dans l'eau … 1 = à plat ventre sur la planche, il rame de chaque côté
 // tilt : inclinaison du corps (tête plus haute que les pieds) · y0, z0 : place du corps dans le groupe du nageur
 function swimPose(th, kick, k, pr, tilt, y0, z0, HH){ const H = HH || SWM, p = H.p, r = lerp(0.5, 0.42, pr || 0), w = lerp(0.24, 0.35, pr || 0), zc = lerp(0.04, -0.07, pr || 0), za = lerp(0.36, 0.27, pr || 0), kk = lerp(0.13, 0.03, pr || 0);
@@ -1418,7 +1432,7 @@ function missionTick(t, dt, now){ const on = (test && test.surf && (!VID || VID.
   sitPose(SRF, t); }
 // 💧 Source Palavas (boutique partenaire de Paul, 2026-12-12) : le boost Source à attraper sur la route du large, le paddle de l'équipe Source à saluer, la planche perdue d'un client à lui ramener, et deux drapeaux plume Source sur la plage
 // règle d'or de Paul : « le truc trop bon c'est quand on a bien remonté au large et qu'on enchaîne les carves » : le boost aide justement à remonter au large, rien ici ne punit
-const SRC = {b: [-7, -28], re: 30000, dur: 15, r: 2.3, vk: 1.6, acc: 1.5, gain: 1.2, sta: 4, far: 95, pad: {z: -62, x0: -24, x1: 24, v: 1.0, r: 5}, lost: [-34, -118], lostR: 2.4, giveR: 6, TQ: '#3aaa9a'};
+const SRC = {b: [-12, -57], re: 30000, dur: 15, r: 2.3, vk: 1.6, vb: 30.5/3.6, acc: 4, gain: 2.4, sta: 4, far: 95, pad: {z: -62, x0: -24, x1: 24, v: 1.0, r: 5}, lost: [-34, -118], lostR: 2.4, giveR: 6, TQ: '#3aaa9a'};
 const srcLogo = new THREE.TextureLoader().load('assets/source/source-logo.png'); srcLogo.colorSpace = THREE.SRGBColorSpace; srcLogo.anisotropy = 4;
 const srcTq = new THREE.MeshStandardMaterial({color: SRC.TQ, roughness: 0.45}), srcLogoM = new THREE.MeshStandardMaterial({map: srcLogo, color: '#a9a9a9', roughness: 0.9, side: THREE.DoubleSide});
 // bouée boost : bouée turquoise, mât, fanion au logo, anneau lumineux qui tourne (on le voit de loin)
@@ -1432,11 +1446,19 @@ const srcPad = new THREE.Group(); srcPad.visible = false; scene.add(srcPad);
 { const sb = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 2.4, 4, 14).rotateX(Math.PI/2).scale(1, 0.16, 1), srcTq); sb.castShadow = true; srcPad.add(sb);
   const lg = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.55).rotateX(-Math.PI/2), srcLogoM); lg.position.set(0, 0.065, 0.75); srcPad.add(lg);
   const pd = new THREE.Group(), sh = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 2.1, 6), new THREE.MeshStandardMaterial({color: '#111827'})), bl = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.42, 0.02), srcTq);
-  sh.position.y = 1.05; bl.position.y = 0.05; pd.add(sh, bl); pd.position.set(0.42, -0.25, -0.2); srcPad.add(pd); SRC.paddle = pd; }
+  sh.position.y = 1.05; bl.position.y = 0.05; pd.add(sh, bl); pd.position.set(0.42, -0.25, -0.2); srcPad.add(pd); SRC.paddle = pd;
+  /* 🚩 retour Paul : le logo sur la planche ne se voit pas de loin → fanion Source sur un mât à l'arrière du paddle, qui flotte */
+  const ms = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 2.5, 6), new THREE.MeshStandardMaterial({color: '#f1f5f9'})); ms.position.set(0, 1.3, 1.25); const fG = new THREE.Group(); fG.visible = false; srcPad.add(fG); fG.add(ms); SRC.flagG = fG;
+  const fg = new THREE.Group(), fm = new THREE.MeshStandardMaterial({map: srcLogo, color: '#d6d6d6', roughness: 0.85, side: THREE.DoubleSide, emissive: SRC.TQ, emissiveIntensity: 0.12}), ff = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), fm);
+  ff.position.set(0.57, 0, 0); fg.add(ff); fg.position.set(0, 2.0, 1.25); fg.rotation.y = Math.PI/2; fG.add(fg); SRC.padFlag = fg; }
 const PAD = makeHuman(); srcPad.add(PAD.g);
 { const tee = new THREE.MeshStandardMaterial({color: SRC.TQ, roughness: 0.8, side: THREE.DoubleSide}), shorts = new THREE.MeshStandardMaterial({color: '#1f2937', roughness: 0.85, side: THREE.DoubleSide});
   PAD.g.traverse(m => { if(!m.isMesh) return; if(m.material === suitTop || m.material === suitTopB) m.material = tee; else if(m.material === suitLeg) m.material = shorts; });
-  PAD.head.children.forEach(m => { if(m.geometry === HG.cap || m.geometry === HG.vent || m.geometry === HG.strap) m.visible = false; else if(m.geometry === HG.hair) m.scale.set(1.04, 1.5, 1.04); }); }
+  PAD.head.children.forEach(m => { if(m.geometry === HG.cap || m.geometry === HG.vent || m.geometry === HG.strap) m.visible = false; else if(m.geometry === HG.hair) m.scale.set(1.04, 1.5, 1.04); });
+  /* 💇 retour Paul (« fais pas chauve le mec sur le paddle ») : calotte de cheveux châtains + petite frange, en primitives comme la marionnette */
+  const hm = new THREE.MeshStandardMaterial({color: '#6b4428', roughness: 0.95}), cap = new THREE.Mesh(new THREE.SphereGeometry(0.104, 18, 8, 0, Math.PI*2, 0, Math.PI*0.47).scale(0.96, 1.02, 1.04), hm);
+  cap.position.set(0, 0.006, 0.006); PAD.head.add(cap);
+  for(const sx of [-0.045, -0.015, 0.015, 0.045]){ const fr = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6).scale(1, 0.55, 0.6), hm); fr.position.set(sx, 0.058, -0.082); fr.rotation.z = sx*3; PAD.head.add(fr); } }
 function padPose(t, wave){ const p = PAD.p, s = Math.sin(t*1.6);
   p.pel.set(0, 0.9, 0.04); p.neck.set(0, 1.42, 0.08); p.face.set(wave ? -0.5 : 0, 0, -1); p.look.set(0, 0, -1); p.fL.set(-0.16, 0.07, 0.05); p.fR.set(0.16, 0.07, -0.05); p.toeL.set(0, 0, -1); p.toeR.set(0, 0, -1); p.kL.set(0, 0, -1); p.kR.set(0, 0, -1);
   if(wave){ p.hL.set(-0.42, 1.75 + 0.05*Math.sin(t*14), -0.05 + 0.12*Math.sin(t*14)); p.eL.set(-1, 0.3, 0); }
@@ -1472,22 +1494,25 @@ function srcTrailTick(t, on){ if(!on){ srcTrail.visible = false; trlH.length = 0
 // conseil affiché une seule fois par appareil (sur téléphone le toast cache le centre de l'écran)
 const srcTip = k => { try{ if(localStorage.getItem('dock-tip-' + k)) return; localStorage.setItem('dock-tip-' + k, '1'); }catch(e){} const m = T[k + 'Tip']; if(m) toast(m); };
 // à chaque image : affichage, ramassage du boost, salut du paddle, planche perdue
-function srcTick(t, dt, now){ const on = !!(test && test.surf && !VID); srcBoost.visible = srcPad.visible = on; srcFlags.forEach(f => { f.g.visible = !VID; f.fl.rotation.y = 0.12*Math.sin(t*2.2 + f.g.position.x); });
+function srcTick(t, dt, now){ const on = !!(test && test.surf && (!VID || VFULL)); srcBoost.visible = srcPad.visible = on; srcFlags.forEach(f => { f.g.visible = !VID || VFULL; f.fl.rotation.y = 0.12*Math.sin(t*2.2 + f.g.position.x); });
   const el = $('tboost'); if(!on){ srcLost.visible = false; srcTrailTick(t, false); if(el) el.hidden = true; return; }
   const fly = test.manual && !test.pumpUp && !test.swim && !test.crashA && !test.done, avail = now >= (test.srcAt || 0);
   // boost
   { const [bx, bz] = SRC.b; srcBoost.visible = avail; srcBoost.position.set(bx, seaVis(bx, bz, t) - 0.1, bz); srcBoost.rotation.z = 0.08*Math.sin(t*1.6); SRC.ring.rotation.y = t*2; SRC.ring.scale.setScalar(1 + 0.12*Math.sin(t*5));
     if(avail && fly && Math.hypot(test.x - bx, test.z - bz) < SRC.r){ test.srcAt = now + SRC.re; test.boostT = SRC.dur; test.boostN = (test.boostN || 0) + 1; award('pBoost', 300); bumpFlow(15); splash(bx, seaVis(bx, bz, t) + 0.4, bz, 26, 3.2, 0, 0); buzz(60);
       beep(523, 0.08, 'triangle', 0.14); setTimeout(() => beep(784, 0.08, 'triangle', 0.14), 80); setTimeout(() => beep(1175, 0.18, 'triangle', 0.14), 160); if(test.boostN === 1) srcTip('boost'); } }
-  if(test.boostT > 0){ test.boostT = Math.max(0, test.boostT - dt); if(test.z < -SRC.far) objDone('boost'); if(test.boostT === 0){ popUp(T.pBoostEnd || '⚡ fin du boost', 0); } }
+  if(test.boostT > 0){ test.boostT = Math.max(0, test.boostT - dt); if(test.z < -SRC.far) objDone('boost'); if(test.boostT === 0){ test.bEnd = now; popUp(T.pBoostEnd || '⚡ fin du boost', 0); } }
   srcTrailTick(t, test.boostT > 0 && !test.swim && !test.crashA);
   if(el){ const s = Math.ceil(test.boostT); el.hidden = !(test.boostT > 0); if(test.boostT > 0){ const txt = '⚡ ' + s; if(el.textContent !== txt) el.textContent = txt; el.classList.toggle('low', test.boostT < 3); } }
   // paddle Source : aller-retour au large
   { const P = SRC.pad, span = P.x1 - P.x0, ph = (t*P.v) % (2*span), x = P.x0 + (ph < span ? ph : 2*span - ph), dir = ph < span ? 1 : -1, z = P.z + 3*Math.sin(t*0.05);
-    srcPad.position.set(x, seaVis(x, z, t) - 0.02, z); srcPad.rotation.set(0.03*Math.sin(t*1.3), dir > 0 ? -Math.PI/2 : Math.PI/2, 0.04*Math.sin(t*1.7));
+    srcPad.position.set(x, seaVis(x, z, t) - 0.02, z); if(SRC.padFlag) SRC.padFlag.rotation.y = Math.PI/2 + 0.25*Math.sin(t*2.4) + 0.08*Math.sin(t*5.3);
+    /* 🚩 retour Paul : le drapeau Source n'est hissé qu'une fois la planche perdue ramenée au paddleur (règle par session) ; il monte en 0,7 s avec un petit popup */
+    if(SRC.flagG){ const ft = test.flagT || 0, on = !!ft && now >= ft; if(on && !test.flagPop){ test.flagPop = 1; popUp(T.pFlag || '🚩 DRAPEAU SOURCE HISSÉ !', 0); beep(880, 0.12, 'triangle', 0.12); }
+      SRC.flagG.visible = on; if(on){ const k = Math.min(1, (now - ft)/700); SRC.flagG.scale.set(1, Math.max(0.02, k*(2 - k)), 1); } } srcPad.rotation.set(0.03*Math.sin(t*1.3), dir > 0 ? -Math.PI/2 : Math.PI/2, 0.04*Math.sin(t*1.7));
     const d = Math.hypot(test.x - x, test.z - z), waving = now - (test.padWave || 0) < 2600; padPose(t, waving);
     if(fly && d < P.r && now - (test.padWave || 0) > 6000){ test.padWave = now; popUp(T.pPaddle || '🤙 SALUT LA TEAM SOURCE !', 0); objDone('paddle'); }
-    if(test.carry && fly && d < SRC.giveR){ test.carry = 0; test.lostDone = 1; test.padWave = now; if(T.lostTip && $('toast').textContent === T.lostTip) $('toast').classList.remove('on'); popUp(T.pDeliver || '📦 LIVRÉ !', 0); objDone('lostb'); beep(659, 0.1, 'triangle', 0.14); setTimeout(() => beep(988, 0.16, 'triangle', 0.14), 100); }
+    if(test.carry && fly && d < SRC.giveR){ test.carry = 0; test.lostDone = 1; test.padWave = now; if(T.lostTip && $('toast').textContent === T.lostTip) $('toast').classList.remove('on'); popUp(T.pDeliver || '📦 LIVRÉ !', 0); objDone('lostb'); test.flagT = now + 1300; beep(659, 0.1, 'triangle', 0.14); setTimeout(() => beep(988, 0.16, 'triangle', 0.14), 100); }
     // planche perdue : dérive au large ; récupérée, elle suit en remorque ; livrée, elle est posée sur le SUP
     if(test.lostDone){ srcLost.visible = true; srcLost.position.set(x, seaVis(x, z, t) + 0.12, z); srcLost.rotation.set(0, srcPad.rotation.y, 0); }
     else if(test.carry){ const fx = -Math.sin(test.h), fz = -Math.cos(test.h), tx = test.x - fx*3.4 - fz*1.3, tz = test.z - fz*3.4 + fx*1.3, lp = srcLost.position, k = 1 - Math.exp(-dt*6); lp.x += (tx - lp.x)*k; lp.z += (tz - lp.z)*k; lp.y = seaVis(lp.x, lp.z, t) + 0.02; srcLost.rotation.set(0.04*Math.sin(t*3), Math.atan2(-(test.x - lp.x), -(test.z - lp.z)), 0.05*Math.sin(t*2.3)); srcLost.visible = true; }
@@ -1496,7 +1521,7 @@ function srcTick(t, dt, now){ const on = !!(test && test.surf && !VID); srcBoost
 
 
 // 🏃 le coureur du départ ponton : court sur le bois (foulées, buste penché), la planche tenue à deux mains côté eau, puis saute et se pose en travers dessus
-const runner = new THREE.Group(); runner.visible = false; scene.add(runner); const RUN = makeHuman(); runner.add(RUN.g);
+const runner = new THREE.Group(); runner.visible = false; scene.add(runner); const RUN = makeHuman(); runner.add(RUN.g); PIOUZ_BACK(RUN);
 riderGear(RUN);
 const RB = new THREE.Vector3(-0.38, 0.95, -0.15);   // où est la planche portée, par rapport au coureur
 // mode 'run' : mv = 0 arrêté … 1 en course, ph = phase de la foulée · 'jump' : k = 0 … 1 (appel, groupé, réception sur la planche), bx/by/bz = planche par rapport au coureur
@@ -1856,7 +1881,7 @@ const pump = () => { if(!test || test.done || test.swim || test.crashA) return; 
   if(empty) test.pushGain *= 0.25; else if(!test.speedUp && test.sta < 30) test.pushGain *= 0.55 + 0.45*test.sta/30;   // la fatigue se sent avant d'être à vide
   // 🌊 pump de crête : devant la crête l'eau monte et soulève le foil, pomper à ce moment-là transforme ce surplus de portance en vitesse
   // 🏄 pump de sortie de carve : juste après un carve la planche est délestée, le pump relance mieux. Les deux se cumulent (enchaîner au large = le meilleur moment)
-  let good = false; if(test.surf && !test.pumpUp && !empty && test.manual && !VID){ const cr = test.crest || 0;
+  let good = false; if(test.surf && !test.pumpUp && !empty && test.manual && (!VID || VFULL)){ const cr = test.crest || 0;
     if(cr > 0.15){ test.pushGain *= 1 + CREST.k*cr; good = true; test.cLift = 0; if(now - (test.crestT || 0) > CREST.cool){ test.crestT = now; test.crestN = (test.crestN || 0) + 1; award('pCrest', CREST.pts); bumpFlow(8); beep(784, 0.07); if(test.crestN >= 5) objDone('crest'); } }
     if(test.exitT && now - test.exitT < EXIT.win){ exitPump(); good = true; } }
   test.lastPump = now; test.pushT = .3; test.squatT = 1; test.extAt = now + 200; test.armT = test.armT > 0 ? -1 : 1; test.sta = Math.max(0, test.sta - (test.speedUp ? 0 : test.pumpCost)); test.pumps++; if(!test.flat && test.onFace && !good) bumpFlow(-6);   // pumper pour relier les vagues n'est pas puni, seulement dans la pente   // 🙌 bras en balancier : 1er pump devant, 2e derrière (retour Paul)
@@ -2159,13 +2184,13 @@ function startTest(){ $('ntime').classList.remove('hide'); gc('test/' + MODE);
     manual: false, hist: [], acc: 0, dir: 0, turns: 0, rMin: Infinity, sample: 0, score: 0, flow: 0, tAng: 0, tDir: 0, tBank: 0, tV0: 0, tQuiet: 0, lastPop: 0, swellT: 0, swellPaid: false, wasLow: false, swim: null, falls: 0};
   // 🦶 gros foils (demande Paul) : à partir de 1300 cm², trop de portance quand ça va vite → la planche monte sur le mât, il faut appuyer sur le pied avant.
   // big : 0,3 à 1300 cm², 1 à 1800 ; vTrim : au-dessus de cette vitesse (en × décollage) la portance en excès fait monter (1,49 à 1300, 1,35 à 1800)
-  test.ff = MODE === 'carve' && !VID && S >= FOOT_S; test.big = test.ff ? Math.min(1.3, 0.3 + (S - 1300)/700) : 0; test.vTrim = 1.55 - 0.2*test.big; test.up = 0; test.swM = swGain(ST.H); test.arK = VID || !FX.ar ? 1 : Math.max(0.6, Math.min(1, TURN.ar0/(b*b/S))); test.crestN = 0; test.exitN = 0; test.exitT = 0; test.cLift = 0;
+  test.ff = MODE === 'carve' && !VID && S >= FOOT_S; test.big = test.ff ? Math.min(1.3, 0.3 + (S - 1300)/700) : 0; test.vTrim = 1.55 - 0.2*test.big; test.up = 0; test.swM = swGain(ST.H); test.arK = (VID && !VFULL) || !FX.ar ? 1 : Math.max(0.6, Math.min(1, TURN.ar0/(b*b/S))); test.crestN = 0; test.exitN = 0; test.exitT = 0; test.cLift = 0;
   $('mboard').parentNode.classList.toggle('ff', test.ff); $('mboard').classList.remove('hot'); $('foot').classList.remove('on');
   $('gstall').setAttribute('d', arcPath(0, Math.min(1, vs*3.6/GMAX))); $('nfs').classList.remove('hide'); $('nfs').classList.toggle('slalom', MODE === 'vite'); $('nsl').textContent = T.pScore || 'SCORE'; $('endc').classList.add('hide'); $('pops').innerHTML = ''; swimmer.visible = false;
   keys.l = keys.r = keys.f = false; ['tl', 'tr', 'tp', 'td', 'tu'].forEach(id => $(id).classList.remove('on', 'hide2')); $('thud').classList.remove('hide2');
   turn.rotation.y = 0; turn.rotation.x = 0; foil.scale.setScalar(1); foil.rotation.order = 'YXZ'; rider.visible = true; ctl.enabled = false; test.surf = !test.flat && !test.slalom; test.bankMax = TURN.bank0 + (TURN.bank1 - TURN.bank0)*m/100;   // Carve : houle calibrée, virage réaliste, pied avant, shore break
   seaU.H.value = test.flat ? 0.12 : test.slalom ? 0.3 : 2*ST.H; shoreMesh.visible = test.surf;   // Carve : hauteur crête à creux = 2 × amp × H = l'étiquette choisie
-  WAVE.k = test.surf && !VID && FX.wk ? WAVE_K(ST.H) : 0.35; test.kC = 0.35/WAVE.k; WAVE.w = test.surf ? WAVE.k*waveSpeed(ST.H) : WAVE_W0; SET.on = test.surf && !VID ? SET.gain : 0; { const wi = WAVES.findIndex(w => Math.abs(w.h - ST.H) < 0.01); IRR.on = test.surf && wi > 0 ? wi/(WAVES.length - 1) : 0; } waveSync(); test.read = {g: 0, b: 0, n: 0, a: 0}; trail.visible = true; trailGeo.setDrawRange(0, 0); $('treplay').classList.add('hide2');
+  WAVE.k = test.surf && (!VID || VFULL) && FX.wk ? WAVE_K(ST.H) : 0.35; test.kC = 0.35/WAVE.k; WAVE.w = test.surf ? WAVE.k*waveSpeed(ST.H) : WAVE_W0; SET.on = test.surf && !VID ? SET.gain : 0; { const wi = WAVES.findIndex(w => Math.abs(w.h - ST.H) < 0.01); IRR.on = test.surf && wi > 0 ? wi/(WAVES.length - 1) : 0; } waveSync(); test.read = {g: 0, b: 0, n: 0, a: 0}; trail.visible = true; trailGeo.setDrawRange(0, 0); $('treplay').classList.add('hide2');
   plate.visible = ring.visible = pole.visible = false;
   $('nfswave').style.display = test.flat ? 'none' : ''; $('prhy').style.display = 'none'; $('plane').classList.add('hide'); test.beat0 = 0; $('prz').style.left = (100*(test.I - 0.14)/2.5) + '%'; $('prz').style.width = (100*0.28/2.5) + '%';
   objStart(); if(!VID) beginTakeoff(); document.body.classList.add('playing');
@@ -2293,15 +2318,17 @@ function testFrame(now){
     const swA = a - a0; test.swA = swA; test.aNet = a; test.swS = (test.swS || 0) + (swA - (test.swS || 0))*(1 - Math.exp(-dt*5));   // force de houle lissée (m/s²) : > 0 pousse, < 0 freine
     // 🦶 gros foils : portance en excès au-dessus de vTrim → test.up monte (0 = vol normal, 1 = le foil sort de l'eau). Pied avant = ça redescend ;
     // appuyer sans excès de portance = on pique, la planche plonge vers l'eau et ça freine fort (sinon ce serait gratuit)
-    if(test.ff){ const ex = test.pumpUp ? 0 : test.big*Math.max(0, test.v/test.vl - test.vTrim)/0.3, press = keys.f && !test.pumpUp; test.liftEx = ex;
+    if(test.ff){ const bAft = !(test.boostT > 0) && test.bEnd && performance.now() - test.bEnd < 3000; if(bAft && test.v > test.vl*(test.vTrim || 1.55)) a -= 1.6;   /* après le boost : un gros foil revient en douceur à sa vitesse de croisière au lieu de sortir de l'eau */
+      const ex = test.pumpUp || test.boostT > 0 || bAft ? 0 : test.big*Math.max(0, test.v/test.vl - test.vTrim)/0.3, press = keys.f && !test.pumpUp; test.liftEx = ex;
       if(press) a -= test.up > 0.05 ? 0.35 : test.vl*(0.1 + 0.5*Math.max(0, -test.up));   // un petit appui de trop coûte peu, tenir l'appui fait piquer et freine fort
       let du = ex > 0 ? 0.4*ex : test.up > 0 ? -0.7*test.up - 0.05 : 0; if(press) du -= 1.2; else if(test.up < 0) du += 1.5;
       const u0 = test.up; test.up = Math.max(-0.5, Math.min(1.05, test.up + du*dt)); if(!press && u0 < 0 && test.up > 0 && ex <= 0) test.up = 0;
       if(press && u0 > -0.25 && test.up <= -0.25){ popUp(T.pNose || '⤵️ TROP D\'APPUI', 0, true); beep(180, 0.12, 'sawtooth'); bumpFlow(-8); }
       if(test.up > 0.6) test.upHigh = true; else if(test.upHigh && test.up < 0.2){ test.upHigh = false; if(press || u0 > test.up) { award('pTamed', 120); objDone('tamed'); } } }
-    if(test.boostT > 0 && !test.pumpUp){ const vb = test.vl*(test.ff ? Math.min(SRC.vk, (test.vTrim || 1.55) - 0.03) : SRC.vk), d = vb - test.v; if(d > 0) a += Math.min(SRC.acc, SRC.gain*d); test.sta = Math.min(100, test.sta + SRC.sta*dt); }   // ⚡ boost Source : pousse vers ~1,6 × décollage (sous la vitesse où un gros foil sortirait de l'eau) et recharge un peu l'énergie
+    if(test.boostT > 0 && !test.pumpUp){ const vb = SRC.vb, d = vb - test.v; if(d > 0) a += Math.min(SRC.acc, SRC.gain*d); test.sta = Math.min(100, test.sta + SRC.sta*dt); }   // ⚡ boost Source (retour Paul : « doit aller à 30 km/h ») : pousse vers 30 km/h et y reste ; sur les gros foils l'excès de portance est neutralisé pendant le boost (hauteur bridée, pas de sortie d'eau) ; recharge un peu l'énergie
     if(test.pushT > 0){ a += 1.6*(test.pushGain || 1); test.pushT -= dt; } else if(performance.now() - (test.lastPump || 0) > 1100) test.sta = Math.min(100, test.sta + ((100 - test.sta)/SES.tau + SES.base)*dt);   // on ne récupère qu'en se laissant porter
-    test.v = Math.min(test.vl*1.9, Math.max(0, test.v + a*dt)); test.vmax = Math.max(test.vmax, test.v);
+    { const cap = test.boostT > 0 ? Math.max(test.vl*1.9, SRC.vb + 0.4) : test.vl*1.9, nv = Math.max(0, test.v + a*dt); test.v = nv <= cap ? nv : Math.max(cap, Math.min(nv, test.v - 2.2*dt)); }   /* au-dessus du plafond (fin du boost) la vitesse redescend en douceur au lieu de chuter d'un coup */
+    test.vmax = Math.max(test.vmax, test.v);
     test.accS = (test.accS || 0) + (a - (test.accS || 0))*(1 - Math.exp(-dt*4)); }
   const v = test.v; if(test.manual) test.airT = (test.airT || 0) + dt;
   // rayon mini : celui de l'aile (maniabilité), mais en Carve jamais plus penché que TURN.bank : à haute vitesse une petite aile tourne plus large (R ≥ v²/(g·tan 50°))
@@ -2756,6 +2783,7 @@ if(/[?&]video=1/.test(location.search)){
     if(SCENE === 'decor') return decorFrame(now, s);
     if(SCENE === 'gag1' || SCENE === 'gag2' || SCENE === 'gag3') return gagFrame(now, s, SCENE);
     if(SCENE === 'gag4' || SCENE === 'gag5' || SCENE === 'gag6' || SCENE === 'gag7') return gagBFrame(now, s, SCENE);
+    if(SCENE === 'turbo') return turboFrame(now, s);
     // ---- pilotage ----
     const go = p => { if(phase !== p){ phase = p; ph0 = now; return true; } return false; };
     if(s < 2.2){ if(go('hook')){ MODE = 'carve'; goW(WINGS[0]); } }
@@ -3118,6 +3146,54 @@ if(/[?&]video=1/.test(location.search)){
       txt('Et toi ?', W/2, 620, {s: 130, sk: true, st: 16, c: '#fde68a', z: pop(VID.endT, now)}); txt('👇', W/2, 790, {s: 130, z: pop(VID.endT + 200, now)});
       if(now - VID.endT > 500) txt('🎮 Le Dock : lien dans la bio de @polofoil', W/2, 1000, {s: 50, w: 800, c: '#fde68a', max: W - 100}); x.globalAlpha = 1; }
   }
+  // ⚡ vidéo « turbo Source » (~15 s) : la bouée Source au logo, BOOST 15 s, cap au large, demi-tour puis grosse descente en carves enchaînés (pump de crête, sortie de carve)
+  function turboFrame(now, s){
+    const dt = 1/30, [bx, bz] = SRC.b;
+    if(!VID.started){ VID.started = true; MODE = 'carve'; ST.H = 1.75; goW('Alpine Foil RSX Carve 1100'); $('big').classList.add('hide'); startTest(); SET.on = 0; waveSync();
+      $('beat').classList.add('hide'); $('nfs').classList.add('hide'); test.mt0 = now; test.t0 = now; test.srcAt = 0; VID.t0 = now; VID.seg = 0; VID.lp = 0; VID.pops = [];
+      VID.logo = new Image(); VID.logo.src = 'assets/source/source-logo.png'; newsReset(now, bx - 0.8, bz + 7.5, 0, 1.15); VID.cutT = 0; }
+    const fell = test.crashA || test.swim;
+    if(!fell && !VID.endT){ test.sta = 100; test.mt0 = now;
+      if(VID.seg === 0){ keys.l = keys.r = false; test.h += wrapA(0 - test.h)*0.15; test.v = Math.max(test.v, test.vl*1.15); if(test.boostN >= 1){ VID.seg = 1; VID.bT = now; VID.punch = 1; whoosh(); } }
+      else if(VID.seg === 1){ keys.l = keys.r = false; test.h += wrapA(0 - test.h)*0.06; if((test.crest || 0) > 0.15 && now - VID.lp > 480){ VID.lp = now; pump(); }
+        if(now - VID.bT > 3900){ VID.seg = 2; VID.tT = now; } }
+      else if(VID.seg === 2){ keys.l = true; keys.r = false; test.v = Math.max(test.v, test.vl*1.3); if(Math.abs(wrapA(test.h - Math.PI)) < 0.45 || now - VID.tT > 2600){ keys.l = false; VID.seg = 3; VID.dT = now; VID.cutT = now; whoosh(); } }
+      else if(VID.seg === 3){ /* retour Paul : bien DANS la pente de la vague (face avant, devant la crête, qui pousse) et de GROS carves sans pumper */
+        const ph = Math.floor((now - VID.dT + 200)/1300) % 2; keys.l = ph === 1; keys.r = ph === 0; test.v = Math.max(test.v, test.vl*1.4); test.pushT = 0;
+        const t3 = clock.elapsedTime, e = wrapA(wavePh(test.x, test.z, t3) - 0.75); test.z += e/WAVE.k*0.06;   /* on garde le rider sur la face avant (phase 0,75 : entre creux et crête, côté plage) */
+        if(test.turns !== VID.tn){ VID.tn = test.turns; VID.gcT = now; }
+        if(now - VID.dT > 5200) VID.endT = now; } }
+    if(fell && !VID.endT){ VID.fellT = VID.fellT || now; if(now - VID.fellT > 1200) VID.endT = now; }
+    if(VID.endT && keys){ keys.l = keys.r = false; }
+    VID.camOverride = () => { if(!test) return; const px = test.crashA ? test.crashA.x : test.swim ? test.swim.x : test.x, pz = test.crashA ? test.crashA.z : test.swim ? test.swim.z : test.z;
+      if(VID.seg === 0){ cam.position.set(bx + 2.3, 1.65, bz + 9.5); cam.lookAt(bx - 0.5, 0.95, bz + 1.5); return; }
+      VID.ch = VID.ch ?? test.h; VID.ch += wrapA(test.h - VID.ch)*(1 - Math.exp(-dt*(VID.seg === 3 ? 1.6 : 2.4))); const gx = -Math.sin(VID.ch), gz = -Math.cos(VID.ch);
+      if(VID.seg === 3){ VID.cx = VID.cx ?? px; VID.cx += (px - VID.cx)*(1 - Math.exp(-dt*4)); VID.cz = VID.cz ?? pz; VID.cz += (pz - VID.cz)*(1 - Math.exp(-dt*3));
+        const sy = seaVis(VID.cx + 0.8, VID.cz + 6.8, clock.elapsedTime); cam.position.set(VID.cx + 0.8, sy + 0.7, VID.cz + 6.8); cam.lookAt(px, 1.0, pz - 1.2); return; }   /* caméra dans le creux devant le rider, tournée vers le large : la face de la vague monte derrière lui, crête au-dessus, soleil dans le dos */
+      const bk = 4.6 + 0.8*Math.min(1, (now - (VID.bT || now))/1500); cam.position.set(px - gx*bk + gz*0.35, 1.9, pz - gz*bk - gx*0.35); cam.lookAt(px + gx*4, 0.55, pz + gz*4); };
+    if(VID.endT && now - VID.endT > 2600 && !ended){ ended = true; if(rec) rec.stop(); }
+    if(s < 0.25){ x.fillStyle = '#0b1222'; x.fillRect(0, 0, W, H); return; }
+    const z = 1 + 0.06*VID.punch; x.drawImage(cv, W*(1 - z)/2, H*(1 - z)/2, W*z, H*z);
+    const g = x.createLinearGradient(0, 0, 0, 520); g.addColorStop(0, 'rgba(11,18,34,.75)'); g.addColorStop(1, 'rgba(11,18,34,0)'); x.fillStyle = g; x.fillRect(0, 0, W, 520);
+    if(VID.cutT && now - VID.cutT < 220){ x.globalAlpha = 1 - (now - VID.cutT)/220; x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
+    if(test.boostT > 0 && !VID.endT){ x.save(); x.strokeStyle = 'rgba(127,245,228,.45)'; x.lineWidth = 5; for(let i = 0; i < 16; i++){ const a = (i*137 + now*0.06) % 360*Math.PI/180, r0 = 560 + (i*53 % 180); x.beginPath(); x.moveTo(W/2 + Math.cos(a)*r0, H/2 + Math.sin(a)*r0); x.lineTo(W/2 + Math.cos(a)*(r0 + 170), H/2 + Math.sin(a)*(r0 + 170)); x.stroke(); } x.restore(); }
+    if(VID.seg === 0) { txt('LE TURBO SOURCE ⚡', W/2, 230, {s: 96, sk: true, st: 14, c: '#7ff5e4', z: pop(VID.t0, now), max: W - 50}); if(s > 0.6) txt('attrape la bouée turquoise 👀', W/2, 350, {s: 60, w: 800, c: '#e2e8f0', z: pop(VID.t0 + 600, now), max: W - 60}); }
+    else if(VID.seg === 1){ const e = now - VID.bT; if(e < 1500) txt('⚡ BOOST SOURCE !', W/2, 260, {s: 120, sk: true, st: 16, c: '#7ff5e4', z: pop(VID.bT, now), max: W - 30});
+      else { txt('15 s de turbo…', W/2, 230, {s: 84, sk: true, st: 14, c: '#fde68a', z: pop(VID.bT + 1500, now), max: W - 60}); txt('direction le large 🚀', W/2, 345, {s: 76, sk: true, st: 12, c: '#fff', z: pop(VID.bT + 1800, now), max: W - 60}); } }
+    else if(VID.seg >= 2 && !VID.endT){ txt('...et après,', W/2, 220, {s: 70, sk: true, st: 12, c: '#e2e8f0', z: pop(VID.tT, now)}); txt('la grosse descente', W/2, 330, {s: 92, sk: true, st: 14, c: '#fde68a', z: pop(VID.tT + 250, now), max: W - 50}); txt('en carve 🔥', W/2, 440, {s: 92, sk: true, st: 14, c: '#fde68a', z: pop(VID.tT + 450, now), max: W - 50});
+      if(VID.seg === 3 && now - VID.dT > 1600) txt('sans pumper 😎', W/2, 535, {s: 70, sk: true, st: 14, c: '#7ff5e4', z: pop(VID.dT + 1600, now), max: W - 50});
+      if(VID.seg === 3){ pill(W/2 - 190, 1640, 380, 100, 'rgba(11,18,34,.72)'); txt('0 pump !', W/2, 1712, {s: 62, sk: true, st: 10, c: '#fde68a'}); if(VID.gcT && now - VID.gcT < 1100){ x.globalAlpha = Math.min(1, 2.4*(1 - (now - VID.gcT)/1100)); txt('GROS CARVE 🔥', W/2, 1450, {s: 96, sk: true, st: 14, c: '#fde68a', z: pop(VID.gcT, now)}); x.globalAlpha = 1; } } }
+    if(test.boostT > 0 && VID.seg >= 1 && !VID.endT){ const n = Math.ceil(test.boostT); pill(W - 300, 560, 240, 110, 'rgba(58,170,154,.92)'); txt('⚡ ' + n, W - 180, 640, {s: 78, sk: true, st: 10, c: '#fff'}); }
+    if(VID.seg >= 0 && !VID.endT && s > 0.6){ const kmh = Math.round(test.v*3.6); txt(String(kmh), 170, 660, {s: 110, sk: true, st: 12, c: test.boostT > 0 ? '#7ff5e4' : '#fff'}); txt('km/h', 170, 730, {s: 40, w: 800, c: '#cbd5e1'}); }
+    if(VID.seg >= 1 && VID.seg < 3 && !VID.endT){ VID.pops = VID.pops.filter(p => now - p.t0 < 1200); VID.pops.slice(-2).forEach((p, i, A) => { const k = (now - p.t0)/1200; x.globalAlpha = Math.min(1, 2.2*(1 - k));
+      txt(p.txt + (p.pts ? ' +' + p.pts : ''), W/2, 1430 + (A.length - 1 - i)*110 - 60*k, {s: 66, sk: true, st: 12, c: p.bad ? '#fca5a5' : '#7ff5e4', z: pop(p.t0, now), max: W - 60}); x.globalAlpha = 1; }); }
+    if(VID.endT){ const a = Math.min(1, (now - VID.endT)/300); x.globalAlpha = a; x.fillStyle = 'rgba(11,18,34,.86)'; x.fillRect(0, 0, W, H);
+      txt('Et toi ?', W/2, 560, {s: 130, sk: true, st: 16, c: '#fde68a', z: pop(VID.endT, now)}); txt('👇', W/2, 720, {s: 120, z: pop(VID.endT + 200, now)});
+      if(now - VID.endT > 450) txt('🎮 Le Dock : lien dans la bio de @polofoil', W/2, 900, {s: 50, w: 800, c: '#fde68a', max: W - 100});
+      if(now - VID.endT > 800 && VID.logo && VID.logo.complete && VID.logo.naturalWidth){ const L = 260, k = pop(VID.endT + 800, now); x.save(); x.translate(W/2, 1230); x.scale(k, k); x.beginPath(); x.roundRect(-L/2, -L/2, L, L, 40); x.clip(); x.drawImage(VID.logo, -L/2, -L/2, L, L); x.restore();
+        txt('avec Source Palavas', W/2, 1430, {s: 56, w: 800, c: '#7ff5e4', z: pop(VID.endT + 900, now)}); }
+      x.globalAlpha = 1; }
+  }
   // 🎨 vidéo « nouveau décor » (~23 s) : cathédrale au coucher, carves qui envoient de l'écume, plage vivante et eau turquoise, matin / midi / coucher, dauphins, appel à jouer
   function decorFrame(now, s){
     if(!VID.started){ VID.started = true; VID.missions = true; VID.obj = true; MODE = 'carve'; ST.H = 1; goW('Alpine Foil RSX Carve 1100'); $('big').classList.add('hide'); startTest(); SET.on = SET.gain; waveSync();
@@ -3250,7 +3326,7 @@ if(/[?&]video=1/.test(location.search)){
     const dest = AC.createMediaStreamDestination(); BUS.connect(dest);
     rec = new MediaRecorder(new MediaStream([...comp.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]), mime ? {mimeType: mime, videoBitsPerSecond: 10e6, audioBitsPerSecond: 160000} : {}); rec.ondataavailable = e => e.data.size && chunks.push(e.data);
     rec.onstop = () => { const blob = new Blob(chunks, {type: rec.mimeType}), ext = rec.mimeType.includes('mp4') ? 'mp4' : 'webm';
-      fetch('/__save/' + (LANG === 'en' ? 'en' : 'fr') + '-insta-' + ({loin: 'longue-distance', houle: 'lire-la-houle', defi: 'defi-2-minutes', news: 'nouveautes-carve', fish: LANG === 'en' ? 'fisherman' : 'pecheur', decor: LANG === 'en' ? 'new-look' : 'nouveau-decor', gag1: 'gag-surfeur', gag2: 'gag-energie', gag3: 'gag-gouttes', gag4: 'gag-dauphin', gag5: 'gag-on-recommence', gag6: 'gag-perfect', gag7: 'gag-pit-style'}[SCENE] || 'dock') + '.' + ext, {method: 'PUT', body: blob}).then(() => { document.title = 'SAVED ' + ext + ' ' + Math.round(blob.size/1e5)/10 + ' Mo'; }); };
+      fetch('/__save/' + (LANG === 'en' ? 'en' : 'fr') + '-insta-' + ({loin: 'longue-distance', houle: 'lire-la-houle', defi: 'defi-2-minutes', news: 'nouveautes-carve', fish: LANG === 'en' ? 'fisherman' : 'pecheur', decor: LANG === 'en' ? 'new-look' : 'nouveau-decor', turbo: 'turbo-source', gag1: 'gag-surfeur', gag2: 'gag-energie', gag3: 'gag-gouttes', gag4: 'gag-dauphin', gag5: 'gag-on-recommence', gag6: 'gag-perfect', gag7: 'gag-pit-style'}[SCENE] || 'dock') + '.' + ext, {method: 'PUT', body: blob}).then(() => { document.title = 'SAVED ' + ext + ' ' + Math.round(blob.size/1e5)/10 + ' Mo'; }); };
     rec.start(500); }
 }
 </script>
