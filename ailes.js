@@ -402,3 +402,24 @@ window.foilLink = function(full, page){
   const u = zs || U.fam[f] || U.site;
   return {u: u + (u.indexOf('?') < 0 ? '?' : '&') + 'utm_source=simulator.foil-house.com&utm_medium=referral&utm_campaign=' + (page || 'simulateur'), fam: !!(zs || U.fam[f]), size: !!zs, brand: B.n};
 };
+
+// Épaisseur publiée par les marques : [épaisseur max mm, corde à l'emplanture mm], relevée le 12 déc. 2026.
+// Épaisseur relative ≈ épaisseur ÷ corde emplanture (ex. Leviathan 950 : 22,9 ÷ 170 ≈ 13,5 %). Cambrure : publiée par aucune marque.
+// Sources : sabfoil.com/en/products/<SKU> (bloc « Dimensions & Advanced specs ») ; afs-foiling.com/product/enduro-r-front-wing
+// et /enduro-glt-front-wing (« Max chord », « Max thickness »). Les Enduro 800-1300 du site s'appellent aujourd'hui « Enduro R » (mêmes envergures).
+// Pas trouvé : Sabfoil Leviathan 1750, AFS HA Ultra 750/900. Sroka et GONG publient l'épaisseur (ex. Sroka 1190 S/W 20 mm, L 24 mm)
+// mais leurs sites refusaient la lecture automatique (HTTP 429) : à compléter à la main.
+window.FOIL_THICKNESS = {
+  sab: {'Leviathan 950':[22.9,170], 'Leviathan 1150':[22.9,170], 'Leviathan 1350':[22.9,170],
+        'Leviathan PRO 1060':[14,110], 'Leviathan PRO 1160':[14,115], 'Leviathan PRO 1260':[14,120], 'Leviathan PRO 1360':[17,140],
+        'Razor 847':[16,115], 'Razor 977':[16.7,119], 'Razor 1077':[17,124],
+        'Blackbird 1300':[16.7,161], 'Blackbird 1400':[18,173],
+        'Blackbird FreeMove 805':[15.3,143], 'Blackbird FreeMove 905':[17,161], 'Blackbird FreeMove 965':[19,186], 'Blackbird FreeMove 1155':[18.2,176]},
+  afs: {'Enduro 800':[13.9,116], 'Enduro 900':[14.6,122], 'Enduro 1000':[15.5,129.5], 'Enduro 1100':[16.2,136], 'Enduro 1300':[17.8,149],
+        'Enduro GLT 1600':[19,162]}
+};
+// Épaisseur d'une aile « Marque Modèle » : {mm, corde, pct} ou null si la marque ne la publie pas.
+window.foilThickness = function(k, name){
+  const t = ((window.FOIL_THICKNESS || {})[k] || {})[name];
+  return t ? {mm: t[0], corde: t[1], pct: Math.round(1000 * t[0] / t[1]) / 10} : null;
+};
