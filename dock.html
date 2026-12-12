@@ -243,7 +243,7 @@ seoLang((/[?&]lang=(en|es|it|de)\b/i.exec(location.search) || [])[1] || 'fr');</
     body:has(.endc.defi:not(.hide)) #ofeed{display:none;} .endc.defi .erow{flex-direction:column; gap:4px;} .endc.defi .erow button{margin:0; padding:4px 10px;} .emini li{font-size:.74rem; padding:0 6px;} .ecmp{font-size:.78rem;} .elb .esee{padding:2px 10px !important; font-size:.75rem;} }
   .lbside{position:fixed; z-index:5; width:min(340px, 30vw); background:rgba(11,18,34,.82); color:#e2e8f0; border:1px solid rgba(251,191,36,.6); border-radius:14px; padding:8px 12px; font-size:.82rem; box-shadow:0 6px 20px rgba(0,0,0,.25);}
   .lbside.home{width:270px;} .lbside.hide{display:none;} .lbside .lbst{display:block; color:#fbbf24; font-weight:900; margin-bottom:4px; font-size:.84rem;}
-  .lbs3{list-style:none; margin:0 0 4px; padding:0; font-variant-numeric:tabular-nums;} .lbs3 li{display:flex; gap:6px; align-items:center; padding:1px 0;} .lbs3 .rk{width:1.2em; text-align:right; opacity:.75;} .lbs3 .ps{font-weight:800; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto;} .lbs3 li{flex-wrap:wrap;} .lbs3 .wg{order:9; flex:0 0 100%; padding-left:1.7em; font-size:.72rem; opacity:.75; white-space:normal; line-height:1.1;} .lbs3 .sc{font-weight:900;} .lbs3 .bc{flex:none;}
+  .lbs3{list-style:none; margin:0 0 4px; padding:0; font-variant-numeric:tabular-nums;} .lbs3 li{display:flex; gap:6px; align-items:center; padding:1px 0;} .lbs3 .rk{width:1.2em; text-align:right; opacity:.75;} .lbs3 .ps{font-weight:800; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 0;} .lbs3 li{flex-wrap:wrap;} .lbs3 .wg{order:9; flex:0 0 100%; padding-left:1.7em; font-size:.72rem; opacity:.75; white-space:normal; line-height:1.1;} .lbs3 .sc{font-weight:900; flex:none;} .lbs3 .bc{flex:none;}
   .lbs3 li.first{color:#fbbf24; font-weight:900;} .lbs3 li.prof{font-style:italic; opacity:.85;} .lbsl{font-size:.76rem; color:#cbd5e1; margin:2px 0;} .lbsl.w{color:#fde68a; font-weight:700;}
   .lbside .lbsee{border:1px solid #fbbf24; background:transparent; color:#fbbf24; border-radius:999px; padding:2px 10px; font-weight:800; font-size:.76rem; cursor:pointer; margin-top:2px;}
   .lbside.short{width:auto; max-width:60vw; display:flex; gap:8px; align-items:center; padding:3px 10px; font-size:.75rem; white-space:nowrap;} .lbside.short.hide{display:none;} .lbside.short .l1{overflow:hidden; text-overflow:ellipsis; font-weight:800; color:#fde68a;} .lbside.short .lbsee{margin:0; padding:0 8px;}
@@ -562,7 +562,7 @@ seoLang((/[?&]lang=(en|es|it|de)\b/i.exec(location.search) || [])[1] || 'fr');</
   var last = 0; document.addEventListener('touchend', function(e){ var n = Date.now(); if(n - last < 300 && !(e.target.closest && e.target.closest('button, a, input, select, [role=button]'))) e.preventDefault(); last = n; }, {passive: false});
   document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, {passive: false}); })();
 </script>
-<script src="dock-i18n.js?v=20261212q"></script>
+<script src="dock-i18n.js?v=20261212r"></script>
 <script src="ailes.js?v=20261122"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -2308,7 +2308,9 @@ const mulb = a => () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t
 function defiOf(day){ const h = defiHash('dock-defi-' + day), r = mulb(h ^ 0x5bd1e995), pick = l => l[Math.floor(r()*l.length)], rd = (a, b) => Math.round(a + (b - a)*r());
   const wave = pick(DEFI_WAVES), tod = pick(['matin', 'midi', 'coucher']), mod = pick(DEFI_MODS), spot = Math.floor(r()*8), period = mod === 'longue' ? 36 : pick([20, 26, 30]);
   const buoy = [rd(-28, 12), rd(-66, -52)], lost = [rd(-45, 45), rd(-130, -100)], padz = rd(-70, -58), dolph = mod === 'dauphins' ? [rd(-15, 15), rd(-95, -80)] : [rd(-30, 30), rd(-170, -130)];
-  return {seed: h, wave, tod, mod, spot, period, buoy, lost, padz, dolph}; }
+  /* spot : tirage gardé pour ne pas décaler la suite (bouée, planche, dauphins des jours déjà joués), plus affiché. sea : type de mer du record, modificateur x houle petite (0,5-1 m) ou grosse (1,5-2,5 m), 100 et plus pour ne jamais se confondre avec les anciens index de spot */
+  const sea = 100 + DEFI_MODS.indexOf(mod)*2 + (wave >= 1.75 ? 1 : 0);
+  return {seed: h, wave, tod, mod, spot, sea, period, buoy, lost, padz, dolph}; }
 /* score de la Prof Foil : référence à battre, non classée. Formule en entiers calée sur le robot du banc (tools/leaderboard/bench.js, moyenne de 3 ailes) selon la houle et le modificateur, plus un écart fixe du jour */
 const DEFI_PROF = {0.5: 54000, 1: 66000, 1.75: 64500, 2.5: 72000}, DEFI_PROF_MOD = {dauphins: 92, huile: 97, boost2: 102};
 const defiProf = D => { const x = DEFI_PROF[D.wave] * (DEFI_PROF_MOD[D.mod] || 100) / 100 + ((D.seed % 61) - 30) * 50; return Math.floor(x / 10) * 10; };
@@ -2384,11 +2386,11 @@ function lbChip(){ const b = $('lbb'); if(!b || typeof LB_URL === 'undefined') r
 function setSwellH(h){ ST.H = h; $('swell').querySelectorAll('button').forEach(x => { const on = +x.dataset.v === h; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
 function defiStart(replayLog, noPlay){ const day = dayUTC(), D = defiOf(day), prev = DEFI ? DEFI.prev : {H: ST.H, tod: TOD.k, period: SET.period, b: SRC.b.slice(), lost: SRC.lost.slice(), padz: SRC.pad.z, dur: SRC.dur, dolph: [DOLPH.cx, DOLPH.cz]}, w = current();
   DEFI = Object.assign({day, prev, rng: null, brand: BR[bi].n, wing: w[0], replayLog: replayLog || null}, D); defiApply(D); $('lbm').classList.add('hide'); if(!noPlay) playTest(); }
-/* bandeau non bloquant au départ : « 🏆 Défi du jour · Samedi : la Digue · Mer d'huile puis ça rentre » (+ record du spot s'il est connu) */
+/* bandeau non bloquant au départ : « 🏆 Défi du jour · Samedi : mer d'huile puis ça rentre » (+ record de cette mer s'il est connu) */
 let defiRec = null;
 function defiBanner(){ let b = $('dban'); if(!b){ b = document.createElement('div'); b.id = 'dban'; b.className = 'dban'; document.body.appendChild(b); }
-  const D = DEFI, wd = new Date(D.day + 'T12:00:00Z').toLocaleDateString(LANG, {weekday: 'long', timeZone: 'UTC'}), M = (T.lbMods || {})[D.mod] || [''];
-  const put = () => { b.textContent = (T.lbBanner || '🏆 Défi du jour') + ' · ' + wd.charAt(0).toUpperCase() + wd.slice(1) + ' : ' + ((T.lbSpots || [])[D.spot] || '') + (M[0] ? ' · ' + M[0] : '')
+  const D = DEFI;
+  const put = () => { b.textContent = (T.lbBanner || '🏆 Défi du jour') + ' · ' + lbSpotOf(D.day)
     + (defiRec && defiRec.day0 === D.day && defiRec.r ? ' · ' + fill(T.lbBannerRec || 'record {s}', {s: Math.round(defiRec.r.score).toLocaleString(LANG)}) : ''); };
   put(); b.classList.remove('off'); clearTimeout(defiBanner.h); defiBanner.h = setTimeout(() => b.classList.add('off'), 4500);
   if(LB_URL && !(defiRec && defiRec.day0 === D.day)) lbFetch('/top?day=' + D.day + '&n=1').then(r => { if(r && r.rows){ defiRec = {day0: D.day, r: r.rec}; if(!b.classList.contains('off')) put(); } }); }
@@ -2408,10 +2410,9 @@ const brandOf = n => BR.find(B => B.n === n);
 function brandChip(n){ const B = brandOf(n), sp = document.createElement('span'); sp.className = 'bc'; sp.textContent = initials(n || '?'); sp.title = n || ''; sp.style.background = B ? B.c : '#64748b'; return sp; }
 let lbTab = 'day';
 async function lbOpen(fromEnd){ const day = dayUTC(), D = defiOf(day), dt = new Date(day + 'T12:00:00Z'), w = current(), M = (T.lbMods || {})[D.mod] || [D.mod, ''];
-  const wd = dt.toLocaleDateString(LANG, {weekday: 'long', timeZone: 'UTC'}), sp = (T.lbSpots || [])[D.spot] || '';
   $('lbt').textContent = fill(T.lbCond || '🏆 Défi du {d} : conditions', {d: dt.toLocaleDateString(LANG, {day: '2-digit', month: '2-digit', timeZone: 'UTC'})});
   const esc = x => String(x).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-  $('lbr').innerHTML = '<div class="lbspot">' + esc(wd.charAt(0).toUpperCase() + wd.slice(1) + ' : ' + sp) + '</div><div class="lbcond">'
+  $('lbr').innerHTML = '<div class="lbspot">' + esc(lbSpotOf(day)) + '</div><div class="lbcond">'
     + '<span>🌊 <b>' + esc(waveName(D.wave)) + '</b> · ' + esc(fill(T.lbSeries || 'séries toutes les {p} s', {p: D.period})) + '</span>'
     + '<span>' + esc((T.lbTods || {})[D.tod] || D.tod) + '</span><span>' + esc(fill(T.lbBuoy || '⚡ bouée boost à {m} m', {m: Math.round(Math.hypot(D.buoy[0], D.buoy[1]))})) + '</span></div>'
     + '<div class="lbmod"><b>' + esc(M[0]) + '</b> ' + esc(M[1]) + '</div>'
@@ -2421,8 +2422,10 @@ async function lbOpen(fromEnd){ const day = dayUTC(), D = defiOf(day), dt = new 
   if(lbGet('dock-lb-off') === '1'){ const j = document.createElement('button'); j.type = 'button'; j.className = 'lbjoin'; j.textContent = T.lbJoin || '🏆 Participer au classement'; j.onclick = () => { lbSet('dock-lb-off', ''); j.remove(); }; $('lbr').appendChild(j); }
   $('lbtd').textContent = T.lbToday || "Aujourd'hui"; $('lbtw').textContent = T.lbWeek || '7 jours'; $('lbta').textContent = T.lbAll || 'Tous les temps'; $('lbplay').textContent = T.lbPlay || '▶ Jouer le défi'; $('lbplay').style.display = test ? 'none' : '';
   $('lbm').classList.remove('hide'); $('lbx').focus(); await lbList(); }
-/* « Mardi : la Grande Bleue » : jour de la semaine et spot d'une date de défi */
-const lbSpotOf = day => { const wd = new Date(day + 'T12:00:00Z').toLocaleDateString(LANG, {weekday: 'long', timeZone: 'UTC'}); return wd.charAt(0).toUpperCase() + wd.slice(1) + ' : ' + ((T.lbSpots || [])[defiOf(day).spot] || ''); };
+/* la mer du jour en mots (modificateur, houle petite ou grosse, heure) : « mer d'huile puis ça rentre », « grosse série au large », « petite houle du matin » */
+const lbSeaName = D => { const v = ((T.lbSea || {})[D.mod] || [])[D.wave >= 1.75 ? 1 : 0] || ''; return fill(v, {t: (T.lbSeaT || {})[D.tod] || ''}).replace(/\s+/g, ' ').trim(); };
+/* « Samedi : mer d'huile puis ça rentre » : jour de la semaine et mer d'une date de défi (aussi le titre de la carte du défi dans la vidéo) */
+const lbSpotOf = day => { const wd = new Date(day + 'T12:00:00Z').toLocaleDateString(LANG, {weekday: 'long', timeZone: 'UTC'}); return wd.charAt(0).toUpperCase() + wd.slice(1) + (LANG === 'fr' ? ' : ' : ': ') + lbSeaName(defiOf(day)); };
 async function lbList(){ const L = $('lbl'), M = $('lbmsg'); ['d', 'w', 'a'].forEach(k => $('lbt' + k).classList.toggle('on', lbTab === {d: 'day', w: 'week', a: 'all'}[k])); M.className = 'lbmsg'; M.textContent = '…'; L.innerHTML = '';
   const r = await lbFetch(lbTab === 'week' ? '/top?period=week&n=20' : lbTab === 'all' ? '/top?period=all&n=20' : '/top?day=' + dayUTC() + '&n=20'); if(!r.rows){ M.textContent = lbErr(r.err); return; }
   /* jour : record du spot (au départ du défi) ; classement vide = « sois le premier » */
@@ -2535,7 +2538,7 @@ function lbSide(){ let E = $('lbside'); const where = lbSideWhere();
     /* téléphone couché : une seule ligne */
     const t = rows[0] ? fill(T.lbSideOne || '🏆 1er @{p} {s}', {p: rows[0].pseudo, s: fmt(rows[0].score)}) : (T.lbFirstShort || '🏆 Sois le premier !');
     E.append(mk('span', 'l1', t), see); see.textContent = T.lbSeeShort || 'voir'; E.classList.remove('hide'); return; }
-  E.appendChild(mk('b', 'lbst', fill(T.lbSideT || '🏆 Défi du jour : {d}', {d: wd.charAt(0).toUpperCase() + wd.slice(1) + ', ' + ((T.lbSpots || [])[D.spot] || '')})));
+  E.appendChild(mk('b', 'lbst', fill(T.lbSideT || '🏆 Défi du jour : {d}', {d: lbSpotOf(day)})));
   const ol = mk('ol', 'lbs3');
   rows.slice(0, 3).forEach((x, i) => { const li = mk('li'); li.append(mk('span', 'rk', String(i + 1)), mk('span', 'ps', '@' + x.pseudo), brandChip(x.brand), mk('span', 'wg', x.wing), mk('span', 'sc', fmt(x.score))); ol.appendChild(li); });
   if(!rows.length){ ol.appendChild(mk('li', 'first', T.lbFirstShort || '🏆 Sois le premier !')); const li = mk('li', 'prof'); li.append(mk('span', 'rk', '🎓'), mk('span', 'ps', T.lbProf || 'Score de la Prof Foil'), mk('span', 'sc', fmt(defiProf(D)))); ol.appendChild(li); }
