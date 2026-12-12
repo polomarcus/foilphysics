@@ -6,7 +6,7 @@ description: Valide long-distance.html (JS, i18n, structure) puis le déploie su
 # Déployer le comparateur « Le Choc des Watts »
 
 Le fichier source est `long-distance.html` (ce repo). Le site en prod est le repo
-`/Users/paulleclercq/projects/polomarcus/foilphysics` (fichier `index.html`, branche `main`,
+`/Users/paulleclercq/projects/polomarcus/foilphysics` (fichier `long-distance.html` ; `index.html` = page d'accueil, source `accueil.html` ; branche `main`,
 GitHub Pages → https://polomarcus.github.io/foilphysics/).
 
 ## 1. Validations obligatoires (toutes doivent passer avant de copier)
@@ -50,14 +50,19 @@ Si l'une échoue : corriger d'abord, ne pas déployer.
 
 ```bash
 cp /Users/paulleclercq/projects/foilphysics/long-distance.html \
-   /Users/paulleclercq/projects/polomarcus/foilphysics/index.html
-cp /Users/paulleclercq/projects/foilphysics/long-distance.html \
    /Users/paulleclercq/projects/polomarcus/foilphysics/long-distance.html
-# (les 2 noms : index.html = URL canonique ; long-distance.html = cible des liens
-#  internes des autres pages, qui doivent marcher aussi en local où index.html
-#  est le simulateur originel du fork)
+# ⚠️ Depuis le 2026-11-27, index.html du site = la PAGE D'ACCUEIL (menu des parties),
+#  source : accueil.html (le index.html du dépôt source est le simulateur originel du fork).
+#  Le comparateur vit à long-distance.html (URL canonique). Ne JAMAIS recopier
+#  long-distance.html sur index.html. Pour mettre à jour l'accueil :
+#  cp accueil.html ../polomarcus/foilphysics/index.html
+# 🔗 Adresses par langue (/en/…, /es/…, /it/… + sitemap.xml) : à refaire à CHAQUE déploiement
+#  d'une page traduite (vitesse, long-distance, carve, debutant, accueil) ou de lang/xl.js.
+#  Les copies ont leur <head> traduit (aperçu WhatsApp / réseaux dans la bonne langue).
+#  Copier aussi lang/xl.js si modifié.
+python3 tools/i18n-pages.py /Users/paulleclercq/projects/polomarcus/foilphysics
 cd /Users/paulleclercq/projects/polomarcus/foilphysics
-git add index.html
+git add long-distance.html en es it sitemap.xml
 git commit -F - <<'EOF'
 <type>: <résumé en français>
 
