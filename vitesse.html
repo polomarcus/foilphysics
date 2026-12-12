@@ -481,6 +481,41 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
   .atl-cats{flex:0 0 100%; display:grid; grid-template-columns:minmax(0, 600px); justify-content:center; gap:4px; margin:4px 0 8px; text-align:left;}
   .atl-cats div{font-size:.8rem; color:var(--txt); line-height:1.35;} .atl-cats div i{width:12px; height:12px; border-radius:3px;}
   .atl-cats b{font-weight:800;} .atl-cats span{color:var(--muted);}
+  /* ===== simplification (déc. 2026, comme carve) : vue minimaliste, le détail se déplie au toucher ou avec 💡 ===== */
+  .tl-c small{display:none;}
+  /* intro + carte : phrases d'intro masquées, puissance repère masquée, marques sur une ligne qui défile, légende en pastilles */
+  body.noexp #atlas > .lede, body.noexp #sim > .sim-learn, body.noexp #verdict > .lede{display:none;}
+  body.noexp #atl-rider .lvl-x{display:none;}
+  body.noexp .atl-brands{flex-wrap:nowrap !important; justify-content:flex-start; overflow-x:auto; scrollbar-width:none; -webkit-mask-image:linear-gradient(90deg,#000 90%,transparent);}
+  body.noexp .atl-brands > *{flex:0 0 auto;}
+  .atl-cats .zt{font-style:normal;}
+  body.noexp .win-leg > span{display:none;}
+  body.noexp .atl-cats{display:flex !important; flex-wrap:wrap; gap:6px 14px; justify-content:center;}
+  body.noexp .atl-cats > div{display:inline-flex; align-items:center; gap:5px;} body.noexp .atl-cats > div > span, body.noexp .atl-cats .zt{display:none;}
+  /* simulateur : poids, stab et straps se règlent dans la barre de la carte (même état) → pas de doublon ; détail des watts avec 💡 */
+  body.noexp #sim .field:has(#i-w), body.noexp #sim .field:has(#i-stab), body.noexp #sim .field:has(#i-straps), body.noexp #sim .fhint, body.noexp #o-ar, body.noexp #o-bk{display:none;}
+  /* verdict : une ligne par carte (titre + règle), un toucher ouvre le détail de cette carte */
+  body.noexp #verdict .cards .card:not(.open){grid-column:1 / -1 !important; display:flex !important; flex-wrap:wrap; align-items:baseline;
+    justify-content:space-between; gap:4px 18px; padding:12px 16px; cursor:pointer;}
+  body.noexp #verdict .cards .card:not(.open) .k{margin:0; text-align:left;}
+  body.noexp #verdict .cards .card:not(.open) .big{margin:0; font-size:1.05rem; text-align:right; flex:1;}
+  body.noexp #verdict .cards .card:not(.open) .note-fig{display:none;}
+  body.noexp #verdict .cards .card.open{grid-column:1 / -1 !important; display:block !important; cursor:pointer;}
+  body.noexp #verdict .cards .card.open p{display:block;}
+  body.noexp #verdict .cards .card::after{content:"▾"; color:var(--dim); font-size:.9rem;}
+  body.noexp #verdict .cards .card.open::after{content:"Réduire ▴"; display:block; text-align:right; font-size:.72rem; margin-top:6px;}
+  html[lang=en] body.noexp #verdict .cards .card.open::after{content:"Close ▴";}
+  html[lang=es] body.noexp #verdict .cards .card.open::after{content:"Cerrar ▴";}
+  html[lang=it] body.noexp #verdict .cards .card.open::after{content:"Chiudi ▴";}
+  @media(max-width:620px){ body.noexp #verdict .cards .card:not(.open){flex-direction:column; align-items:flex-start; gap:2px; position:relative; padding:10px 30px 10px 14px;}
+    body.noexp #verdict .cards .card:not(.open) .big{text-align:left; font-size:.95rem;} body.noexp #verdict .cards .card:not(.open)::after{position:absolute; right:12px; top:12px;}
+    body.noexp #verdict .cards .card:not(.open) .k{font-size:.9rem;} }
+  /* sections secondaires (course, gains, combo) repliées derrière leur titre, ouvertes au clic */
+  .fold:not(.open) > :not(h2, h3){display:none !important;}
+  .fold > h2, .fold > h3{cursor:pointer; user-select:none;}
+  .fold > h2::after, .fold > h3::after{content:" ▾"; color:var(--dim); font-size:.8em;} .fold.open > h2::after, .fold.open > h3::after{content:" ▴";}
+  .fold:not(.open){padding-bottom:0;} .fold:not(.open) > h3{margin-bottom:0;}
+  .race-full.fold:not(.open){padding-bottom:22px;} .race-full.fold:not(.open) > h2{margin:0;}
 </style>
 </head>
 <body>
@@ -518,9 +553,9 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
     <div class="t" data-i18n="tldr-t">Pour la vitesse pure : <b>petite aile fine</b> + <b>petit stab</b><br>+ tes <b>watts de sprint</b>.</div>
     <button type="button" class="tl-fold" aria-expanded="false" data-i18n="tl-fold">🪽 L'aile · 🦶 Straps + stab · ⚡ Tes watts <i>▾</i></button>
     <div class="tl-cards">
-      <div class="tl-c"><span class="tl-e">🪽</span><b data-i18n="tl1-h">L'aile</b><p data-i18n="tl1-p">La <b>plus petite</b> qui décolle, avec le <b>plus d'envergure</b> possible : moins de surface = moins de frottement.</p><small data-i18n="tl1-s">frottement ≈ surface × vitesse³</small></div>
-      <div class="tl-c"><span class="tl-e">🦶</span><b data-i18n="tl2-h">Straps + stab</b><p data-i18n="tl2-p">Les <b>straps</b> : +2 km/h minimum (tu tires aussi en remontant). Un <b>gros stab</b> freine : −1,7 km/h de 50 à 130 cm².</p></div>
-      <div class="tl-c"><span class="tl-e">⚡</span><b data-i18n="tl3-h">Tes watts</b><p data-i18n="tl3-p"><b>2× les watts</b> = seulement <b>+26 %</b> de vitesse : la vitesse pure, c'est d'abord un <b>sprint</b>.</p></div>
+      <div class="tl-c"><span class="tl-e">🪽</span><b data-i18n="tl1-h">L'aile</b><p data-i18n="tl1-p"><b>Petite + fine = rapide</b> : moins de surface, moins de frottement.</p><small data-i18n="tl1-s">frottement ≈ surface × vitesse³</small></div>
+      <div class="tl-c"><span class="tl-e">🦶</span><b data-i18n="tl2-h">Straps + stab</b><p data-i18n="tl2-p"><b>Straps = +2 km/h</b> · stab 130 au lieu de 50 = −1,7 km/h.</p></div>
+      <div class="tl-c"><span class="tl-e">⚡</span><b data-i18n="tl3-h">Tes watts</b><p data-i18n="tl3-p"><b>2× les watts = +26 %</b> de vitesse seulement : c'est un <b>sprint</b>.</p></div>
     </div>
     <div class="tl-go"><a href="#atlas" data-i18n="tl-go2">🗺️ Voir toutes les ailes</a><a href="#sim" data-i18n="tl-go1">🎛️ Ta vitesse max</a></div>
   </div>
@@ -528,7 +563,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
   <!-- 🗺️ ATLAS VITESSE (en tête, comme la page carve) : toutes les ailes sur la carte envergure × surface, zones course 300 m / 1 km -->
   <section id="atlas" class="a-in">
     <h3 data-i18n="atl-h3"><a class="h-anchor" href="#atlas">🗺️ Toutes les ailes sur la carte</a></h3>
-    <p class="lede" data-i18n="atl-lede">🏁 <b>À ta puissance, la vitesse de chaque aile</b> en sprint (300 m), calculée pour <b>ton poids</b>, <b>ta puissance</b> et ton <b>stab</b> — comme la maniabilité sur la page carve : les couleurs disent si l'aile est rapide, les tirets blancs donnent les km/h. Touche une aile : sa fiche s'affiche sous la carte (plusieurs pour comparer). Pince pour zoomer.</p>
+    <p class="lede" data-i18n="atl-lede">Ta vitesse sur 300 m avec chaque aile, pour ton <b>poids</b>, ta <b>puissance</b> et ton <b>stab</b>. Touche une aile pour voir sa fiche.</p>
     <div class="rc-row" id="atl-rider"></div>
     <div class="atl-brands" id="atl-brands"></div>
     <div class="atl-box"><div class="atl-tools"><span class="atl-hint" id="atl-hint"></span><span class="atl-zb"><button type="button" id="atl-zm" aria-label="Zoom −">−</button><b id="atl-zl">1×</b><button type="button" id="atl-zp" aria-label="Zoom +">+</button><button type="button" id="atl-z1" aria-label="Zoom 1×">1:1</button><button type="button" id="atl-zf" aria-label="Plein écran">⛶</button><button type="button" id="atl-zs" aria-label="Partager la carte">🔗</button></span></div><div class="atl-lay" id="atl-lay"></div><div class="atl-scroll" id="atl-scroll"><canvas id="atl-cv" aria-hidden="true"></canvas></div><div class="win-tip" id="atl-tip" hidden></div></div>
@@ -611,7 +646,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
   </section>
 
 
-  <section class="race-full">
+  <section class="race-full fold" id="race">
     <h2 data-i18n="rf-h2">🏁 La course : rapide ET maniable, c'est possible</h2>
     <p class="rf-sub" data-i18n="rf-sub">Deux <b>parcours jumeaux</b> (ils ne se croisent jamais — sécurité), 2 virages chacun, même effort. Surprise : la <b>lame de vitesse tourne presque aussi serré</b> que la carve — sa résistance au roulis (<b>surface × envergure²</b>) est quasi la même. Elle perd un poil aux bouées… et reprend tout en ligne droite.</p>
     <div class="rf-stage">
@@ -637,7 +672,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
   </section>
 
   <!-- TORNADO -->
-  <section class="a-in">
+  <section class="a-in fold" id="gains">
     <h3 data-i18n="tor-h3">🔬 Qu'est-ce qui te fait gagner (ou perdre) des km/h ?</h3>
     <p class="lede" data-i18n="tor-lede">Effet de chaque changement sur <b>ta</b> Vmax, à sprint égal.
       <span style="color:#86efac">Vert = plus vite</span>, <span style="color:#fca5a5">rouge = plus lent</span>.</p>
@@ -645,7 +680,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
   </section>
 
   <!-- COMBO PARFAIT -->
-  <section class="a-in">
+  <section class="a-in fold" id="combo">
     <h3 data-i18n="cb-h3">🏆 Le combo parfait (selon TES watts)</h3>
     <p class="lede" data-i18n="cb-lede">Optimisation sous contrainte pump : il faut une <b>fenêtre de vol</b> d'au moins ~4 km/h
       pour monter en vitesse en pompant. Résultat : <b>plus t'as de watts, plus petite est la lame que tu
@@ -669,13 +704,13 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
   </section>
 
   <!-- VERDICTS -->
-  <section class="a-in">
+  <section class="a-in" id="verdict">
     <h3 data-i18n="vd-h3">🧾 Le verdict, en 7 cartes</h3>
     <p class="lede" data-i18n="vd-lede">Chiffres des cartes calculés pour une référence <b>800 W · 75 kg</b> — le tornado ci-dessus, lui, suit <b>ta</b> config.</p>
     <div class="cards">
       <div class="card ok" data-i18n="vd1">
         <div class="k">✅ Ton intuition : la petite aile fine</div>
-        <div class="big">le levier n° 1</div>
+        <div class="big">1500 → 700 cm² ≈ +7 km/h</div>
         <p class="xpl">Le frottement de l'aile coûte <b>surface × v³</b> : à 25 km/h, chaque cm² se paie cher.
           Passer d'une aile de croisière (1500 cm², profil moyen) à une lame de 700 cm² fine ≈
           <b>+7 km/h</b> à 800 W. Et une petite aile <b>ne peut pas</b> voler lentement — elle t'oblige à la vitesse.</p>
@@ -707,7 +742,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
       </div>
       <div class="card" data-i18n="vd-ar">
         <div class="k">🏁 D'où vient ta vitesse de pointe</div>
-        <div class="big">de la surface et du profil, pas de l'allongement</div>
+        <div class="big">surface + profil, pas l'allongement</div>
         <p>Deux freins s'additionnent : le <b style="color:#38bdf8">frein « porter »</b>, que l'allongement réduit, et le
           <b style="color:#fb923c">frottement</b> (surface + épaisseur du profil). Le premier <b>fond quand tu accélères</b> :
           à fond, il ne reste que le frottement — c'est lui qui fixe ta pointe.</p>
@@ -716,7 +751,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
       </div>
       <div class="card no" data-i18n="vd2">
         <div class="k">❌ « Le stab ne joue pas »</div>
-        <div class="big">stab 200 ≈ −3,5 km/h face à un stab 50</div>
+        <div class="big">stab 200 au lieu de 50 = −3,5 km/h</div>
         <p class="xpl">Par cm², le stab est l'appendice <b>le plus sale</b> du foil (il travaille dans l'eau perturbée,
           souvent chargé). Un <b>stab 200 coûte ~3,5 km/h</b> face à un stab 50 — autant que changer
           d'aile ! Même un stab 100 laisse ~1,3 km/h. Si les setups de vitesse courent tous en stab minuscule, ce n'est pas pour rien.</p>
@@ -772,7 +807,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
       </div>
       <div class="card you" data-i18n="vd7">
         <div class="k">⚖️ Le poids : à double tranchant</div>
-        <div class="big">plus lourd = plus de watts bruts → plus vite en ligne droite</div>
+        <div class="big">plus lourd = plus de watts = plus vite</div>
         <p class="xpl">Pour l'endurance, le poids <b>pénalise</b> (traînée ∝ portance²) — d'où « léger = distance ». Mais en
           <b>vitesse pure</b>, plus lourd = <b>plus de puissance absolue</b> : à watts/kg comparables, le plus lourd
           peut <b>aller plus vite en ligne droite</b> et <b>lancer une petite aile</b> plus fort (drop start). En
@@ -781,7 +816,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
       </div>
       <div class="card meh" data-i18n="vd8">
         <div class="k">📐 La cale (rake) : neutre en vitesse</div>
-        <div class="big">0°, voire un poil négative : moins de frein → Vmax plus haute</div>
+        <div class="big">cale à 0° = moins de frein, Vmax plus haute</div>
         <p class="xpl">La <a href="long-distance.html">page longue distance</a> cale son stab en <b>positif</b> pour
           voler lentement. En vitesse, c'est l'inverse : incliner l'aile, c'est <b>la main par la fenêtre</b> —
           ça porte plus mais <b>ça freine</b>. À 30 km/h tu as déjà toute la portance qu'il te faut →
@@ -795,14 +830,14 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
 
 
   <footer data-i18n="foot">
-    <b style="color:var(--txt)">Modèle</b> — vol stabilisé (portance = poids), d'après
+    <b style="color:var(--txt)">Modèle</b> : estimations pédagogiques, pas un banc d'essai.<span class="xpl"> Vol stabilisé (portance = poids), d'après
     <a href="https://lsegessemann.github.io/foilphysics/" target="_blank" rel="noopener">foilphysics</a> :
     <code>P(v) = [poids²/(½ρv²·π·envergure²) + ½ρv²·(surface·C_D0 + mât + fuselage + stab)] · v / η</code> ;
     Vmax résout P(v) = ton sprint, <b>traînée aérienne du rider incluse</b> (CdA ≈ 0,45 groupé — ~90 W à 25 km/h !).
     ρ = 1025 · span efficiency e=0,91 + trim drag (cohérent avec l'index) · η estimé (croît avec l'allongement) · fuselage court fixé · mât compté à ~55 % immergé (à Vmax tu voles haut) ·
     C_D stab et fuselage = milieux de fourchette, <b>calibrés sur les vitesses de course réelles</b> (30-38 km/h observés,
     specs Takoon Flow / GONG Veloce H — points d'ancrage : strappé sur une 600, 30 km/h ≈ 750 W · 33 ≈ 1 000 W · les ~37 km/h du champion ≈ 1 300 W en pointe) · cavitation ignorée (négligeable sous ~45 km/h : le 37 km/h du champion reste sous le seuil) · hors houle, hors départ ·
-    straps = +20 % de rendement (traction à la remontée, cf. le clamp « unstrapped » du modèle d'origine). Estimations pédagogiques, pas un banc d'essai.<br>
+    straps = +20 % de rendement (traction à la remontée, cf. le clamp « unstrapped » du modèle d'origine).</span><br>
     ⚡ Powered by <a href="https://piouz.org/" target="_blank" rel="noopener">Piouz</a> ·
     📸 <a href="https://www.instagram.com/polofoil/" target="_blank" rel="noopener">PoloFoil</a> ·
     ⚙️ based on <a href="https://lsegessemann.github.io/foilphysics/" target="_blank" rel="noopener">foilphysics</a>
@@ -831,12 +866,12 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
     'h1b':'🚀 what makes a foil fast?',
         'tldr-t':'For pure speed: <b>small thin wing</b> + <b>small stab</b><br>+ your <b>sprint watts</b>.',
     'tl1-h':'The wing',
-    'tl1-p':'The <b>smallest</b> one that takes off, with <b>as much span</b> as possible: less area = less friction.',
+    'tl1-p':'<b>Small + thin = fast</b>: less area, less friction.',
     'tl1-s':'friction ≈ area × speed³',
     'tl2-h':'Straps + stab',
-    'tl2-p':'<b>Straps</b>: +2 km/h minimum (you pull on the way up too). A <b>big stab</b> brakes: −1.7 km/h from 50 to 130 cm².',
+    'tl2-p':'<b>Straps = +2 km/h</b> · stab 130 instead of 50 = −1.7 km/h.',
     'tl3-h':'Your watts',
-    'tl3-p':'<b>2× the watts</b> = only <b>+26%</b> speed: pure speed is first a <b>sprint</b>.',
+    'tl3-p':'<b>2× the watts = +26%</b> speed only: it\'s a <b>sprint</b>.',
     'tl-go1':'🎛️ Your top speed', 'tl-fold':'🪽 The wing · 🦶 Straps + stab · ⚡ Your watts <i>▾</i>',
     'tl-go2':'🗺️ See all the wings',
     'sim-h3':'🎛️ Your top speed',
@@ -850,7 +885,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
     'tor-lede':'Effect of each change on <b>your</b> Vmax, at equal sprint. <span style="color:#86efac">Green = faster</span>, <span style="color:#fca5a5">red = slower</span>.',
     'cb-h3':'🏆 The perfect combo (for YOUR watts)',
     'atl-h3':'<a class="h-anchor" href="#atlas">🗺️ All the wings on the map</a>',
-    'atl-lede':'🏁 <b>At your power, the speed of each wing</b> in a sprint (300 m), computed for <b>your weight</b>, <b>your power</b> and your <b>stab</b> — like maneuverability on the carve page: colours tell you if the wing is fast, the white dashes give the km/h. Tap a wing: its card shows below the map (several to compare). Pinch to zoom.',
+    'atl-lede':'Your 300 m speed with each wing, for your <b>weight</b>, your <b>power</b> and your <b>stab</b>. Tap a wing to see its card.',
     'cb-lede':'Optimisation under the pump constraint: you need a <b>flight window</b> of at least ~4 km/h to pump up to speed. Result: <b>the more watts you have, the smaller the blade you can afford</b> — the window decides, not the catalogue. Computed for 75 kg, strapless.',
     'cb1-k':'Sprint ~600 W — sporty rider',
     'cb1-p':'Thin profile, stab 50, 13 mm mast → <b>~27 km/h</b>, flight window 22-27 km/h. The 550 blade stalls too high: <b>no window to launch it</b> at these watts.',
@@ -860,17 +895,17 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
     'vd-h3':'🧾 The verdict, in 7 cards',
     'xp-lbl':'Explanations',
     'vd-lede':'Card figures computed for a <b>800 W · 75 kg</b> reference — the tornado above follows <b>your</b> config.',
-    'vd8':'<div class="k">📐 The shim (rake): neutral for speed</div><div class="big">0°, even slightly negative: less drag → higher Vmax</div><p class="xpl">The <a href="long-distance.html?lang=en">long-distance page</a> shims its stab <b>positive</b> to fly slowly. Speed is the opposite: tilting the wing is <b>the hand out the car window</b> — more lift but <b>more brake</b>. At 30 km/h you already have all the lift you need → <b>neutral shim</b> (even slightly negative for racers) = less drag = <b>higher Vmax</b>. The price: it <b>stalls higher</b> — the flight window closes from below.</p>',
-    'vd7':'<div class="k">⚖️ Weight: double-edged</div><div class="big">heavier = more raw watts → faster in a straight line</div><p class="xpl">For endurance, weight <b>hurts</b> (drag ∝ lift²) — hence «light = distance». But in <b>pure speed</b>, heavier = <b>more absolute power</b>: at comparable watts/kg, the heavier rider can go <b>faster in a straight line</b> and <b>launch a small wing</b> harder (drop start). In races, the big strong riders often beat the small light ones. <b>Efficiency vs raw power</b> — depends what you\'re after.</p>',
+    'vd8':'<div class="k">📐 The shim (rake): neutral for speed</div><div class="big">0° shim = less drag, higher Vmax</div><p class="xpl">The <a href="long-distance.html?lang=en">long-distance page</a> shims its stab <b>positive</b> to fly slowly. Speed is the opposite: tilting the wing is <b>the hand out the car window</b> — more lift but <b>more brake</b>. At 30 km/h you already have all the lift you need → <b>neutral shim</b> (even slightly negative for racers) = less drag = <b>higher Vmax</b>. The price: it <b>stalls higher</b> — the flight window closes from below.</p>',
+    'vd7':'<div class="k">⚖️ Weight: double-edged</div><div class="big">heavier = more watts = faster</div><p class="xpl">For endurance, weight <b>hurts</b> (drag ∝ lift²) — hence «light = distance». But in <b>pure speed</b>, heavier = <b>more absolute power</b>: at comparable watts/kg, the heavier rider can go <b>faster in a straight line</b> and <b>launch a small wing</b> harder (drop start). In races, the big strong riders often beat the small light ones. <b>Efficiency vs raw power</b> — depends what you\'re after.</p>',
     'fig-pr-l1':'thick profile (~17%)','fig-pr-l2':'thin blade (~11%)','fig-pr-s1':'big brake (drag)','fig-pr-s2':'slices the water ✓','fig-pr-s3':'same speed — friction in v³: every mm of thickness is paid for',
-    'vd-ar':'<div class="k">🏁 Where your top speed comes from</div><div class="big">area and profile, not aspect ratio</div><p>Two brakes add up: the <b style="color:#38bdf8">«lift» brake</b>, which aspect ratio reduces, and <b style="color:#fb923c">friction</b> (area + profile thickness). The first one <b>melts as you speed up</b>: flat out, only friction is left — and that is what sets your top speed.</p><div class="note-fig" aria-hidden="true"><canvas class="fig-cv" data-fig="vmax"></canvas></div><p style="margin-top:8px">Aspect ratio pays off where you go <b>slow</b>: taking off, re-accelerating out of a turn, holding on when your watts drop.</p>',
-    'vd1':'<div class="k">✅ Your intuition: the small thin wing</div><div class="big">lever #1</div><p class="xpl">Wing friction costs <b>area × v³</b>: at 25 km/h, every cm² is expensive. Going from a cruise wing (1500 cm², medium profile) to a thin 700 cm² blade ≈ <b>+7 km/h</b> at 800 W. And a small wing <b>cannot</b> fly slowly — it forces you to speed.</p><div class="note-fig" aria-hidden="true"><svg viewBox="0 0 380 150"><text x="95" y="18" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f59e0b">thick profile (~17%)</text><text x="285" y="18" text-anchor="middle" font-size="11.5" font-weight="700" fill="#38bdf8">thin blade (~11%)</text><g stroke="rgba(56,189,248,.55)" stroke-width="2" fill="none"><path class="vFlow" d="M14 52 H52 Q80 40 116 44 Q150 48 172 52" stroke-dasharray="9 8"/><path class="vFlow" d="M14 92 H52 Q80 104 116 100 Q150 96 172 92" stroke-dasharray="9 8"/></g><ellipse cx="88" cy="72" rx="38" ry="13" fill="#f59e0b"/><path d="M138 62 a7 7 0 1 1 7 7" fill="none" stroke="rgba(148,163,184,.8)" stroke-width="2"/><path d="M144 84 a6 6 0 1 0 -6 6" fill="none" stroke="rgba(148,163,184,.8)" stroke-width="2"/><line x1="88" y1="118" x2="58" y2="118" stroke="#f87171" stroke-width="5"/><path d="M50 118 l12 -7 v14 Z" fill="#f87171"/><text x="98" y="122" font-size="10.5" fill="#f87171">big brake (drag)</text><g stroke="rgba(56,189,248,.55)" stroke-width="2" fill="none"><line class="vFlow" x1="208" y1="58" x2="362" y2="58" stroke-dasharray="9 8"/><line class="vFlow" x1="208" y1="86" x2="362" y2="86" stroke-dasharray="9 8"/></g><path d="M248 72 Q285 67 322 72 Q285 76 248 72 Z" fill="#38bdf8"/><line x1="285" y1="118" x2="271" y2="118" stroke="#f87171" stroke-width="3"/><path d="M265 118 l9 -5 v10 Z" fill="#f87171"/><text x="294" y="122" font-size="10.5" fill="#6ee7b7">slices the water ✓</text><text x="190" y="144" text-anchor="middle" font-size="10.5" fill="#94a3b8">same speed — friction in v³: every mm of thickness is paid for</text></svg></div>',
-    'vd2':'<div class="k">❌ «The stab plays no role»</div><div class="big">a 200 stab ≈ −3.5 km/h vs a 50</div><p class="xpl">Per cm², the stab is the foil\'s <b>dirtiest</b> appendage (it works in disturbed water, often loaded). A <b>stab 200 costs ~3.5 km/h</b> vs a stab 50 — as much as changing wings! Even a stab 100 leaves ~1.3 km/h. Speed setups run tiny stabs for a reason.</p>',
+    'vd-ar':'<div class="k">🏁 Where your top speed comes from</div><div class="big">area + profile, not aspect ratio</div><p>Two brakes add up: the <b style="color:#38bdf8">«lift» brake</b>, which aspect ratio reduces, and <b style="color:#fb923c">friction</b> (area + profile thickness). The first one <b>melts as you speed up</b>: flat out, only friction is left — and that is what sets your top speed.</p><div class="note-fig" aria-hidden="true"><canvas class="fig-cv" data-fig="vmax"></canvas></div><p style="margin-top:8px">Aspect ratio pays off where you go <b>slow</b>: taking off, re-accelerating out of a turn, holding on when your watts drop.</p>',
+    'vd1':'<div class="k">✅ Your intuition: the small thin wing</div><div class="big">1500 → 700 cm² ≈ +7 km/h</div><p class="xpl">Wing friction costs <b>area × v³</b>: at 25 km/h, every cm² is expensive. Going from a cruise wing (1500 cm², medium profile) to a thin 700 cm² blade ≈ <b>+7 km/h</b> at 800 W. And a small wing <b>cannot</b> fly slowly — it forces you to speed.</p><div class="note-fig" aria-hidden="true"><svg viewBox="0 0 380 150"><text x="95" y="18" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f59e0b">thick profile (~17%)</text><text x="285" y="18" text-anchor="middle" font-size="11.5" font-weight="700" fill="#38bdf8">thin blade (~11%)</text><g stroke="rgba(56,189,248,.55)" stroke-width="2" fill="none"><path class="vFlow" d="M14 52 H52 Q80 40 116 44 Q150 48 172 52" stroke-dasharray="9 8"/><path class="vFlow" d="M14 92 H52 Q80 104 116 100 Q150 96 172 92" stroke-dasharray="9 8"/></g><ellipse cx="88" cy="72" rx="38" ry="13" fill="#f59e0b"/><path d="M138 62 a7 7 0 1 1 7 7" fill="none" stroke="rgba(148,163,184,.8)" stroke-width="2"/><path d="M144 84 a6 6 0 1 0 -6 6" fill="none" stroke="rgba(148,163,184,.8)" stroke-width="2"/><line x1="88" y1="118" x2="58" y2="118" stroke="#f87171" stroke-width="5"/><path d="M50 118 l12 -7 v14 Z" fill="#f87171"/><text x="98" y="122" font-size="10.5" fill="#f87171">big brake (drag)</text><g stroke="rgba(56,189,248,.55)" stroke-width="2" fill="none"><line class="vFlow" x1="208" y1="58" x2="362" y2="58" stroke-dasharray="9 8"/><line class="vFlow" x1="208" y1="86" x2="362" y2="86" stroke-dasharray="9 8"/></g><path d="M248 72 Q285 67 322 72 Q285 76 248 72 Z" fill="#38bdf8"/><line x1="285" y1="118" x2="271" y2="118" stroke="#f87171" stroke-width="3"/><path d="M265 118 l9 -5 v10 Z" fill="#f87171"/><text x="294" y="122" font-size="10.5" fill="#6ee7b7">slices the water ✓</text><text x="190" y="144" text-anchor="middle" font-size="10.5" fill="#94a3b8">same speed — friction in v³: every mm of thickness is paid for</text></svg></div>',
+    'vd2':'<div class="k">❌ «The stab plays no role»</div><div class="big">stab 200 instead of 50 = −3.5 km/h</div><p class="xpl">Per cm², the stab is the foil\'s <b>dirtiest</b> appendage (it works in disturbed water, often loaded). A <b>stab 200 costs ~3.5 km/h</b> vs a stab 50 — as much as changing wings! Even a stab 100 leaves ~1.3 km/h. Speed setups run tiny stabs for a reason.</p>',
     'vd3':'<div class="k">🔄 The surprise: span still helps</div><div class="big">+15 cm ≈ +1.4 km/h</div><p class="xpl">Even at 25 km/h, staying airborne costs ~10 N if the span is short. At equal area, lengthening the wing cuts that bill <b>without adding friction</b>. The limit lies elsewhere: stiffness, control, turns — not hydrodynamics.</p>',
     'l-straps':'🦶 Straps — you also pull on the upstroke, like clipless pedals (+~20% efficiency)',
     'vd5':'<div class="k">🦶 The game changer: straps</div><div class="big">+20% efficiency ≈ +2 km/h</div><p class="xpl">Strapless, you can only <b>push</b> — half the cycle is wasted. Strapped in, you <b>also pull on the upstroke</b>: ~+20% efficiency ≈ <b>+2 km/h</b> at equal watts — the biggest «free» gain on the page.</p>',
     'vd4':'<div class="k">🫀 The real ceiling: your sprint</div><div class="big">2× the watts = +26% Vmax</div><p class="xpl">Your Vmax is where the power curve crosses your sprint. Doubling your sprint only gives <b>+26%</b> Vmax. Pure speed is first a <b>sprinter\'s</b> exercise — then a gear one.</p><div class="note-fig" aria-hidden="true"><svg viewBox="0 0 360 170" role="img"><defs><pattern id="vf-h1" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="7" stroke="#94a3b8" stroke-width="1" opacity=".35"/></pattern></defs><rect x="40" y="12" width="46" height="128" fill="#94a3b8" opacity=".08"/><rect x="40" y="12" width="46" height="128" fill="url(#vf-h1)"/><text x="66" y="78" transform="rotate(-90 66 78)" text-anchor="middle" font-size="11" fill="#94a3b8">stall</text><line x1="40" y1="12" x2="40" y2="140" stroke="#64748b"/><line x1="40" y1="140" x2="345" y2="140" stroke="#64748b"/><text x="40" y="154" text-anchor="middle" font-size="10" fill="#94a3b8">15</text><text x="116" y="154" text-anchor="middle" font-size="10" fill="#94a3b8">20</text><text x="192" y="154" text-anchor="middle" font-size="10" fill="#94a3b8">25</text><text x="268" y="154" text-anchor="middle" font-size="10" fill="#94a3b8">30</text><text x="344" y="154" text-anchor="middle" font-size="10" fill="#94a3b8">35</text><text x="192" y="167" text-anchor="middle" font-size="10" fill="#94a3b8">speed (km/h)</text><text x="35" y="143" text-anchor="end" font-size="10" fill="#94a3b8">0</text><text x="35" y="100" text-anchor="end" font-size="10" fill="#94a3b8">400</text><text x="35" y="58" text-anchor="end" font-size="10" fill="#94a3b8">800</text><text x="35" y="16" text-anchor="end" font-size="10" fill="#94a3b8">1200</text><text x="10" y="80" transform="rotate(-90 10 80)" text-anchor="middle" font-size="10" fill="#94a3b8">watts</text><line x1="40" y1="55" x2="345" y2="55" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="6 5"/><text x="92" y="48" font-size="11" fill="#f59e0b" font-weight="700">your sprint (800 W)</text><path d="M40,130 C110,118 180,100 235,76 C285,54 320,36 345,13" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/><text x="160" y="84" text-anchor="middle" font-size="11" fill="#38bdf8">×2 speed = ×8 watts</text><line x1="279" y1="61" x2="279" y2="140" stroke="#f59e0b" stroke-dasharray="3 4" opacity=".55"/><circle cx="279" cy="55" r="5" fill="#f59e0b" stroke="#0f172a" stroke-width="1.5"/><text x="286" y="94" font-size="12" fill="#f59e0b" font-weight="800">Vmax</text></svg><div class="nf-caps"><span>🔵 <b>P(v)</b> — required power, rises as the cube</span><span>🟠 where it crosses <b>your sprint</b> = your Vmax</span></div></div>',
-    'foot':'<b style="color:var(--txt)">Model</b> — steady flight (lift = weight), based on <a href="https://lsegessemann.github.io/foilphysics/" target="_blank" rel="noopener">foilphysics</a>: <code>P(v) = [weight²/(½ρv²·π·span²) + ½ρv²·(area·C_D0 + mast + fuselage + stab)] · v / η</code>; Vmax solves P(v) = your sprint, <b>rider air drag included</b> (CdA ≈ 0.45 tucked — ~90 W at 25 km/h!). ρ = 1025 · span efficiency e=0.91 + trim drag (consistent with the index) · estimated η (grows with aspect ratio) · short fuselage fixed · mast counted ~55% immersed (at Vmax you fly high) · stab & fuselage C_D mid-range, <b>calibrated on real race speeds</b> (observed 30-38 km/h, Takoon Flow / GONG Veloce H specs — anchor points: strapped on a 600, 30 km/h ≈ 750 W · 33 ≈ 1,000 W · the champion\'s ~37 km/h ≈ 1,300 W burst) · cavitation ignored (negligible below ~45 km/h: the champion\'s 37 km/h stays under the threshold) · no swell, no take-off · straps = +20% efficiency (upstroke pull, cf. the original model\'s «unstrapped» clamp). Educational estimates, not a test bench.<br>⚡ Powered by <a href="https://piouz.org/" target="_blank" rel="noopener">Piouz</a> · 📸 <a href="https://www.instagram.com/polofoil/" target="_blank" rel="noopener">PoloFoil</a> · ⚙️ based on <a href="https://lsegessemann.github.io/foilphysics/" target="_blank" rel="noopener">foilphysics</a>'
+    'foot':'<b style="color:var(--txt)">Model</b>: educational estimates, not a test bench.<span class="xpl"> Steady flight (lift = weight), based on <a href="https://lsegessemann.github.io/foilphysics/" target="_blank" rel="noopener">foilphysics</a>: <code>P(v) = [weight²/(½ρv²·π·span²) + ½ρv²·(area·C_D0 + mast + fuselage + stab)] · v / η</code>; Vmax solves P(v) = your sprint, <b>rider air drag included</b> (CdA ≈ 0.45 tucked — ~90 W at 25 km/h!). ρ = 1025 · span efficiency e=0.91 + trim drag (consistent with the index) · estimated η (grows with aspect ratio) · short fuselage fixed · mast counted ~55% immersed (at Vmax you fly high) · stab & fuselage C_D mid-range, <b>calibrated on real race speeds</b> (observed 30-38 km/h, Takoon Flow / GONG Veloce H specs — anchor points: strapped on a 600, 30 km/h ≈ 750 W · 33 ≈ 1,000 W · the champion\'s ~37 km/h ≈ 1,300 W burst) · cavitation ignored (negligible below ~45 km/h: the champion\'s 37 km/h stays under the threshold) · no swell, no take-off · straps = +20% efficiency (upstroke pull, cf. the original model\'s «unstrapped» clamp).</span><br>⚡ Powered by <a href="https://piouz.org/" target="_blank" rel="noopener">Piouz</a> · 📸 <a href="https://www.instagram.com/polofoil/" target="_blank" rel="noopener">PoloFoil</a> · ⚙️ based on <a href="https://lsegessemann.github.io/foilphysics/" target="_blank" rel="noopener">foilphysics</a>'
   };
   function applyLang(l){
     if((l === 'es' || l === 'it') && !XL.data[l]){ XL.load(l).then(() => applyLang(l), () => applyLang('en')); return; }   // dictionnaire chargé à la demande
@@ -1072,9 +1107,25 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
     $('i-w').value = 75;   // les combos sont calculés pour 75 kg — on aligne le slider (sinon promesse non tenue)
     $('i-prof').value = '0.008|0.62'; $('i-mast').value = '0.050'; $('i-stab').value = '0.020'; $('i-straps').checked = false;
     render();
+    // la barre de la carte (poids, stab, straps) suit le combo appliqué
+    $('i-w').dispatchEvent(new Event('input')); $('i-stab').dispatchEvent(new Event('change'));
     document.getElementById('sim').scrollIntoView({behavior:'smooth'});
   }));
   document.querySelectorAll('input,select').forEach(el => el.addEventListener('input', render));
+  // la barre de la carte change stab et straps par un événement « change » : le simulateur suit (ses propres réglages sont masqués en vue minimaliste)
+  $('i-stab').addEventListener('change', render); $('i-straps').addEventListener('change', render);
+  // sections secondaires repliées : leur titre (ou un lien #id) les ouvre
+  function foldOpen(sec, on){ sec.classList.toggle('open', on); if(on){ requestAnimationFrame(() => { window.dispatchEvent(new Event('resize')); render(); if(sec.id === 'race' && $('rf-btn')) $('rf-btn').click(); }); } }
+  document.querySelectorAll('.fold').forEach(sec => {
+    sec.querySelector(':scope > h2, :scope > h3').addEventListener('click', () => foldOpen(sec, !sec.classList.contains('open')));
+    document.querySelectorAll('a[href="#'+sec.id+'"]').forEach(a => a.addEventListener('click', () => foldOpen(sec, true)));
+    if(location.hash === '#'+sec.id) foldOpen(sec, true);
+  });
+  // vue minimaliste : toucher une carte du verdict déplie son détail (sans tout déplier avec 💡)
+  document.querySelectorAll('#verdict .cards').forEach(box => box.addEventListener('click', e => {
+    if(!document.body.classList.contains('noexp') || e.target.closest('a, button, input, select, summary')) return;
+    const c = e.target.closest('.card'); if(c) c.classList.toggle('open');
+  }));
 
   /* presets watts : chip active si le slider est pile sur la valeur */
   const wpChips = document.querySelectorAll('.wp-chip');
@@ -1809,7 +1860,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
     VA.kit.after(c, px, py);   // 📌 repères des fiches épinglées + fiches sous la carte
     // légende : une ligne par couleur
     const lg = $('atl-leg');
-    if(lg) lg.innerHTML = '<div class="atl-cats">'+Object.entries(VA_CAT).filter(([k]) => catCells[k]).map(([k, C]) => '<div><i style="background:'+vaZC(k)+'"></i><b>'+vaT(C.s)+(VA.zTxt && VA.zTxt(k) ? ' · '+VA.zTxt(k) : '')+'</b> <span>'+vaT(C.d)+'</span></div>').join('')+'</div>'
+    if(lg) lg.innerHTML = '<div class="atl-cats">'+Object.entries(VA_CAT).filter(([k]) => catCells[k]).map(([k, C]) => '<div><i style="background:'+vaZC(k)+'"></i><b>'+vaT(C.s)+(VA.zTxt && VA.zTxt(k) ? '<em class="zt"> · '+VA.zTxt(k)+'</em>' : '')+'</b> <span>'+vaT(C.d)+'</span></div>').join('')+'</div>'
       + (VA.lay.ar ? '<span><i style="background:#fde68a; height:1px; width:20px; border-radius:0; vertical-align:3px"></i>'+t('même AR (chiffre en haut)','same AR (number on top)')+'</span>' : '')   // légende seulement pour les lignes affichées
       + (VA.lay.v ? '<span><i style="background:repeating-linear-gradient(90deg,#fff 0 6px,transparent 6px 10px); height:2px; width:22px; border-radius:0; vertical-align:3px"></i>'+t('tirets = vitesse moyenne sur 300 m (km/h) — ils glissent quand tu changes de puissance, à ~'+num(VA.s3W, 0)+' W','average speed over 300 m (km/h): your sprint speed, at ~'+num(VA.s3W, 0)+' W')+'</span>' : '')
       + '<span>🌿 '+t('Dans la bulle : la vitesse à 300 / 600 / 900 W, et pour pomper loin les watts qu\'il faut à la vitesse idéale de l\'aile (moins = elle glisse mieux, même calcul que la « glisse » de la page carve). Sous la carte : la vitesse de chaque aile à puissance égale.','In the tooltip: speed at 300 / 600 / 900 W, and for pumping far the watts needed at the wing\'s ideal speed (lower = it glides better, same maths as the carve page « glide »). Below the map: each wing\'s speed at equal power.')+'</span>'
