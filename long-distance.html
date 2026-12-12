@@ -835,6 +835,37 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
   .win-leg{display:flex; flex-wrap:wrap; justify-content:center; gap:3px 12px; font-size:.68rem; color:var(--muted); margin:4px 0 6px;}
   .win-leg i{display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px;}
   .win-leg i.hatch{background:repeating-linear-gradient(135deg, rgba(148,163,184,.35) 0 1px, transparent 1px 4px);}
+  /* ===== simplification (déc. 2026, comme carve) : vue minimaliste = l'essentiel, le reste replié ===== */
+  /* intro : une règle courte par carte, pas de note technique */
+  .tl-c small{display:none;}
+  body.noexp .tl-cards{grid-template-columns:repeat(auto-fit, minmax(160px, 1fr));}
+  @media(max-width:560px){ body.noexp .tl-cards{grid-template-columns:1fr; gap:6px; margin-top:12px;}
+    body.noexp .tl-c{display:flex; gap:10px; align-items:baseline; padding:8px 12px;} body.noexp .tl-c > b{flex:0 0 auto; margin:0; font-size:.92rem;} body.noexp .tl-e{display:none;} }
+  /* doublons : poids / forme / expérience se règlent une seule fois, au-dessus de la carte (#atl-rider pilote les mêmes champs) */
+  body.noexp #duel > .rider{display:none;}
+  body.noexp #atlas > .lede{font-size:.86rem; margin-bottom:8px;}
+  body.noexp .atl-brands{flex-wrap:nowrap !important; justify-content:flex-start; overflow-x:auto; scrollbar-width:none; -webkit-mask-image:linear-gradient(90deg,#000 90%,transparent);}
+  body.noexp .atl-brands::-webkit-scrollbar{display:none;}
+  body.noexp .atl-brands > *{flex:0 0 auto;}
+  body.noexp .win-leg > span{display:none;}
+  body.noexp .atl-cats{display:flex !important; flex-wrap:wrap; gap:6px 14px; justify-content:center;}
+  body.noexp .atl-cats > div{display:inline-flex; align-items:center; gap:5px;} body.noexp .atl-cats > div > span{display:none;}
+  body.noexp .duel-sum small, body.noexp .pvpanel .pvsub, body.noexp .pvread > br, body.noexp .pvread > span{display:none;}
+  body.noexp #duel > .note-fig, body.noexp #plus > .lede, body.noexp #leviers{display:none;}
+  /* sections secondaires repliées derrière leur titre (clic = ouvrir / fermer) */
+  #pourquoi:not(.open) .kid > :not(h3), #freine:not(.open) .shock > :not(h3), #moteur:not(.open) > :not(h3){display:none !important;}
+  #pourquoi .kid > h3, #freine .shock > h3, #moteur > h3{cursor:pointer; user-select:none;}
+  #pourquoi .kid > h3::after, #freine .shock > h3::after, #moteur > h3::after{content:" ▾"; color:var(--dim); font-size:.8em;}
+  #pourquoi.open .kid > h3::after, #freine.open .shock > h3::after, #moteur.open > h3::after{content:" ▴";}
+  #pourquoi:not(.open), #freine:not(.open){margin-bottom:28px;}
+  #moteur:not(.open){margin-bottom:18px;}
+  /* sources : une phrase, les formules au clic */
+  body.noexp #sources:not(.open) .f-title, body.noexp #sources:not(.open) .frow, body.noexp #sources:not(.open) [data-i18n="foot-note"]{display:none;}
+  body.noexp #sources footer{cursor:pointer;}
+  body.noexp #sources:not(.open) footer::after{content:"⚙️ Formules ▾"; display:block; margin-top:6px; color:var(--sky); font-size:.8rem; font-weight:700;}
+  html[lang=en] body.noexp #sources:not(.open) footer::after{content:"⚙️ Formulas ▾";}
+  html[lang=es] body.noexp #sources:not(.open) footer::after{content:"⚙️ Fórmulas ▾";}
+  html[lang=it] body.noexp #sources:not(.open) footer::after{content:"⚙️ Formule ▾";}
 </style>
 </head>
 <body>
@@ -868,19 +899,19 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
   <header>
     <h1 data-i18n="h1"><span class="h1a">Le Choc des <span class="hi">Watts</span></span><span class="h1b">🌊 en pump foil</span></h1>
     <svg class="h1deco" viewBox="0 0 130 12" aria-hidden="true"><path d="M4 7 q10 -7 21 0 t21 0 t21 0 t21 0 t21 0" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/></svg>
-    <p class="hsub" data-i18n="hsub">Pourquoi une aile à <b>longue envergure</b> te fait voler bien plus longtemps à effort réduit, là où une aile classique te met dans le rouge en quelques minutes.</p>
+    <p class="hsub" data-i18n="hsub">Pourquoi une aile à <b>longue envergure</b> te fait voler bien plus longtemps, pour le même effort.</p>
   </header>
 
   <!-- TL;DR -->
   <div class="tldr">
     <div class="t" data-i18n="tldr-t">Le secret pour voler longtemps :<br><b>grande envergure</b> + <b>poids léger</b>.</div>
     <div class="tl-cards">
-      <div class="tl-c"><span class="tl-e">📏</span><b data-i18n="tl1-h">L'envergure</b><p data-i18n="tl1-p"><b>jusqu'à −40 %</b> d'effort : au bout de l'aile, l'eau <b>tourbillonne</b> et te freine, une aile <b>longue</b> freine moins.</p><small data-i18n="tl1-s">envergure ~30 % · profil fin ~10 % · mât, stab ~1-5 %</small></div>
-      <div class="tl-c"><span class="tl-e">🧍</span><b data-i18n="tl2-h">Le poids</b><p data-i18n="tl2-p"><b>+10 kg ≈ +20 %</b> d'effort, avec la même aile : alléger paie autant qu'un gros upgrade.</p></div>
-      <div class="tl-c"><span class="tl-e">🎯</span><b data-i18n="tl4-h">Ta technique</b><p data-i18n="tl4-p"><b>Juste du temps</b> : enrouler les bosses, garder la vitesse, pomper au bon moment. Gratuit, mais ça se mérite.</p></div>
-      <div class="tl-c"><span class="tl-e">🫀</span><b data-i18n="tl3-h">Ton cardio</b><p data-i18n="tl3-p"><b>+20 % en 6 mois</b> avec un entraînement ciblé : c'est ton <b>seuil</b> qui fait la durée.</p></div>
+      <div class="tl-c"><span class="tl-e">📏</span><b data-i18n="tl1-h">L'envergure</b><p data-i18n="tl1-p"><b>Longue = jusqu'à −40 %</b> d'effort : moins de tourbillons au bout de l'aile.</p><small data-i18n="tl1-s">envergure ~30 % · profil fin ~10 % · mât, stab ~1-5 %</small></div>
+      <div class="tl-c"><span class="tl-e">🧍</span><b data-i18n="tl2-h">Le poids</b><p data-i18n="tl2-p"><b>+10 kg = +20 %</b> d'effort, à aile égale.</p></div>
+      <div class="tl-c"><span class="tl-e">🎯</span><b data-i18n="tl4-h">Ta technique</b><p data-i18n="tl4-p"><b>Gratuit, juste du temps</b> : enrouler les bosses, garder la vitesse.</p></div>
+      <div class="tl-c"><span class="tl-e">🫀</span><b data-i18n="tl3-h">Ton cardio</b><p data-i18n="tl3-p"><b>+20 % en 6 mois</b> : ton <b>seuil</b> fait la durée.</p></div>
     </div>
-    <div class="first-min" data-i18n="first-min">⏱️ <b>Tu tiens ~1 minute ? Ne change rien tout de suite.</b> Au début, ~30 % de tes watts partent dans un pompage maladroit : la <b>technique</b> et le <b>cardio</b> te rapportent bien plus qu'une nouvelle aile. Même aile, même spot, beaucoup de sessions. Le matos paie quand tu tiens <b>plusieurs minutes</b>. <a href="debutant.html">🎓 Bien débuter →</a></div>
+    <div class="first-min" data-i18n="first-min">⏱️ <b>Tu tiens ~1 minute ? Ne change rien tout de suite</b> : technique et cardio d'abord.<span class="xpl"> Au début, ~30 % de tes watts partent dans un pompage maladroit : la <b>technique</b> et le <b>cardio</b> te rapportent bien plus qu'une nouvelle aile. Même aile, même spot, beaucoup de sessions. Le matos paie quand tu tiens <b>plusieurs minutes</b>. <a href="debutant.html">🎓 Bien débuter →</a></span></div>
     <div class="tl-go"><a href="#duel" data-i18n="tl-go1">⚔️ Comparer deux ailes</a><a href="#watts" data-i18n="tl-go2">📊 Où partent tes watts</a></div>
   </div>
   <p style="text-align:center;margin:20px 0 0"><a href="debutant.html" data-i18n="deb-cta"
@@ -1019,10 +1050,10 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
   </div>
 
 
-  <!-- MOTEUR HUMAIN -->
-  <div class="shock">
+  <!-- MOTEUR HUMAIN (replié : clic sur le titre) -->
+  <div class="shock" id="moteur">
     <h3 data-i18n="mh-h3">🚴 Ton moteur humain</h3>
-    <p class="lede" data-i18n="mh-lede">Les watts demandés par chaque aile, face à <b>🫀 ton seuil</b> (ton niveau, réglé au-dessus).</p>
+    <p class="lede" data-i18n="mh-lede">Les watts demandés par chaque aile, face à <b>🫀 ton seuil</b> (ta forme).</p>
     <div class="scale">
       <div class="wing-layer" id="scale-marks"></div>
       <div class="scale-bar" id="scale-bar"></div>
@@ -1030,12 +1061,12 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
     </div>
   </div>
 
-  <div class="disclaimer" data-i18n="disclaimer">⚠️ <b>Chiffres estimés, pas des mesures réelles.</b> Les profils d'ailes sont souvent gardés secrets par les marques : ce comparateur donne des <b>ordres de grandeur pédagogiques</b> (tendances), pas des valeurs constructeur. À prendre comme un outil pour <b>comprendre</b> — pas comme un banc d'essai.</div>
+  <div class="disclaimer" data-i18n="disclaimer">⚠️ <b>Chiffres estimés, pas des mesures réelles.</b><span class="xpl"> Les profils d'ailes sont souvent gardés secrets par les marques : ce comparateur donne des <b>ordres de grandeur pédagogiques</b> (tendances), pas des valeurs constructeur. À prendre comme un outil pour <b>comprendre</b> — pas comme un banc d'essai.</span></div>
 
   <!-- 🗺️ CARTE ENDURANCE : toutes les ailes, combien de temps tu tiens avec chacune → « en Aile 1 / Aile 2 » pour le duel dessous -->
   <div class="ld-atlas" id="atlas">
     <h3 data-i18n="atl-h3">🗺️ Toutes les ailes, en endurance</h3>
-    <p class="lede" data-i18n="atl-lede">Pour <b>ton poids</b> et <b>ta forme</b> : combien de temps tu tiens avec chaque aile, à sa croisière. Touche une aile, puis <b>▶ en Aile 1 / Aile 2</b> pour la comparer en détail juste en dessous.</p>
+    <p class="lede" data-i18n="atl-lede">Combien de temps tu tiens avec chaque aile. Touche-en une, puis <b>▶ en Aile 1 / Aile 2</b> pour la comparer.</p>
     <div class="rc-row" id="atl-rider"></div>
     <div class="atl-brands" id="atl-brands"></div>
     <div class="atl-box"><div class="atl-tools"><span class="atl-hint" id="atl-hint"></span><span class="atl-zb"><button type="button" id="atl-zm" aria-label="Zoom −">−</button><b id="atl-zl">1×</b><button type="button" id="atl-zp" aria-label="Zoom +">+</button><button type="button" id="atl-z1" aria-label="Zoom 1×">1:1</button><button type="button" id="atl-zf" aria-label="Plein écran">⛶</button><button type="button" id="atl-zs" aria-label="Partager la carte">🔗</button></span></div><div class="atl-lay" id="atl-lay"></div><div class="atl-scroll" id="atl-scroll"><canvas id="atl-cv" aria-hidden="true"></canvas></div><div class="win-tip" id="atl-tip" hidden></div></div>
@@ -2387,6 +2418,18 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
   syncDeep(); new MutationObserver(syncDeep).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
   document.querySelectorAll('details.deep').forEach(d => d.addEventListener('toggle', () => { if(d.open) window.dispatchEvent(new Event('resize')); }));
 
+  // sections secondaires repliées : clic sur le titre (ou lien #id / adresse #id) = ouvrir ; les canvas se redessinent à la bonne taille
+  const FOLD = {pourquoi: '#pourquoi .kid > h3', freine: '#freine .shock > h3', moteur: '#moteur > h3'};
+  function foldOpen(id, on){ const sec = document.getElementById(id); if(!sec) return; sec.classList.toggle('open', on);
+    if(on) requestAnimationFrame(() => { window.dispatchEvent(new Event('resize')); render(); }); }
+  document.addEventListener('click', e => {
+    if(e.target.closest('.anchor-btn')) return;
+    for(const id in FOLD){ if(e.target.closest(FOLD[id])){ foldOpen(id, !document.getElementById(id).classList.contains('open')); return; } }
+    const a = e.target.closest('a[href^="#"]'); if(a && FOLD[a.getAttribute('href').slice(1)]) foldOpen(a.getAttribute('href').slice(1), true);
+    const f = e.target.closest('#sources footer');
+    if(f && document.body.classList.contains('noexp') && !e.target.closest('a, button')) document.getElementById('sources').classList.toggle('open');
+  });
+  if(FOLD[location.hash.slice(1)]) foldOpen(location.hash.slice(1), true);
   function setXp(on){
     document.body.classList.toggle('noexp', !on);
     const b = document.getElementById('xp-btn');
@@ -2640,8 +2683,8 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
     'xp-lbl':'Explanations',
     'deb-cta':'🎓 Never flown yet? Start here — the learning setup',
     'h1':'<span class="h1a">The <span class="hi">Watts</span> Showdown</span><span class="h1b">🌊 in pump foil</span>',
-    'hsub':'Why a <b>long-span</b> wing lets you fly far longer for less effort, where a classic pump wing puts you in the red within minutes.',
-    'disclaimer':'⚠️ <b>Estimated figures, not real measurements.</b> Wing profiles are often kept secret by brands: this comparator gives <b>educational orders of magnitude</b> (trends), not manufacturer values. Treat it as a tool to <b>understand</b> — not a test bench.',
+    'hsub':'Why a <b>long-span</b> wing lets you fly far longer for the same effort.',
+    'disclaimer':'⚠️ <b>Estimated figures, not real measurements.</b><span class="xpl"> Wing profiles are often kept secret by brands: this comparator gives <b>educational orders of magnitude</b> (trends), not manufacturer values. Treat it as a tool to <b>understand</b> — not a test bench.</span>',
     'story-sum':'📖 Understand in 2 min: why a long wing saves energy (and why it\'s recent)',
     'story-body':`
       <h4>1. Going far is losing little energy (not lifting harder)</h4>
@@ -2687,14 +2730,14 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
     'pick':'👇 <b>Pick two real wings</b> to compare — speed snaps automatically to each one\'s recommended cruise.',
     'tldr-t':'The secret to flying long:<br><b>wide span</b> + <b>light weight</b>.',
     'tl4-h':'Your technique',
-    'tl4-p':'<b>Just time</b>: ride the bumps, keep your speed, pump at the right moment. Free, but you have to earn it.',
+    'tl4-p':'<b>Free, just time</b>: ride the bumps, keep your speed.',
     'tl1-h':'The span',
-    'tl1-p':'<b>up to −40%</b> effort: at the wingtips the water <b>swirls</b> and brakes you, a <b>long</b> wing brakes less.',
+    'tl1-p':'<b>Long = up to −40%</b> effort: fewer swirls at the wingtips.',
     'tl1-s':'span ~30% · thin profile ~10% · mast, stab ~1-5%',
     'tl2-h':'Your weight',
-    'tl2-p':'<b>+10 kg ≈ +20%</b> effort on the same wing: losing weight pays as much as a big upgrade.',
+    'tl2-p':'<b>+10 kg = +20%</b> effort, same wing.',
     'tl3-h':'Your fitness',
-    'tl3-p':'<b>+20% in 6 months</b> with targeted training: your <b>threshold</b> sets the duration.',
+    'tl3-p':'<b>+20% in 6 months</b>: your <b>threshold</b> sets the duration.',
     'tl-go1':'⚔️ Compare two wings',
     'tl-go2':'📊 Where your watts go',
     'velo-h':'🚴 Cycling vs foiling: same engine, two bills',
@@ -2707,7 +2750,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
     'fig-stab-cap':'<span>🔵 stabilising force</span><span>🟠 drag</span><span>— the big stab does more of both</span>',
     'sens-h3':'🔬 Sensitivity: what moves the needle most?',
     'sens-lede':'Effect on your power <b>at your recommended cruise</b> (each change assumes you re-tune your speed). Induced drag rises as <b>weight²</b> <i>at fixed speed</i> — but since a heavier rider flies faster (v ∝ √weight), your <b>power only rises as weight^1.5</b>; span acts as 1/span². <span style="color:#86efac">Green = you gain</span>, <span style="color:#fca5a5">red = you pay</span>.',
-    'first-min':'⏱️ <b>Holding ~1 minute? Don\'t change anything yet.</b> Early on, ~30% of your watts go into clumsy pumping: <b>technique</b> and <b>cardio</b> pay off far more than a new wing. Same wing, same spot, lots of sessions. Gear pays off once you hold <b>several minutes</b>. <a href="debutant.html">🎓 Starting right →</a>',
+    'first-min':'⏱️ <b>Holding ~1 minute? Don\'t change anything yet</b>: technique and cardio first.<span class="xpl"> Early on, ~30% of your watts go into clumsy pumping: <b>technique</b> and <b>cardio</b> pay off far more than a new wing. Same wing, same spot, lots of sessions. Gear pays off once you hold <b>several minutes</b>. <a href="debutant.html">🎓 Starting right →</a></span>',
     'kid-h':'🧒 Why does a big wing tire you less?',
     'kid-def':'👉 Here, «<b>big wing</b>» means <b>wide span</b> (long tip-to-tip) — <b>not</b> necessarily more surface. And span, not surface, is the real lever — <b>yes, it\'s very counter-intuitive</b>, we\'ll get there.',
     'kid-txt':'To hold you up, the wing <b>pushes water downward</b> — and <b>force = amount of water × pushing speed</b>. Two ways to get the same push: 🟦 <b>push lots of water, gently</b> · 🟧 <b>whip a little water, hard</b>.<br><br>But waste explodes <b>with the square of speed</b> → gentle always wins. Like swimming: <b>fins</b> vs <b>bare hands</b>.<br><br>The 🔴 on the drawing? Those are the <b>wingtips</b>: the water wraps around them in a vortex → they <b>brake without lifting</b>. These <b>dead zones</b> are about the same size on every wing — so a <b>short</b> wing is almost <b>all dead tips</b>, a <b>long</b> one dilutes them across lifting span.<br><br>And the amount of water depends on one thing only: the <b>swept width = the span</b>. Adding chord (hence surface) <b>widens nothing</b> — <b>⚠️ surface makes the lift, span makes the savings</b>. Counter-intuitive, but it\'s the law:<br><br><div class="kid-law"><div class="kid-law-t">📐 The law of foiling</div><div class="kid-law-f">wasted effort = 1 / span²</div><canvas class="fig-cv" data-fig="law"></canvas><div class="kid-law-s">Double the span → <b>4× less</b> effort lost.</div><div class="law-proof">The proof, at <b>equal area (1900 cm²)</b> — each wing\'s wasted effort:<div class="lawbars"><div class="lbar"><span class="llab">🟦 Long · 190 cm</span><span class="trk"><span class="fil" style="width:40%;background:#38bdf8">1×</span></span></div><div class="lbar"><span class="llab">🟧 Short · 120 cm</span><span class="trk"><span class="fil" style="width:100%;background:#f59e0b">2.5× the effort</span></span></div></div><span class="proof-cap">same area, same lift — but 1.6× less span = <b>1.6² ≈ 2.5×</b> more effort</span></div></div><b>👉 The longer and thinner the wing, the less you strain to go just as far.</b><div class="kid-warn">⚠️ <b>But it doesn\'t pump for you!</b> A wide span makes each pump stroke <b>more rewarding</b> — it doesn\'t fly on its own. To last 1 h you <b>also</b> need technique (linking bumps well, keeping speed) and <b>fitness</b>. Change your «fitness» above: you\'ll see flight time move a lot, on the very same wing.</div>',
@@ -2723,7 +2766,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
     'rh1':'Your <b>fitness</b> sets your <b>threshold</b>: the effort you hold for <b>~1 h</b> (for several hours, count ~10-15% less). Above it, you dip into your reserve and eventually drop. Benchmarks from sports-medicine norms (VO2max by sex and age). <b>Without regular cardio, even the best wing only takes you a few km in one go</b> (3-6 km with perfect technique, more like 1-2 km for real): 10 km takes a trained engine.',
     'opt-sex-m':'Male', 'opt-sex-f':'Female',
     'mh-h3':'🚴 Your human engine',
-    'mh-lede':'The watts each wing demands, against <b>🫀 your threshold</b> (your level, set above).',
+    'mh-lede':'The watts each wing demands, against <b>🫀 your threshold</b> (your fitness).',
     'mh-note':'⚡ At <b>peak</b> (a ~5 s sprint), a track cyclist puts out <b>&gt; 1200 W</b> — enough to power a toaster. And each pump stroke is a <b>mini-jump</b>: jumping 40 cm ≈ <b>1,000 W</b> for 0.3 s. Your <i>average</i> is 200 W, but every stroke spikes far higher — that\'s why 200 W of pumping «stings» more than 200 W of smooth cycling. To <i>fly long</i>, only <b>sustained</b> power counts.',
     'model1':'Wing 1','model2':'Wing 2','l-preset':'Wing (real preset)',
     'h2-1':'🪽 Classic wing','h2-2':'🌊 Long-distance wing',
@@ -2763,7 +2806,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
     
     'choc-h3':'⚡ What slows you down (and burns your watts)',
     'atl-h3':'🗺️ All the wings, for endurance',
-    'atl-lede':'For <b>your weight</b> and <b>your fitness</b>: how long you last on each wing, at its cruise. Tap a wing, then <b>▶ as Wing 1 / Wing 2</b> to compare it in detail just below.',
+    'atl-lede':'How long you last on each wing. Tap one, then <b>▶ as Wing 1 / Wing 2</b> to compare it.',
     'choc-lede':'Two drags add up. The classic wing pays mostly the <b style="color:var(--induced-t)">"lift" drag</b>: flying slowly with a short wing costs a lot just to stay airborne. The long-distance wing can cut it <b>3 to 5×</b> thanks to its wide span (the exact figure depends on both wings — check the bars).',
     'leg-ind':'<i class="i-ind"></i><b>🔴 "Lift" drag</b> — the price to pay just to stay airborne. Explodes if you fly slow or with a short span.',
     'leg-pro':'<i class="i-pro"></i><b>⚪ "Friction" drag</b> — the water the wing, mast, fuselage and stab must push aside. Rises when you speed up.',

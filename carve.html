@@ -532,6 +532,44 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
     body.noexp .cards .card:has(.note-fig ~ .note-fig) > :not(.note-fig){grid-column:1 / -1;} }
   @media(max-width:620px){ body.noexp .cards .card:not(:has(.note-fig, svg, canvas, button)){flex-direction:column; align-items:flex-start; gap:4px;}
     body.noexp .cards .card:not(:has(.note-fig, svg, canvas, button)) .big{text-align:left;} }
+  /* ===== simplification (déc. 2026) : vue minimaliste = 1 ligne par carte / conseil, détail au toucher ===== */
+  .tl-c small{display:none;}
+  @media(max-width:560px){ .tldr .tl-fold{display:none !important;} .tldr .tl-cards{display:grid !important; grid-template-columns:1fr; gap:6px; margin-top:12px;}
+    .tl-c{display:flex; gap:10px; align-items:baseline; padding:8px 12px;} .tl-c > b, .tl-c .tl-e{display:none;} }
+  body.noexp .cards .card:not(.open){grid-column:1 / -1 !important; display:flex !important; flex-wrap:wrap; align-items:baseline;
+    justify-content:space-between; gap:4px 18px; padding:12px 16px; cursor:pointer;}
+  body.noexp .cards .card:not(.open) .k{margin:0; text-align:left;}
+  body.noexp .cards .card:not(.open) .big{margin:0; font-size:1.05rem; text-align:right;}
+  body.noexp .cards .card:not(.open) .note-fig, body.noexp .cards .card:not(.open) .lim{display:none;}
+  body.noexp .cards .card.open{grid-column:1 / -1 !important; cursor:pointer;}
+  body.noexp .cards .card.open p{display:block;} body.noexp .cards .card.open .xpl{display:inline;}
+  body.noexp .cards .card .big{flex:1;}
+  body.noexp .cards .card::after{content:"▾"; color:var(--dim); font-size:.9rem;}
+  body.noexp .cards .card.open::after{content:"Réduire ▴"; display:block; text-align:right; font-size:.72rem; margin-top:6px;}
+  html[lang=en] body.noexp .cards .card.open::after{content:"Close ▴";}
+  html[lang=es] body.noexp .cards .card.open::after{content:"Cerrar ▴";}
+  html[lang=it] body.noexp .cards .card.open::after{content:"Chiudi ▴";}
+  body.noexp .tip{cursor:pointer;} body.noexp .tip.open .xpl{display:inline;}
+  body.noexp .tip:not(.open) p::after{content:" ▾"; color:var(--dim); font-size:.8em;}
+  @media(max-width:620px){ body.noexp .cards .card:not(.open){flex-direction:column; align-items:flex-start; gap:2px; position:relative; padding:10px 30px 10px 14px;}
+    body.noexp .cards .card:not(.open) .big{text-align:left; font-size:.95rem;} body.noexp .cards .card:not(.open)::after{position:absolute; right:12px; top:12px;}
+    body.noexp .cards .card:not(.open) .k{font-size:.9rem;} }
+  /* ===== simplification 2 : plus de doublons (poids, niveau, houle réglés une seule fois, dans la carte) ===== */
+  body.noexp #atlas > .lede, body.noexp #sim > .lede{display:none;}
+  body.noexp #atl-rider .lvl-x{display:none;}
+  body.noexp .atl-brands{flex-wrap:nowrap !important; justify-content:flex-start !important; overflow-x:auto; scrollbar-width:none; -webkit-mask-image:linear-gradient(90deg,#000 90%,transparent);}
+  body.noexp .atl-brands > *{flex:0 0 auto;}
+  body.noexp .win-leg > span{display:none;}
+  body.noexp .atl-cats{display:flex !important; flex-wrap:wrap; gap:6px 14px; justify-content:center;}
+  body.noexp .atl-cats > div{display:inline-flex; align-items:center; gap:5px;} body.noexp .atl-cats > div > span{display:none;}
+  body.noexp #o-ctx .rc, body.noexp #o-ctx .lvl-x, body.noexp #o-split{display:none;}
+  body.noexp .ws-ask, body.noexp #surf-ctl, body.noexp .wave-info .wi-v{display:none;}
+  body.noexp #sim .field-kg, body.noexp #sim .fld-lvl, body.noexp #sim .wp-or, body.noexp #o-ar, body.noexp #o-bk .bk-cat{display:none;}
+  /* ===== simplification 3 : le simulateur détaillé est replié, il s'ouvre au clic sur son titre ===== */
+  #sim:not(.open) > :not(h3){display:none !important;}
+  #sim > h3{cursor:pointer; user-select:none;}
+  #sim > h3::after{content:" ▾"; color:var(--dim); font-size:.8em;} #sim.open > h3::after{content:" ▴";}
+  #sim:not(.open){padding-bottom:0;}
 </style>
 </head>
 <body>
@@ -569,9 +607,9 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
     <div class="t" data-i18n="tldr-t">Trouve l'aile qui <b>tourne serré</b>… et qui <b>tient ta session</b>.</div>
     <button type="button" class="tl-fold" aria-expanded="false" data-i18n="tl-fold">🔄 Tourner · 🪶 Le stab · ⏱️ La session <i>▾</i></button>
     <div class="tl-cards">
-      <div class="tl-c"><span class="tl-e">🔄</span><b data-i18n="tl1-h">Tourner</b><p data-i18n="tl1-p"><b>Envergure courte</b> + <b>petite surface</b> : une aile 20 % plus courte passe d'un bord à l'autre ~1,5× plus vite.</p><small data-i18n="tl1-s">résistance au roulis ≈ surface × envergure²</small></div>
-      <div class="tl-c"><span class="tl-e">🪶</span><b data-i18n="tl2-h">Le stab</b><p data-i18n="tl2-p"><b>Petit stab</b> = un peu plus vif, mais départ plus délicat · <b>grand stab</b> = plus stable et plus facile à démarrer, il tourne un peu moins.</p></div>
-      <div class="tl-c"><span class="tl-e">⏱️</span><b data-i18n="tl3-h">Tenir la session</b><p data-i18n="tl3-p">Trop petite, tu t'épuises à <b>remonter</b> après chaque vague. Le bon choix = le <b>compromis</b> pour ton poids et ta houle.</p></div>
+      <div class="tl-c"><span class="tl-e">🔄</span><b data-i18n="tl1-h">Tourner</b><p data-i18n="tl1-p"><b>Courte + petite = vive</b> : −20 % d'envergure, ça bascule 1,5× plus vite.</p><small data-i18n="tl1-s">résistance au roulis ≈ surface × envergure²</small></div>
+      <div class="tl-c"><span class="tl-e">🪶</span><b data-i18n="tl2-h">Le stab</b><p data-i18n="tl2-p"><b>Petit stab = plus libre</b>, grand stab = plus stable et plus facile à démarrer.</p></div>
+      <div class="tl-c"><span class="tl-e">⏱️</span><b data-i18n="tl3-h">Tenir la session</b><p data-i18n="tl3-p"><b>Trop petite = session courte</b> : tu t'épuises à remonter après chaque vague.</p></div>
     </div>
     <div class="tl-go"><a href="#atlas" data-i18n="tl-go2">🗺️ Voir toutes les ailes</a><a href="#sim" data-i18n="tl-go1">🎛️ Tester mon aile</a></div>
   </div>
@@ -580,7 +618,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
   <!-- 🗺️ ATLAS : toutes les ailes sur la carte maniable × endurante — en tête de page : c'est l'atout central du site (Paul, 17 oct. 2026) -->
   <section id="atlas" class="a-in">
     <h3 data-i18n="atl-h3"><a class="h-anchor" href="#atlas">🗺️ Toutes les ailes sur la carte</a></h3>
-    <p class="lede" data-i18n="atl-lede">🧍 <b>La carte s'adapte à toi</b> : les zones bougent avec <b>ton poids</b>, <b>ton niveau</b> et <b>la taille de la houle</b> — règle-les juste en dessous et regarde les frontières glisser. Touche une aile : sa fiche s'affiche sous la carte (plusieurs pour comparer). Pince pour zoomer.</p>
+    <p class="lede" data-i18n="atl-lede">Touche une aile pour voir sa fiche. Les zones suivent ton <b>poids</b>, ton <b>niveau</b> et la <b>houle</b>.</p>
     <div class="rc-row" id="atl-rider"></div>
     <div class="wing-pick atl-wp"><label for="atl-wq" id="atl-wq-l">🪽 Ton aile</label>
       <div class="wp-box"><input type="text" id="atl-wq" role="combobox" aria-expanded="false" aria-controls="atl-wl" aria-autocomplete="list" autocomplete="off" spellcheck="false">
@@ -601,7 +639,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
   <!-- SIMULATEUR -->
   <section id="sim" class="a-in">
     <h3 data-i18n="sim-h3">🎛️ Compare les ailes</h3>
-    <p class="lede" data-i18n="sim-lede">Choisis ton aile parmi 160 ou joue des curseurs — tout bouge en direct. Le bouton <b>💡 Explications</b> déplie la physique de chaque score.</p>
+    <p class="lede" data-i18n="sim-lede">Choisis ton aile ou joue des curseurs : tout bouge en direct.</p>
     <div class="showcase">
       <div class="vout" aria-live="polite">
         <div class="n" id="o-agil">—</div>
@@ -679,7 +717,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
     <div class="cards">
       <div class="card" data-i18n="vd1">
         <div class="k">📐 L'envergure — le levier n°1</div>
-        <div class="big">résistance au roulis ≈ surface × envergure²</div>
+        <div class="big">20 % plus courte = 1,5× plus vive</div>
         <p>Changer de rail, c'est faire <b>rouler</b> l'aile : un bout <b>monte</b>, l'autre <b>plonge</b> — à travers l'eau.
           Chaque bout doit <b>pousser de l'eau</b> pour passer : c'est cette résistance que tes pieds doivent vaincre.</p>
         <div class="note-fig" aria-hidden="true" style="margin:10px 0 0">
@@ -702,7 +740,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
       </div>
       <div class="card" data-i18n="vd2">
         <div class="k">🎯 La petite surface — le « drive »</div>
-        <div class="big">pouvoir charger l'arrière et tourner</div>
+        <div class="big">petite aile = tu charges l'arrière, elle mord</div>
         <p>Le <b>drive</b>, c'est <b>appuyer sur le pied arrière</b> pour enfoncer le rail et tourner. Mais quand la vague
           t'accélère, la portance grimpe en <b>vitesse²</b>. Une <b>grande</b> aile porte alors <b>trop</b> : elle veut sortir
           de l'eau, tu dois <b>pousser devant</b> pour la retenir… impossible de charger l'arrière. Une <b>petite</b> reste
@@ -712,7 +750,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
       </div>
       <div class="card" data-i18n="vd3">
         <div class="k">🔩 Le fuselage — le tube entre l'aile et le stab</div>
-        <div class="big">court : à peine plus vif, mais moins stable et moins bon au pompage</div>
+        <div class="big">raccourcir rapporte peu : garde ~65 cm</div>
         <p>C'est la barre entre l'aile avant et le stab ; sa longueur fait le bras de levier qui stabilise le tangage
           (∝ longueur²). Le raccourcir rend le foil <b>un peu</b> plus vif à pivoter — mais le gain en maniabilité est
           <b>faible</b> : la bascule dépend surtout de l'aile avant.</p>
@@ -722,7 +760,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
       </div>
       <div class="card" data-i18n="vd4">
         <div class="k">🪶 Le stab : un réglage aussi fort que l'aile</div>
-        <div class="big">gros : plus d'accroche, mais il plafonne vitesse et glisse · plus petit : tu redécouvres ton aile</div>
+        <div class="big">plus petit = plus libre, plus de glisse</div>
         <p>On cherche souvent la limite de maniabilité de son aile avant… alors que le stab change tout. Un <b>gros stab</b>
           (~200 cm², comme le stab « carve » livré avec la F-One Jam 1400) donne du <b>grip</b> et de la stabilité, mais il
           <b>freine</b> : la vitesse et la glisse plafonnent — même sur une petite aile (constaté sur une SK8 750).</p>
@@ -732,7 +770,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
       </div>
       <div class="card" data-i18n="vd8">
         <div class="k">📐 Le dièdre — l'angle en « U » de l'aile</div>
-        <div class="big">aile ou stab — U : se remet droit tout seul · ∩ : plonge dans le virage (et en sort moins bien)</div>
+        <div class="big">∩ entre dans le virage · U ramène à plat</div>
         <p>Vu de face : <b>U</b> = <b>dièdre</b> (pointes relevées), <b>∩</b> = <b>anhédral</b> (pointes vers le bas).</p>
         <p>• <b>U (dièdre)</b> → <b>auto-stable en roulis</b> : l'aile basse reprend de la portance et <b>se remet à plat
           toute seule</b> → elle <b>va droit</b> et <b>résiste quand tu la penches</b>. Choix des ailes de <b>distance / débutant</b>.<br>
@@ -753,7 +791,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
       </div>
       <div class="card" data-i18n="vd6">
         <div class="k">🛫 La vitesse de démarrage</div>
-        <div class="big">pourquoi c'est dur de démarrer une aile de carve</div>
+        <div class="big">petite aile = il faut plus de vitesse pour décoller</div>
         <p>L'aile te porte dès que sa portance atteint ton poids. Elle grimpe en <b>surface × vitesse²</b> : moins de
           surface → il faut <b>plus de vitesse</b>. L'envergure, elle, ne change pas ce seuil.</p>
         <div class="note-fig" aria-hidden="true" style="margin:10px 0 0"><canvas class="fig-cv" data-fig="takeoff"></canvas></div>
@@ -777,8 +815,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
   <!-- TECHNIQUE -->
   <section id="tech" class="a-in">
     <h3 data-i18n="tech-h3">🎯 Le matos aide, la technique fait le carve</h3>
-    <p class="lede" data-i18n="tech-lede">L'aile courte te <b>donne le droit</b> de tourner serré — mais 80 % du virage,
-      c'est toi. Sept fondamentaux, tous reliés à la physique ci-dessus.</p>
+    <p class="lede" data-i18n="tech-lede">L'aile courte te <b>donne le droit</b> de tourner serré, mais 80 % du virage, c'est toi.</p>
     <div class="tips">
       <div class="tip" data-i18n="t1"><span class="ti">👀</span><p><b>Regarde où tu vas.</b> Le regard initie tout : tête → épaules → hanches → foil. Fixe la sortie du virage, pas tes pieds.</p></div>
       <div class="tip" data-i18n="t2"><span class="ti">🦵</span><p><b>Charge le pied arrière.</b> Le carve vient de l'arrière : appuie pour enfoncer le rail et faire mordre l'aile. C'est le <b>drive</b> qu'offre la petite surface.</p></div>
@@ -794,12 +831,12 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
     </div>
   </section>
 
-  <footer data-i18n="foot"><b style="color:var(--txt)">Modèle</b> — indice de maniabilité, pas un banc d'essai.
+  <footer data-i18n="foot"><b style="color:var(--txt)">Modèle</b> : ordres de grandeur pédagogiques, pas un banc d'essai.<span class="xpl">
     Résistance au roulis ∝ <b>surface × envergure²</b>, maniabilité = son inverse ; le <b>caractère</b> (tourne facilement / va droit)
     vient surtout du stab (taille et dièdre), un peu du fuselage. Limite : toutes les ailes sont supposées avoir la <b>même forme</b> vue de dessus
     (des bouts très affinés basculent plus vite que le score) ; un score bas = <b>lente à basculer</b>, pas « ne tourne pas ».
     Le carve réel dépend surtout de la <b>technique</b>, de la vague et du réglage — ce sont des <b>ordres de
-    grandeur pédagogiques</b>. Specs ailes : <a href="https://www.realwatersports.com/products/axis-surge-front-wing" target="_blank" rel="noopener">Axis Surge</a> (surf, AR ~9,5 — table officielle : 740→1010 mm) · Alpine RSX Carve (gamme AR 11 : 700→1100, soit 89→112 cm).<br>
+    grandeur pédagogiques</b>. Specs ailes : <a href="https://www.realwatersports.com/products/axis-surge-front-wing" target="_blank" rel="noopener">Axis Surge</a> (surf, AR ~9,5 — table officielle : 740→1010 mm) · Alpine RSX Carve (gamme AR 11 : 700→1100, soit 89→112 cm).</span><br>
     ⚡ Powered by <a href="https://piouz.org/" target="_blank" rel="noopener">Piouz</a> ·
     📸 <a href="https://www.instagram.com/polofoil/" target="_blank" rel="noopener">PoloFoil</a> ·
     ⚙️ based on <a href="https://lsegessemann.github.io/foilphysics/" target="_blank" rel="noopener">foilphysics</a>
@@ -829,36 +866,36 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
     'tb-more':'Links ▾','tb-model':'💻 Physics model','tb-fx':'📐 Our formulas','atl-v-rank':'🏆 Ranking','atl-v-map':'🗺️ Show on the map',
     'h1a':'The <span class="hi">Carve</span>','h1b':'🌊 pump foil: turning tight in the waves',
     'tldr-t':'Find the wing that <b>turns tight</b>… and <b>lasts your session</b>.',
-    'tl1-h':'Turning', 'tl1-p':'<b>Short span</b> + <b>small area</b>: a wing 20% shorter goes rail to rail ~1.5× faster.', 'tl1-s':'roll resistance ≈ area × span²',
-    'tl2-h':'The stab', 'tl2-p':'<b>Small stab</b> = a bit livelier, but trickier to start · <b>big stab</b> = more stable and easier to start, turns a bit less.',
-    'tl3-h':'Lasting the session', 'tl3-p':'Too small and you wear yourself out <b>pumping back</b> after each wave. The right pick = the <b>compromise</b> for your weight and swell.',
+    'tl1-h':'Turning', 'tl1-p':'<b>Short + small = lively</b>: −20% span rolls 1.5× faster.', 'tl1-s':'roll resistance ≈ area × span²',
+    'tl2-h':'The stab', 'tl2-p':'<b>Small stab = freer</b>, big stab = more stable and easier to start.',
+    'tl3-h':'Lasting the session', 'tl3-p':'<b>Too small = short session</b>: you wear yourself out pumping back after each wave.',
     'tl-go1':'🎛️ Test my wing', 'tl-go2':'🗺️ See all the wings', 'tl-fold':'🔄 Turning · 🪶 The stab · ⏱️ The session <i>▾</i>',
     'sim-h3':'🎛️ Compare the wings',
     'atl-h3':'<a class="h-anchor" href="#atlas">🗺️ All the wings on the map</a>',
-    'atl-lede':'🧍 <b>The map adapts to you</b>: the zones move with <b>your weight</b>, <b>your level</b> and <b>the swell size</b> — set them just below and watch the boundaries shift. Tap a wing: its card shows below the map (several to compare). Pinch to zoom.',
-    'sim-lede':'Pick your wing among 160 or play the sliders — everything updates live. The <b>💡 Explanations</b> button unfolds the physics behind each score.',
+    'atl-lede':'Tap a wing to see its card. The zones follow your <b>weight</b>, your <b>level</b> and the <b>swell</b>.',
+    'sim-lede':'Pick your wing or play the sliders: everything updates live.',
     'wp-l':'🪽 Pick your wing','wc-sum':'🎯 The ideal combo for your weight','wp-or':'or set span and area by hand ↓','to-map':'🗺️ see all the wings on the map ↓',
     'pg-ref':'📏 Glide reference','p-ld':'long distance<small>140 cm · 1,900 cm²</small>',
     'l-b':'Span','l-s':'Area','l-fus':'Fuselage','l-stab':'Stab','l-kg':'🧍 Your weight','l-kg-note':'· drives glide, endurance &amp; takeoff',
     'anim-cap':'its line in the wave: the livelier the wing, the <b>tighter</b> it turns and the harder it <b>banks</b>',
     'xp-lbl':'Explanations',
     'vd-h3':'🧾 What makes it turn, in 6 cards',
-    'vd1':'<div class="k">📐 Span — the #1 lever</div><div class="big">roll resistance ≈ area × span²</div><p>Switching rails means <b>rolling</b> the wing: one tip <b>rises</b>, the other <b>dives</b> — through the water. Each tip has to <b>push water</b> out of the way: that resistance is what your feet must overcome.</p><div class="note-fig" aria-hidden="true" style="margin:10px 0 0"><canvas class="fig-cv" data-fig="span"></canvas><div class="nf-caps"><span>① tip further out → it sweeps <b>more water, faster</b> (× span)</span><span>② further from the axis → that resistance has <b>more leverage</b> against your feet (× span)</span></div></div><p style="margin-top:8px">① × ② = <b>span × span</b>, hence the « squared ». A wing 20% shorter: 0.8 × 0.8 = <b>0.64</b> of the resistance → for the same foot effort, it rolls <b>1 / 0.64 ≈ 1.5× faster</b>.</p><p style="margin-top:8px"><b>And area?</b> It sets <b>how much water</b> each tip pushes (and the wing\'s weight). It doesn\'t add to the span, it <b>multiplies</b> with it: gains stack up… and so do handicaps.</p><div class="note-fig" aria-hidden="true" style="margin:10px 0 0"><canvas class="fig-cv" data-fig="mix"></canvas><div class="nf-caps"><span>🦶 same foot rhythm for all 4</span><span>long <b>and</b> big: 1.56 × 1.44 ≈ <b>×2.2</b> the resistance</span></div></div><p style="margin-top:8px">The trap: a <b>short but very wide</b> wing (big chord) keeps a big area → it stays slow (bottom left). The liveliest is <b>short AND small</b>. <span class="xpl">People often say « roll inertia »: in the water it\'s mostly this resistance that dominates, and it follows the same law.</span></p><p style="margin-top:8px; font-size:.9em; color:var(--muted)">📏 <b>Shape counts too, a little</b>: the model assumes a classic wing. At equal area and span, a <b>tapered</b> wing (wide root, thin tips) rolls more easily: about <b>−10%</b> for an RSX Carve, up to <b>−20%</b> for the pointiest. Span stays the #1 lever.</p><div class="lim" style="margin-top:10px">⚠️ <b>Limit of the model</b>: it assumes the <b>same shape</b> for every wing. Every wing has tapered tips, but <b>the more tapered</b>, the faster it rolls compared with its score (up to ~30%). And a low score means <b>« slow to roll »</b>, not « doesn\'t turn »: a big wing flies slower, so once banked it turns <b>just as tight</b>.</div>',
-    'vd2':'<div class="k">🎯 Small area — «drive»</div><div class="big">load the back foot and turn</div><p><b>Drive</b> is <b>pressing the back foot</b> to bury the rail and turn. But when the wave speeds you up, lift climbs with <b>speed²</b>. A <b>big</b> wing then lifts <b>too much</b>: it wants to breach, you have to <b>push the front foot</b> to hold it down… no way to load the back foot. A <b>small</b> one stays <b>planted</b>: you load it, it bites.</p><div class="note-fig" aria-hidden="true" style="margin:10px 0 0"><canvas class="fig-cv" data-fig="drive"></canvas></div><p class="xpl" style="margin-top:8px">Shapers call it <b>wing loading</b>: the weight each cm² of wing carries — the smaller the wing, the higher it is.</p>',
-    'vd3':'<div class="k">🔩 The fuselage — the tube between wing and stab</div><div class="big">short: barely livelier, but less stable and worse at pumping</div><p>It\'s the bar between the front wing and the stab; its length is the lever arm that stabilises pitch (∝ length²). Shortening it makes the foil <b>a little</b> livelier to pivot — but the agility gain is <b>small</b>: rolling depends mostly on the front wing.</p><p style="margin-top:8px">The price comes fast: <b>less pitch stability</b> (the foil dives and stalls up more easily) and <b>less efficient pumping</b>. A medium fuselage (~65 cm) is the right starting point: look for agility in the wing and the stab before going shorter.</p>',
-    'vd4':'<div class="k">🪶 The stab: a setting as strong as the wing</div><div class="big">big: more grip, but it caps speed and glide · smaller: you rediscover your wing</div><p>We often look for the agility limit of our front wing… when the stab changes everything. A <b>big stab</b> (~200 cm², like the “carve” stab supplied with the F-One Jam 1400) gives <b>grip</b> and stability, but it <b>drags</b>: speed and glide hit a ceiling — even on a small wing (seen on an SK8 750).</p><p style="margin-top:8px">Switch to a smaller stab and you <b>rediscover the wing</b>: looser in turns, faster, it pumps back better. The Stab slider acts on the <b>Glide / pump-back</b> bar. <span class="xpl">(Field feedback from a rider testing the Jam 1400 with several stabs.)</span></p>',
+    'vd1':'<div class="k">📐 Span — the #1 lever</div><div class="big">20% shorter = 1.5× livelier</div><p>Switching rails means <b>rolling</b> the wing: one tip <b>rises</b>, the other <b>dives</b> — through the water. Each tip has to <b>push water</b> out of the way: that resistance is what your feet must overcome.</p><div class="note-fig" aria-hidden="true" style="margin:10px 0 0"><canvas class="fig-cv" data-fig="span"></canvas><div class="nf-caps"><span>① tip further out → it sweeps <b>more water, faster</b> (× span)</span><span>② further from the axis → that resistance has <b>more leverage</b> against your feet (× span)</span></div></div><p style="margin-top:8px">① × ② = <b>span × span</b>, hence the « squared ». A wing 20% shorter: 0.8 × 0.8 = <b>0.64</b> of the resistance → for the same foot effort, it rolls <b>1 / 0.64 ≈ 1.5× faster</b>.</p><p style="margin-top:8px"><b>And area?</b> It sets <b>how much water</b> each tip pushes (and the wing\'s weight). It doesn\'t add to the span, it <b>multiplies</b> with it: gains stack up… and so do handicaps.</p><div class="note-fig" aria-hidden="true" style="margin:10px 0 0"><canvas class="fig-cv" data-fig="mix"></canvas><div class="nf-caps"><span>🦶 same foot rhythm for all 4</span><span>long <b>and</b> big: 1.56 × 1.44 ≈ <b>×2.2</b> the resistance</span></div></div><p style="margin-top:8px">The trap: a <b>short but very wide</b> wing (big chord) keeps a big area → it stays slow (bottom left). The liveliest is <b>short AND small</b>. <span class="xpl">People often say « roll inertia »: in the water it\'s mostly this resistance that dominates, and it follows the same law.</span></p><p style="margin-top:8px; font-size:.9em; color:var(--muted)">📏 <b>Shape counts too, a little</b>: the model assumes a classic wing. At equal area and span, a <b>tapered</b> wing (wide root, thin tips) rolls more easily: about <b>−10%</b> for an RSX Carve, up to <b>−20%</b> for the pointiest. Span stays the #1 lever.</p><div class="lim" style="margin-top:10px">⚠️ <b>Limit of the model</b>: it assumes the <b>same shape</b> for every wing. Every wing has tapered tips, but <b>the more tapered</b>, the faster it rolls compared with its score (up to ~30%). And a low score means <b>« slow to roll »</b>, not « doesn\'t turn »: a big wing flies slower, so once banked it turns <b>just as tight</b>.</div>',
+    'vd2':'<div class="k">🎯 Small area — «drive»</div><div class="big">small wing = you load the back foot, it bites</div><p><b>Drive</b> is <b>pressing the back foot</b> to bury the rail and turn. But when the wave speeds you up, lift climbs with <b>speed²</b>. A <b>big</b> wing then lifts <b>too much</b>: it wants to breach, you have to <b>push the front foot</b> to hold it down… no way to load the back foot. A <b>small</b> one stays <b>planted</b>: you load it, it bites.</p><div class="note-fig" aria-hidden="true" style="margin:10px 0 0"><canvas class="fig-cv" data-fig="drive"></canvas></div><p class="xpl" style="margin-top:8px">Shapers call it <b>wing loading</b>: the weight each cm² of wing carries — the smaller the wing, the higher it is.</p>',
+    'vd3':'<div class="k">🔩 The fuselage — the tube between wing and stab</div><div class="big">shortening gains little: keep ~65 cm</div><p>It\'s the bar between the front wing and the stab; its length is the lever arm that stabilises pitch (∝ length²). Shortening it makes the foil <b>a little</b> livelier to pivot — but the agility gain is <b>small</b>: rolling depends mostly on the front wing.</p><p style="margin-top:8px">The price comes fast: <b>less pitch stability</b> (the foil dives and stalls up more easily) and <b>less efficient pumping</b>. A medium fuselage (~65 cm) is the right starting point: look for agility in the wing and the stab before going shorter.</p>',
+    'vd4':'<div class="k">🪶 The stab: a setting as strong as the wing</div><div class="big">smaller = freer, more glide</div><p>We often look for the agility limit of our front wing… when the stab changes everything. A <b>big stab</b> (~200 cm², like the “carve” stab supplied with the F-One Jam 1400) gives <b>grip</b> and stability, but it <b>drags</b>: speed and glide hit a ceiling — even on a small wing (seen on an SK8 750).</p><p style="margin-top:8px">Switch to a smaller stab and you <b>rediscover the wing</b>: looser in turns, faster, it pumps back better. The Stab slider acts on the <b>Glide / pump-back</b> bar. <span class="xpl">(Field feedback from a rider testing the Jam 1400 with several stabs.)</span></p>',
     'vd5':'<div class="k">⚖️ The price: you lose glide</div><div class="big">short span: you turn hard, but you glide poorly</div><p>A short span means a foil that <b>drags hugely as soon as you slow down</b>: staying airborne costs it a lot (the «price of lift», detailed on <a href="long-distance.html?lang=en">the long-distance page</a>). You turn hard but you <b>pump short</b> and glide poorly. Carve and long distance sit at <b>opposite ends</b> — pick your playground.</p>',
-    'vd6':'<div class="k">🛫 Takeoff speed</div><div class="big">why a carve wing is hard to get going</div><p>The wing carries you as soon as its lift reaches your weight. Lift climbs as <b>area × speed²</b>: less area → you need <b>more speed</b>. Span doesn\'t move that threshold.</p><div class="note-fig" aria-hidden="true" style="margin:10px 0 0"><canvas class="fig-cv" data-fig="takeoff"></canvas></div><p style="margin-top:8px"><b>Double penalty for carving</b>: a higher threshold, and a short span → more drag to reach it while pumping. The estimate for your wing shows on the 🚀 takeoff axis.</p><p class="xpl" style="margin-top:8px">💡 The trick: the <b>jump / pop</b> start. A big vertical pump lifts off <b>below</b> that threshold (unsteady lift, see <a href="long-distance.html?lang=en#cadence">cadence &amp; Strouhal</a>) — often the only way to launch a small wing.</p>',
+    'vd6':'<div class="k">🛫 Takeoff speed</div><div class="big">small wing = more speed needed to take off</div><p>The wing carries you as soon as its lift reaches your weight. Lift climbs as <b>area × speed²</b>: less area → you need <b>more speed</b>. Span doesn\'t move that threshold.</p><div class="note-fig" aria-hidden="true" style="margin:10px 0 0"><canvas class="fig-cv" data-fig="takeoff"></canvas></div><p style="margin-top:8px"><b>Double penalty for carving</b>: a higher threshold, and a short span → more drag to reach it while pumping. The estimate for your wing shows on the 🚀 takeoff axis.</p><p class="xpl" style="margin-top:8px">💡 The trick: the <b>jump / pop</b> start. A big vertical pump lifts off <b>below</b> that threshold (unsteady lift, see <a href="long-distance.html?lang=en#cadence">cadence &amp; Strouhal</a>) — often the only way to launch a small wing.</p>',
     'vd7':'<div class="k">🌊 Two sub-types of surf</div><div class="big">radical turns ↔ linking waves</div><p><b>Both carve well.</b> What places you is <b>span</b> (agility) crossed with <b>aspect / AR</b> (glide):</p><p>🔥 <b>Pure surf — 1-2 waves</b> (<b>short span</b> ~84-95 cm, F-One Sushi type): very <b>lively</b>, ultra-radical pivot in a clean wave. The price: short span = <b>huge induced drag</b> → <b>little glide</b>, you run out fast.</p><p>🌀 <b>«Pseudo-endurance» surf — connect</b> (<b>long AND slender span / AR ~10-12</b>, Alpine RSX Carve 1100 type): it <b>carves very well too</b>, and <b>on top</b> the long slender span <b>glides and pumps back</b> → you <b>link waves for 10 min</b>. The price: <b>less lively</b>, <b>higher takeoff</b>.</p><div class="note-fig" aria-hidden="true" style="margin:10px 0 0"><svg viewBox="0 0 360 190"><rect x="205" y="20" width="135" height="66" rx="8" fill="#c084fc" opacity="0.12"/><text x="272" y="34" font-size="10.5" font-weight="700" fill="#c084fc" text-anchor="middle">connect ⏱️</text><text x="98" y="40" font-size="10.5" font-weight="700" fill="#38bdf8" text-anchor="middle">pure surf 🛹</text><rect x="228" y="118" width="112" height="42" rx="8" fill="#94a3b8" opacity="0.12"/><text x="284" y="136" font-size="9" fill="#94a3b8" text-anchor="middle">big lifty wing<tspan x="284" dy="11">(not lively, no glide)</tspan></text><line x1="40" y1="160" x2="336" y2="160" stroke="#94a3b8" stroke-width="1.5"/><polygon points="344,160 335,156 335,164" fill="#94a3b8"/><line x1="40" y1="160" x2="40" y2="26" stroke="#94a3b8" stroke-width="1.5"/><polygon points="40,18 36,27 44,27" fill="#94a3b8"/><text x="190" y="180" font-size="10" fill="#94a3b8" text-anchor="middle">span (short → long)</text><text x="16" y="95" font-size="10" fill="#94a3b8" text-anchor="middle" transform="rotate(-90 16 95)">aspect / AR (low → high)</text><circle cx="115" cy="111" r="5" fill="#f59e0b"/><text x="115" y="127" font-size="10" fill="#cbd5e1" text-anchor="middle">Sushi</text><circle cx="175" cy="90" r="5" fill="#38bdf8"/><text x="175" y="106" font-size="10" fill="#cbd5e1" text-anchor="middle">DW 980</text><circle cx="190" cy="73" r="5" fill="#34d399"/><text x="190" y="62" font-size="10" fill="#cbd5e1" text-anchor="middle">Surge</text><circle cx="274" cy="51" r="5" fill="#c084fc"/><text x="274" y="68" font-size="10" fill="#cbd5e1" text-anchor="middle">RSX Carve 1100</text></svg><div class="nf-caps"><span>🛹 short — radical pivot</span><span>⏱️ long + high AR — connects</span></div></div>',
     'cards-note':'* «Continuous flight» time, glide and takeoff speed: <b>estimates</b> at <b>your weight</b>, and the duration for <b>your level</b> (🏄) (set the 🧍 slider — long-distance page model). It all hinges on the <b>threshold</b>: below your sustainable power you fly «long», above it you drop within minutes. Takeoff rises with weight (√weight), and the <b>lighter</b> you are, the slower you fly → the better you exploit a slender wing. Liveliness and drive depend on the wing only.',
-    'vd8':'<div class="k">📐 Dihedral — the wing\'s « U » angle</div><div class="big">wing or stab — U: levels itself · ∩: dives into the turn (and exits it harder)</div><p>Seen head-on: <b>U</b> = <b>dihedral</b> (tips up), <b>∩</b> = <b>anhedral</b> (tips down).</p><p>• <b>U (dihedral)</b> → <b>roll-stable</b>: the low wing regains lift and <b>self-levels</b> → it <b>goes straight</b> and <b>resists being leaned</b>. The pick for <b>distance / beginner</b> wings.<br>• <b>∩ (anhedral)</b> → <b>roll-unstable</b>: once banked it <b>falls into the turn</b> → a playful but twitchier carve. <b>The ∩ is what turns best</b> — hence many surf wings are <b>flat to slightly anhedral</b>.</p><div class="note-fig" aria-hidden="true" style="margin:10px 0 0"><canvas class="fig-cv" data-fig="dihedral"></canvas></div><p style="margin-top:8px">💡 <b>The stab\'s dihedral matters as much as the wing\'s.</b> A stab in <b>∩ (reverse dihedral)</b> — like F-One\'s carve stabs — makes the whole foil <b>roll-unstable</b>: it <b>drops into turns much more easily</b>… but <b>exits them less easily</b>. A <b>U</b> stab does the opposite: it calms the foil and brings you back flat. Hence two schools: ∩ wing + U stab (you engage, the stab brings you back), or all-∩ for a radical carve that\'s harder to exit.</p><p style="margin-top:8px; font-size:.92em; color:var(--dim)">⚠️ No slider for the front wing (the stab is set in the simulator): its dihedral is <b>almost never specified</b> by brands and often <b>progressive</b> (curved «gull» wing) — not a single settable angle. Remember it as a <b>character</b>, not a numeric setting.</p>',
+    'vd8':'<div class="k">📐 Dihedral — the wing\'s « U » angle</div><div class="big">∩ dives into the turn · U levels out</div><p>Seen head-on: <b>U</b> = <b>dihedral</b> (tips up), <b>∩</b> = <b>anhedral</b> (tips down).</p><p>• <b>U (dihedral)</b> → <b>roll-stable</b>: the low wing regains lift and <b>self-levels</b> → it <b>goes straight</b> and <b>resists being leaned</b>. The pick for <b>distance / beginner</b> wings.<br>• <b>∩ (anhedral)</b> → <b>roll-unstable</b>: once banked it <b>falls into the turn</b> → a playful but twitchier carve. <b>The ∩ is what turns best</b> — hence many surf wings are <b>flat to slightly anhedral</b>.</p><div class="note-fig" aria-hidden="true" style="margin:10px 0 0"><canvas class="fig-cv" data-fig="dihedral"></canvas></div><p style="margin-top:8px">💡 <b>The stab\'s dihedral matters as much as the wing\'s.</b> A stab in <b>∩ (reverse dihedral)</b> — like F-One\'s carve stabs — makes the whole foil <b>roll-unstable</b>: it <b>drops into turns much more easily</b>… but <b>exits them less easily</b>. A <b>U</b> stab does the opposite: it calms the foil and brings you back flat. Hence two schools: ∩ wing + U stab (you engage, the stab brings you back), or all-∩ for a radical carve that\'s harder to exit.</p><p style="margin-top:8px; font-size:.92em; color:var(--dim)">⚠️ No slider for the front wing (the stab is set in the simulator): its dihedral is <b>almost never specified</b> by brands and often <b>progressive</b> (curved «gull» wing) — not a single settable angle. Remember it as a <b>character</b>, not a numeric setting.</p>',
     'fig-q-z1':'connect ⏱️','fig-q-z2':'pure surf 🛹','fig-q-z3':'big lifty wing<tspan x="284" dy="11">(not lively, no glide)</tspan>',
     'fig-q-x':'span (short → long)','fig-q-y':'aspect / AR (low → high)',
     'fig-q-p1':'Sushi','fig-q-p2':'DW 980','fig-q-p3':'Surge','fig-q-p4':'RSX Carve 1100',
     'fig-q-cap':'<span>🛹 short — radical pivot</span><span>⏱️ long + high AR — connects</span>',
     'next-ld':'⚡ Fly far — the other extreme','next-vit':'🚀 Fly fast',
     'tech-h3':'🎯 Gear helps, technique makes the carve',
-    'tech-lede':'A short wing <b>gives you the right</b> to turn tight — but 80% of the turn is you. Seven fundamentals, all tied to the physics above.',
+    'tech-lede':'A short wing <b>gives you the right</b> to turn tight, but 80% of the turn is you.',
     't1':'<span class="ti">👀</span><p><b>Look where you\'re going.</b> Your eyes lead everything: head → shoulders → hips → foil. Fix the exit of the turn, not your feet.</p>',
     't2':'<span class="ti">🦵</span><p><b>Load the back foot.</b> The carve comes from the back: press to bury the rail and make the wing bite. That\'s the <b>drive</b> a small area gives you.</p>',
     't3':'<span class="ti">🌀</span><p><b>Lean the body, the foil follows.</b> Roll from the hips and shoulders (the <i>bank</i>), don\'t steer with your feet. A short span makes that roll near-instant — the whole point.</p>',
@@ -866,7 +903,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
     't5':'<span class="ti">💨</span><p><b>Keep speed into the turn.</b> The foil needs flow: entering too slow = stalling mid-carve. Come in <b>fast</b>, even if you slow on exit.</p>',
     't6':'<span class="ti">🌊</span><p><b>Turn in the pocket.</b> Where the wave pushes, you have the energy to carve tight — with <b>progressive</b> inputs: a brutal stomp makes the wing ventilate/break out.</p>',
     't7':'<span class="ti">🦶</span><p><b>Stance width: control vs pump.</b> Feet <b>wide</b> = a big area to shift your center of gravity → more <b>control</b> to set and hold the carve. Feet <b>close</b> = more <b>vertical</b> force → a more efficient pump, but less stable. And tune your <b>fore-aft</b> position to balance your legs: if the <b>back foot cramps</b>, move back a touch.</p>',
-    'foot':'<b style="color:var(--txt)">Model</b> — a maneuverability index, not a test bench. Roll resistance ∝ <b>area × span²</b>, maneuverability = its inverse; the <b>character</b> (turns easily / goes straight) comes mostly from the stab (size and dihedral), a little from the fuselage. Limit: every wing is assumed to have the <b>same planform</b> (very tapered tips roll faster than the score); a low score = <b>slow to roll</b>, not « doesn\'t turn ». Real carving depends mostly on <b>technique</b>, the wave and tuning — these are <b>educational orders of magnitude</b>. Wing specs: <a href="https://www.realwatersports.com/products/axis-surge-front-wing" target="_blank" rel="noopener">Axis Surge</a> (surf, AR ~9.5 — official size table: 740→1010 mm) · Alpine RSX Carve (AR 11 range: 700→1100, i.e. 89→112 cm).<br>⚡ Powered by <a href="https://piouz.org/" target="_blank" rel="noopener">Piouz</a> · 📸 <a href="https://www.instagram.com/polofoil/" target="_blank" rel="noopener">PoloFoil</a> · ⚙️ based on <a href="https://lsegessemann.github.io/foilphysics/" target="_blank" rel="noopener">foilphysics</a>'
+    'foot':'<b style="color:var(--txt)">Model</b>: teaching orders of magnitude, not a test bench.<span class="xpl"> Roll resistance ∝ <b>area × span²</b>, maneuverability = its inverse; the <b>character</b> (turns easily / goes straight) comes mostly from the stab (size and dihedral), a little from the fuselage. Limit: every wing is assumed to have the <b>same planform</b> (very tapered tips roll faster than the score); a low score = <b>slow to roll</b>, not « doesn\'t turn ». Real carving depends mostly on <b>technique</b>, the wave and tuning — these are <b>educational orders of magnitude</b>. Wing specs: <a href="https://www.realwatersports.com/products/axis-surge-front-wing" target="_blank" rel="noopener">Axis Surge</a> (surf, AR ~9.5 — official size table: 740→1010 mm) · Alpine RSX Carve (AR 11 range: 700→1100, i.e. 89→112 cm).</span><br>⚡ Powered by <a href="https://piouz.org/" target="_blank" rel="noopener">Piouz</a> · 📸 <a href="https://www.instagram.com/polofoil/" target="_blank" rel="noopener">PoloFoil</a> · ⚙️ based on <a href="https://lsegessemann.github.io/foilphysics/" target="_blank" rel="noopener">foilphysics</a>'
   };
   function applyLang(l){
     if((l === 'es' || l === 'it') && !XL.data[l]){ XL.load(l).then(() => applyLang(l), () => applyLang('en')); return; }   // dictionnaire chargé à la demande
@@ -2274,7 +2311,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
   document.addEventListener('keydown', e => { if((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('#atl-rank li')){ e.preventDefault(); e.target.click(); } });
   { let v0 = null; try{ v0 = localStorage.getItem('lcw-carve-view'); }catch(e){}
     if(/^#(carte|atlas-.)/.test(location.hash)) v0 = 'map';   // lien partagé avec des marques (#atlas-takoon, #carte-…) → toujours la carte
-    setTimeout(() => rankView(v0 === 'rank' || v0 === 'map' ? v0 : (matchMedia('(max-width: 680px)').matches ? 'rank' : 'map')), 0); }
+    setTimeout(() => rankView(v0 === 'rank' || v0 === 'map' ? v0 : 'map'), 0); }
   function drawAtlas(b, S, kg, H){
     ATL.args = [b, S, kg, H];
     // rider lourd (> 95 kg) : le cadre s'agrandit (jusqu'à ~2 600 cm² et 190 cm) — sinon tout est « plume » et ses ailes sont hors carte (retour Stefan, 128 kg)
@@ -3311,6 +3348,16 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   //
     });
   }
   minWrap(); new MutationObserver(minWrap).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
+  // simulateur replié par défaut : son titre, le bouton « Tester mon aile » ou un lien #sim l'ouvrent
+  function simOpen(on){ const sec = $('sim'); sec.classList.toggle('open', on); if(on){ requestAnimationFrame(() => { window.dispatchEvent(new Event('resize')); render(); }); } }
+  document.querySelector('#sim > h3').addEventListener('click', () => simOpen(!$('sim').classList.contains('open')));
+  document.querySelectorAll('a[href="#sim"]').forEach(a => a.addEventListener('click', () => simOpen(true)));
+  if(location.hash === '#sim') simOpen(true);
+  // vue minimaliste : toucher une carte ou un conseil déplie son détail (sans tout déplier avec 💡)
+  document.querySelectorAll('.cards, .tips').forEach(box => box.addEventListener('click', e => {
+    if(!document.body.classList.contains('noexp') || e.target.closest('a, button, input, select, summary')) return;
+    const c = e.target.closest('.card, .tip'); if(c) c.classList.toggle('open');
+  }));
 
   setXp(xp0);
   function setTune(on){
