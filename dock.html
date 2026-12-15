@@ -464,6 +464,35 @@ seoLang((/[?&]lang=(en|es|it|de)\b/i.exec(location.search) || [])[1] || 'fr');</
     body.touch .scold .sc-face{width:min(34vh, 220px); height:min(34vh, 220px); border-width:4px;} body.touch .scold .sc-bub{font-size:.95rem; padding:8px 14px; border-width:3px;}
   }
   @keyframes ofdim{to{opacity:.35;}}
+  /* 📱 petit écran (téléphone, ou petite fenêtre au clavier) : moins d'infos pendant le jeu (retour Paul : « trop d'info », « la phase de démarrage en tout petit ») */
+  @media (max-height:520px), (max-width:760px){
+    .thint, #tstall{display:none !important;}
+    .keys{font-size:.72rem; gap:4px 8px;} .keys kbd{min-width:22px; height:22px; font-size:.8rem; padding:0 5px; box-shadow:0 2px 0 #94a3b8;} .keys kbd.wide{min-width:40px;}
+    .tbar{left:calc(8px + env(safe-area-inset-left)); top:calc(6px + env(safe-area-inset-top)); transform:none; width:auto; max-width:calc(55vw - env(safe-area-inset-left)); padding:4px 4px 4px 12px; gap:6px;}
+    .tmid{min-width:0;} .tbar b{font-size:.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;} .tbar button{padding:7px 10px; font-size:.8rem;}
+    .thud b{font-size:1rem; min-width:4.5em;} .tst{width:140px; height:14px;} .tlab{font-size:.7rem;}
+    .nfs{right:calc(8px + env(safe-area-inset-right)); top:calc(6px + env(safe-area-inset-top)); bottom:auto; transform:scale(.55); transform-origin:top right; gap:6px;}
+    /* objectifs réussis : seulement le dernier, qui s'efface après 4 s (le compteur 🎯 garde le total) */
+    .ofeed, body.touch .ofeed{top:auto; bottom:calc(64px + env(safe-area-inset-bottom)); left:calc(8px + env(safe-area-inset-left)); max-width:38vw;} body.touch .ofeed{top:calc(52px + env(safe-area-inset-top)); bottom:auto;}
+    .ofeed div, body.touch .ofeed div{font-size:.72rem; padding:4px 8px; border-width:1.5px; animation:ofin .4s ease-out, ofout .6s ease-in 4s forwards;}
+    .ofeed div:nth-child(n+2){display:none;}
+    /* départ en rythme : petit bandeau en haut au centre, le Prof en vignette */
+    .beat, body.touch .beat{top:calc(48px + env(safe-area-inset-top)); bottom:auto; left:50%; width:min(380px, 46vw); padding:5px 10px 6px 6px; grid-template-columns:40px 1fr; column-gap:8px; border-width:1.5px; border-radius:12px;}
+    body:not(.touch) .beat, body:not(.touch) .plane{top:calc(64px + env(safe-area-inset-top));} body:has(#beat:not(.hide)) .keys, body:has(#plane:not(.hide)) .keys{display:none;}   /* au clavier : la ligne des touches se tait pendant le départ (le bandeau dit déjà quoi faire), le bandeau passe sous la barre */
+    .bface, body.touch .bface{width:40px; height:40px; border-width:2px; border-radius:8px;}
+    .beatlbl, body.touch .beatlbl{font-size:.72rem; margin-bottom:4px; line-height:1.2;}
+    .lane{height:26px;} .note{top:3px; width:20px; height:20px; margin-left:-10px; border-width:2px;} .note::after{font-size:.6rem;} .note.hop{width:34px; margin-left:-17px; border-radius:10px;} .bhead{top:-3px; bottom:-3px; width:3px;}
+    .brate, body.touch .brate{font-size:.85rem; margin-top:2px;}
+    .rface{width:54px; height:54px; border-width:3px;} .ptrack{height:44px;} .pk{width:36px; height:36px; font-size:1.2rem; border-width:3px;} .pcur{top:-18px; font-size:1.4rem;} .plg{display:none;} .prate{font-size:1.1rem;} .pheart{font-size:.95rem;}
+    .plane, body.touch .plane{top:calc(48px + env(safe-area-inset-top)); width:min(460px, 56vw); padding:5px 10px 6px;}
+    /* liste des objectifs du début : en petit, 3 colonnes en bas au centre (comme sur téléphone) */
+    .objp{left:50%; top:auto; bottom:6px; transform:translateX(-50%); font-size:.56rem; line-height:1.3; column-count:3; column-gap:10px; padding:5px 9px; max-width:min(560px, 70vw);} .objp.off{transform:translateX(-50%) translateY(10px);} .objp h4{font-size:.7rem;}
+    .objc{bottom:calc(10px + env(safe-area-inset-bottom)); font-size:.85rem; padding:5px 11px;}
+    /* la Prof qui gronde : plus petite */
+    .scold{gap:8px;} .scold .sc-face{width:min(30vh, 220px); height:min(30vh, 220px); border-width:4px;} .scold .sc-bub{font-size:.95rem; padding:8px 14px; max-width:min(460px, 80vw);}
+  }
+  @media (max-width:760px) and (orientation:portrait){ .beat, body.touch .beat, .plane, body.touch .plane{width:min(420px, 90vw);} .ofeed, body.touch .ofeed{max-width:70vw;} }
+  @keyframes ofout{to{opacity:0; transform:translateX(-20px);}}
 </style>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 </head>
