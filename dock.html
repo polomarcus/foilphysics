@@ -492,6 +492,17 @@ seoLang((/[?&]lang=(en|es|it|de)\b/i.exec(location.search) || [])[1] || 'fr');</
     .scold{gap:8px;} .scold .sc-face{width:min(30vh, 220px); height:min(30vh, 220px); border-width:4px;} .scold .sc-bub{font-size:.95rem; padding:8px 14px; max-width:min(460px, 80vw);}
   }
   @media (max-width:760px) and (orientation:portrait){ .beat, body.touch .beat, .plane, body.touch .plane{width:min(420px, 90vw);} .ofeed, body.touch .ofeed{max-width:70vw;} }
+  /* 📱 départ sur téléphone : bandeau PLEINE LARGEUR, opaque, notes grosses (retour Paul : « améliore la lisibilité du départ, on peut prendre la full width ») ; le compteur est caché pendant le départ, la place est libre */
+  @media (max-height:520px), (max-width:760px){
+    body.touch .beat{left:calc(8px + env(safe-area-inset-left)); right:calc(8px + env(safe-area-inset-right)); width:auto; transform:none; top:calc(46px + env(safe-area-inset-top)); bottom:auto; grid-template-columns:1fr; padding:8px 16px 10px; border-width:2px; border-radius:14px; background:rgba(11,18,34,.94);}
+    body.touch .beat .bface{display:none;} body.touch .beat > .beatlbl, body.touch .beat > .lane, body.touch .beat > .brate{grid-column:1;}
+    body.touch .beat .beatlbl{font-size:1.05rem; font-style:italic; margin-bottom:8px; line-height:1.2;}
+    body.touch .beat .lane{height:46px; border-radius:23px; background:rgba(255,255,255,.14);}
+    body.touch .beat .note{top:5px; width:36px; height:36px; margin-left:-18px; border-width:3px;} body.touch .beat .note::after{font-size:1rem;}
+    body.touch .beat .note.hop{width:64px; margin-left:-32px; border-radius:18px;} body.touch .beat .note.hop::after{font-size:.9rem;}
+    body.touch .beat .bhead{top:-6px; bottom:-6px; width:5px; margin-left:-2.5px;}
+    body.touch .beat .brate{font-size:1.25rem; margin-top:4px;}
+  }
   @keyframes ofout{to{opacity:0; transform:translateX(-20px);}}
 </style>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
