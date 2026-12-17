@@ -69,7 +69,7 @@ seoLang((/[?&]lang=(en|es|it|de)\b/i.exec(location.search) || [])[1] || 'fr');</
   .go button{border:0; border-radius:999px; padding:13px 22px; font-weight:900; cursor:pointer; font-size:1rem;}
   .go .main{background:var(--amber); color:#1e1b0b; box-shadow:0 8px 30px rgba(251,191,36,.35);}
   .go .alt{background:var(--panel); border:1px solid var(--line);}
-  .toast{position:fixed; z-index:3; left:50%; top:22px; transform:translateX(-50%); padding:10px 18px; border-radius:999px; background:var(--panel); border:1px solid var(--line); font-weight:800; opacity:0; transition:opacity .3s;}
+  .toast{position:fixed; z-index:3; left:50%; top:22px; transform:translateX(-50%); padding:10px 18px; border-radius:999px; background:var(--panel); border:1px solid var(--line); font-weight:800; opacity:0; transition:opacity .3s; pointer-events:none;}
   .toast.on{opacity:1;} body.playing .toast{top:auto; bottom:110px; z-index:8;}   /* en jeu : plus sous la barre du haut */
   button:focus-visible,select:focus-visible{outline:2px solid var(--amber); outline-offset:2px;}
   /* 🏁 écran de sélection façon jeu de course (structure seulement, à nos couleurs) */
@@ -198,7 +198,7 @@ seoLang((/[?&]lang=(en|es|it|de)\b/i.exec(location.search) || [])[1] || 'fr');</
   .estats{font-weight:800; color:#cbd5e1; font-size:.95rem; margin:2px 0 6px;} .estats em{display:block; font-style:normal; color:#fca5a5; margin-top:4px;}
   .erow{display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:12px;} .erow .eshare{margin:0;}
   .ebtn{border:2px solid #fbbf24; border-radius:999px; padding:9px 18px; font:900 1rem/1.2 inherit; font-family:inherit; cursor:pointer; color:#fde68a; background:rgba(15,23,42,.9);} .ebtn:hover{background:#fbbf24; color:#0f172a;}
-  .eshare{display:block; margin:12px auto 2px; border:0; border-radius:999px; padding:11px 22px; font:900 1rem/1.2 inherit; font-family:inherit; cursor:pointer; color:#fff; background:linear-gradient(90deg, #f97316, #db2777 55%, #7c3aed); box-shadow:0 4px 0 rgba(0,0,0,.35); pointer-events:auto;} .eshare:active{transform:translateY(2px);} body.touch .eshare{padding:8px 16px; font-size:.85rem; margin-top:6px;}
+  .eshare{display:block; margin:12px auto 2px; border:0; border-radius:999px; padding:11px 22px; font:900 1rem/1.2 inherit; font-family:inherit; cursor:pointer; color:#fff; background:linear-gradient(90deg, #f97316, #db2777 55%, #7c3aed); box-shadow:0 4px 0 rgba(0,0,0,.35); pointer-events:auto;} .endc.hide .eshare{pointer-events:none;} .eshare:active{transform:translateY(2px);} body.touch .eshare{padding:8px 16px; font-size:.85rem; margin-top:6px;}
   .eobj{flex-basis:100%; text-align:center; font-size:.85rem; color:#cbd5e1; margin-top:6px; max-width:min(86vw, 520px);} .eobj .eo-n{font-weight:900; color:#fde68a; font-size:1.05rem;} .eobj .eo-new{background:#fbbf24; color:#0b1222; font-weight:900; border-radius:999px; padding:1px 8px; font-size:.75rem;} .eobj .eo-l{display:block; color:#fde68a; font-weight:700; margin-top:3px;}
   .fitrow .wfit.objg{background:#1e293b; color:#fde68a;} .fitrow .wfit.objg.new{box-shadow:0 0 0 2px #fbbf24;}
   .fade{position:fixed; inset:0; z-index:4; background:#0b1222; opacity:0; pointer-events:none;}
@@ -289,8 +289,8 @@ seoLang((/[?&]lang=(en|es|it|de)\b/i.exec(location.search) || [])[1] || 'fr');</
   body.indock .tabs button:hover, body.indock .tabs button.on{transform:translateX(6px);}
   /* UX : au survol ou au clavier, le bouton d'objectif montre son nom (avant : 4 émojis sans libellé) */
   @media (hover:hover){ body.indock .tabs button{position:relative; clip-path:none;} body.indock .tabs button:hover span, body.indock .tabs button:focus-visible span{display:block; position:absolute; left:calc(100% + 10px); top:50%; transform:translateY(-50%); white-space:nowrap; font-size:.9rem; padding:7px 12px; border-radius:10px; background:#0f172a; color:#fde68a; border:2px solid #fbbf24; pointer-events:none; z-index:9;} }
-  body.indock .set{display:none;} body.indock.showset .set{display:flex; bottom:200px !important;}
-  body.indock .statsbar{right:24px; left:96px;} body.indock .tip{bottom:auto; top:250px; left:auto; right:24px; transform:none; max-width:420px;} body.indock #stats{grid-template-columns:repeat(4, minmax(0, 1fr)); gap:18px;}
+  body.indock .set{display:none;} body.indock.showset .set{display:flex; bottom:200px !important; z-index:7;}
+  body.indock .statsbar{right:24px; left:96px;} body.indock .sel{z-index:4; pointer-events:none;} body.indock:not(.playing) .sel > *{pointer-events:auto;} body.indock .tip{bottom:auto; top:250px; left:auto; right:24px; transform:none; max-width:420px;} body.indock #stats{grid-template-columns:repeat(4, minmax(0, 1fr)); gap:18px;}
   body.indock .st .lab{display:block; font-size:.9rem !important;} body.indock .st .lab b{display:block; overflow:hidden; text-overflow:ellipsis;} body.indock .st .lab span{display:block;}
   .tabs button i{font-style:normal; margin-right:8px;} body.indock .tabs button i{margin:0;}
   .tabs{position:fixed; z-index:6; left:0; top:250px; display:flex; flex-direction:column; gap:10px;}
@@ -464,47 +464,9 @@ seoLang((/[?&]lang=(en|es|it|de)\b/i.exec(location.search) || [])[1] || 'fr');</
     body.touch .scold .sc-face{width:min(34vh, 220px); height:min(34vh, 220px); border-width:4px;} body.touch .scold .sc-bub{font-size:.95rem; padding:8px 14px; border-width:3px;}
   }
   @keyframes ofdim{to{opacity:.35;}}
-  /* 📱 petit écran (téléphone, ou petite fenêtre au clavier) : moins d'infos pendant le jeu (retour Paul : « trop d'info », « la phase de démarrage en tout petit ») */
-  @media (max-height:520px), (max-width:760px){
-    .thint, #tstall{display:none !important;}
-    .keys{font-size:.72rem; gap:4px 8px;} .keys kbd{min-width:22px; height:22px; font-size:.8rem; padding:0 5px; box-shadow:0 2px 0 #94a3b8;} .keys kbd.wide{min-width:40px;}
-    .tbar{left:calc(8px + env(safe-area-inset-left)); top:calc(6px + env(safe-area-inset-top)); transform:none; width:auto; max-width:calc(55vw - env(safe-area-inset-left)); padding:4px 4px 4px 12px; gap:6px;}
-    .tmid{min-width:0;} .tbar b{font-size:.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;} .tbar button{padding:7px 10px; font-size:.8rem;}
-    .thud b{font-size:1rem; min-width:4.5em;} .tst{width:140px; height:14px;} .tlab{font-size:.7rem;}
-    .nfs{right:calc(8px + env(safe-area-inset-right)); top:calc(6px + env(safe-area-inset-top)); bottom:auto; transform:scale(.55); transform-origin:top right; gap:6px;}
-    /* objectifs réussis : seulement le dernier, qui s'efface après 4 s (le compteur 🎯 garde le total) */
-    .ofeed, body.touch .ofeed{top:auto; bottom:calc(64px + env(safe-area-inset-bottom)); left:calc(8px + env(safe-area-inset-left)); max-width:38vw;} body.touch .ofeed{top:calc(52px + env(safe-area-inset-top)); bottom:auto;}
-    .ofeed div, body.touch .ofeed div{font-size:.72rem; padding:4px 8px; border-width:1.5px; animation:ofin .4s ease-out, ofout .6s ease-in 4s forwards;}
-    .ofeed div:nth-child(n+2){display:none;}
-    /* départ en rythme : petit bandeau en haut au centre, le Prof en vignette */
-    .beat, body.touch .beat{top:calc(48px + env(safe-area-inset-top)); bottom:auto; left:50%; width:min(380px, 46vw); padding:5px 10px 6px 6px; grid-template-columns:40px 1fr; column-gap:8px; border-width:1.5px; border-radius:12px;}
-    body:not(.touch) .beat, body:not(.touch) .plane{top:calc(64px + env(safe-area-inset-top));} body:has(#beat:not(.hide)) .keys, body:has(#plane:not(.hide)) .keys{display:none;}   /* au clavier : la ligne des touches se tait pendant le départ (le bandeau dit déjà quoi faire), le bandeau passe sous la barre */
-    .bface, body.touch .bface{width:40px; height:40px; border-width:2px; border-radius:8px;}
-    .beatlbl, body.touch .beatlbl{font-size:.72rem; margin-bottom:4px; line-height:1.2;}
-    .lane{height:26px;} .note{top:3px; width:20px; height:20px; margin-left:-10px; border-width:2px;} .note::after{font-size:.6rem;} .note.hop{width:34px; margin-left:-17px; border-radius:10px;} .bhead{top:-3px; bottom:-3px; width:3px;}
-    .brate, body.touch .brate{font-size:.85rem; margin-top:2px;}
-    .rface{width:54px; height:54px; border-width:3px;} .ptrack{height:44px;} .pk{width:36px; height:36px; font-size:1.2rem; border-width:3px;} .pcur{top:-18px; font-size:1.4rem;} .plg{display:none;} .prate{font-size:1.1rem;} .pheart{font-size:.95rem;}
-    .plane, body.touch .plane{top:calc(48px + env(safe-area-inset-top)); width:min(460px, 56vw); padding:5px 10px 6px;}
-    /* liste des objectifs du début : en petit, 3 colonnes en bas au centre (comme sur téléphone) */
-    .objp{left:50%; top:auto; bottom:6px; transform:translateX(-50%); font-size:.56rem; line-height:1.3; column-count:3; column-gap:10px; padding:5px 9px; max-width:min(560px, 70vw);} .objp.off{transform:translateX(-50%) translateY(10px);} .objp h4{font-size:.7rem;}
-    .objc{bottom:calc(10px + env(safe-area-inset-bottom)); font-size:.85rem; padding:5px 11px;}
-    /* la Prof qui gronde : plus petite */
-    .scold{gap:8px;} .scold .sc-face{width:min(30vh, 220px); height:min(30vh, 220px); border-width:4px;} .scold .sc-bub{font-size:.95rem; padding:8px 14px; max-width:min(460px, 80vw);}
-  }
-  @media (max-width:760px) and (orientation:portrait){ .beat, body.touch .beat, .plane, body.touch .plane{width:min(420px, 90vw);} .ofeed, body.touch .ofeed{max-width:70vw;} }
-  /* 📱 départ sur téléphone : bandeau PLEINE LARGEUR, opaque, notes grosses (retour Paul : « améliore la lisibilité du départ, on peut prendre la full width ») ; le compteur est caché pendant le départ, la place est libre */
-  @media (max-height:520px), (max-width:760px){
-    body.touch .beat{left:calc(8px + env(safe-area-inset-left)); right:calc(8px + env(safe-area-inset-right)); width:auto; transform:none; top:calc(46px + env(safe-area-inset-top)); bottom:auto; grid-template-columns:1fr; padding:8px 16px 10px; border-width:2px; border-radius:14px; background:rgba(11,18,34,.94);}
-    body.touch .beat .bface{display:none;} body.touch .beat > .beatlbl, body.touch .beat > .lane, body.touch .beat > .brate{grid-column:1;}
-    body.touch .beat .beatlbl{font-size:1.05rem; font-style:italic; margin-bottom:8px; line-height:1.2;}
-    body.touch .beat .lane{height:46px; border-radius:23px; background:rgba(255,255,255,.14);}
-    body.touch .beat .note{top:5px; width:36px; height:36px; margin-left:-18px; border-width:3px;} body.touch .beat .note::after{font-size:1rem;}
-    body.touch .beat .note.hop{width:64px; margin-left:-32px; border-radius:18px;} body.touch .beat .note.hop::after{font-size:.9rem;}
-    body.touch .beat .bhead{top:-6px; bottom:-6px; width:5px; margin-left:-2.5px;}
-    body.touch .beat .brate{font-size:1.25rem; margin-top:4px;}
-  }
-  @keyframes ofout{to{opacity:0; transform:translateX(-20px);}}
 </style>
+<script>/* ?debug=1 (crochets __dock* des tests et des vidéos) : seulement en local (localhost, 127.0.0.1, [::1], *.localhost, *.test), jamais sur le vrai site */
+var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /\.(localhost|test)$/.test(location.hostname));</script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -602,7 +564,7 @@ seoLang((/[?&]lang=(en|es|it|de)\b/i.exec(location.search) || [])[1] || 'fr');</
   var last = 0; document.addEventListener('touchend', function(e){ var n = Date.now(); if(n - last < 300 && !(e.target.closest && e.target.closest('button, a, input, select, [role=button]'))) e.preventDefault(); last = n; }, {passive: false});
   document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, {passive: false}); })();
 </script>
-<script src="dock-i18n.js?v=20261212t"></script>
+<script src="dock-i18n.js?v=20261217a"></script>
 <script src="ailes.js?v=20261122"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -1077,7 +1039,7 @@ function dropsShow(){ if(!DROPS.on) return; const now = performance.now(); if(no
 function dropsTick(){ if(!DROPS.on || typeof test === 'undefined' || !test) return;
   if(test.crashA && test.crashA !== DROPS.last){ DROPS.last = test.crashA; dropsShow(); }
   if(test.swim && test.swim !== DROPS.lastS){ DROPS.lastS = test.swim; dropsShow(); } }
-if(/[?&]debug=1/.test(location.search)) window.__drops = () => { DROPS.t = 0; dropsShow(); };
+if(DOCK_DBG) window.__drops = () => { DROPS.t = 0; dropsShow(); };
 // 🏖️ plage vivante et 🪁 kitesurfs au loin (embellissement, décor seulement, aucune collision) : promeneurs, baigneurs, parasols et serviettes, loin du pêcheur (x de −50 à 5) ;
 // tout le décor fixe tient dans UN maillage (couleurs par sommet), les promeneurs dans un InstancedMesh, chaque kite = 3 petits objets. Téléphone : moitié moins.
 const LIFE = {walk: null, walkers: [], kites: []};
@@ -1809,7 +1771,7 @@ $('swell').addEventListener('click', e => { const b = e.target.closest('button')
 initStats();
 // UI simplifiée (retour Paul) : la rotation s'arrête dès qu'on fait pivoter le foil à la main ; réglages repliés derrière ⚙️
 let autoSpin = !RM; ctl.addEventListener('start', () => { autoSpin = false; });
-$('setb').onclick = () => { const on = document.body.classList.toggle('showset'); $('setb').setAttribute('aria-expanded', on ? 'true' : 'false'); };
+$('setb').onclick = () => { const on = document.body.classList.toggle('showset'); $('setb').setAttribute('aria-expanded', on ? 'true' : 'false'); if(typeof lbSide === 'function') lbSide(); };
 applyUI(); $('setb').textContent = '⚙️ ' + (T.settings || 'Réglages'); $('rotTxt').textContent = T.rotTxt || ''; $('rotOk').textContent = T.rotOk || '';
 const setLang = l => { try{ localStorage.setItem('dock-lang', l); }catch(x){} const u = new URL(location.href); u.searchParams.set('lang', l); location.href = u; };
 $('lang').onchange = e => setLang(e.target.value); $('lang').value = LANG;
@@ -2382,7 +2344,7 @@ function lbRec(now){ const L = test.lb; if(!L.t0) L.t0 = now; const c = L.c = Ma
   const st = keys.l && !keys.r ? -1 : keys.r && !keys.l ? 1 : 0; if(st !== L.st){ L.st = st; g.s.push([c, st]); }
   const fr = keys.f ? 1 : 0; if(fr !== L.fr){ L.fr = fr; g.f.push([c, fr]); } }
 /* ?debug=1&defiday=AAAA-MM-JJ : rejoue le défi d'un autre jour (banc d'essai des conditions ; le serveur refuserait le score) */
-var DEFI_DAY = (/[?&]debug=1/.test(location.search) && (location.search.match(/[?&]defiday=(\d{4}-\d{2}-\d{2})/) || [])[1]) || '';
+var DEFI_DAY = (DOCK_DBG && (location.search.match(/[?&]defiday=(\d{4}-\d{2}-\d{2})/) || [])[1]) || '';
 const dayUTC = () => DEFI_DAY || new Date().toISOString().slice(0, 10);
 /* PSEUDO-RULES-START : bloc identique dans dock.html et tools/leaderboard/worker.js (test.py le vérifie). Règles : pseudo façon Instagram (@ facultatif, lettres, chiffres, point, tiret bas, 1 à 30), filtre d'insultes en 5 langues (pseudo_rules.json). */
 const PSEUDO_RE = /^@?[A-Za-z0-9._]{1,30}$/;
@@ -2588,7 +2550,7 @@ $('lbplay').onclick = () => defiStart();
 /* encart classement sur l'accueil (sous les 4 modes) et dans le garage Carve (sous la bulle de la Prof, à droite) :
    un seul GET /top par minute au plus (cache), rien si l'encart n'est pas affiché ou l'onglet caché, masqué hors ligne */
 const LBS = {t: 0, day: '', r: null, busy: false, key: ''};
-function lbSideWhere(){ if(!LB_URL || VID || test || document.hidden || !$('lbm').classList.contains('hide') || !$('endc').classList.contains('hide')) return '';
+function lbSideWhere(){ if(!LB_URL || VID || test || document.hidden || document.body.classList.contains('showset') || !$('lbm').classList.contains('hide') || !$('endc').classList.contains('hide')) return '';
   if(document.body.classList.contains('indock')) return MODE === 'carve' ? 'garage' : '';
   return $('dlg') && !$('dlg').classList.contains('hide') ? 'home' : ''; }
 function lbSide(){ let E = $('lbside'); const where = lbSideWhere();
@@ -2635,10 +2597,10 @@ function lbSidePlace(E, where, short){ const tb = $('tabs').getBoundingClientRec
 setInterval(lbSide, 1000); document.addEventListener('visibilitychange', lbSide); addEventListener('resize', () => { LBS.key = ''; lbSide(); });
 addEventListener('keydown', e => { if(e.key === 'Escape' && !$('lbm').classList.contains('hide')) $('lbm').classList.add('hide'); });
 /* ?debug=1 : __dockLbDemo() remplit le classement du mock (tools/leaderboard/mock_server.py) avec des données fictives, pour la démo et la future vidéo explicative */
-if(/[?&]debug=1/.test(location.search)){ window.__dockDEFI = () => DEFI; window.__dockDefiDay = d => { DEFI_DAY = d || ''; }; window.__dockBeat = () => beatHit(); window.__dockDefiStart = log => defiStart(log); window.__dockDefiSync = now => { if(!test || !test.lb) return; const tk = test.lb.tk; lbArm(test); test.lb.tk = tk; test.lb.pumps = test.pumps || 0; if(test.rp0) test.rp = {log: test.rp0, i: {p: 0, s: 0, f: 0}}; test.fN = undefined; test.last = now; test.t0 = now; test.objT0 = now; test.manual = true; test.fOff = DEFI_G0 - now; shiftT(test.fOff); test.fN = DEFI_G0 - 1000/60; test.fT = 1000; clock.elapsedTime = 1000; }; window.__dockDefiExit = () => { if(test) endTest(true); defiExit(); }; window.__dockDefiOf = defiOf; window.__dockLbEnd = lbEnd;
+if(DOCK_DBG){ window.__dockDEFI = () => DEFI; window.__dockDefiDay = d => { DEFI_DAY = d || ''; }; window.__dockBeat = () => beatHit(); window.__dockDefiStart = log => defiStart(log); window.__dockDefiSync = now => { if(!test || !test.lb) return; const tk = test.lb.tk; lbArm(test); test.lb.tk = tk; test.lb.pumps = test.pumps || 0; if(test.rp0) test.rp = {log: test.rp0, i: {p: 0, s: 0, f: 0}}; test.fN = undefined; test.last = now; test.t0 = now; test.objT0 = now; test.manual = true; test.fOff = DEFI_G0 - now; shiftT(test.fOff); test.fN = DEFI_G0 - 1000/60; test.fT = 1000; clock.elapsedTime = 1000; }; window.__dockDefiExit = () => { if(test) endTest(true); defiExit(); }; window.__dockDefiOf = defiOf; window.__dockLbEnd = lbEnd;
   window.__dockLbDemo = async () => { const r = await lbFetch('/demo', {method: 'POST'}); if(!$('lbm').classList.contains('hide')) lbList(); return r; }; }
-if(/[?&]debug=1/.test(location.search)){ window.__dockKeys = keys; window.__dockST = ST; window.__dockFX = FX; window.__dockCREST = CREST; window.__dockEXIT = EXIT; window.__dockGoW = full => { for(let i = 0; i < BR.length; i++){ const w = sortW(BR[i]), j = w.findIndex(q => BR[i].n + ' ' + q[0] === full); if(j >= 0){ bi = i; showAll = true; wi = listW(BR[i]).findIndex(q => q[0] === w[j][0]); render(true, true); return true; } } return false; }; }
-if(/[?&]debug=1/.test(location.search)) { window.__dockSRC = () => ({pad: srcPad.position, lost: srcLost.position, boost: srcBoost, SRC}); window.__gl = gl; window.__scene = scene; window.__cam = cam; window.__dockTest = () => test; window.__RID = RID; window.__WINDS = WINDS; window.__surf = () => surferHit(performance.now(), 2, 9); window.__scold = profScold; window.__dolph = dolphins; window.__ENV = ENV; window.__seaU = seaU; window.__pump = () => pump(); window.__FISH = FISH; window.__dockStep = (n, ms) => { const n0 = test.last || performance.now(); for(let k = 1; k <= n; k++){ testFrame(n0 + k*(ms || 33)); missionTick(clock.elapsedTime + k*(ms || 33)/1000, (ms || 33)/1000, n0 + k*(ms || 33)); } gl.render(scene, cam); }; window.__dockFly = (x, z, h) => { const now = pnow(); test.takeoff = null; test.pumpUp = null; runner.visible = false; rider.visible = true; $('beat').classList.add('hide'); test.x = x; test.z = z; test.h = h; test.v = test.vl*1.5; test.manual = true; test.mt0 = now - 10000; test.last = now; test.sta = 100; }; window.__dockSW = SW; window.__dockShare = () => { const d = shareData(); return d ? shareCanvas(d) : null; }; window.__dockSET = SET; window.__dockSWG = SWG; window.__dockCam = (x, y, z, tx, ty, tz) => { cam.position.set(x, y, z); cam.lookAt(tx, ty, tz); }; window.__dockFoil = () => foil; window.__dockHold = b => { DBG_HOLD = !!b; }; window.__dockInfo = () => { let meshes = 0, vis = 0; scene.traverse(o => { if(o.isMesh || o.isLine || o.isPoints){ meshes++; let v = true; for(let q = o; q; q = q.parent) if(!q.visible){ v = false; break; } if(v) vis++; } }); return {calls: gl.info.render.calls, tris: gl.info.render.triangles, meshes, visibles: vis, geoms: gl.info.memory.geometries}; }; window.__dockTURN = TURN; window.__dockH = h => { if(h !== undefined) seaU.H.value = h; return seaU.H.value; }; window.__dockK = (k, b) => { SW.K = k; if(b !== undefined) SW.back = b; }; window.__dockFrame = (now, t) => { if(t !== undefined) clock.elapsedTime = t; stepTest(now); }; }   // tests locaux : placer le rider
+if(DOCK_DBG){ window.__dockKeys = keys; window.__dockST = ST; window.__dockFX = FX; window.__dockCREST = CREST; window.__dockEXIT = EXIT; window.__dockGoW = full => { for(let i = 0; i < BR.length; i++){ const w = sortW(BR[i]), j = w.findIndex(q => BR[i].n + ' ' + q[0] === full); if(j >= 0){ bi = i; showAll = true; wi = listW(BR[i]).findIndex(q => q[0] === w[j][0]); render(true, true); return true; } } return false; }; }
+if(DOCK_DBG) { window.__dockSRC = () => ({pad: srcPad.position, lost: srcLost.position, boost: srcBoost, SRC}); window.__gl = gl; window.__scene = scene; window.__cam = cam; window.__dockTest = () => test; window.__RID = RID; window.__WINDS = WINDS; window.__surf = () => surferHit(performance.now(), 2, 9); window.__scold = profScold; window.__dolph = dolphins; window.__ENV = ENV; window.__seaU = seaU; window.__pump = () => pump(); window.__FISH = FISH; window.__dockStep = (n, ms) => { const n0 = test.last || performance.now(); for(let k = 1; k <= n; k++){ testFrame(n0 + k*(ms || 33)); missionTick(clock.elapsedTime + k*(ms || 33)/1000, (ms || 33)/1000, n0 + k*(ms || 33)); } gl.render(scene, cam); }; window.__dockFly = (x, z, h) => { const now = pnow(); test.takeoff = null; test.pumpUp = null; runner.visible = false; rider.visible = true; $('beat').classList.add('hide'); test.x = x; test.z = z; test.h = h; test.v = test.vl*1.5; test.manual = true; test.mt0 = now - 10000; test.last = now; test.sta = 100; }; window.__dockSW = SW; window.__dockShare = () => { const d = shareData(); return d ? shareCanvas(d) : null; }; window.__dockSET = SET; window.__dockSWG = SWG; window.__dockCam = (x, y, z, tx, ty, tz) => { cam.position.set(x, y, z); cam.lookAt(tx, ty, tz); }; window.__dockFoil = () => foil; window.__dockHold = b => { DBG_HOLD = !!b; }; window.__dockInfo = () => { let meshes = 0, vis = 0; scene.traverse(o => { if(o.isMesh || o.isLine || o.isPoints){ meshes++; let v = true; for(let q = o; q; q = q.parent) if(!q.visible){ v = false; break; } if(v) vis++; } }); return {calls: gl.info.render.calls, tris: gl.info.render.triangles, meshes, visibles: vis, geoms: gl.info.memory.geometries}; }; window.__dockTURN = TURN; window.__dockH = h => { if(h !== undefined) seaU.H.value = h; return seaU.H.value; }; window.__dockK = (k, b) => { SW.K = k; if(b !== undefined) SW.back = b; }; window.__dockFrame = (now, t) => { if(t !== undefined) clock.elapsedTime = t; stepTest(now); }; }   // tests locaux : placer le rider
 // 🌊 la houle change pendant le run (retour Paul) : la vague choisie est celle du départ, puis toutes les 25 à 37 s elle forcit ou se calme
 // d'un cran (au plus un cran autour du choix), en douceur (0,25 m/s). Seule la hauteur varie : la vitesse des vagues reste (sinon elles « sauteraient »).
 const SWELL_LV = [0.5, 1, 1.75, 2.5];
@@ -3084,7 +3046,7 @@ if(/[?&]q=low\b/.test(location.search)){ QUAL.down(); QUAL.down(); QUAL.down(); 
 if(!VID){ let n = 0, t0 = 0, skip = performance.now() + 5000; const mon = (t) => { if(document.visibilityState === 'visible' && t > skip){ if(!t0) t0 = t; n++;
   if(t - t0 > 3000){ QUAL.fps = n*1000/(t - t0); if(QUAL.fps > 10 && QUAL.fps < (MOB ? 40 : 48) && QUAL.lvl < QUAL.steps.length){ QUAL.down(); skip = t + 2000; } n = 0; t0 = 0; } } else { n = 0; t0 = 0; }
   if(QUAL.lvl < QUAL.steps.length) requestAnimationFrame(mon); }; requestAnimationFrame(mon); }
-if(/[?&]debug=1/.test(location.search)) window.__QUAL = QUAL;
+if(DOCK_DBG) window.__QUAL = QUAL;
 // ✨ halo lumineux (embellissement) : bloom léger à seuil haut sur les reflets du soleil, l'écume et les éclaboussures. Ordinateur et vidéo seulement (jamais sur téléphone), ?bloom=0 pour couper.
 // La scène est rendue dans une cible « comme l'écran » (tone mapping + sRGB appliqués, drapeau isXRRenderTarget) pour que l'image reste identique à celle sans halo ; le halo s'ajoute par-dessus, puis copie brute à l'écran.
 // Les shaders maison (ciel, mer, shore break, sillage, lettres) écrivent directement des couleurs d'écran : en mode halo ils les repassent en linéaire (LINU), et la dernière passe réencode en sRGB.
@@ -3105,7 +3067,7 @@ if(!MOB && (/[?&]video=1\b/.test(location.search) || /[?&]bloom=1\b/.test(locati
   BLOOM.c = c; LINU.value = 1; fxPts.material.toneMapped = false; fxPts.material.color.multiplyScalar(1.35); } catch(e){ BLOOM.c = null; LINU.value = 0; } }
 
 BLOOM.render = () => { gl.getDrawingBufferSize(BLOOM.v); if(BLOOM.v.x !== BLOOM.w || BLOOM.v.y !== BLOOM.h){ BLOOM.w = BLOOM.v.x; BLOOM.h = BLOOM.v.y; BLOOM.c.setPixelRatio(1); BLOOM.c.setSize(BLOOM.w, BLOOM.h); } BLOOM.c.render(); };
-if(/[?&]debug=1/.test(location.search)){ window.__BLOOM = BLOOM; BLOOM.L = LINU; }
+if(DOCK_DBG){ window.__BLOOM = BLOOM; BLOOM.L = LINU; }
 render(false);
 { let go = false; const ready = () => { if(go) return; go = true;
     Promise.race([ENV.ready, new Promise(r => setTimeout(r, 1500))]).then(() => { if(BOOT.bar) BOOT.bar.style.width = Math.max(BOOT.pc, 88) + '%'; return gl.compileAsync ? gl.compileAsync(scene, cam) : 0; }).catch(() => {}).then(() => { if(BOOT.bar) BOOT.bar.style.width = '100%'; requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(BOOT.fin, 200))); }); };
@@ -3555,7 +3517,7 @@ if(/[?&]video=1/.test(location.search)){
   const CAMT = {ax: 2.0, az: 9.5, ay: 5.6, ly: 0.9, lz: 2.5};
   function turboFrame(now, s){
     const dt = 1/30, [bx, bz] = SRC.b;
-    if(!VID.started){ if(/[?&]debug=1/.test(location.search)){ window.__vid = VID; window.__camt = CAMT; } VID.started = true; MODE = 'carve'; ST.H = 1.75; goW('Alpine Foil RSX Carve 1100'); $('big').classList.add('hide'); startTest(); SET.on = 0; waveSync();
+    if(!VID.started){ if(DOCK_DBG){ window.__vid = VID; window.__camt = CAMT; } VID.started = true; MODE = 'carve'; ST.H = 1.75; goW('Alpine Foil RSX Carve 1100'); $('big').classList.add('hide'); startTest(); SET.on = 0; waveSync();
       $('beat').classList.add('hide'); $('nfs').classList.add('hide'); test.mt0 = now; test.t0 = now; test.srcAt = 0; VID.t0 = now; VID.iT = now; VID.seg = -1; VID.lp = 0; VID.pops = [];
       VID.logo = new Image(); VID.logo.src = 'assets/source/source-logo.png'; newsReset(now, bx + 45, bz + 0.8, Math.PI/2, 1.15); VID.cutT = 0; }   /* retour Paul : on doit bien voir la prise de la bouée (~2 s) : le rider arrive de côté devant la caméra fixe */
     const fell = test.crashA || test.swim;
@@ -3696,7 +3658,7 @@ if(/[?&]video=1/.test(location.search)){
   function defiFrame(now, s){
     const go = p => { if(phase !== p){ phase = p; ph0 = now; return true; } return false; };
     go('ride');
-    if(!VID.started){ if(/[?&]debug=1/.test(location.search)) window.__vid = VID; VID.started = true; MODE = 'carve'; ST.H = 1; goW('Alpine Foil RSX Carve 1100'); $('big').classList.add('hide'); VID.obj = true; startTest(); SET.on = SET.gain; SET.period = 13; waveSync();   // houle 1 m, quelle que soit la vague mémorisée
+    if(!VID.started){ if(DOCK_DBG) window.__vid = VID; VID.started = true; MODE = 'carve'; ST.H = 1; goW('Alpine Foil RSX Carve 1100'); $('big').classList.add('hide'); VID.obj = true; startTest(); SET.on = SET.gain; SET.period = 13; waveSync();   // houle 1 m, quelle que soit la vague mémorisée
       test.takeoff = null; test.pumpUp = null; runner.visible = false; rider.visible = true; $('beat').classList.add('hide'); $('nfs').classList.remove('hide');
       VID.toff = 0; test.x = -30; test.z = -38; test.h = Math.PI - 0.3; test.v = test.vl*1.35; test.manual = true; test.mt0 = now; test.last = now; test.t0 = now; test.sta = 100; VID.leg = 'in'; VID.side = 1; VID.lp = 0; VID.nObj = 0; VID.clip = 0; VID.clipT0 = now; VID.ev0 = 0; VID.evT = 0;
       VID.cam = (fx, fz, dt) => { VID.ch = VID.ch ?? test.h; VID.ch += wrapA(test.h - VID.ch)*(1 - Math.exp(-dt*1.8)); const gx = -Math.sin(VID.ch), gz = -Math.cos(VID.ch);
@@ -3741,22 +3703,28 @@ if(/[?&]video=1/.test(location.search)){
       if(now - VID.endT > 1200) { txt(VL('🎮 Joue au Dock : lien dans la bio de @polofoil', '🎮 Play The Dock: link in @polofoil\'s bio'), W/2, 1390, {s: 50, w: 800, c: '#fde68a', max: W - 100}); txt(VL('Sur téléphone et ordi, sans rien installer', 'On phone and computer, nothing to install'), W/2, 1460, {s: 38, w: 700, c: '#cbd5e1', max: W - 120}); } x.globalAlpha = 1; }
   }
   // 🏆 vidéo « le classement est là » (~17 s) : drone sur le Dock au coucher, carte du défi du jour, carves, classement du jour (données fictives sauf @polo_foil), appel à jouer
-  const CLS = {bx: 10, by: 3.4, bz: 4, lx: -1.5, ly: 0.7, lz: 0};   /* caméra des carves de la vidéo classement (réglable en debug : __cls) */
+  const CLS = {bx: 2.0, by: 3.2, bz: 9.0, lx: 0, ly: 1.1, lz: -4.0};   /* caméra des carves de la vidéo classement (réglable en debug : __cls) */
   function classementFrame(now, s){
-    if(/[?&]debug=1/.test(location.search)) window.__cls = CLS;
+    swimmer.visible = false;   /* pas de nageur dans cette vidéo (retour Paul) */
+    if(DOCK_DBG) window.__cls = CLS;
     const dt = 1/30, T1 = 2.5, T2 = 5.0, T3 = 9.5, T4 = 14.0, TE = 17.2;
-    if(!VID.started){ if(/[?&]debug=1/.test(location.search)) window.__vid = VID; VID.started = true; MODE = 'carve'; ST.H = 1.75; goW('Alpine Foil RSX Carve 960'); $('big').classList.add('hide'); startTest(); SET.on = 0; waveSync(); try{ applyTod('coucher'); }catch(e){}
+    if(!VID.started){ if(DOCK_DBG) window.__vid = VID; VID.started = true; MODE = 'carve'; ST.H = 1.75; goW('Alpine Foil DW 750'); $('big').classList.add('hide'); startTest(); SET.on = 0; waveSync(); try{ applyTod('coucher'); }catch(e){}
       $('beat').classList.add('hide'); $('nfs').classList.add('hide'); test.mt0 = now; test.t0 = now; VID.iT = now; VID.seg = -1; VID.pops = []; VID.cutT = 0;
-      const D = defiOf(dayUTC()); VID.spot = lbSpotOf(dayUTC()); VID.mod = ((T.lbMods || {})[D.mod] || [''])[0]; VID.wave = waveName(D.wave); }
+      const vd = (/[?&]day=(\d{4}-\d{2}-\d{2})/.exec(location.search) || [])[1] || dayUTC(), D = defiOf(vd); VID.spot = lbSpotOf(vd); VID.mod = ((T.lbMods || {})[D.mod] || [''])[0]; VID.wave = waveName(D.wave); }
     const seg = s < T1 ? -1 : s < T2 ? 0 : s < T3 ? 1 : s < T4 ? 2 : 3;
     if(seg !== VID.seg){ VID.seg = seg; VID.segT = now; if(seg >= 2) whoosh(); }
     /* coupe vers le rider cachée derrière la carte du défi (opaque à 3,0 s) : état de pilotage et traînée remis à zéro */
-    if(!VID.rT && s >= 3.0){ VID.rT = now; newsReset(now, 62, -30, Math.PI/2, 1.4); VID.cutT = 0; trlH.length = 0; VID.uA = null; VID.us = undefined; VID.cx = VID.cz = undefined; VID.ch = undefined; }
-    if(VID.seg === -1){ keys.l = keys.r = false; test.h = Math.PI/2; test.sta = 100; test.mt0 = now; rider.visible = false; runner.visible = true; runner.rotation.set(0, 0, 0); runner.position.set(RUN_X, DECK, RUN_Z0); runnerPose('run', 0, 0); }
+    if(!VID.rT && s >= 3.0){ VID.rT = now; const lam = 2*Math.PI/WAVE.k; let z0 = (WAVE.w*clock.elapsedTime + 1.1)/WAVE.k; z0 -= Math.round((z0 + 80)/lam)*lam; newsReset(now, 62, z0, Math.PI, 1.4);   /* retour Paul (« il surfe dans le dos de la crête ») : départ posé sur la face avant (phase −1,1 visée, ~0,25-0,43 λ devant la crête en moyenne), assez au large (z ≈ −80) pour ne pas finir sur la plage, cap vers la plage avec la houle */ VID.cutT = 0; trlH.length = 0; VID.uA = null; VID.us = undefined; VID.cx = VID.cz = undefined; VID.ch = undefined; }
+    /* intro : le test tourne en coulisse ; on le garde au large, loin du fil du pêcheur (sinon il s'y prend vers 1,5 s et le nageur remorqué apparaît près de l'échelle) */
+    if(VID.seg === -1){ keys.l = keys.r = false; test.x = 62; test.z = -30; test.swim = null; test.crashA = null; test.h = Math.PI/2; test.sta = 100; test.mt0 = now; rider.visible = false; runner.visible = true; runner.rotation.set(0, 0, 0); runner.position.set(RUN_X, DECK, RUN_Z0); runnerPose('run', 0, 0); }
     else if(VID.rT && !test.crashA && !test.swim){ test.sta = 100; test.mt0 = now; test.pushT = 0; keys.l = keys.r = false;
       /* carves ronds par le pilotage du jeu : cap sinusoïdal ample autour de la direction de base (vers -x, parallèle à la plage), cycle 3,4 s */
-      const e = now - VID.rT, wC = 2*Math.PI/3400, cS = Math.cos(wC*e), sq = Math.sign(cS)*Math.pow(Math.abs(cS), 0.35), hT = Math.PI/2 + 1.35*Math.sin(wC*e);
-      VID.uA = Math.max(-1.8, Math.min(1.8, (1.5*sq + 1.5*wrapA(hT - test.h))*Math.min(1, e/300))); test.v = Math.max(test.v, test.vl*1.4); }
+      const e = now - VID.rT, wC = 2*Math.PI/3400, cS = Math.cos(wC*e), sq = Math.sign(cS)*Math.pow(Math.abs(cS), 0.35), hT = Math.PI + 1.35*Math.sin(wC*e);
+      VID.uA = Math.max(-1.8, Math.min(1.8, (1.5*sq + 1.5*wrapA(hT - test.h))*Math.min(1, e/300))); test.v = Math.max(test.v, test.vl*1.8);   /* ~30 km/h : la vitesse moyenne vers la plage, malgré les S à ±80°, suit à peu près la houle (6,2 m/s) */
+      /* on garde le rider dans la descente (face avant ; le rider reste ~0,5 rad en retard sur la cible à cause des S) : recentrage doux et plafonné le long de la houle, comme la vidéo turbo validée */
+      const ep = wrapA(wavePh(test.x, test.z, clock.elapsedTime) + 1.1), dtn = Math.min(0.05, Math.max(0, (now - (VID.ln || now))/1000)); VID.ln = now; test.z += Math.max(-3.0*dtn, Math.min(3.0*dtn, ep/WAVE.k*3.0*dtn)); }
+    /* mesure (debug local) : position du rider sur la houle pendant les carves ; face avant ⇔ cos(phase) > 0 (la houle va vers +z, crête à phase π/2) */
+    if(DOCK_DBG && VID.rT && s >= T2 && s < T3){ const ph = wrapA(wavePh(test.x, test.z, clock.elapsedTime)); (VID.phL = VID.phL || []).push([+s.toFixed(2), +ph.toFixed(3), +Math.cos(ph).toFixed(3)]); }
     VID.camOverride = () => { if(!test) return;
       if(VID.seg === -1){ foil.visible = true; foil.position.set(runner.position.x + RB.x, runner.position.y + RB.y, runner.position.z + RB.z); foil.rotation.set(0, 0, 0);
         const k0 = Math.min(1, (now - VID.iT)/3000), k = k0*k0*(3 - 2*k0), L = (a, b) => a + (b - a)*k;
@@ -3764,12 +3732,12 @@ if(/[?&]video=1/.test(location.search)){
       if(!VID.rT) return;
       /* caméra de 3/4 arrière sur la direction moyenne (pas le cap instantané) : on voit les S de la traînée */
       const px = test.x, pz = test.z; VID.cx = VID.cx ?? px; VID.cx += (px - VID.cx)*(1 - Math.exp(-dt*3)); VID.cz = VID.cz ?? pz; VID.cz += (pz - VID.cz)*(1 - Math.exp(-dt*3));
-      cam.position.set(VID.cx + CLS.bx, CLS.by, VID.cz + CLS.bz); cam.lookAt(VID.cx + CLS.lx, CLS.ly, VID.cz + CLS.lz); };
+      const ry = seaVis(px, pz, clock.elapsedTime); cam.position.set(VID.cx + CLS.bx, ry + CLS.by, VID.cz + CLS.bz); cam.lookAt(px + CLS.lx, ry + CLS.ly, pz + CLS.lz); };   /* caméra côté plage, plongeante vers le large : la face de la vague monte derrière le rider, crête au-dessus */
     if(s > TE && !ended){ ended = true; if(rec) rec.stop(); }
     x.drawImage(cv, 0, 0, W, H);
     const g = x.createLinearGradient(0, 0, 0, 520); g.addColorStop(0, 'rgba(11,18,34,.75)'); g.addColorStop(1, 'rgba(11,18,34,0)'); x.fillStyle = g; x.fillRect(0, 0, W, 520);
     const fmt = n => Math.round(n).toLocaleString('fr');
-    if(s < T1){ txt('🏆 LE CLASSEMENT', W/2, 230, {s: 100, sk: true, st: 14, c: '#fde68a', z: pop(VID.iT + 250, now), max: W - 50}); txt('EST LÀ !', W/2, 360, {s: 120, sk: true, st: 16, c: '#fff', z: pop(VID.iT + 500, now), max: W - 60}); }
+    if(s < T1){ txt('QUI SERA NUMÉRO 1 ??', W/2, 230, {s: 96, sk: true, st: 14, c: '#fde68a', z: pop(VID.iT + 250, now), max: W - 50}); txt('🏆 LE CLASSEMENT EST LÀ !', W/2, 360, {s: 76, sk: true, st: 16, c: '#fff', z: pop(VID.iT + 500, now), max: W - 60}); }
     /* carte du défi : fondu 0,3 s sur le drone, tenue, fondu 0,3 s vers les carves */
     if(s >= T1 - 0.3 && s < T2){ const a = Math.min(1, (s - (T1 - 0.3))/0.3, (T2 - s)/0.3); x.globalAlpha = a; x.fillStyle = 'rgba(11,18,34,.86)'; x.fillRect(0, 0, W, H);
       if(s >= T1){ const k0 = VID.iT + T1*1000;
@@ -3783,26 +3751,26 @@ if(/[?&]video=1/.test(location.search)){
       txt('Choisis ton aile,', W/2, 230, {s: 92, sk: true, st: 14, c: '#fde68a', z: pop(k0, now), max: W - 50});
       if(s > T2 + 0.6) txt('2 min pour tout donner 🔥', W/2, 345, {s: 80, sk: true, st: 12, c: '#fff', z: pop(k0 + 600, now), max: W - 50});
       pill(W/2 - 340, H - 300, 680, 100, 'rgba(11,18,34,.72)'); x.save(); x.beginPath(); x.arc(W/2 - 280, H - 250, 30, 0, Math.PI*2); x.fillStyle = (brandOf('Alpine Foil') || {}).c || '#f472b6'; x.fill(); x.restore();
-      txt('AF', W/2 - 280, H - 236, {s: 30, c: '#0b1222', sh: false}); txt('Alpine Foil RSX Carve 960', W/2 + 25, H - 233, {s: 46, w: 800, c: '#fff', sh: false, max: 560}); }
-    /* classement du jour : top 5 (marque + aile), ligne du joueur surlignée, écart avec le 1er, ailes du jour */
+      txt('AF', W/2 - 280, H - 236, {s: 30, c: '#0b1222', sh: false}); txt('Alpine Foil DW 750', W/2 + 25, H - 233, {s: 46, w: 800, c: '#fff', sh: false, max: 560}); }
+    /* classement de la semaine : les 6 vrais riders (relevé du 15/12, codé en dur, aucun appel au serveur), écart réel 1er/2e, meilleures ailes */
     if(s >= T3){ const a = Math.min(1, (s - T3)/0.3); x.globalAlpha = a; x.fillStyle = 'rgba(11,18,34,.9)'; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
     if(s >= T3 + 0.25 && s < T4){ const k0 = VID.iT + (T3 + 0.25)*1000, fo = Math.min(1, (T4 - s)/0.2); x.globalAlpha = fo;
-      txt('🏆 CLASSEMENT DU JOUR', W/2, 190, {s: 76, sk: true, st: 12, c: '#fde68a', z: pop(k0, now), max: W - 60}); txt(VID.spot, W/2, 275, {s: 48, w: 800, c: '#7dd3fc', z: pop(k0 + 100, now), max: W - 80});
-      const R = [['@polo_foil', 'Alpine Foil', 'RSX Carve 960', 94639], ['toi 👈', 'Axis', 'Surge 1010', 94415, 1], ['@mistral_34', 'Armstrong', 'HA 980', 88120], ['@kiwi.foil', 'Alpine Foil', 'DW 1180', 81754], ['@lagon.bleu', 'Alpine Foil', 'RSX Carve 820', 73902]];
-      R.forEach((r, i) => { const t = k0 + 250 + 150*i; if(now < t) return; const y = 340 + 118*i, z = pop(t, now); x.save(); x.translate(W/2, y + 52); x.scale(z, z); x.translate(-W/2, -(y + 52));
-        x.beginPath(); x.roundRect(50, y, W - 100, 104, 26); x.fillStyle = r[4] ? 'rgba(253,230,138,.95)' : 'rgba(255,255,255,.1)'; x.fill(); if(r[4]){ x.lineWidth = 6; x.strokeStyle = '#fbbf24'; x.stroke(); }
+      txt('🏆 CLASSEMENT DE LA SEMAINE', W/2, 190, {s: 76, sk: true, st: 12, c: '#fde68a', z: pop(k0, now), max: W - 60}); txt('6 riders · 7 derniers jours', W/2, 268, {s: 48, w: 800, c: '#7dd3fc', z: pop(k0 + 100, now), max: W - 80});
+      const R = [['@polo_foil', 'Alpine Foil', 'DW 750', 113937], ['@BadPiouz', 'Axis', 'Surge 890', 101987], ['@pikadri', 'Takoon', 'X-Glide V2 1050', 81115], ['@luws_34', 'F-One', 'SK8 1050', 57745], ['@Chameau', 'Alpine Foil', 'DW 1180', 46494], ['@JM_FOIL', 'Alpine Foil', 'DW 1180', 24794]];
+      R.forEach((r, i) => { const t = k0 + 250 + 150*i; if(now < t) return; const y = 320 + 112*i, z = pop(t, now); x.save(); x.translate(W/2, y + 52); x.scale(z, z); x.translate(-W/2, -(y + 52));
+        x.beginPath(); x.roundRect(50, y, W - 100, 102, 26); x.fillStyle = r[4] ? 'rgba(253,230,138,.95)' : 'rgba(255,255,255,.1)'; x.fill(); if(r[4]){ x.lineWidth = 6; x.strokeStyle = '#fbbf24'; x.stroke(); }
         const ink = r[4] ? '#0b1222' : '#fff', sub = r[4] ? '#334155' : '#cbd5e1';
         txt(i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : String(i + 1), 110, y + 70, {s: i < 3 ? 56 : 50, c: ink, sh: false});
         x.beginPath(); x.arc(205, y + 52, 30, 0, Math.PI*2); x.fillStyle = (brandOf(r[1]) || {}).c || '#64748b'; x.fill(); txt(initials(r[1]), 205, y + 63, {s: 28, c: '#0b1222', sh: false});
         txt(r[0], 255, y + 50, {s: 46, a: 'left', c: ink, sh: false, max: 470}); txt(r[1] + ' ' + r[2], 255, y + 88, {s: 30, w: 700, a: 'left', c: sub, sh: false, max: 470});
         txt(fmt(r[3]), W - 80, y + 68, {s: 50, a: 'right', c: ink, sh: false}); x.restore(); });
-      if(s > T3 + 1.5){ const t = k0 + 1250; pill(W/2 - 470, 950, 940, 110, 'rgba(239,68,68,.92)'); txt('Plus que 225 pts pour la 1re place 🔥', W/2, 1022, {s: 50, sk: true, c: '#fff', sh: false, z: pop(t, now), max: 900}); }
-      if(s > T3 + 2.6){ const t = k0 + 2350, z = pop(t, now); x.save(); x.translate(W/2, 1350); x.scale(z, z); x.translate(-W/2, -1350);
-        x.beginPath(); x.roundRect(70, 1130, W - 140, 440, 30); x.fillStyle = 'rgba(255,255,255,.08)'; x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(125,211,252,.5)'; x.stroke();
-        txt('Les ailes du jour', W/2, 1215, {s: 64, sk: true, c: '#7dd3fc', sh: false});
-        [['Alpine Foil', 'RSX Carve 960', '🥇 meilleur score'], ['Alpine Foil', 'DW 1180', '× 4 dans le top'], ['Armstrong', 'HA 980', '× 3 dans le top']].forEach((w, i) => { const y = 1300 + 88*i;
+      if(s > T3 + 1.5){ const t = k0 + 1250; pill(W/2 - 470, 1015, 940, 110, 'rgba(239,68,68,.92)'); txt('@BadPiouz à ' + fmt(113937 - 101987) + ' pts de la 1re place 🔥', W/2, 1087, {s: 50, sk: true, c: '#fff', sh: false, z: pop(t, now), max: 900}); }
+      if(s > T3 + 2.6){ const t = k0 + 2350, z = pop(t, now); x.save(); x.translate(W/2, 1400); x.scale(z, z); x.translate(-W/2, -1400);
+        x.beginPath(); x.roundRect(70, 1180, W - 140, 440, 30); x.fillStyle = 'rgba(255,255,255,.08)'; x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(125,211,252,.5)'; x.stroke();
+        txt('Les ailes de la semaine', W/2, 1265, {s: 64, sk: true, c: '#7dd3fc', sh: false});
+        [['Alpine Foil', 'DW 750', fmt(113937)], ['Axis', 'Surge 890', fmt(101987)], ['Takoon', 'X-Glide V2 1050', fmt(81115)]].forEach((w, i) => { const y = 1355 + 88*i;
           x.beginPath(); x.arc(135, y, 26, 0, Math.PI*2); x.fillStyle = (brandOf(w[0]) || {}).c || '#64748b'; x.fill(); txt(initials(w[0]), 135, y + 10, {s: 24, c: '#0b1222', sh: false});
-          txt(w[0] + ' ' + w[1], 185, y + 14, {s: 40, w: 800, a: 'left', c: '#fff', sh: false, max: 430}); txt(w[2], W - 100, y + 14, {s: 34, w: 700, a: 'right', c: '#fde68a', sh: false}); });
+          txt(w[0] + ' ' + w[1], 185, y + 14, {s: 40, w: 800, a: 'left', c: '#fff', sh: false, max: 600}); txt(w[2], W - 100, y + 14, {s: 34, w: 700, a: 'right', c: '#fde68a', sh: false}); });
         x.restore(); }
       x.globalAlpha = 1; }
     if(s >= T4){ const k0 = VID.iT + T4*1000;

@@ -1,0 +1,67 @@
+# Tests du Dock : à chaque PR de mise en ligne et à chaque push sur main, si le jeu ou le classement change.
+# Contrôles statiques, puis E2E (Chromium sans écran contre le faux classement public _tests/mock_lb.mjs). Les tests du serveur du classement sont privés (lancés avant chaque push).
+# Sécurité (dépôt public) :
+# - aucun secret GitHub, aucun appel à la prod (l'E2E échoue si une requête part vers workers.dev) ;
+# - permissions en lecture seule, pas de pull_request_target ;
+# - actions épinglées par SHA de commit (la version est indiquée en commentaire) ;
+# - aucune donnée d'événement interpolée dans le shell ;
+# - cache du navigateur écrit seulement par les push sur main (une PR, même d'un fork, ne fait que le lire).
+name: Tests du Dock
+on:
+  pull_request:
+    paths: ['dock.html', 'dock-i18n.js', 'ailes.js', '_tests/**', '.github/workflows/tests.yml']
+  push:
+    branches: [main]
+    paths: ['dock.html', 'dock-i18n.js', 'ailes.js', '_tests/**', '.github/workflows/tests.yml']
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: _tests
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Dépendances (versions figées par package-lock.json, 2 paquets)
+        run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Contrôles statiques
+        run: npm test
+      - name: Cache du navigateur Playwright (lecture)
+        id: pw
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('_tests/package-lock.json') }}
+      - name: Chromium sans écran (seulement si absent du cache)
+        if: steps.pw.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Bibliothèques système de Chromium (cache présent)
+        if: steps.pw.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - name: Cache du navigateur Playwright (écriture, push sur main seulement)
+        if: github.event_name == 'push' && steps.pw.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('_tests/package-lock.json') }}
+      - name: E2E
+        run: npm run e2e
+      - name: Captures et traces en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-captures
+          path: _tests/out/
+          retention-days: 7
+          if-no-files-found: ignore
