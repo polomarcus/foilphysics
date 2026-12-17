@@ -1,0 +1,94 @@
+// Contrôles statiques du Dock (rapides, sans navigateur) : node _tests/static_checks.mjs (ne lisent que les fichiers publics du site)
+// Chaque contrôle protège d'un piège déjà rencontré : voir le message de chaque échec.
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = f => readFileSync(path.join(ROOT, f), 'utf8');
+const html = read('dock.html'), i18n = read('dock-i18n.js');
+let fails = 0, passes = 0;
+const check = (name, ok, detail = '') => { if (ok) { passes++; console.log('OK    ' + name); } else { fails++; console.log('ÉCHEC ' + name + (detail ? '\n      ' + String(detail).split('\n').slice(0, 12).join('\n      ') : '')); } };
+
+/* 1. syntaxe : le gros module de dock.html (extrait dans un .mjs) et dock-i18n.js */
+const mods = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)].map(m => m[1]);
+const main = mods.sort((a, b) => b.length - a.length)[0] || '';
+const tmp = mkdtempSync(path.join(tmpdir(), 'dock-ci-'));
+const syntax = (file, code) => { const f = path.join(tmp, file); writeFileSync(f, code); try { execFileSync(process.execPath, ['--check', f], { stdio: 'pipe' }); return ''; } catch (e) { return String(e.stderr || e.message); } };
+check('dock.html : le module principal (' + Math.round(main.length / 1024) + ' Ko) est du JavaScript valide', main.length > 100000 && !syntax('dock-main.mjs', main), syntax('dock-main.mjs', main));
+for (const [i, m] of mods.entries()) if (m !== main) { const e = syntax('dock-mod' + i + '.mjs', m); check('dock.html : module secondaire n°' + i + ' valide', !e, e); }
+const e18 = syntax('dock-i18n.js', i18n); check('dock-i18n.js : JavaScript valide', !e18, e18);
+
+/* 2. traductions : chaque clé du français existe dans les 4 autres langues (objets imbriqués compris, listes de même longueur) */
+const sb = { window: {} }; sb.globalThis = sb.window; vm.createContext(sb);
+let I = {};
+try { vm.runInContext(i18n, sb); I = sb.window; } catch (e) { check('dock-i18n.js : s\'exécute', false, e.message); }
+const LANGS = ['fr', 'en', 'es', 'it', 'de'], missing = [];
+const walk = (fr, other, where) => {
+  for (const k of Object.keys(fr)) {
+    const a = fr[k], b = other == null ? undefined : other[k];
+    if (b === undefined || b === null || b === '') { if (a !== '' && a != null) missing.push(where + '.' + k); continue; }
+    if (Array.isArray(a)) { if (!Array.isArray(b) || b.length !== a.length) missing.push(where + '.' + k + ' (liste de ' + a.length + ')'); }
+    else if (a && typeof a === 'object') walk(a, b, where + '.' + k);
+  }
+};
+const dicts = Object.keys(I).filter(n => /I18N/.test(n) && I[n] && I[n].fr);
+for (const n of dicts) for (const l of LANGS.slice(1)) walk(I[n].fr, I[n][l], n + '.' + l);
+check('traductions : ' + dicts.join(', ') + ' complets dans les 5 langues', dicts.length >= 2 && missing.length === 0, missing.slice(0, 20).join('\n'));
+
+/* 3. pas de tiret cadratin (règle de rédaction de Paul) dans les textes du jeu */
+const dash = f => read(f).split('\n').map((l, i) => l.includes('—') ? f + ':' + (i + 1) : '').filter(Boolean);
+check('aucun tiret cadratin dans dock.html et dock-i18n.js', !dash('dock.html').length && !dash('dock-i18n.js').length, dash('dock.html').concat(dash('dock-i18n.js')).join('\n'));
+
+/* 4. cache-buster : sans ?v=, les navigateurs gardent l'ancien dock-i18n.js après une mise en ligne */
+check('dock.html charge dock-i18n.js avec un cache-buster ?v=', /<script[^>]+src="dock-i18n\.js\?v=[0-9]{8}[a-z]*"/.test(html));
+
+/* 4 bis. ?debug=1 n'ouvre les crochets __dock* qu'en local : sinon n'importe qui piloterait le jeu depuis l'adresse du vrai site */
+const dbgDef = (html.match(/var DOCK_DBG = [^\n]*/) || [''])[0];
+check('?debug=1 réservé au local (DOCK_DBG limité à localhost, 127.0.0.1, [::1], *.localhost, *.test)', /location\.hostname/.test(dbgDef) && /localhost/.test(dbgDef) && !/\[\?&\]debug=1\/\.test\(location\.search\)\s*\)/.test(html.replace(dbgDef, '')) && (html.match(/\[\?&\]debug=1/g) || []).length === 1,
+  'chaque lecture de debug=1 doit passer par DOCK_DBG (une seule définition, avec le test du nom d\'hôte)');
+/* 4 ter. le toast (message éphémère, z-index au-dessus de la carte de fin) ne doit jamais recevoir de clic, même éteint (opacité 0) :
+   sinon il couvre le bas des boutons Partager / Retenter / Menu (retour de joueur, 2026-12-17) */
+const toastCss = (html.match(/\.toast\{[^}]*\}/) || [''])[0];
+check('le toast ne capte aucun clic (pointer-events:none)', /pointer-events:\s*none/.test(toastCss), toastCss);
+/* 5. classement : l'adresse de prod du Worker, et ?lb= limité à localhost */
+check('LB_PROD pointe vers le vrai Worker', /var LB_PROD = 'https:\/\/dock-leaderboard\.foilhouse\.workers\.dev'/.test(html));
+check('?lb= n\'accepte que localhost (pas de classement détourné par un lien)', /\/\^http:\\\/\\\/\(localhost\|127\\\.0\\\.0\\\.1\):\\d\+\$\//.test(html));
+
+/* 6. piège connu : dans dock.html les lignes sont longues ; un « // commentaire » au milieu d'une ligne avale tout le code qui suit */
+const strip = line => { let out = '', q = '', i = 0;
+  for (; i < line.length; i++) { const c = line[i];
+    if (q) { if (c === '\\') { i++; continue; } if (c === q) q = ''; out += ' '; continue; }
+    if (c === '"' || c === "'" || c === '`') { q = c; out += ' '; continue; }
+    if (c === '\\') { out += '  '; i++; continue; }
+    if (c === '/' && line[i + 1] === '/') return { code: out, comment: line.slice(i + 2) };
+    if (c === '/' && line[i + 1] === '*') { const j = line.indexOf('*/', i + 2); if (j < 0) return { code: out, comment: '' }; out += ' '.repeat(j + 2 - i); i = j + 1; continue; }
+    out += c; }
+  return { code: out, comment: null }; };
+const swallowed = [];
+/* code reconnu après le commentaire : point-virgule collé (« ; » avec une espace avant est de la typographie française), puis instruction, appel ou affectation ; ou accolade fermante en fin de ligne */
+const CODE_AFTER = /((?<=\S);\s*(const|let|var|if|for|while|return|function|await|[\w$.[\]]+\s*\(|[\w$.[\]]+\s*[+\-*/]?=[^=>]))|([\w$.\]]+\s*[+\-*/]?=\s*[^=>\s][^;]*(?<=\S);)|(\)\s*;\s*\}?\s*$)|(\}\s*\)\s*;?\s*$)|(\}\s*$)/;
+const inModule = (() => { const lines = html.split('\n'), out = []; let on = false;
+  for (const [n, l] of lines.entries()) { if (/<script type="module">/.test(l)) on = true; if (on) out.push([n + 1, l]); if (/<\/script>/.test(l)) on = false; } return out; })();
+for (const [n, l] of inModule) {
+  const { code, comment } = strip(l);
+  if (comment === null || !code.trim() || /https?:$/.test(code.trimEnd())) continue;
+  if (CODE_AFTER.test(comment)) swallowed.push('dock.html:' + n + '  //' + comment.slice(0, 110));
+}
+check('aucun « // commentaire » au milieu d\'une ligne suivi de code (le code serait désactivé)', swallowed.length === 0, swallowed.join('\n'));
+/* le détecteur lui-même : il doit voir le piège, et laisser passer les commentaires de fin de ligne et les adresses */
+const det = l => { const { code, comment } = strip(l); return comment !== null && !!code.trim() && CODE_AFTER.test(comment); };
+check('détecteur de commentaire avaleur : attrape les cas connus, ignore les faux positifs',
+  det("  const a = 1; // rayon du foil const b = 2; f(b); }") && det("x(); // à revoir y = 3;") && det("if(k){ go(); // fin } ") && !det("    title: 'Le Dock',   // pas T.title (le titre du garage)") && !det("const u = 'https://x.y/z'; f(u);") && !det("const r = /\\/\\//; f(r);"));
+
+/* 7. la trace derrière le foil a été retirée (retour de Paul) */
+check('pas de « trail.visible = true »', !/trail\.visible\s*=\s*true/.test(html));
+
+/* 8. blocs partagés client/serveur présents (test.py vérifie qu'ils sont identiques) */
+check('blocs DEFI-RULES et PSEUDO-RULES présents dans dock.html', /DEFI-RULES-START[\s\S]+DEFI-RULES-END/.test(html) && /PSEUDO-RULES-START[\s\S]+PSEUDO-RULES-END/.test(html));
+
+console.log(`\n${passes} OK, ${fails} échec(s)`);
+process.exit(fails ? 1 : 0);

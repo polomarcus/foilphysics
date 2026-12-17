@@ -1,0 +1,297 @@
+// Tests de bout en bout du Dock (Playwright, Chromium sans écran, WebGL logiciel SwiftShader) : node _tests/e2e.mjs
+// Sert le site en local (serveur statique Node, port 8792) et le faux classement public (_tests/mock_lb.mjs, port 8791, tout en mémoire).
+// Aucune partie n'est jouée par un robot : la fin de partie est injectée (score, durée) dans une vraie partie du défi, puis la vraie carte de fin s'affiche.
+// Garde : aucune requête vers la prod (workers.dev) ; le test échoue s'il en part une.
+// Option : --headed (voir le navigateur), --only <mot> (ne lancer que les scénarios dont le nom contient ce mot).
+import { chromium } from 'playwright';
+import { mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createMock } from './mock_lb.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..'), OUT = path.join(HERE, 'out');
+const SITE = 'http://localhost:8792', LB = 'http://localhost:8791', ARGS = process.argv.slice(2);
+const ONLY = ARGS.includes('--only') ? ARGS[ARGS.indexOf('--only') + 1] : '';
+const T0 = Date.now(), sec = () => ((Date.now() - T0) / 1000).toFixed(1) + ' s';
+rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
+
+/* ---------- serveurs locaux ---------- */
+/* ports déjà pris : on ne teste pas contre un autre serveur que les nôtres */
+const busy = async u => { try { await fetch(u); return true; } catch (e) { return false; } };
+for (const u of ['http://localhost:8792/', 'http://localhost:8791/top']) if (await busy(u)) { console.log('ÉCHEC port déjà occupé : ' + u + ' (arrête ce serveur, ou relance plus tard)'); process.exit(1); }
+const waitUp = async (url, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { try { const r = await fetch(url); if (r.status < 500) return; } catch (e) {} await new Promise(z => setTimeout(z, 150)); } throw new Error('serveur absent : ' + url); };
+/* site statique servi par Node (python -m http.server perdait des connexions sous la rafale de chargement des modèles 3D : faux échecs) */
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.gltf': 'model/gltf+json', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream', '.css': 'text/css', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain' };
+const site = http.createServer(async (req, res) => {
+  try { const p = decodeURIComponent(new URL(req.url, SITE).pathname), f = path.join(ROOT, p);
+    if (!f.startsWith(ROOT + path.sep)) { res.writeHead(403); return res.end(); }
+    const b = await readFile(f); res.writeHead(200, { 'Content-Type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(b);
+  } catch (e) { res.writeHead(404); res.end(); } });
+site.listen(8792, '127.0.0.1');
+/* faux classement public : code maison factice tiré à chaque passage */
+const mock = createMock(), CODE = mock.code; await mock.listen(8791);
+await waitUp(SITE + '/dock.html'); await waitUp(LB + '/top');
+
+/* ---------- navigateur ---------- */
+/* prodLike : page servie sous un nom d'hôte non local (dock-prod.example, résolu vers 127.0.0.1) pour vérifier ce que voit le vrai site */
+const PROD_HOST = 'dock-prod.example';
+const browser = await chromium.launch({ headless: !ARGS.includes('--headed'), args: ['--host-resolver-rules=MAP ' + PROD_HOST + ' 127.0.0.1', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const prodHits = [];
+/* three.js vient d'unpkg : chaque fichier est téléchargé une seule fois par passage, avec 4 essais, puis servi depuis la mémoire à toutes les pages
+   (une erreur passagère du CDN, réponse sans en-tête CORS, faisait échouer un scénario au hasard) */
+const CDN = new Map();
+const cdnGet = u => { if (!CDN.has(u)) CDN.set(u, (async () => { let last;
+  for (let i = 0; i < 4; i++) { try { const r = await fetch(u); if (r.ok) return { type: r.headers.get('content-type') || 'text/javascript', body: Buffer.from(await r.arrayBuffer()) }; last = 'HTTP ' + r.status; } catch (e) { last = e.message; }
+    await new Promise(z => setTimeout(z, 1000 * (i + 1))); }
+  CDN.delete(u); throw new Error('CDN injoignable après 4 essais : ' + u + ' (' + last + ')'); })()); return CDN.get(u); };
+async function newCtx(name, viewport = { width: 1280, height: 800 }, prodLike = false) {
+  const ctx = await browser.newContext({ viewport, acceptDownloads: true, locale: 'fr-FR' });
+  await ctx.tracing.start({ screenshots: true, snapshots: true });
+  /* garde : jamais la prod */
+  ctx.prodCalls = [];
+  await ctx.route(/workers\.dev|simulator\.foil-house\.com/, r => { const q = r.request().method() + ' ' + r.request().url(); if (prodLike) { ctx.prodCalls.push(q); return r.fulfill({ status: 503, body: '' }); } prodHits.push(q); r.abort(); });
+  await ctx.route(/^https:\/\/unpkg\.com\//, async r => { try { const f = await cdnGet(r.request().url()); await r.fulfill({ status: 200, contentType: f.type, headers: { 'access-control-allow-origin': '*' }, body: f.body }); } catch (e) { console.log('      ' + e.message); await r.abort(); } });
+  /* pas de mesure d'audience depuis les tests */
+  await ctx.route(/goatcounter|gc\.zgo\.at/, r => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+  /* partage natif absent (comme sur un ordinateur) : l'image de story part en téléchargement, qu'on intercepte */
+  await ctx.addInitScript(() => { try { Object.defineProperty(Navigator.prototype, 'canShare', { value: undefined, configurable: true }); } catch (e) {} });
+  ctx.errors = []; ctx.name = name;
+  ctx.on('page', p => watch(ctx, p));
+  return ctx;
+}
+function watch(ctx, page) {
+  /* requêtes en cours : pour dire ce qui bloque si le chargement n'aboutit pas */
+  page.pending = new Set(); page.on('request', r => page.pending.add(r.url())); page.on('requestfinished', r => page.pending.delete(r.url())); page.on('requestfailed', r => page.pending.delete(r.url()));
+  page.on('pageerror', e => ctx.errors.push('pageerror: ' + e.message));
+  /* refus attendus du faux classement (400, 403, 409, 429 : réponses voulues par les scénarios de refus) : pas des erreurs du jeu */
+  page.on('console', m => { const u = m.location().url || ''; if (m.type() !== 'error' || /favicon\.ico/.test(m.text() + u) || (u.startsWith(LB) && /status of 4\d\d/.test(m.text())) || (ctx.prodCalls && /workers\.dev/.test(u))) return; ctx.errors.push('console: ' + m.text().slice(0, 300) + (u ? '  [' + u + ']' : '')); });
+}
+const url = (q = {}) => SITE + '/dock.html?' + new URLSearchParams({ mute: '1', debug: '1', lb: LB, ...q }).toString();
+async function open(page, q) {
+  const u = url(q); if (!u.includes('lb=http%3A%2F%2Flocalhost%3A8791')) throw new Error('adresse sans mock : ' + u);
+  await page.goto(u, { waitUntil: 'load' });
+  /* une seule relance si le chargement reste bloqué (ressource externe lente, three.js vient d'unpkg) ; signalée dans le journal */
+  try { await page.waitForSelector('#boot', { state: 'detached', timeout: 45000 }); }
+  catch (e) { console.log('      (relance du chargement : bloqué après 45 s ; en cours : ' + [...(page.pending || [])].slice(0, 6).join(', ') + ')');
+    await page.reload({ waitUntil: 'load' }); await page.waitForSelector('#boot', { state: 'detached', timeout: 60000 }); }
+}
+/* une partie du défi : vraie partie lancée (ticket demandé au faux classement), puis fin injectée : 2 min de vol écoulées, score et compteurs posés ;
+   la vraie fin de partie du jeu s'exécute à l'image suivante (carte de fin, envoi du score) */
+async function play(page, score = 52000) {
+  await page.evaluate(() => { const t = window.__dockTest(); if (t && t.done) document.getElementById('eagain').click(); else if (!t) document.getElementById('test').click(); });
+  await page.waitForFunction(() => { const t = window.__dockTest(); return t && !t.done && t.lb && t.lb.tk; }, null, { timeout: 20000 });
+  /* départ de la Piouz sauté (rider posé en vol au large), puis 2 min écoulées */
+  await page.evaluate(s => { const t = window.__dockTest(); window.__dockFly(t.x || 0, (t.z || 0) - 12, 0.4); const now = t.fN !== undefined ? t.fN : performance.now();
+    Object.assign(t, { manual: true, mt0: now - 121000, score: s, turns: 31, pumps: 120, airT: 98, vmax: 7.4, falls: 1 }); }, score);
+  await page.waitForSelector('#endc:not(.hide) #elb .emini li', { timeout: 30000 });
+}
+const lbo = page => page.locator('#elb .lbo').textContent();
+async function waitLbo(page, re, ms = 10000) { await page.waitForFunction(r => new RegExp(r).test((document.querySelector('#elb .lbo') || {}).textContent || ''), re.source, { timeout: ms }); }
+const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
+/* clics : chaque point d'une grille 9x5 posée sur chaque contrôle visible doit tomber sur le contrôle lui-même ;
+   sinon un élément (souvent invisible) intercepte le clic. Cas réel : le toast éteint (opacité 0) couvrait le bas des boutons de fin */
+const END_BTNS = ['#eshare', '#eagain', '#emenu', '#ewave', '#elb .esee', '#elb .eform > button:not(.eno)', '#elb .eno', '#elb .lbprv .lk', '#elb input'];
+async function clickable(page, sels, label, min = 1) {
+  await page.waitForTimeout(700);
+  const r = await page.evaluate(sels => { const bad = [], seen = []; for (const sel of sels) for (const e of document.querySelectorAll(sel)) {
+    const b = e.getBoundingClientRect(), cs = getComputedStyle(e); if (b.width < 4 || b.height < 4 || cs.display === 'none' || cs.visibility !== 'visible' || e.closest('.hide')) continue;
+    let n = 0, ok = 0; const by = {}; for (let i = 1; i < 10; i++) for (let j = 1; j < 6; j++) { const x = b.left + b.width * i / 10, y = b.top + b.height * j / 6; if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+      /* coins arrondis (boutons ronds ou en pilule) : un point hors de la forme visible ne compte pas */
+      const rr = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, b.width / 2, b.height / 2), qx = Math.max(0, Math.abs(x - b.left - b.width / 2) - (b.width / 2 - rr)), qy = Math.max(0, Math.abs(y - b.top - b.height / 2) - (b.height / 2 - rr));
+      if (rr && qx * qx + qy * qy > (rr - 1) * (rr - 1)) continue; n++;
+      const t = document.elementFromPoint(x, y); if (t && (t === e || e.contains(t))) ok++; else { const p = t && (t.closest('[id]') || t); const k = p ? (p.id ? '#' + p.id : p.tagName) + '.' + String(p.className).split(' ')[0] : 'rien'; by[k] = (by[k] || 0) + 1; } }
+    seen.push(sel); if (n && ok < n) bad.push(sel + ' ' + Math.round(100 * ok / n) + ' % (couvert par ' + JSON.stringify(by) + ')'); } return { bad, seen: seen.length }; }, sels);
+  assert(r.seen >= min && !r.bad.length, label + ' : contrôles en partie non cliquables (' + r.seen + ' vérifiés) :\n  ' + r.bad.join('\n  '));
+}
+/* fantômes : aucun élément invisible (opacité cumulée quasi nulle) ne doit recevoir de clic */
+async function noGhost(page, label) {
+  const g = await page.evaluate(() => { const out = []; for (const e of document.body.querySelectorAll('*')) { const cs = getComputedStyle(e); if (cs.pointerEvents === 'none' || cs.visibility !== 'visible' || cs.display === 'none' || /blink/.test(cs.animationName)) continue;
+    const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
+    let op = 1; for (let q = e; q && q !== document.body; q = q.parentElement) op *= +getComputedStyle(q).opacity; if (op > 0.05) continue;
+    const t = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)));
+    if (t && (t === e || e.contains(t))) out.push((e.id ? '#' + e.id : e.tagName) + '.' + String(e.className).split(' ')[0]); } return out; });
+  assert(!g.length, label + ' : éléments invisibles qui reçoivent les clics : ' + g.join(', '));
+}
+/* comme après un vrai message en jeu (pêcheur, story) : le toast éteint garde son texte et sa place */
+const toastTrace = page => page.evaluate(() => { const t = document.getElementById('toast'); t.textContent = '🎣 Le pêcheur : « Belle prise ! Allez, je te ramène au bord. » 📲 Image enregistrée'; t.classList.remove('on'); });
+
+/* ---------- scénarios ---------- */
+const tests = [];
+const test = (name, fn) => tests.push({ name, fn });
+let shared = null;   // contexte bureau partagé par les scénarios du défi (une seule partie jouée pour plusieurs vérifications)
+
+test('chargement : aucune erreur, écran de chargement retiré, encart du défi vide', async () => {
+  const ctx = await newCtx('accueil'), page = await ctx.newPage();
+  await open(page, { lang: 'fr' });
+  await page.waitForSelector('#lbside:not(.hide)', { timeout: 15000 });
+  const t = await page.locator('#lbside').innerText();
+  assert(/Défi du jour/.test(t) && /premier/i.test(t), 'encart vide attendu (« Sois le premier »), obtenu : ' + t);
+  assert(await page.evaluate(() => !!window.__gl && window.__gl.getContext().isContextLost() === false), 'WebGL indisponible');
+  await done(ctx, page);
+});
+
+test('accueil avec données : top 3 du jour dans l\'encart', async () => {
+  await fetch(LB + '/demo', { method: 'POST' });
+  const ctx = await newCtx('accueil-donnees'), page = await ctx.newPage();
+  await open(page, { lang: 'fr' });
+  await page.waitForSelector('#lbside:not(.hide) .lbs3 li .sc', { timeout: 15000 });
+  const n = await page.locator('#lbside .lbs3 li .sc').count();
+  assert(n === 3, '3 lignes attendues, obtenu ' + n);
+  await done(ctx, page);
+});
+
+test('garage Carve : bouton 🏆 Classement et classement du jour', async () => {
+  const ctx = await newCtx('garage'), page = await ctx.newPage();
+  await open(page, { lang: 'fr' });
+  await page.click('#tabs [data-k=carve]');
+  await page.waitForSelector('#lbb', { state: 'visible', timeout: 10000 });
+  assert(/Classement/.test(await page.locator('#lbb').innerText()), 'bouton « Classement » absent');
+  await page.click('#lbb');
+  await page.waitForSelector('#lbm:not(.hide) #lbl li', { timeout: 10000 });
+  assert((await page.locator('#lbm .lbspot').innerText()).length > 8, 'titre de la mer du jour absent');
+  assert(/Nouveau défi dans/.test(await page.locator('#lbm .lbmeta').innerText()), 'compte à rebours absent du classement');
+  await page.click('#lbm .lbprv .lk');
+  assert(/@foilhouse/.test(await page.locator('#lbm .lbprv small').innerText()), 'texte de confidentialité absent');
+  await done(ctx, page);
+});
+
+test('défi : carte de fin (classement intégré, comparaison, série 🔥, compte à rebours, confidentialité)', async () => {
+  const ctx = shared = await newCtx('defi'), page = await ctx.newPage(); ctx.page = page;
+  await open(page, { lang: 'fr', mode: 'carve' });
+  await play(page, 52000);
+  const E = page.locator('#elb');
+  assert(await E.locator('.emini li').count() >= 3, 'mini-classement trop court');
+  assert((await E.locator('.ecmp').innerText()).length > 10, 'phrase de comparaison absente');
+  assert(await E.locator('.eform input:not(.ecode)').isVisible(), 'champ pseudo absent');
+  const stk = await E.locator('.estk').innerText();
+  assert(/🔥/.test(stk) && /Nouveau défi dans/.test(stk), 'ligne série / compte à rebours : ' + stk);
+  await toastTrace(page);
+  await clickable(page, END_BTNS, 'carte de fin avant envoi', 6);
+  await E.locator('.eform .lbprv .lk').click();
+  assert(/@foilhouse/.test(await E.locator('.eform .lbprv small').innerText()), 'confidentialité');
+  await clickable(page, END_BTNS, 'carte de fin, confidentialité ouverte', 6);
+  await noGhost(page, 'carte de fin');
+});
+
+test('défi : pseudo réservé, code faux refusé, bon code accepté (« Score envoyé »)', async () => {
+  const page = shared.page, E = page.locator('#elb');
+  await E.locator('.eform input:not(.ecode)').fill('foilhouse');
+  await page.waitForSelector('#elb .ecode', { state: 'visible', timeout: 3000 });
+  await E.locator('.ecode').fill('faux-code');
+  await E.locator('.eform > button:not(.eno)').first().click();
+  await waitLbo(page, /Code maison incorrect/);
+  await E.locator('.ecode').fill(CODE);
+  await E.locator('.eform > button:not(.eno)').first().click();
+  await waitLbo(page, /Score envoyé/);
+  await clickable(page, END_BTNS, 'carte de fin après envoi accepté', 4);
+  assert(/@foilhouse/.test(await E.locator('.emini li.me').innerText()), 'ma ligne absente du mini-classement');
+});
+
+test('défi : carte story 1080x1920 (PNG téléchargé)', async () => {
+  const page = shared.page;
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('#eshare')]);
+  const f = path.join(OUT, 'story.png'); await dl.saveAs(f);
+  const b = readFileSync(f), w = b.readUInt32BE(16), h = b.readUInt32BE(20);
+  assert(b.slice(1, 4).toString() === 'PNG' && w === 1080 && h === 1920, 'PNG 1080x1920 attendu, obtenu ' + w + 'x' + h);
+  assert(b.length > 150000, 'image presque vide (' + b.length + ' octets)');
+  /* le contenu : rendu à nouveau dans la page, pixels du score et du bandeau « Bats-moi » non vides */
+  const px = await page.evaluate(() => { const k = window.__dockShare(), c = k.getContext('2d'), at = (x, y) => Array.from(c.getImageData(x, y, 1, 1).data); return { pill: at(540, 1460), card: at(120, 900) }; });
+  assert(px.pill[0] > 200 && px.pill[1] > 150, 'bandeau « Bats-moi » absent : ' + px.pill);
+});
+
+test('défi : score invraisemblable refusé avec un message clair', async () => {
+  const page = shared.page;
+  await play(page, 5000000);
+  await waitLbo(page, /hors des limites du classement, pas enregistré/);
+  assert(!/invraisemblable|refusé/i.test(await lbo(page)), 'message de refus accusateur : ' + await lbo(page));
+  /* après un refus, les boutons de fin restent utilisables (retour de joueur : « seule la touche Échap permet de sortir ») */
+  await toastTrace(page);
+  await clickable(page, END_BTNS, 'carte de fin après refus', 6);
+  await noGhost(page, 'carte de fin après refus');
+  await page.locator('#elb .eno').click();
+  await clickable(page, END_BTNS, 'carte de fin, jouer sans classement', 4);
+  for (const b of ['#eshare', '#eagain', '#emenu']) await page.click(b, { trial: true, timeout: 3000 });
+  await page.click('#emenu');
+  await page.waitForSelector('#endc.hide', { state: 'attached', timeout: 5000 });
+  await done(shared, page);
+});
+
+/* retour de joueur : « l'encart du défi est au-dessus des réglages de la houle et du stab, on ne peut pas les modifier » */
+for (const vp of [[1920, 910], [1280, 800], [1024, 768]]) test('réglages ' + vp.join('x') + ' : panneau houle/stab/poids entièrement cliquable, encart du défi masqué', async () => {
+  await fetch(LB + '/demo', { method: 'POST' });
+  const ctx = await newCtx('reglages-' + vp[0], { width: vp[0], height: vp[1] }), page = await ctx.newPage();
+  await open(page, { lang: 'fr' });
+  await noGhost(page, 'accueil');
+  await page.evaluate(() => document.querySelector('#tabs [data-k=carve]').click());
+  await page.waitForSelector('#lbside:not(.hide)', { timeout: 15000 });
+  await toastTrace(page);
+  /* la bulle de la Prof apparaît en fondu : on attend la fin de l'animation d'entrée */
+  await page.waitForTimeout(2500);
+  await noGhost(page, 'garage');
+  await clickable(page, ['#prev', '#next', '#setb', '#lbb', '#test', '#lbside button'], 'garage', 4);
+  await page.click('#setb');
+  await page.waitForSelector('#lbside.hide', { state: 'attached', timeout: 3000 });
+  await clickable(page, ['.set button', '.set input', '.set select'], 'panneau de réglages ouvert', 6);
+  await page.click('#setb');
+  await page.waitForSelector('#lbside:not(.hide)', { timeout: 3000 });
+  await done(ctx, page);
+});
+
+test('vrai site simulé (nom d\'hôte non local) : ?debug=1 sans effet, classement de prod par défaut', async () => {
+  const ctx = await newCtx('prod-like', undefined, true), page = await ctx.newPage();
+  await page.goto('http://' + PROD_HOST + ':8792/dock.html?' + new URLSearchParams({ mute: '1', debug: '1', lang: 'fr' }), { waitUntil: 'load' });
+  await page.waitForSelector('#boot', { state: 'detached', timeout: 90000 });
+  const h = await page.evaluate(() => ({ dbg: window.DOCK_DBG, hooks: Object.keys(window).filter(k => /^__(dock|gl|scene|cam|vid|cls|drops|QUAL|BLOOM)/.test(k)) }));
+  assert(h.dbg === false && !h.hooks.length, 'crochets de test exposés hors local : ' + JSON.stringify(h));
+  /* sans ?lb=, le jeu vise le vrai Worker : ces appels sont interceptés ici (réponse 503 locale), rien ne sort */
+  await page.waitForTimeout(3000);
+  assert(ctx.prodCalls.every(q => /^GET https:\/\/dock-leaderboard\.foilhouse\.workers\.dev\/top\?/.test(q)), 'appels inattendus : ' + JSON.stringify(ctx.prodCalls.slice(0, 3)));
+  await done(ctx, page);
+});
+
+/* téléphone couché, 5 langues : carte de fin entière à l'écran, aucun texte manquant */
+for (const lang of ['fr', 'en', 'es', 'it', 'de']) test('mobile 812x375 [' + lang + '] : carte de fin sans débordement ni texte manquant', async () => {
+  const ctx = await newCtx('mobile-' + lang, { width: 812, height: 375 }), page = await ctx.newPage();
+  await ctx.addInitScript(() => { try { localStorage.setItem('dock-lb-pseudo', 'e2e.rider'); localStorage.setItem('dock-lb-tok', 'e2etoken0123456789ab'); } catch (e) {} });   // même appareil pour les 5 langues : même jeton, donc même propriétaire du pseudo
+  await open(page, { lang, mode: 'carve' });
+  await play(page, 41000);
+  await page.waitForSelector('#elb .lbo.ok', { timeout: 10000 });
+  await toastTrace(page);
+  await clickable(page, END_BTNS, 'carte de fin mobile', 4);
+  const r = await page.evaluate(() => { const e = document.getElementById('endc'), b = e.getBoundingClientRect(), over = [...e.querySelectorAll('*')].filter(x => { const q = x.getBoundingClientRect(); return q.width && (q.right > innerWidth + 1 || q.left < -1 || q.bottom > innerHeight + 1); }).map(x => x.className || x.tagName).slice(0, 5);
+    return { b: [b.top, b.bottom, b.left, b.right], over, txt: e.innerText }; });
+  assert(!/undefined|NaN|\{[a-z]+\}/.test(r.txt), 'texte manquant : ' + (r.txt.match(/.{0,40}(undefined|NaN|\{[a-z]+\}).{0,40}/) || [])[0]);
+    /* la carte est inclinée (skew) : sa boîte déborde de quelques pixels par construction ; le contenu, lui, doit tenir */
+  assert(r.b[0] >= -1 && r.b[1] <= 376 && r.b[2] >= -8 && r.b[3] <= 820 && !r.over.length, 'carte de fin hors écran : ' + JSON.stringify(r));
+  await done(ctx, page);
+});
+
+/* ---------- exécution ---------- */
+async function done(ctx, page) {
+  if (page) await page.screenshot({ path: path.join(OUT, ctx.name + '.png') }).catch(() => {});
+  const errs = ctx.errors.splice(0);
+  await ctx.tracing.stop().catch(() => {}); await ctx.close();
+  assert(!errs.length, 'erreurs dans la console :\n  ' + errs.join('\n  '));
+}
+let fails = 0;
+for (const t of tests) {
+  if (ONLY && !t.name.includes(ONLY)) continue;
+  const t1 = Date.now();
+  try { await t.fn(); console.log('OK    ' + t.name + '  (' + ((Date.now() - t1) / 1000).toFixed(1) + ' s)'); }
+  catch (e) {
+    fails++; console.log('ÉCHEC ' + t.name + '\n      ' + String(e.message).split('\n').join('\n      '));
+    /* traces pour comprendre : capture de chaque page ouverte, trace Playwright (npx playwright show-trace) */
+    for (const c of browser.contexts()) { for (const [i, p] of c.pages().entries()) await p.screenshot({ path: path.join(OUT, 'echec-' + (c.name || 'ctx') + '-' + i + '.png') }).catch(() => {});
+      await c.tracing.stop({ path: path.join(OUT, 'trace-' + (c.name || 'ctx') + '.zip') }).catch(() => {}); await c.close().catch(() => {}); }
+    if (shared && t.name.startsWith('défi')) shared = shared.page && !shared.page.isClosed() ? shared : null;
+  }
+}
+if (shared && shared.page && !shared.page.isClosed()) await shared.close().catch(() => {});
+await browser.close();
+if (prodHits.length) { fails++; console.log('ÉCHEC garde prod : requêtes vers la prod bloquées\n      ' + prodHits.join('\n      ')); }
+else console.log('OK    garde prod : aucune requête vers workers.dev ni simulator.foil-house.com');
+console.log(`\n${tests.filter(t => !ONLY || t.name.includes(ONLY)).length - fails + (prodHits.length ? 1 : 0)} scénario(s) OK, ${fails} échec(s), ${sec()}. Captures : _tests/out/`);
+site.close(); await mock.close();
+process.exit(fails ? 1 : 0);
