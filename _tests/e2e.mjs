@@ -197,8 +197,9 @@ test('défi : carte story 1080x1920 (PNG téléchargé)', async () => {
   assert(b.slice(1, 4).toString() === 'PNG' && w === 1080 && h === 1920, 'PNG 1080x1920 attendu, obtenu ' + w + 'x' + h);
   assert(b.length > 150000, 'image presque vide (' + b.length + ' octets)');
   /* le contenu : rendu à nouveau dans la page, pixels du score et du bandeau « Bats-moi » non vides */
-  const px = await page.evaluate(() => { const k = window.__dockShare(), c = k.getContext('2d'), at = (x, y) => Array.from(c.getImageData(x, y, 1, 1).data); return { pill: at(540, 1460), card: at(120, 900) }; });
-  assert(px.pill[0] > 200 && px.pill[1] > 150, 'bandeau « Bats-moi » absent : ' + px.pill);
+  const px = await page.evaluate(() => { const k = window.__dockShare(), c = k.getContext('2d'), at = (x, y) => Array.from(c.getImageData(x, y, 1, 1).data); let pill = null; for (let y = 1100; y < 1900 && !pill; y += 4) { const p = at(540, y); if (p[0] > 200 && p[1] > 150 && p[2] < 120) pill = [y].concat(p); } return { pill, card: at(120, 900) }; });
+  /* le bandeau jaune est cherché sur toute la moitié basse : sa hauteur dépend des lignes affichées (série 🔥 ou non) */
+  assert(px.pill, 'bandeau « Bats-moi » absent de la moitié basse de l\'image');
 });
 
 test('défi : score invraisemblable refusé avec un message clair', async () => {
