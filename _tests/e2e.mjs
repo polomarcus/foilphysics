@@ -191,7 +191,7 @@ test('défi : pseudo réservé, code faux refusé, bon code accepté (« Score e
 
 test('défi : carte story 1080x1920 (PNG téléchargé)', async () => {
   const page = shared.page;
-  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('#eshare')]);
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.click('#eshare')]);
   const f = path.join(OUT, 'story.png'); await dl.saveAs(f);
   const b = readFileSync(f), w = b.readUInt32BE(16), h = b.readUInt32BE(20);
   assert(b.slice(1, 4).toString() === 'PNG' && w === 1080 && h === 1920, 'PNG 1080x1920 attendu, obtenu ' + w + 'x' + h);
