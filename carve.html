@@ -2164,18 +2164,28 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
       atlBrandsUI(); if(ATL.args) drawAtlas(...ATL.args); atlHash(); }));
   }
   // 🔗 lien direct par marque : carve.html#atlas-axis, #atlas-alpine-foil… (l'adresse suit le filtre, sans recharger)
-  const brandSlug = B => B.n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const slugOf = n => n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const brandSlug = B => slugOf(B.n);
+  const wingSlug = n => slugOf(n.replace(/\+/g, ' plus'));   // « Barracuda L+ » ≠ « Barracuda L »
+  // 🔗 ailes épinglées (tableau de comparaison) aussi dans l'adresse, après « / » (demande Paul, 21 déc. 2026) :
+  // carve.html#atlas-alpine-foil/alpine-foil-rsx-carve-1100+alpine-foil-rsx-1400-g2 → le lien partagé rouvre la même comparaison
+  function wingBySlug(sl){
+    for(const B of ATL_BRANDS) for(const w of B.w){ const n = B.n+' '+w[0]; if(wingSlug(n) === sl) return {n, b: w[1], S: w[2]}; }
+    return null;
+  }
   function atlHash(){
-    const sl = ATL.sel.map(k => brandSlug(ATL_BRANDS.find(x => x.k === k)));
+    const sl = ATL.sel.map(k => brandSlug(ATL_BRANDS.find(x => x.k === k))), ps = (ATL.pins || []).map(q => wingSlug(q.n));
     const h = ATL.full ? '#carte' : '#atlas';   // #carte = carte en plein écran (lien partageable)
-    try{ history.replaceState(null, '', location.pathname + location.search + (sl.length ? h+'-'+sl.join('+') : h)); }catch(e){}
+    try{ history.replaceState(null, '', location.pathname + location.search + (sl.length ? h+'-'+sl.join('+') : h) + (ps.length ? '/'+ps.join('+') : '')); }catch(e){}
   }
   function atlFromHash(){
-    const m = /^#(atlas|carte)(?:-(.+))?$/.exec(location.hash); if(!m) return;
+    const m = /^#(atlas|carte)(?:-([^\/]+))?(?:\/(.+))?$/.exec(location.hash); if(!m) return;
     const ks = (m[2] || '').split('+').map(sl => (ATL_BRANDS.find(x => brandSlug(x) === sl) || {}).k).filter(Boolean);
+    const pins = (m[3] || '').split('+').map(wingBySlug).filter(Boolean).slice(0, 8);
+    ATL.pins = pins;   // l'adresse fait foi : sans « / », pas d'aile épinglée
     if(m[1] === 'carte'){ if(RANK.view === 'rank') rankView('map'); ATL.sel = ks; atlBrandsUI(); if(!ATL.full && ATL.kit) ATL.kit.full(true); else if(ATL.args) drawAtlas(...ATL.args); return; }
-    if(!ks.length) return;
-    if(RANK.view === 'rank') rankView('map');   // lien partagé avec des marques → la carte, même sur téléphone
+    if(!ks.length && !pins.length) return;
+    if(RANK.view === 'rank') rankView('map');   // lien partagé avec des marques ou des ailes → la carte, même sur téléphone
     ATL.sel = ks; atlBrandsUI(); if(ATL.args) drawAtlas(...ATL.args);
     const sec = $('atlas'); if(sec) setTimeout(() => sec.scrollIntoView(), 50);
   }
@@ -2321,7 +2331,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     if(ATL.args) drawAtlas(...ATL.args); rankUI(); });
   document.addEventListener('keydown', e => { if((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('#atl-rank li')){ e.preventDefault(); e.target.click(); } });
   { let v0 = null; try{ v0 = localStorage.getItem('lcw-carve-view'); }catch(e){}
-    if(/^#(carte|atlas-.)/.test(location.hash)) v0 = 'map';   // lien partagé avec des marques (#atlas-takoon, #carte-…) → toujours la carte
+    if(/^#(carte|atlas[-\/].)/.test(location.hash)) v0 = 'map';   // lien partagé avec des marques (#atlas-takoon, #carte-…) → toujours la carte
     setTimeout(() => rankView(v0 === 'rank' || v0 === 'map' ? v0 : 'map'), 0); }
   function drawAtlas(b, S, kg, H){
     ATL.args = [b, S, kg, H];
@@ -2840,7 +2850,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
       let i = S.pins.findIndex(q => same(q, p));
       used();
       if(i < 0 && window.gcEv) gcEv('fiche/'+p.wing.n, 'Fiche épinglée : '+p.wing.n);   // quelles ailes on regarde de près
-      if(i < 0){ S.pins.push({n: p.wing.n, b: p.b, S: p.S}); if(S.pins.length > 8) S.pins.shift(); i = S.pins.length - 1; K.redraw(); }
+      if(i < 0){ S.pins.push({n: p.wing.n, b: p.b, S: p.S}); if(S.pins.length > 8) S.pins.shift(); i = S.pins.length - 1; K.redraw(); if(K.hash) K.hash(); }
       const el = pe && pe.querySelector('.pin-card[data-i="'+i+'"]'); if(!el) return;
       el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
       // la fiche doit se voir sans perdre la carte : on ne défile que si elle est sous l'écran, juste assez
@@ -2850,7 +2860,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     if(pe) pe.addEventListener('click', e => {
       const so = e.target.closest('[data-sort]'); if(so){ S.sort = so.dataset.sort; K.redraw(); window.gcEv && gcEv('carte/tri-'+(S.sort || 'ajout')); return; }
       const x = e.target.closest('[data-pin]'), tr = e.target.closest('[data-try-pin]');
-      if(x){ const v = x.dataset.pin; S.pins = v === 'all' ? [] : S.pins.filter((q, i) => i !== +v); K.redraw(); }
+      if(x){ const v = x.dataset.pin; S.pins = v === 'all' ? [] : S.pins.filter((q, i) => i !== +v); K.redraw(); if(K.hash) K.hash(); }
       else if(tr){ const q = S.pins[+tr.dataset.tryPin]; if(!q) return; window.gcEv && gcEv('essayer'+(tr.dataset.slot ? '-aile-'+tr.dataset.slot : '')+'/'+q.n, 'Essayer : '+q.n); if(S.full) full(false); K.tryIt(q.b, q.S, tr.dataset.slot || undefined, q.n); }   // plein écran : on en sort, sinon le simulateur reste caché dessous
     });
     // qualité 0 → 1 d'un chiffre : couleur rouge → jaune → vert, et barre de la même longueur (la couleur n'est jamais seule)
