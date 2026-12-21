@@ -3030,10 +3030,10 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
         {k: t('Envergure','Span'), v: num(b, b % 1 ? 1 : 0)+'&nbsp;cm'},   // envergure et surface sur 2 lignes (retour : plus lisible que « 111 cm · 1 130 cm² »)
         {k: t('Surface','Area'), v: num(S)+'&nbsp;cm²'},
         {k: 'AR', v: num(ar, 1)},
-        // q = qualité 0 → 1 (couleur rouge → jaune → vert + barre) : « vole dès » bas = vert (facile)
+        // q = qualité 0 → 1 (couleur rouge → jaune → vert + barre) ; Démarrage = score takeoffScore (vitesse + watts + stab), la vitesse en petit
         {k: t('Maniabilité','Maneuverability'), v: man, q: cl(man/100)},
         {k: t('Glisse','Glide'), v: gl, q: cl(gl/100)},
-        {k: t('Vole dès','Flies from'), v: '~'+vf+'&nbsp;km/h', q: cl(grad(vf, 19, 11))},
+        (to => ({k: t('Démarrage','Takeoff'), v: to+' <small style="opacity:.75;font-weight:600">· ~'+vf+'&nbsp;km/h</small>', q: cl(to/100)}))(takeoffScore(b, S, g.kg)),
         {k: t('Session','Session'), v: ses.unlimited ? t('longtemps','long') : '~'+Math.max(1, Math.round(ses.min))+'&nbsp;min', q: ses.unlimited ? 1 : cl(grad(Math.log(Math.max(1, ses.min)), Math.log(2), Math.log(60)))},
         {k: t('Zone','Zone'), v: zk ? t(ATL_CAT[zk].sfr, ATL_CAT[zk].sen) : '—'}]; };
     // barre « mes réglages » résumée : chaque bouton passe à la valeur suivante (mêmes data-rc que les réglages complets)
