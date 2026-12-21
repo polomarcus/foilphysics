@@ -611,6 +611,8 @@ const liftoffKmh = (S_cm2, WKG) => Math.round(Math.sqrt((WKG*9.81)/(0.5*1025*(S_
 function takeoffPower(b_cm, S_cm2, WKG){ const W = WKG*9.81, S = S_cm2/1e4, AR = b_cm*b_cm/S_cm2, v = Math.sqrt(W/(0.5*1025*S*1.2))*1.15, CL = 1.2/(1.15*1.15), q = W/(S*CL);
   return (W*CL/(Math.PI*0.9*AR) + q*(S*0.012 + 0.0008))*v/0.7; }
 const stabStart = () => Math.max(-8, Math.min(6, (ST.stab - 90)/6));
+// 🚀 score Décoller : même formule que takeoffScore de carve.html (bornes 22 → 7 km/h et 400 → 80 W, vitesse non arrondie, 21 déc. 2026)
+const takeoffScore = (b, S, WKG) => clamp(50*(22 - Math.sqrt((WKG*9.81)/(0.5*1025*(S/1e4)*1.2))*3.6*1.15)/15 + 50*(400 - takeoffPower(b, S, WKG))/320 + stabStart());
 const clamp = v => Math.max(0, Math.min(100, Math.round(v)));
 const glideScore = (b, S) => clamp((520 - cruiseState(b, S, ST.kg).P)/2.8);
 function waveSession(b_cm, S_cm2, WKG, H){
@@ -632,7 +634,7 @@ function applyUI(){
   $('back').textContent = T.prof; $('test').textContent = T.test; $('cont').textContent = T.cont; $('tback').textContent = T.back; document.querySelector('.dlg .who').textContent = T.who;
 }
 function scores(b, S){
-  const man = manOf(b, S), vl = liftoffKmh(S, ST.kg), take = clamp(50*(22 - vl)/13 + 50*(400 - takeoffPower(b, S, ST.kg))/230 + stabStart());
+  const man = manOf(b, S), vl = liftoffKmh(S, ST.kg), take = takeoffScore(b, S, ST.kg);
   const ses = waveSession(b, S, ST.kg, ST.H), sesS = clamp(100*Math.log(1 + Math.min(ses, 60))/Math.log(61));
   return [{k: T.stats[0], v: man, t: man + '/100', c: '#c084fc'}, {k: T.stats[1], v: take, t: '~' + vl + ' km/h', c: '#fbbf24'},
           {k: T.stats[2], v: glideScore(b, S), t: glideScore(b, S) + '/100', c: '#38bdf8'}, {k: T.stats[3], v: sesS, t: ses >= 60 ? T.hourPlus : '~' + Math.max(1, Math.round(ses)) + ' min', c: '#6ee7b7'}];

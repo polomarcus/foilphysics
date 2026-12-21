@@ -1037,6 +1037,14 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     return (Di + Dp)*v/0.7;
   }
 
+  // 🚀 Score « Décoller » (0-100) : moitié VITESSE de décollage (22 → 7 km/h) + moitié WATTS pour voler à cette vitesse
+  // (400 → 80 W), + le stab. Bornes élargies le 21 déc. 2026 (avant : 9 km/h et 170 W, calées à 85 kg) : 35 % des ailes
+  // plafonnaient à 100 à 65 kg, 10 % à 80 kg ; maintenant 3 et 1. Vitesse exacte (non arrondie) : plus de sauts de 5 points.
+  function takeoffScore(b_cm, S_cm2, WKG){
+    const vl = Math.sqrt((WKG*9.81)/(0.5*1025*(S_cm2/1e4)*1.2))*3.6*1.15;
+    return Math.max(0, Math.min(100, Math.round(50*(22 - vl)/15 + 50*(400 - takeoffPower(b_cm, S_cm2, WKG))/320 + stabStart())));
+  }
+
   /* ---------- animation : un carve sur la face d'une vague, piloté par le score de maniabilité ---------- */
   // Vague vue de face qui déroule vers la droite (tube à gauche, épaule à droite), caméra en
   // travelling qui suit le rider. Trajectoire : le CAP oscille, θ(s) = θmax·sin(2π·s/P) — pas une
@@ -1842,6 +1850,8 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     const H = waveH(), key = kg+'|'+H+'|'+rearBonus()+'|'+stabStart(); if(WC_CACHE[key]) return WC_CACHE[key];   // la maniabilité affichée inclut le stab
     const AR = H <= 0.5 ? 9.5 : H <= 1 ? 9 : 8.5, vw = Math.sqrt(22*H);
     const ag = (b, S) => 100*(30 - S*b*b/1e6)/26;
+    // équilibre maniabilité / démarrage gardé sur les ANCIENNES bornes (9 km/h, 170 W) pour ne pas déplacer l'aile conseillée ;
+    // le score affiché (toS) est celui de takeoffScore
     const to = (b, S) => 50*(22 - Math.sqrt((kg*9.81)/(0.5*1025*(S/1e4)*1.2))*3.6*1.15)/13 + 50*(400 - takeoffPower(b, S, kg))/230 + stabStart();
     const Sfor = v => kg*9.81*1.3225/(0.5*1025*1.2*v*v)*1e4;              // surface qui te porte dès v (m/s)
     let lo = 500, hi = 2600;
@@ -1850,7 +1860,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     if(H <= 1) S = Math.max(S, Sfor(vw)); else S = Sfor(0.75*vw);
     S = Math.max(600, Math.min(2200, S));                                    // dans les plages des curseurs
     const b = Math.max(70, Math.min(150, Math.sqrt(AR*S))), clamp = x => Math.max(0, Math.min(100, Math.round(x)));
-    return WC_CACHE[key] = {b:Math.round(b), S:Math.round(S/10)*10, ar:b*b/S, ag:manOf(b, S), to:clamp(to(b,S)),
+    return WC_CACHE[key] = {b:Math.round(b), S:Math.round(S/10)*10, ar:b*b/S, ag:manOf(b, S), to:clamp(to(b,S)), toS:takeoffScore(b, S, kg),
       pumpS:Math.round(Sfor(0.9*vw)/50)*50, pumpB:Math.round(Math.sqrt(13*Sfor(0.9*vw))/5)*5};   // aile de pump qui part toute seule (houle molle)
   }
   function wcCarve(){
@@ -1861,11 +1871,11 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
                : t('c\'est la vague qui te lance : tout pour la maniabilité','the wave launches you: everything for maneuverability');
     wcDraw(gid('wc'), {acc:'#c084fc', title:'carve · '+wl,
       sub: t('pour ','for ')+kg+' kg '+t('(curseur 🧍) · ','(🧍 slider) · ')+rule,
-      chips:[{v:c.b+' cm', l:t('envergure','span')}, {v:c.S+' cm²', l:t('surface','area')}, {v:'AR '+num(c.ar,1), l:''}, {v:c.ag+' · '+c.to, l:t('maniabilité · démarrage','maneuverability · takeoff')},
+      chips:[{v:c.b+' cm', l:t('envergure','span')}, {v:c.S+' cm²', l:t('surface','area')}, {v:'AR '+num(c.ar,1), l:''}, {v:c.ag+' · '+c.toS, l:t('maniabilité · démarrage','maneuverability · takeoff')},
              (() => { const ss = waveSession(c.b, c.S, kg, H); return {v:ss.unlimited ? t('longtemps','long') : '~'+ss.n+' '+t('vague'+(ss.n > 1 ? 's' : ''),'wave'+(ss.n > 1 ? 's' : '')), l:t('session (ton niveau, ton stab)','session (your level, your stab)')}; })()],
       btns:[{l:t('🎛️ Essayer ce combo','🎛️ Try this combo'), fn:()=>{ gid('i-b').value = c.b; gid('i-s').value = Math.round(c.S/5)*5; gid('i-s').dispatchEvent(new Event('input')); }}],
       head:[t('poids','weight'), t('envergure','span'), t('surface','area'), 'AR', t('maniabilité','maneuverability'), t('démarrage','takeoff')],
-      rows: WC_KG.map(k => { const r = carveBest(k); return {on:Math.abs(k-kg) < 7.5, c:[k+' kg', r.b+' cm', r.S+' cm²', num(r.ar,1), r.ag, r.to]}; }),
+      rows: WC_KG.map(k => { const r = carveBest(k); return {on:Math.abs(k-kg) < 7.5, c:[k+' kg', r.b+' cm', r.S+' cm²', num(r.ar,1), r.ag, r.toS]}; }),
       note: (H <= 0.5 ? t('🌀 Tu veux plutôt <b>enchaîner</b> que tourner ? Une aile de pump à grande envergure (à '+kg+' kg : ~'+c.pumpB+' cm · ~'+c.pumpS+' cm²) part toute seule et glisse d\'une vague à l\'autre — peu vive, mais c\'est la glisse qui fait la session en petite houle. ','🌀 Rather <b>link waves</b> than turn? A long-span pump wing (at '+kg+' kg: ~'+c.pumpB+' cm · ~'+c.pumpS+' cm²) takes off by itself and glides from one wave to the next — not lively, but in small swell glide makes the session. ') : '')
         + t('Estimation avec les formules de la page ; vitesse de la vague ≈ √(22 × hauteur). Ordres de grandeur : la période, le fond et ton angle sur la face comptent aussi.','Estimate from this page\'s formulas; wave speed ≈ √(22 × height). Orders of magnitude: period, bottom and your angle on the face matter too.')});
   }
@@ -3146,11 +3156,12 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     // Drive : petite surface (charge alaire) MAIS aussi corde large / AR bas (l'aile « mord » et pousse) → n'est plus
     // le miroir exact du démarrage. Un profil très élancé (AR haut) glisse mais accroche moins pour projeter.
     const drive    = clamp(100*(2200-S)/1600 - 4*(ar-9));
-    // Facilité de démarrage = moitié VITESSE de démarrage (22 → 9 km/h) + moitié WATTS pour voler à cette vitesse
-    // (400 → 170 W). La vitesse seule recommandait une « brique » AR 4 ; les watts seuls, une lame AR 17 qui ne
-    // démarre qu'à 17 km/h. Calage à 85 kg : LD 140 ≈ 90, Jam 1600 ≈ 82, RSX 1100 ≈ 62, Axis 890 ≈ 37, brique ≈ 40.
+    // Facilité de démarrage = moitié VITESSE de démarrage (22 → 7 km/h) + moitié WATTS pour voler à cette vitesse
+    // (400 → 80 W), voir takeoffScore. La vitesse seule recommandait une « brique » AR 4 ; les watts seuls, une lame AR 17 qui ne
+    // démarre qu'à 17 km/h. Calage à 85 kg, stab 90 (bornes du 21 déc. 2026, voir takeoffScore) : HA Lift 2000 ≈ 72, Jam 1600 ≈ 64,
+    // RSX 1400 G2 ≈ 63, RSX 1060 ≈ 51, RSX Carve 820 ≈ 34, brique AR 4 ≈ 34, Axis Surge 890 ≈ 31.
     const toW      = takeoffPower(b, S, kg);
-    const takeoff  = clamp(50*(22 - liftoffKmh(S, kg))/13 + 50*(400 - toW)/230 + stabStart());
+    const takeoff  = takeoffScore(b, S, kg);
     // Dièdre du stab (retour terrain) : ∩ inversé (stabs carve F-One) = foil instable en roulis → entre bien plus
     // facilement dans le virage, mais en ressort moins bien ; U = calme le foil et le ramène à plat.
     const stabD = $('i-stabd') ? $('i-stabd').value : '0';
@@ -3228,13 +3239,14 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
       + '<span class="xpl">' + t('La résistance au roulis ≈ <b>surface × envergure²</b> : plus l\'aile est <b>courte ET petite</b>, plus elle bascule vite.',
           'Roll resistance ≈ <b>area × span²</b>: the <b>shorter AND smaller</b> the wing, the faster it flips.') + '</span>';
 
-    const qual = (v, w) => v < 40 ? w[0] : v < 70 ? w[1] : w[2];   // mot-clé selon le score
+    const qual = (v, w, lo = 40, hi = 70) => v < lo ? w[0] : v < hi ? w[1] : w[2];   // mot-clé selon le score
+    const QTH = {1: [32, 55]};   // 🚀 Décoller : mêmes ailes « facile » qu'avant l'élargissement des bornes (ancien 40/70 ≈ nouveau 32/55)
     const AX = [
       ['🎯 '+t('Accroche / drive','Grip / drive'), drive, '#34d399',
         [t('doux','soft'),t('équilibré','balanced'),t('ça mord fort','strong')],
         t('pouvoir <b>charger le pied arrière</b> pour tourner : trop grande, l\'aile te <b>soulève</b> (tu pousses l\'avant, tu ne tournes plus) ; petite, elle reste <b>plaquée</b> et <b>mord</b> — c\'est le « drive »','being able to <b>load the back foot</b> to turn: too big, the wing <b>lifts you</b> (you push the front, no turn); small, it stays <b>planted</b> and <b>bites</b> — that\'s «drive»')],
       ['🚀 '+t('Facilité de démarrage','Ease of takeoff'), takeoff, '#fbbf24',
-        [t('technique','tricky'),t('moyen','medium'),t('facile','easy')],
+        [t('technique','tricky'),t('moyen','medium'),t('facile','easy')],   // seuils 32 / 55 (échelle du 21 déc. 2026), voir AX.map
         t('une <b>vitesse de démarrage</b> basse (la <b>surface</b>) et peu de <b>watts</b> pour y voler (l\'<b>allongement</b> : une aile trapue traîne juste quand tu pompes pour partir)','a low <b>takeoff speed</b> (<b>area</b>) and few <b>watts</b> to fly there (<b>aspect ratio</b>: a stubby wing drags right when you pump to get going)')
         + ' · <b style="color:#fbbf24">≈ '+liftoffKmh(S, kg)+' km/h · ~'+Math.round(toW/10)*10+' W</b> '+t('au démarrage*','at takeoff*')],
       ['🌊 '+t('Glisse / relance','Glide / pump-back'), glisse, '#818cf8',
@@ -3245,8 +3257,8 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     ];
     const hsl = v => 'hsl('+Math.round(v*1.2)+',68%,55%)';   // 0 rouge → 100 vert (intensité du trait, pas une note)
     $('o-bk').innerHTML = '<div class="bk-cat">' + t('Le caractère de l\'aile — 0 = peu · 100 = beaucoup de ce trait (ni bon ni mauvais : un style)','The wing\'s character — 0 = little · 100 = lots of this trait (neither good nor bad: a style)') + '</div>' +
-      AX.map(([name,v,col,w,gloss]) =>
-        '<div class="axr"><div class="axr-top"><span class="axr-name">'+name+' <span class="qtag" style="color:'+col+'">'+qual(v,w)+'</span></span><span class="axr-v" style="color:'+col+'">'+v+'</span></div>'+
+      AX.map(([name,v,col,w,gloss], i) =>
+        '<div class="axr"><div class="axr-top"><span class="axr-name">'+name+' <span class="qtag" style="color:'+col+'">'+qual(v,w,...(QTH[i]||[]))+'</span></span><span class="axr-v" style="color:'+col+'">'+v+'</span></div>'+
         '<div class="axr-gloss">'+gloss+'</div>'+
         '<span class="trk"><span class="fil" style="width:'+v+'%;background:'+col+'"></span></span></div>'
       ).join('');
