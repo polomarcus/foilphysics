@@ -2168,20 +2168,28 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   const brandSlug = B => slugOf(B.n);
   const wingSlug = n => slugOf(n.replace(/\+/g, ' plus'));   // « Barracuda L+ » ≠ « Barracuda L »
   // 🔗 ailes épinglées (tableau de comparaison) aussi dans l'adresse, après « / » (demande Paul, 21 déc. 2026) :
-  // carve.html#atlas-alpine-foil/alpine-foil-rsx-carve-1100+alpine-foil-rsx-1400-g2 → le lien partagé rouvre la même comparaison
-  function wingBySlug(sl){
+  // carve.html#atlas-alpine-foil/rsx-carve-1100+rsx-1400-g2 → le lien partagé rouvre la même comparaison.
+  // Aile d'une marque du filtre : sans le préfixe de marque (lien plus court) ; sinon nom complet (#atlas/gong-sirus-l).
+  // Les liens complets (alpine-foil-rsx-1400-g2) restent lus.
+  function wingBySlug(sl, ks){
+    const hit = B => { for(const w of B.w) if(wingSlug(w[0]) === sl) return {n: B.n+' '+w[0], b: w[1], S: w[2]}; return null; };
+    for(const B of ATL_BRANDS) if((ks || []).includes(B.k)){ const r = hit(B); if(r) return r; }
     for(const B of ATL_BRANDS) for(const w of B.w){ const n = B.n+' '+w[0]; if(wingSlug(n) === sl) return {n, b: w[1], S: w[2]}; }
     return null;
   }
+  function pinSlug(q){
+    const B = ATL_BRANDS.find(B => q.n.indexOf(B.n + ' ') === 0);
+    return B && ATL.sel.includes(B.k) ? wingSlug(q.n.slice(B.n.length + 1)) : wingSlug(q.n);
+  }
   function atlHash(){
-    const sl = ATL.sel.map(k => brandSlug(ATL_BRANDS.find(x => x.k === k))), ps = (ATL.pins || []).map(q => wingSlug(q.n));
+    const sl = ATL.sel.map(k => brandSlug(ATL_BRANDS.find(x => x.k === k))), ps = (ATL.pins || []).map(pinSlug);
     const h = ATL.full ? '#carte' : '#atlas';   // #carte = carte en plein écran (lien partageable)
     try{ history.replaceState(null, '', location.pathname + location.search + (sl.length ? h+'-'+sl.join('+') : h) + (ps.length ? '/'+ps.join('+') : '')); }catch(e){}
   }
   function atlFromHash(){
     const m = /^#(atlas|carte)(?:-([^\/]+))?(?:\/(.+))?$/.exec(location.hash); if(!m) return;
     const ks = (m[2] || '').split('+').map(sl => (ATL_BRANDS.find(x => brandSlug(x) === sl) || {}).k).filter(Boolean);
-    const pins = (m[3] || '').split('+').map(wingBySlug).filter(Boolean).slice(0, 8);
+    const pins = (m[3] || '').split('+').map(sl => wingBySlug(sl, ks)).filter(Boolean).slice(0, 8);
     ATL.pins = pins;   // l'adresse fait foi : sans « / », pas d'aile épinglée
     if(m[1] === 'carte'){ if(RANK.view === 'rank') rankView('map'); ATL.sel = ks; atlBrandsUI(); if(!ATL.full && ATL.kit) ATL.kit.full(true); else if(ATL.args) drawAtlas(...ATL.args); return; }
     if(!ks.length && !pins.length) return;
