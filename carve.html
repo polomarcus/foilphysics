@@ -2195,7 +2195,11 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     if(!ks.length && !pins.length) return;
     if(RANK.view === 'rank') rankView('map');   // lien partagé avec des marques ou des ailes → la carte, même sur téléphone
     ATL.sel = ks; atlBrandsUI(); if(ATL.args) drawAtlas(...ATL.args);
-    const sec = $('atlas'); if(sec) setTimeout(() => sec.scrollIntoView(), 50);
+    // lien avec des ailes → directement le tableau de comparaison (#atl-pins), sinon le haut de la carte ; −70 px : barre du haut.
+    // Deux passes : la carte et ses polices finissent de se dessiner après le premier défilement (la page bouge encore).
+    const sec = pins.length ? $('atl-pins') : $('atlas');
+    const go = () => { if(sec) scrollTo({top: sec.getBoundingClientRect().top + scrollY - 70}); };
+    if(sec){ setTimeout(go, 60); setTimeout(go, 700); }
   }
   addEventListener('hashchange', atlFromHash);
   // repère logique ≈ largeur réelle (380-600) : sur téléphone les textes gardent une taille lisible
