@@ -3045,8 +3045,8 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
         // q = qualité 0 → 1 (couleur rouge → jaune → vert + barre) ; Démarrage = score takeoffScore (vitesse + watts + stab), la vitesse en petit
         {k: t('Maniabilité','Maneuverability'), v: man, q: cl(man/100)},
         {k: t('Glisse','Glide'), v: gl, q: cl(gl/100)},
-        // mot = mêmes seuils que l'axe 🚀 de « Tester mon aile » (60 / 72, voir QTH)
-        (to => ({k: t('Démarrage','Takeoff'), v: to+' <small style="font-weight:800">'+(to < 60 ? t('technique','tricky') : to < 72 ? t('moyen','medium') : t('facile','easy'))+'</small> <small style="opacity:.75;font-weight:600">· ~'+vf+'&nbsp;km/h</small>', q: cl(to/100)}))(takeoffScore(b, S, g.kg)),
+        // mot = mêmes seuils que l'axe 🚀 de « Tester mon aile » (55 / 60, voir QTH)
+        (to => ({k: t('Démarrage','Takeoff'), v: to+' <small style="font-weight:800">'+(to < 55 ? t('technique','tricky') : to < 60 ? t('moyen','medium') : t('facile','easy'))+'</small> <small style="opacity:.75;font-weight:600">· ~'+vf+'&nbsp;km/h</small>', q: cl(to/100)}))(takeoffScore(b, S, g.kg)),
         {k: t('Session','Session'), v: ses.unlimited ? t('longtemps','long') : '~'+Math.max(1, Math.round(ses.min))+'&nbsp;min', q: ses.unlimited ? 1 : cl(grad(Math.log(Math.max(1, ses.min)), Math.log(2), Math.log(60)))},
         {k: t('Zone','Zone'), v: zk ? t(ATL_CAT[zk].sfr, ATL_CAT[zk].sen) : '—'}]; };
     // barre « mes réglages » résumée : chaque bouton passe à la valeur suivante (mêmes data-rc que les réglages complets)
@@ -3266,13 +3266,13 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
           'Roll resistance ≈ <b>area × span²</b>: the <b>shorter AND smaller</b> the wing, the faster it flips.') + '</span>';
 
     const qual = (v, w, lo = 40, hi = 70) => v < lo ? w[0] : v < hi ? w[1] : w[2];   // mot-clé selon le score
-    const QTH = {1: [60, 72]};   // 🚀 Décoller : seuils durcis le 22 déc. 2026 (retour Paul : à 83 kg une Carve 1100 à 52 part 1 fois sur 5, une 1400 G2 à 64 part bien)
+    const QTH = {1: [55, 60]};   // 🚀 Décoller : facile à partir de 60, technique sous 55 (retour Paul, 22 déc. 2026 : à 83 kg une Carve 1100 à 52 part 1 fois sur 5, une 1400 G2 à 64 part bien)
     const AX = [
       ['🎯 '+t('Accroche / drive','Grip / drive'), drive, '#34d399',
         [t('doux','soft'),t('équilibré','balanced'),t('ça mord fort','strong')],
         t('pouvoir <b>charger le pied arrière</b> pour tourner : trop grande, l\'aile te <b>soulève</b> (tu pousses l\'avant, tu ne tournes plus) ; petite, elle reste <b>plaquée</b> et <b>mord</b> — c\'est le « drive »','being able to <b>load the back foot</b> to turn: too big, the wing <b>lifts you</b> (you push the front, no turn); small, it stays <b>planted</b> and <b>bites</b> — that\'s «drive»')],
       ['🚀 '+t('Facilité de démarrage','Ease of takeoff'), takeoff, '#fbbf24',
-        [t('technique','tricky'),t('moyen','medium'),t('facile','easy')],   // seuils 60 / 72, voir QTH
+        [t('technique','tricky'),t('moyen','medium'),t('facile','easy')],   // seuils 55 / 60, voir QTH
         t('une <b>vitesse de démarrage</b> basse (la <b>surface</b>) et peu de <b>watts</b> pour y voler (l\'<b>allongement</b> : une aile trapue traîne juste quand tu pompes pour partir)','a low <b>takeoff speed</b> (<b>area</b>) and few <b>watts</b> to fly there (<b>aspect ratio</b>: a stubby wing drags right when you pump to get going)')
         + ' · <b style="color:#fbbf24">≈ '+liftoffKmh(S, kg)+' km/h · ~'+Math.round(toW/10)*10+' W</b> '+t('au démarrage*','at takeoff*')],
       ['🌊 '+t('Glisse / relance','Glide / pump-back'), glisse, '#818cf8',
