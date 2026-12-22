@@ -1042,6 +1042,14 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     return (Di + Dp)*v/0.7;
   }
 
+  // 🚀 Score « Décoller » (0-100) : moitié VITESSE de décollage (22 → 7 km/h) + moitié WATTS pour voler à cette vitesse
+  // (400 → 80 W), + le stab. Bornes élargies le 21 déc. 2026 (avant : 9 km/h et 170 W, calées à 85 kg) : 35 % des ailes
+  // plafonnaient à 100 à 65 kg, 10 % à 80 kg ; maintenant 3 et 1. Vitesse exacte (non arrondie) : plus de sauts de 5 points.
+  function takeoffScore(b_cm, S_cm2, WKG){
+    const vl = Math.sqrt((WKG*9.81)/(0.5*1025*(S_cm2/1e4)*1.2))*3.6*1.15;
+    return Math.max(0, Math.min(100, Math.round(50*(22 - vl)/15 + 50*(400 - takeoffPower(b_cm, S_cm2, WKG))/320 + stabStart())));
+  }
+
   /* ---------- animation : un carve sur la face d'une vague, piloté par le score de maniabilité ---------- */
   // Vague vue de face qui déroule vers la droite (tube à gauche, épaule à droite), caméra en
   // travelling qui suit le rider. Trajectoire : le CAP oscille, θ(s) = θmax·sin(2π·s/P) — pas une
@@ -1847,6 +1855,8 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     const H = waveH(), key = kg+'|'+H+'|'+rearBonus()+'|'+stabStart(); if(WC_CACHE[key]) return WC_CACHE[key];   // la maniabilité affichée inclut le stab
     const AR = H <= 0.5 ? 9.5 : H <= 1 ? 9 : 8.5, vw = Math.sqrt(22*H);
     const ag = (b, S) => 100*(30 - S*b*b/1e6)/26;
+    // équilibre maniabilité / démarrage gardé sur les ANCIENNES bornes (9 km/h, 170 W) pour ne pas déplacer l'aile conseillée ;
+    // le score affiché (toS) est celui de takeoffScore
     const to = (b, S) => 50*(22 - Math.sqrt((kg*9.81)/(0.5*1025*(S/1e4)*1.2))*3.6*1.15)/13 + 50*(400 - takeoffPower(b, S, kg))/230 + stabStart();
     const Sfor = v => kg*9.81*1.3225/(0.5*1025*1.2*v*v)*1e4;              // surface qui te porte dès v (m/s)
     let lo = 500, hi = 2600;
@@ -1855,7 +1865,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     if(H <= 1) S = Math.max(S, Sfor(vw)); else S = Sfor(0.75*vw);
     S = Math.max(600, Math.min(2200, S));                                    // dans les plages des curseurs
     const b = Math.max(70, Math.min(150, Math.sqrt(AR*S))), clamp = x => Math.max(0, Math.min(100, Math.round(x)));
-    return WC_CACHE[key] = {b:Math.round(b), S:Math.round(S/10)*10, ar:b*b/S, ag:manOf(b, S), to:clamp(to(b,S)),
+    return WC_CACHE[key] = {b:Math.round(b), S:Math.round(S/10)*10, ar:b*b/S, ag:manOf(b, S), to:clamp(to(b,S)), toS:takeoffScore(b, S, kg),
       pumpS:Math.round(Sfor(0.9*vw)/50)*50, pumpB:Math.round(Math.sqrt(13*Sfor(0.9*vw))/5)*5};   // aile de pump qui part toute seule (houle molle)
   }
   function wcCarve(){
@@ -1866,11 +1876,11 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
                : t('c\'est la vague qui te lance : tout pour la maniabilité','the wave launches you: everything for maneuverability');
     wcDraw(gid('wc'), {acc:'#c084fc', title:'carve · '+wl,
       sub: t('pour ','for ')+kg+' kg '+t('(curseur 🧍) · ','(🧍 slider) · ')+rule,
-      chips:[{v:c.b+' cm', l:t('envergure','span')}, {v:c.S+' cm²', l:t('surface','area')}, {v:'AR '+num(c.ar,1), l:''}, {v:c.ag+' · '+c.to, l:t('maniabilité · démarrage','maneuverability · takeoff')},
+      chips:[{v:c.b+' cm', l:t('envergure','span')}, {v:c.S+' cm²', l:t('surface','area')}, {v:'AR '+num(c.ar,1), l:''}, {v:c.ag+' · '+c.toS, l:t('maniabilité · démarrage','maneuverability · takeoff')},
              (() => { const ss = waveSession(c.b, c.S, kg, H); return {v:ss.unlimited ? t('longtemps','long') : '~'+ss.n+' '+t('vague'+(ss.n > 1 ? 's' : ''),'wave'+(ss.n > 1 ? 's' : '')), l:t('session (ton niveau, ton stab)','session (your level, your stab)')}; })()],
       btns:[{l:t('🎛️ Essayer ce combo','🎛️ Try this combo'), fn:()=>{ gid('i-b').value = c.b; gid('i-s').value = Math.round(c.S/5)*5; gid('i-s').dispatchEvent(new Event('input')); }}],
       head:[t('poids','weight'), t('envergure','span'), t('surface','area'), 'AR', t('maniabilité','maneuverability'), t('démarrage','takeoff')],
-      rows: WC_KG.map(k => { const r = carveBest(k); return {on:Math.abs(k-kg) < 7.5, c:[k+' kg', r.b+' cm', r.S+' cm²', num(r.ar,1), r.ag, r.to]}; }),
+      rows: WC_KG.map(k => { const r = carveBest(k); return {on:Math.abs(k-kg) < 7.5, c:[k+' kg', r.b+' cm', r.S+' cm²', num(r.ar,1), r.ag, r.toS]}; }),
       note: (H <= 0.5 ? t('🌀 Tu veux plutôt <b>enchaîner</b> que tourner ? Une aile de pump à grande envergure (à '+kg+' kg : ~'+c.pumpB+' cm · ~'+c.pumpS+' cm²) part toute seule et glisse d\'une vague à l\'autre — peu vive, mais c\'est la glisse qui fait la session en petite houle. ','🌀 Rather <b>link waves</b> than turn? A long-span pump wing (at '+kg+' kg: ~'+c.pumpB+' cm · ~'+c.pumpS+' cm²) takes off by itself and glides from one wave to the next — not lively, but in small swell glide makes the session. ') : '')
         + t('Estimation avec les formules de la page ; vitesse de la vague ≈ √(22 × hauteur). Ordres de grandeur : la période, le fond et ton angle sur la face comptent aussi.','Estimate from this page\'s formulas; wave speed ≈ √(22 × height). Orders of magnitude: period, bottom and your angle on the face matter too.')});
   }
@@ -2073,7 +2083,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     const show = e => {
       if(WIN.args && WIN.geo && gridKey(WIN.geo.kg, WIN.geo.H) !== WIN.key) drawWin(...WIN.args);   // réglage changé depuis le dessin
       const p = pick(e); if(!p){ tip.hidden = true; return; }
-      const g = WIN.geo, ar = p.b*p.b/p.S, viv = Math.max(0, Math.min(100, Math.round(100*(30 - p.S*p.b*p.b/1e6)/26)));
+      const g = WIN.geo, ar = p.b*p.b/p.S, viv = Math.max(0, Math.min(100, Math.round(manSoft(100*(30 - p.S*p.b*p.b/1e6)/26))));
       const fits = ar >= 7 && ar <= 13, ses = fits ? waveSession(p.b, p.S, g.kg, g.H) : null;
       const sesTxt = !ses ? '' : ses.unlimited ? t('longtemps','a long time') : '~'+Math.max(1, Math.round(ses.min))+' min';
       tip.innerHTML = '<div class="tt-h">'+p.b+' cm · '+num(p.S)+' cm² · AR '+num(ar, 1)+'</div>'
@@ -2159,20 +2169,42 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
       atlBrandsUI(); if(ATL.args) drawAtlas(...ATL.args); atlHash(); }));
   }
   // 🔗 lien direct par marque : carve.html#atlas-axis, #atlas-alpine-foil… (l'adresse suit le filtre, sans recharger)
-  const brandSlug = B => B.n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const slugOf = n => n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const brandSlug = B => slugOf(B.n);
+  const wingSlug = n => slugOf(n.replace(/\+/g, ' plus'));   // « Barracuda L+ » ≠ « Barracuda L »
+  // 🔗 ailes épinglées (tableau de comparaison) aussi dans l'adresse, après « / » (demande Paul, 21 déc. 2026) :
+  // carve.html#atlas-alpine-foil/rsx-carve-1100+rsx-1400-g2 → le lien partagé rouvre la même comparaison.
+  // Aile d'une marque du filtre : sans le préfixe de marque (lien plus court) ; sinon nom complet (#atlas/gong-sirus-l).
+  // Les liens complets (alpine-foil-rsx-1400-g2) restent lus.
+  function wingBySlug(sl, ks){
+    const hit = B => { for(const w of B.w) if(wingSlug(w[0]) === sl) return {n: B.n+' '+w[0], b: w[1], S: w[2]}; return null; };
+    for(const B of ATL_BRANDS) if((ks || []).includes(B.k)){ const r = hit(B); if(r) return r; }
+    for(const B of ATL_BRANDS) for(const w of B.w){ const n = B.n+' '+w[0]; if(wingSlug(n) === sl) return {n, b: w[1], S: w[2]}; }
+    return null;
+  }
+  function pinSlug(q){
+    const B = ATL_BRANDS.find(B => q.n.indexOf(B.n + ' ') === 0);
+    return B && ATL.sel.includes(B.k) ? wingSlug(q.n.slice(B.n.length + 1)) : wingSlug(q.n);
+  }
   function atlHash(){
-    const sl = ATL.sel.map(k => brandSlug(ATL_BRANDS.find(x => x.k === k)));
+    const sl = ATL.sel.map(k => brandSlug(ATL_BRANDS.find(x => x.k === k))), ps = (ATL.pins || []).map(pinSlug);
     const h = ATL.full ? '#carte' : '#atlas';   // #carte = carte en plein écran (lien partageable)
-    try{ history.replaceState(null, '', location.pathname + location.search + (sl.length ? h+'-'+sl.join('+') : h)); }catch(e){}
+    try{ history.replaceState(null, '', location.pathname + location.search + (sl.length ? h+'-'+sl.join('+') : h) + (ps.length ? '/'+ps.join('+') : '')); }catch(e){}
   }
   function atlFromHash(){
-    const m = /^#(atlas|carte)(?:-(.+))?$/.exec(location.hash); if(!m) return;
+    const m = /^#(atlas|carte)(?:-([^\/]+))?(?:\/(.+))?$/.exec(location.hash); if(!m) return;
     const ks = (m[2] || '').split('+').map(sl => (ATL_BRANDS.find(x => brandSlug(x) === sl) || {}).k).filter(Boolean);
+    const pins = (m[3] || '').split('+').map(sl => wingBySlug(sl, ks)).filter(Boolean).slice(0, 8);
+    ATL.pins = pins;   // l'adresse fait foi : sans « / », pas d'aile épinglée
     if(m[1] === 'carte'){ if(RANK.view === 'rank') rankView('map'); ATL.sel = ks; atlBrandsUI(); if(!ATL.full && ATL.kit) ATL.kit.full(true); else if(ATL.args) drawAtlas(...ATL.args); return; }
-    if(!ks.length) return;
-    if(RANK.view === 'rank') rankView('map');   // lien partagé avec des marques → la carte, même sur téléphone
+    if(!ks.length && !pins.length) return;
+    if(RANK.view === 'rank') rankView('map');   // lien partagé avec des marques ou des ailes → la carte, même sur téléphone
     ATL.sel = ks; atlBrandsUI(); if(ATL.args) drawAtlas(...ATL.args);
-    const sec = $('atlas'); if(sec) setTimeout(() => sec.scrollIntoView(), 50);
+    // lien avec des ailes → directement le tableau de comparaison (#atl-pins), sinon le haut de la carte ; −70 px : barre du haut.
+    // Deux passes : la carte et ses polices finissent de se dessiner après le premier défilement (la page bouge encore).
+    const sec = pins.length ? $('atl-pins') : $('atlas');
+    const go = () => { if(sec) scrollTo({top: sec.getBoundingClientRect().top + scrollY - 70}); };
+    if(sec){ setTimeout(go, 60); setTimeout(go, 700); }
   }
   addEventListener('hashchange', atlFromHash);
   // repère logique ≈ largeur réelle (380-600) : sur téléphone les textes gardent une taille lisible
@@ -2316,7 +2348,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     if(ATL.args) drawAtlas(...ATL.args); rankUI(); });
   document.addEventListener('keydown', e => { if((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('#atl-rank li')){ e.preventDefault(); e.target.click(); } });
   { let v0 = null; try{ v0 = localStorage.getItem('lcw-carve-view'); }catch(e){}
-    if(/^#(carte|atlas-.)/.test(location.hash)) v0 = 'map';   // lien partagé avec des marques (#atlas-takoon, #carte-…) → toujours la carte
+    if(/^#(carte|atlas[-\/].)/.test(location.hash)) v0 = 'map';   // lien partagé avec des marques (#atlas-takoon, #carte-…) → toujours la carte
     setTimeout(() => rankView(v0 === 'rank' || v0 === 'map' ? v0 : 'map'), 0); }
   function drawAtlas(b, S, kg, H){
     ATL.args = [b, S, kg, H];
@@ -2835,7 +2867,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
       let i = S.pins.findIndex(q => same(q, p));
       used();
       if(i < 0 && window.gcEv) gcEv('fiche/'+p.wing.n, 'Fiche épinglée : '+p.wing.n);   // quelles ailes on regarde de près
-      if(i < 0){ S.pins.push({n: p.wing.n, b: p.b, S: p.S}); if(S.pins.length > 8) S.pins.shift(); i = S.pins.length - 1; K.redraw(); }
+      if(i < 0){ S.pins.push({n: p.wing.n, b: p.b, S: p.S}); if(S.pins.length > 8) S.pins.shift(); i = S.pins.length - 1; K.redraw(); if(K.hash) K.hash(); }
       const el = pe && pe.querySelector('.pin-card[data-i="'+i+'"]'); if(!el) return;
       el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
       // la fiche doit se voir sans perdre la carte : on ne défile que si elle est sous l'écran, juste assez
@@ -2845,7 +2877,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     if(pe) pe.addEventListener('click', e => {
       const so = e.target.closest('[data-sort]'); if(so){ S.sort = so.dataset.sort; K.redraw(); window.gcEv && gcEv('carte/tri-'+(S.sort || 'ajout')); return; }
       const x = e.target.closest('[data-pin]'), tr = e.target.closest('[data-try-pin]');
-      if(x){ const v = x.dataset.pin; S.pins = v === 'all' ? [] : S.pins.filter((q, i) => i !== +v); K.redraw(); }
+      if(x){ const v = x.dataset.pin; S.pins = v === 'all' ? [] : S.pins.filter((q, i) => i !== +v); K.redraw(); if(K.hash) K.hash(); }
       else if(tr){ const q = S.pins[+tr.dataset.tryPin]; if(!q) return; window.gcEv && gcEv('essayer'+(tr.dataset.slot ? '-aile-'+tr.dataset.slot : '')+'/'+q.n, 'Essayer : '+q.n); if(S.full) full(false); K.tryIt(q.b, q.S, tr.dataset.slot || undefined, q.n); }   // plein écran : on en sort, sinon le simulateur reste caché dessous
     });
     // qualité 0 → 1 d'un chiffre : couleur rouge → jaune → vert, et barre de la même longueur (la couleur n'est jamais seule)
@@ -3015,10 +3047,11 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
         {k: t('Envergure','Span'), v: num(b, b % 1 ? 1 : 0)+'&nbsp;cm'},   // envergure et surface sur 2 lignes (retour : plus lisible que « 111 cm · 1 130 cm² »)
         {k: t('Surface','Area'), v: num(S)+'&nbsp;cm²'},
         {k: 'AR', v: num(ar, 1)},
-        // q = qualité 0 → 1 (couleur rouge → jaune → vert + barre) : « vole dès » bas = vert (facile)
+        // q = qualité 0 → 1 (couleur rouge → jaune → vert + barre) ; Démarrage = score takeoffScore (vitesse + watts + stab), la vitesse en petit
         {k: t('Maniabilité','Maneuverability'), v: man, q: cl(man/100)},
         {k: t('Glisse','Glide'), v: gl, q: cl(gl/100)},
-        {k: t('Vole dès','Flies from'), v: '~'+vf+'&nbsp;km/h', q: cl(grad(vf, 19, 11))},
+        // mot = mêmes seuils que l'axe 🚀 de « Tester mon aile » (55 / 60, voir QTH)
+        (to => ({k: t('Démarrage','Takeoff'), v: to+' <small style="font-weight:800">'+(to < 55 ? t('technique','tricky') : to < 60 ? t('moyen','medium') : t('facile','easy'))+'</small> <small style="opacity:.75;font-weight:600">· ~'+vf+'&nbsp;km/h</small>', q: cl(to/100)}))(takeoffScore(b, S, g.kg)),
         {k: t('Session','Session'), v: ses.unlimited ? t('longtemps','long') : '~'+Math.max(1, Math.round(ses.min))+'&nbsp;min', q: ses.unlimited ? 1 : cl(grad(Math.log(Math.max(1, ses.min)), Math.log(2), Math.log(60)))},
         {k: t('Zone','Zone'), v: zk ? t(ATL_CAT[zk].sfr, ATL_CAT[zk].sen) : '—'}]; };
     // barre « mes réglages » résumée : chaque bouton passe à la valeur suivante (mêmes data-rc que les réglages complets)
@@ -3102,10 +3135,13 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   const stabStart = () => { const st = $('i-stab') ? +$('i-stab').value : 90; return Math.max(-8, Math.min(6, (st - 90)/6)); };
   function rearBonus(){ const r = rearParts(); return r.stab + r.dih + r.fus; }
   const wingMan = (b, S) => 100*(30 - S*b*b/1e6)/26;
+  // Bas de l'échelle (22 déc. 2026) : sous 20, le score brut est comprimé au lieu d'être coupé à 0 (64 ailes sur 378 affichaient 0,
+  // brut jusqu'à −656) → les grandes ailes se départagent (1 à 19). Au-dessus de 20, rien ne change : tous les seuils (20, 45, 70) restent valables.
+  const manSoft = x => x >= 20 ? x : 20*Math.exp((x - 20)/100);
   // aile très fine (allongement > 12) : le bout intérieur décroche dans un virage serré, la corde fine décroche net,
   // elle est faite pour filer droit → −4 points par point d'allongement au-delà de 12 (estimation, à caler terrain)
   const arPen = (b, S) => Math.round(4*Math.max(0, b*b/S - 12));
-  function manOf(b, S){ return Math.max(0, Math.min(100, Math.round(wingMan(b, S) - arPen(b, S) + rearBonus()))); }
+  function manOf(b, S){ return Math.max(0, Math.min(100, Math.round(manSoft(wingMan(b, S) - arPen(b, S) + rearBonus())))); }
 
 
   function render(){
@@ -3141,21 +3177,22 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     const clamp = x => Math.max(0, Math.min(100, Math.round(x)));
     const Iroll    = S*b*b/1e6;                                 // inertie de roulis relative ∝ masse × envergure² (masse ∝ surface)
     const ar       = b*b/S;                                     // allongement = envergure²/surface (moteur de la glisse)
-    const agWing   = clamp(100*(30 - Iroll)/26);                // AILE seule : courte ET légère → agile ; bornes calées (Jam 1600 ≈ 15, repère 140 = 0, RSX 1100 ≈ 62)
+    const agWing   = clamp(manSoft(100*(30 - Iroll)/26));                // AILE seule : courte ET légère → agile ; bornes calées (Jam 1600 ≈ 15, repère 140 = 0, RSX 1100 ≈ 62)
     const rp       = rearParts();
     const arP      = arPen(b, S);                                // aile très fine : pénalité au-delà d'un allongement de 12
-    const agility  = clamp(100*(30 - Iroll)/26 - arP + rp.stab + rp.dih + rp.fus);   // + l'ARRIÈRE (stab, dièdre, fuselage)
+    const agility  = clamp(manSoft(100*(30 - Iroll)/26 - arP + rp.stab + rp.dih + rp.fus));   // + l'ARRIÈRE (stab, dièdre, fuselage)
     // Glisse/relance : dérivée de la PUISSANCE DE CROISIÈRE (physique complète) → dépend de l'envergure ET de l'AR,
     // et suit exactement le texte « X min ». Corrige les inversions à AR ≈ égal (RSX 820 vs 960, DW 1180).
     const glisse   = glideScore(b, S, kg);
     // Drive : petite surface (charge alaire) MAIS aussi corde large / AR bas (l'aile « mord » et pousse) → n'est plus
     // le miroir exact du démarrage. Un profil très élancé (AR haut) glisse mais accroche moins pour projeter.
     const drive    = clamp(100*(2200-S)/1600 - 4*(ar-9));
-    // Facilité de démarrage = moitié VITESSE de démarrage (22 → 9 km/h) + moitié WATTS pour voler à cette vitesse
-    // (400 → 170 W). La vitesse seule recommandait une « brique » AR 4 ; les watts seuls, une lame AR 17 qui ne
-    // démarre qu'à 17 km/h. Calage à 85 kg : LD 140 ≈ 90, Jam 1600 ≈ 82, RSX 1100 ≈ 62, Axis 890 ≈ 37, brique ≈ 40.
+    // Facilité de démarrage = moitié VITESSE de démarrage (22 → 7 km/h) + moitié WATTS pour voler à cette vitesse
+    // (400 → 80 W), voir takeoffScore. La vitesse seule recommandait une « brique » AR 4 ; les watts seuls, une lame AR 17 qui ne
+    // démarre qu'à 17 km/h. Calage à 85 kg, stab 90 (bornes du 21 déc. 2026, voir takeoffScore) : HA Lift 2000 ≈ 72, Jam 1600 ≈ 64,
+    // RSX 1400 G2 ≈ 63, RSX 1060 ≈ 51, RSX Carve 820 ≈ 34, brique AR 4 ≈ 34, Axis Surge 890 ≈ 31.
     const toW      = takeoffPower(b, S, kg);
-    const takeoff  = clamp(50*(22 - liftoffKmh(S, kg))/13 + 50*(400 - toW)/230 + stabStart());
+    const takeoff  = takeoffScore(b, S, kg);
     // Dièdre du stab (retour terrain) : ∩ inversé (stabs carve F-One) = foil instable en roulis → entre bien plus
     // facilement dans le virage, mais en ressort moins bien ; U = calme le foil et le ramène à plat.
     const stabD = $('i-stabd') ? $('i-stabd').value : '0';
@@ -3233,13 +3270,14 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
       + '<span class="xpl">' + t('La résistance au roulis ≈ <b>surface × envergure²</b> : plus l\'aile est <b>courte ET petite</b>, plus elle bascule vite.',
           'Roll resistance ≈ <b>area × span²</b>: the <b>shorter AND smaller</b> the wing, the faster it flips.') + '</span>';
 
-    const qual = (v, w) => v < 40 ? w[0] : v < 70 ? w[1] : w[2];   // mot-clé selon le score
+    const qual = (v, w, lo = 40, hi = 70) => v < lo ? w[0] : v < hi ? w[1] : w[2];   // mot-clé selon le score
+    const QTH = {1: [55, 60]};   // 🚀 Décoller : facile à partir de 60, technique sous 55 (retour Paul, 22 déc. 2026 : à 83 kg une Carve 1100 à 52 part 1 fois sur 5, une 1400 G2 à 64 part bien)
     const AX = [
       ['🎯 '+t('Accroche / drive','Grip / drive'), drive, '#34d399',
         [t('doux','soft'),t('équilibré','balanced'),t('ça mord fort','strong')],
         t('pouvoir <b>charger le pied arrière</b> pour tourner : trop grande, l\'aile te <b>soulève</b> (tu pousses l\'avant, tu ne tournes plus) ; petite, elle reste <b>plaquée</b> et <b>mord</b> — c\'est le « drive »','being able to <b>load the back foot</b> to turn: too big, the wing <b>lifts you</b> (you push the front, no turn); small, it stays <b>planted</b> and <b>bites</b> — that\'s «drive»')],
       ['🚀 '+t('Facilité de démarrage','Ease of takeoff'), takeoff, '#fbbf24',
-        [t('technique','tricky'),t('moyen','medium'),t('facile','easy')],
+        [t('technique','tricky'),t('moyen','medium'),t('facile','easy')],   // seuils 55 / 60, voir QTH
         t('une <b>vitesse de démarrage</b> basse (la <b>surface</b>) et peu de <b>watts</b> pour y voler (l\'<b>allongement</b> : une aile trapue traîne juste quand tu pompes pour partir)','a low <b>takeoff speed</b> (<b>area</b>) and few <b>watts</b> to fly there (<b>aspect ratio</b>: a stubby wing drags right when you pump to get going)')
         + ' · <b style="color:#fbbf24">≈ '+liftoffKmh(S, kg)+' km/h · ~'+Math.round(toW/10)*10+' W</b> '+t('au démarrage*','at takeoff*')],
       ['🌊 '+t('Glisse / relance','Glide / pump-back'), glisse, '#818cf8',
@@ -3250,8 +3288,8 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     ];
     const hsl = v => 'hsl('+Math.round(v*1.2)+',68%,55%)';   // 0 rouge → 100 vert (intensité du trait, pas une note)
     $('o-bk').innerHTML = '<div class="bk-cat">' + t('Le caractère de l\'aile — 0 = peu · 100 = beaucoup de ce trait (ni bon ni mauvais : un style)','The wing\'s character — 0 = little · 100 = lots of this trait (neither good nor bad: a style)') + '</div>' +
-      AX.map(([name,v,col,w,gloss]) =>
-        '<div class="axr"><div class="axr-top"><span class="axr-name">'+name+' <span class="qtag" style="color:'+col+'">'+qual(v,w)+'</span></span><span class="axr-v" style="color:'+col+'">'+v+'</span></div>'+
+      AX.map(([name,v,col,w,gloss], i) =>
+        '<div class="axr"><div class="axr-top"><span class="axr-name">'+name+' <span class="qtag" style="color:'+col+'">'+qual(v,w,...(QTH[i]||[]))+'</span></span><span class="axr-v" style="color:'+col+'">'+v+'</span></div>'+
         '<div class="axr-gloss">'+gloss+'</div>'+
         '<span class="trk"><span class="fil" style="width:'+v+'%;background:'+col+'"></span></span></div>'
       ).join('');
