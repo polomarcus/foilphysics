@@ -2,6 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script>/* 🌍 langue du visiteur : un navigateur qui n'est pas en français part sur /en/. Le choix fait avec FR / EN gagne toujours ; les robots (Google, aperçus de partage) voient la page telle quelle */
+(function(){ if(/\/en\/(index\.html)?$/.test(location.pathname) || /[?&]lang=fr\b/i.test(location.search) || /bot|crawl|spider|slurp|facebookexternalhit|whatsapp|lighthouse/i.test(navigator.userAgent)) return;
+  var m = null; try{ m = localStorage.getItem('fh-home-lang'); }catch(e){}
+  if(m ? m === 'en' : !/^fr\b/i.test(navigator.language || 'fr')) location.replace('en/' + location.search + location.hash); })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pump foil simulator | Foil House</title>
 <meta name="description" content="The Foil House pump foil simulator: a game, a long-distance wing comparator, carving, speed, getting started and our formulas.">
@@ -59,7 +63,9 @@ var D = /\/en\/(index\.html)?$/.test(location.pathname), R = D ? '../' : '';
 if(!D && /[?&]lang=en\b/i.test(location.search)) location.replace('en/' + location.hash);   // vieux liens ?lang=en
 var L = D || /[?&]lang=en\b/i.test(location.search) ? 'en' : 'fr';
 var EN = {'long-distance.html': 'long-distance.html', 'carve.html': 'carve.html', 'debutant.html': 'beginner.html', 'vitesse.html': 'speed.html'};   // pages qui ont aussi /en/… (noms : X.SLUG de lang/xl.js)
-var U = function(p){ return L === 'fr' ? p : EN[p] ? (D ? '' : 'en/') + EN[p] : R + p + '?lang=en'; };
+// le jeu existe aussi en ES, IT et DE : un visiteur espagnol, italien ou allemand y va directement dans sa langue
+var NL = (navigator.language || '').slice(0, 2).toLowerCase(), DK = /^(es|it|de)$/.test(NL) ? NL : 'en';
+var U = function(p){ return L !== 'fr' && p === 'dock.html' ? R + DK + '/dock.html' : L === 'fr' ? p : EN[p] ? (D ? '' : 'en/') + EN[p] : R + p + '?lang=en'; };
 var T = {
   fr: {h1: 'Le simulateur de <b>pump foil</b>', sub: 'La physique du foil, expliquée et jouable. Choisis ta partie.', ft: 'Par <a href="https://www.instagram.com/polofoil/">@polofoil</a> · Foil House',
     cards: [['dock.html', '🎮', 'Le jeu : Le Dock', 'Le défi des 2 minutes : lis la houle, pumpe, carve, attrape les lettres. Tu penses y arriver ?', 1],
@@ -80,7 +86,8 @@ document.documentElement.lang = L;
 if(L === 'en'){ document.title = 'Pump foil simulator | Foil House'; document.querySelector('meta[name=description]').content = 'The Foil House pump foil simulator: a game, a long-distance wing comparator, carving, speed, getting started and our formulas.'; document.querySelector('link[rel=canonical]').href = 'https://simulator.foil-house.com/en/'; }
 document.getElementById('h1').innerHTML = T.h1; document.getElementById('sub').textContent = T.sub; document.getElementById('ft').innerHTML = T.ft;
 document.getElementById('grid').innerHTML = T.cards.map(function(c){ return '<a class="c' + (c[4] ? ' star' : '') + '" href="' + U(c[0]) + '"><span class="e" aria-hidden="true">' + c[1] + '</span><h2>' + c[2] + '</h2><p>' + c[3] + '</p></a>'; }).join('');
-document.querySelectorAll('.lang a').forEach(function(a){ a.classList.toggle('on', a.dataset.l === L); a.setAttribute('href', a.dataset.l === 'en' ? (D ? './' : 'en/') : (D ? '../' : './')); });
+document.querySelectorAll('.lang a').forEach(function(a){ a.classList.toggle('on', a.dataset.l === L); a.setAttribute('href', a.dataset.l === 'en' ? (D ? './' : 'en/') : (D ? '../?lang=fr' : './'));
+  a.addEventListener('click', function(){ try{ localStorage.setItem('fh-home-lang', a.dataset.l); }catch(e){} }); });
 </script>
 </body>
 </html>

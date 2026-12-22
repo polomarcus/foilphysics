@@ -5,7 +5,7 @@
 // Lots en parallèle : DOCK_PORT=8801 DOCK_LOT=a node e2e.mjs --gpu --only 'réglages|garage' (--gpu : vraie carte graphique du Mac ; DOCK_PAGE : autre page). La CI reste en rendu logiciel.
 // Option : --headed (voir le navigateur), --only <mot> (ne lancer que les scénarios dont le nom contient ce mot).
 import { chromium } from 'playwright';
-import { mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
@@ -27,7 +27,7 @@ const waitUp = async (url, ms = 15000) => { const t = Date.now(); while (Date.no
 /* site statique servi par Node (python -m http.server perdait des connexions sous la rafale de chargement des modèles 3D : faux échecs) */
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.gltf': 'model/gltf+json', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream', '.css': 'text/css', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain' };
 const site = http.createServer(async (req, res) => {
-  try { const p = decodeURIComponent(new URL(req.url, SITE).pathname), f = path.join(ROOT, p);
+  try { const p = decodeURIComponent(new URL(req.url, SITE).pathname), f = path.join(ROOT, p.endsWith('/') ? p + 'index.html' : p);
     if (!f.startsWith(ROOT + path.sep)) { res.writeHead(403); return res.end(); }
     const b = await readFile(f); res.writeHead(200, { 'Content-Type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(b);
   } catch (e) { res.writeHead(404); res.end(); } });
@@ -41,20 +41,14 @@ await waitUp(SITE + '/dock.html'); await waitUp(LB + '/top');
 const PROD_HOST = 'dock-prod.example';
 const browser = await chromium.launch({ headless: !ARGS.includes('--headed'), ...(GPU ? { channel: 'chromium' } : {}), args: ['--host-resolver-rules=MAP ' + PROD_HOST + ' 127.0.0.1', ...(GPU ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const prodHits = [];
-/* three.js vient d'unpkg : chaque fichier est téléchargé une seule fois par passage, avec 4 essais, puis servi depuis la mémoire à toutes les pages
-   (une erreur passagère du CDN, réponse sans en-tête CORS, faisait échouer un scénario au hasard) */
-const CDN = new Map();
-const cdnGet = u => { if (!CDN.has(u)) CDN.set(u, (async () => { let last;
-  for (let i = 0; i < 4; i++) { try { const r = await fetch(u); if (r.ok) return { type: r.headers.get('content-type') || 'text/javascript', body: Buffer.from(await r.arrayBuffer()) }; last = 'HTTP ' + r.status; } catch (e) { last = e.message; }
-    await new Promise(z => setTimeout(z, 1000 * (i + 1))); }
-  CDN.delete(u); throw new Error('CDN injoignable après 4 essais : ' + u + ' (' + last + ')'); })()); return CDN.get(u); };
 async function newCtx(name, viewport = { width: 1280, height: 800 }, prodLike = false) {
   const ctx = await browser.newContext({ viewport, acceptDownloads: true, locale: 'fr-FR' });
   await ctx.tracing.start({ screenshots: true, snapshots: true });
   /* garde : jamais la prod */
   ctx.prodCalls = [];
   await ctx.route(/workers\.dev|simulator\.foil-house\.com/, r => { const q = r.request().method() + ' ' + r.request().url(); if (prodLike) { ctx.prodCalls.push(q); return r.fulfill({ status: 503, body: '' }); } prodHits.push(q); r.abort(); });
-  await ctx.route(/^https:\/\/unpkg\.com\//, async r => { try { const f = await cdnGet(r.request().url()); await r.fulfill({ status: 200, contentType: f.type, headers: { 'access-control-allow-origin': '*' }, body: f.body }); } catch (e) { console.log('      ' + e.message); await r.abort(); } });
+  /* three.js est hébergé avec le site (assets/three) : le jeu ne doit plus rien demander à un CDN */
+  await ctx.route(/unpkg\.com|jsdelivr\.net|cdnjs/, r => { ctx.errors.push('appel à un CDN : ' + r.request().url()); r.abort(); });
   /* pas de mesure d'audience depuis les tests */
   await ctx.route(/goatcounter|gc\.zgo\.at/, r => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
   /* partage natif absent (comme sur un ordinateur) : l'image de story part en téléchargement, qu'on intercepte */
@@ -74,7 +68,7 @@ const url = (q = {}) => SITE + '/' + PAGE + '?' + new URLSearchParams({ mute: '1
 async function open(page, q) {
   const u = url(q); if (!u.includes('lb=http%3A%2F%2Flocalhost%3A' + P0)) throw new Error('adresse sans mock : ' + u);
   await page.goto(u, { waitUntil: 'load' });
-  /* une seule relance si le chargement reste bloqué (ressource externe lente, three.js vient d'unpkg) ; signalée dans le journal */
+  /* une seule relance si le chargement reste bloqué (machine très lente) ; signalée dans le journal */
   try { await page.waitForSelector('#boot', { state: 'detached', timeout: 45000 }); }
   catch (e) { console.log('      (relance du chargement : bloqué après 45 s ; en cours : ' + [...(page.pending || [])].slice(0, 6).join(', ') + ')');
     await page.reload({ waitUntil: 'load' }); await page.waitForSelector('#boot', { state: 'detached', timeout: 60000 }); }
@@ -132,6 +126,40 @@ test('chargement : aucune erreur, écran de chargement retiré, encart du défi 
   assert(/Défi du jour/.test(t) && /premier/i.test(t), 'encart vide attendu (« Sois le premier »), obtenu : ' + t);
   assert(await page.evaluate(() => !!window.__gl && window.__gl.getContext().isContextLost() === false), 'WebGL indisponible');
   await done(ctx, page);
+});
+
+test('chargement : le classement raté au premier essai revient tout seul en quelques secondes', async () => {
+  const ctx = await newCtx('classement-retente'), page = await ctx.newPage(); let n = 0;
+  await page.route(u => u.href.startsWith(LB + '/top') && u.searchParams.get('n') === '50', r => ++n <= 2 ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"ok":false,"err":"server"}' }) : r.continue());
+  await open(page, { lang: 'fr' });
+  await page.waitForSelector('#lbside:not(.hide)', { timeout: 40000 });
+  assert(n === 3, '3 demandes attendues (2 ratées, 1 réussie), obtenu : ' + n);
+  await done(ctx, page);
+});
+
+test('langues : /en/ et /de/dock.html, aperçu de partage traduit et jeu dans la bonne langue', async () => {
+  for (const [l, t] of [['en', 'The Dock'], ['de', 'Der Dock']]) {
+    const raw = await (await fetch(SITE + '/' + l + '/dock.html')).text(), og = (raw.match(/<meta property="og:title" content="([^"]*)"/) || [])[1] || '';
+    assert(og.startsWith(t) && raw.includes('og-dock-' + l + '.png'), l + ' : aperçu pas traduit (relance tools/i18n-pages.py) : ' + og);
+    const ctx = await newCtx('langue-' + l), page = await ctx.newPage(), bad = []; page.on('response', r => { if (r.url().startsWith(SITE) && r.status() >= 400 && !/favicon/.test(r.url())) bad.push(r.url()); });
+    await page.goto(SITE + '/' + l + '/dock.html?' + new URLSearchParams({ mute: '1', debug: '1', lb: LB }), { waitUntil: 'load' });
+    await page.waitForSelector('#boot', { state: 'detached', timeout: 90000 });
+    const r = await page.evaluate(() => ({ lang: document.documentElement.lang, sel: document.getElementById('lang').value, title: document.title, can: document.querySelector('link[rel=canonical]').href }));
+    assert(r.lang === l && r.sel === l && r.title.startsWith(t) && r.can.endsWith('/' + l + '/dock.html') && !bad.length, JSON.stringify(r) + ' fichiers absents : ' + bad.join(', '));
+    await done(ctx, page);
+  }
+});
+
+test('accueil du site : langue du navigateur, et le choix FR / EN gagne', async () => {
+  const HOME = SITE + '/' + (existsSync(path.join(ROOT, 'accueil.html')) ? 'accueil.html' : '');
+  for (const [locale, h1, game] of [['en-GB', 'simulator', '/en/dock.html'], ['es-ES', 'simulator', '/es/dock.html'], ['fr-FR', 'simulateur', '/dock.html'], ['fr-CA', 'simulateur', '/dock.html']]) {
+    const c = await browser.newContext({ locale }); await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort()); const p = await c.newPage(); await p.goto(HOME + '?utm=x'); await p.waitForFunction(() => document.querySelector('#h1') && document.querySelector('#h1').textContent);
+    const r = await p.evaluate(() => ({ h1: document.getElementById('h1').textContent, game: document.querySelector('.star').href, q: location.search }));
+    assert(r.h1.includes(h1) && r.game === SITE + game && r.q === '?utm=x', locale + ' : ' + JSON.stringify(r));
+    if (locale === 'en-GB') { assert(await p.locator('.lang a[data-l=fr]').getAttribute('href') === '../?lang=fr', 'lien FR'); await p.evaluate(() => { document.querySelector('.lang').addEventListener('click', e => e.preventDefault()); document.querySelector('.lang a[data-l=fr]').click(); });
+      await p.goto(HOME); await p.waitForTimeout(500); assert(/simulateur/.test(await p.locator('#h1').textContent()), 'le choix FR n\'est pas gardé'); }
+    await c.close();
+  }
 });
 
 test('accueil avec données : top 3 du jour dans l\'encart', async () => {
