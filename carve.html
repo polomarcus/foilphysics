@@ -2078,7 +2078,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     const show = e => {
       if(WIN.args && WIN.geo && gridKey(WIN.geo.kg, WIN.geo.H) !== WIN.key) drawWin(...WIN.args);   // réglage changé depuis le dessin
       const p = pick(e); if(!p){ tip.hidden = true; return; }
-      const g = WIN.geo, ar = p.b*p.b/p.S, viv = Math.max(0, Math.min(100, Math.round(100*(30 - p.S*p.b*p.b/1e6)/26)));
+      const g = WIN.geo, ar = p.b*p.b/p.S, viv = Math.max(0, Math.min(100, Math.round(manSoft(100*(30 - p.S*p.b*p.b/1e6)/26))));
       const fits = ar >= 7 && ar <= 13, ses = fits ? waveSession(p.b, p.S, g.kg, g.H) : null;
       const sesTxt = !ses ? '' : ses.unlimited ? t('longtemps','a long time') : '~'+Math.max(1, Math.round(ses.min))+' min';
       tip.innerHTML = '<div class="tt-h">'+p.b+' cm · '+num(p.S)+' cm² · AR '+num(ar, 1)+'</div>'
@@ -3129,10 +3129,13 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   const stabStart = () => { const st = $('i-stab') ? +$('i-stab').value : 90; return Math.max(-8, Math.min(6, (st - 90)/6)); };
   function rearBonus(){ const r = rearParts(); return r.stab + r.dih + r.fus; }
   const wingMan = (b, S) => 100*(30 - S*b*b/1e6)/26;
+  // Bas de l'échelle (22 déc. 2026) : sous 20, le score brut est comprimé au lieu d'être coupé à 0 (64 ailes sur 378 affichaient 0,
+  // brut jusqu'à −656) → les grandes ailes se départagent (1 à 19). Au-dessus de 20, rien ne change : tous les seuils (20, 45, 70) restent valables.
+  const manSoft = x => x >= 20 ? x : 20*Math.exp((x - 20)/100);
   // aile très fine (allongement > 12) : le bout intérieur décroche dans un virage serré, la corde fine décroche net,
   // elle est faite pour filer droit → −4 points par point d'allongement au-delà de 12 (estimation, à caler terrain)
   const arPen = (b, S) => Math.round(4*Math.max(0, b*b/S - 12));
-  function manOf(b, S){ return Math.max(0, Math.min(100, Math.round(wingMan(b, S) - arPen(b, S) + rearBonus()))); }
+  function manOf(b, S){ return Math.max(0, Math.min(100, Math.round(manSoft(wingMan(b, S) - arPen(b, S) + rearBonus())))); }
 
 
   function render(){
@@ -3168,10 +3171,10 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     const clamp = x => Math.max(0, Math.min(100, Math.round(x)));
     const Iroll    = S*b*b/1e6;                                 // inertie de roulis relative ∝ masse × envergure² (masse ∝ surface)
     const ar       = b*b/S;                                     // allongement = envergure²/surface (moteur de la glisse)
-    const agWing   = clamp(100*(30 - Iroll)/26);                // AILE seule : courte ET légère → agile ; bornes calées (Jam 1600 ≈ 15, repère 140 = 0, RSX 1100 ≈ 62)
+    const agWing   = clamp(manSoft(100*(30 - Iroll)/26));                // AILE seule : courte ET légère → agile ; bornes calées (Jam 1600 ≈ 15, repère 140 = 0, RSX 1100 ≈ 62)
     const rp       = rearParts();
     const arP      = arPen(b, S);                                // aile très fine : pénalité au-delà d'un allongement de 12
-    const agility  = clamp(100*(30 - Iroll)/26 - arP + rp.stab + rp.dih + rp.fus);   // + l'ARRIÈRE (stab, dièdre, fuselage)
+    const agility  = clamp(manSoft(100*(30 - Iroll)/26 - arP + rp.stab + rp.dih + rp.fus));   // + l'ARRIÈRE (stab, dièdre, fuselage)
     // Glisse/relance : dérivée de la PUISSANCE DE CROISIÈRE (physique complète) → dépend de l'envergure ET de l'AR,
     // et suit exactement le texte « X min ». Corrige les inversions à AR ≈ égal (RSX 820 vs 960, DW 1180).
     const glisse   = glideScore(b, S, kg);
