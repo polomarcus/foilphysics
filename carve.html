@@ -3045,7 +3045,8 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
         // q = qualité 0 → 1 (couleur rouge → jaune → vert + barre) ; Démarrage = score takeoffScore (vitesse + watts + stab), la vitesse en petit
         {k: t('Maniabilité','Maneuverability'), v: man, q: cl(man/100)},
         {k: t('Glisse','Glide'), v: gl, q: cl(gl/100)},
-        (to => ({k: t('Démarrage','Takeoff'), v: to+' <small style="opacity:.75;font-weight:600">· ~'+vf+'&nbsp;km/h</small>', q: cl(to/100)}))(takeoffScore(b, S, g.kg)),
+        // mot = mêmes seuils que l'axe 🚀 de « Tester mon aile » (32 / 55)
+        (to => ({k: t('Démarrage','Takeoff'), v: to+' <small style="font-weight:800">'+(to < 32 ? t('technique','tricky') : to < 55 ? t('moyen','medium') : t('facile','easy'))+'</small> <small style="opacity:.75;font-weight:600">· ~'+vf+'&nbsp;km/h</small>', q: cl(to/100)}))(takeoffScore(b, S, g.kg)),
         {k: t('Session','Session'), v: ses.unlimited ? t('longtemps','long') : '~'+Math.max(1, Math.round(ses.min))+'&nbsp;min', q: ses.unlimited ? 1 : cl(grad(Math.log(Math.max(1, ses.min)), Math.log(2), Math.log(60)))},
         {k: t('Zone','Zone'), v: zk ? t(ATL_CAT[zk].sfr, ATL_CAT[zk].sen) : '—'}]; };
     // barre « mes réglages » résumée : chaque bouton passe à la valeur suivante (mêmes data-rc que les réglages complets)
