@@ -68,7 +68,8 @@ npx playwright show-trace out/trace-defi.zip
   - le refus d'un score absurde, avec un message non accusateur ;
   - les clics : une grille de points sur chaque bouton de fin (avant envoi, envoi accepté, refus, « Jouer sans classement », confidentialité ouverte) et sur le panneau de réglages (houle, stab, poids) doit tomber sur le bouton lui-même, et aucun élément invisible ne doit capter de clic ;
   - le vrai site simulé : `?debug=1` et `?lb=` y sont sans effet ;
-  - le mobile 812x375 dans les 5 langues.
+  - le mobile 812x375 dans les 5 langues ;
+  - le tactile 750x342 et 568x320 : départ pleine largeur, textes en vol d'au moins 9,5 px, message sous le rider, carte de fin qui défile au doigt.
 
 ## Ce qui n'est pas testé ici
 

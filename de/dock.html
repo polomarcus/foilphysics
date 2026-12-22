@@ -471,6 +471,61 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
     body.touch .scold .sc-face{width:min(34vh, 220px); height:min(34vh, 220px); border-width:4px;} body.touch .scold .sc-bub{font-size:.95rem; padding:8px 14px; border-width:3px;}
   }
   @keyframes ofdim{to{opacity:.35;}}
+  /* 📱 petit écran (téléphone, ou petite fenêtre au clavier) : moins d'infos pendant le jeu (retour Paul : « trop d'info », « la phase de démarrage en tout petit ») */
+  @media (max-height:520px), (max-width:760px){
+    .thint, #tstall{display:none !important;}
+    .keys{font-size:.72rem; gap:4px 8px;} .keys kbd{min-width:22px; height:22px; font-size:.8rem; padding:0 5px; box-shadow:0 2px 0 #94a3b8;} .keys kbd.wide{min-width:40px;}
+    .tbar{left:calc(8px + env(safe-area-inset-left)); top:calc(6px + env(safe-area-inset-top)); transform:none; width:auto; max-width:calc(55vw - env(safe-area-inset-left)); padding:4px 4px 4px 12px; gap:6px;}
+    .tmid{min-width:0;} .tbar b{font-size:.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;} .tbar button{padding:7px 10px; font-size:.8rem;}
+    .thud b{font-size:1rem; min-width:4.5em;} .tst{width:140px; height:14px;} .tlab{font-size:.7rem;}
+    .nfs{right:calc(8px + env(safe-area-inset-right)); top:calc(6px + env(safe-area-inset-top)); bottom:auto; transform:scale(.55); transform-origin:top right; gap:6px;}
+    /* objectifs réussis : seulement le dernier, qui s'efface après 4 s (le compteur 🎯 garde le total) */
+    .ofeed{top:auto; bottom:calc(64px + env(safe-area-inset-bottom)); left:calc(8px + env(safe-area-inset-left)); max-width:38vw;}
+    .ofeed div{font-size:.72rem; padding:4px 8px; border-width:1.5px; animation:ofin .4s ease-out, ofout .6s ease-in 4s forwards;}
+    .ofeed div:nth-child(n+2){display:none;}
+    /* départ en rythme : petit bandeau en haut au centre, le Prof en vignette */
+    .beat{top:calc(48px + env(safe-area-inset-top)); bottom:auto; left:50%; width:min(380px, 46vw); padding:5px 10px 6px 6px; grid-template-columns:40px 1fr; column-gap:8px; border-width:1.5px; border-radius:12px;}
+    body:not(.touch) .beat, body:not(.touch) .plane{top:calc(64px + env(safe-area-inset-top));} body:has(#beat:not(.hide)) .keys, body:has(#plane:not(.hide)) .keys{display:none;}   /* au clavier : la ligne des touches se tait pendant le départ (le bandeau dit déjà quoi faire), le bandeau passe sous la barre */
+    .bface{width:40px; height:40px; border-width:2px; border-radius:8px;}
+    .beatlbl{font-size:.72rem; margin-bottom:4px; line-height:1.2;}
+    .lane{height:26px;} .note{top:3px; width:20px; height:20px; margin-left:-10px; border-width:2px;} .note::after{font-size:.6rem;} .note.hop{width:34px; margin-left:-17px; border-radius:10px;} .bhead{top:-3px; bottom:-3px; width:3px;}
+    .brate{font-size:.85rem; margin-top:2px;}
+    .rface{width:54px; height:54px; border-width:3px;} .ptrack{height:44px;} .pk{width:36px; height:36px; font-size:1.2rem; border-width:3px;} .pcur{top:-18px; font-size:1.4rem;} .plg{display:none;} .prate{font-size:1.1rem;} .pheart{font-size:.95rem;}
+    .plane{top:calc(48px + env(safe-area-inset-top)); width:min(460px, 56vw); padding:5px 10px 6px;}
+    /* liste des objectifs du début : en petit, 3 colonnes en bas au centre (comme sur téléphone) */
+    .objp{left:50%; top:auto; bottom:6px; transform:translateX(-50%); font-size:.56rem; line-height:1.3; column-count:3; column-gap:10px; padding:5px 9px; max-width:min(560px, 70vw);} .objp.off{transform:translateX(-50%) translateY(10px);} .objp h4{font-size:.7rem;}
+    .objc{bottom:calc(10px + env(safe-area-inset-bottom)); font-size:.85rem; padding:5px 11px;}
+    /* la Prof qui gronde : plus petite */
+    .scold{gap:8px;} .scold .sc-face{width:min(30vh, 220px); height:min(30vh, 220px); border-width:4px;} .scold .sc-bub{font-size:.95rem; padding:8px 14px; max-width:min(460px, 80vw);}
+  }
+  @media (max-width:760px) and (orientation:portrait){ .beat, .plane{width:min(420px, 90vw);} .ofeed{max-width:70vw;} }
+  /* 📱 départ sur téléphone : bandeau PLEINE LARGEUR, opaque, notes grosses (retour Paul : « améliore la lisibilité du départ, on peut prendre la full width ») ; le compteur est caché pendant le départ, la place est libre */
+  @media (max-height:520px), (max-width:760px){
+    body.touch .beat{left:calc(8px + env(safe-area-inset-left)); right:calc(8px + env(safe-area-inset-right)); width:auto; transform:none; top:calc(46px + env(safe-area-inset-top)); bottom:auto; grid-template-columns:1fr; padding:8px 16px 10px; border-width:2px; border-radius:14px; background:rgba(11,18,34,.94);}
+    body.touch .beat .bface{display:none;} body.touch .beat > .beatlbl, body.touch .beat > .lane, body.touch .beat > .brate{grid-column:1;}
+    body.touch .beat .beatlbl{font-size:1.05rem; font-style:italic; margin-bottom:8px; line-height:1.2;}
+    body.touch .beat .lane{height:46px; border-radius:23px; background:rgba(255,255,255,.14);}
+    body.touch .beat .note{top:5px; width:36px; height:36px; margin-left:-18px; border-width:3px;} body.touch .beat .note::after{font-size:1rem;}
+    body.touch .beat .note.hop{width:64px; margin-left:-32px; border-radius:18px;} body.touch .beat .note.hop::after{font-size:.9rem;}
+    body.touch .beat .bhead{top:-6px; bottom:-6px; width:5px; margin-left:-2.5px;}
+    body.touch .beat .brate{font-size:1.25rem; margin-top:4px;}
+  }
+  @keyframes ofout{to{opacity:0; transform:translateX(-20px);}}
+  /* 📱 corrections mobiles du 22/12 (vérifiées par _tests/e2e.mjs, scénarios « tactile ») */
+  body.touch .objc.off{opacity:0;}   /* pastille d'objectifs vide qui restait visible à l'accueil et au garage */
+  /* pendant le jeu le doigt ne défile rien (body.playing *), sauf la carte de fin et le classement, plus hauts que l'écran */
+  body.playing .endc, body.playing .endc *, body.playing .lbm, body.playing .lbm *{touch-action:pan-y;} .endc{overscroll-behavior:contain;}
+  body.touch:has(#endc:not(.hide)) .objc{display:none;}
+  @media (max-height: 500px){
+    /* message en vol : en bas entre les deux pouces, il ne cache plus le rider */
+    body.touch.playing:not(:has(#endc:not(.hide))) .toast{bottom:calc(8px + env(safe-area-inset-bottom)); width:max-content; max-width:calc(100vw - 2*(160px + max(env(safe-area-inset-left), env(safe-area-inset-right)))); padding:6px 12px; border-radius:14px; font-size:.75rem; line-height:1.25; text-align:center;}
+    /* compteurs réduits à 45 % : textes agrandis pour rester au-dessus de 10 px à l'écran */
+    body.touch .nfs-wave{width:320px;} body.touch .nfs .wlab{font-size:1.45rem !important; line-height:1.15; min-height:2.3em;}
+    body.touch .nfs-score small{font-size:1.4rem; letter-spacing:.08em;} body.touch .nfs-gauge small{font-size:1.45rem; bottom:4px;} body.touch .nfs-gauge b{bottom:34px;}
+    body.touch .objc small{font-size:.64rem; letter-spacing:.06em;} body.touch .ofeed div{font-size:.66rem;}
+    body.touch .ofeed{bottom:auto;}
+  }
+  @media (max-height: 500px) and (max-width: 640px){ body.touch .nfs-wave{width:250px;} }   /* très petit écran : le profil de houle ne touche pas la consigne au centre */
 </style>
 <script>/* ?debug=1 (crochets __dock* des tests et des vidéos) : seulement en local (localhost, 127.0.0.1, [::1], *.localhost, *.test), jamais sur le vrai site */
 var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /\.(localhost|test)$/.test(location.hostname));</script>

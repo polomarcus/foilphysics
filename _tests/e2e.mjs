@@ -41,8 +41,8 @@ await waitUp(SITE + '/dock.html'); await waitUp(LB + '/top');
 const PROD_HOST = 'dock-prod.example';
 const browser = await chromium.launch({ headless: !ARGS.includes('--headed'), ...(GPU ? { channel: 'chromium' } : {}), args: ['--host-resolver-rules=MAP ' + PROD_HOST + ' 127.0.0.1', ...(GPU ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const prodHits = [];
-async function newCtx(name, viewport = { width: 1280, height: 800 }, prodLike = false) {
-  const ctx = await browser.newContext({ viewport, acceptDownloads: true, locale: 'fr-FR' });
+async function newCtx(name, viewport = { width: 1280, height: 800 }, prodLike = false, touch = false) {
+  const ctx = await browser.newContext({ viewport, acceptDownloads: true, locale: 'fr-FR', ...(touch ? { hasTouch: true, isMobile: true } : {}) });
   await ctx.tracing.start({ screenshots: true, snapshots: true });
   /* garde : jamais la prod */
   ctx.prodCalls = [];
@@ -296,6 +296,33 @@ for (const lang of ['fr', 'en', 'es', 'it', 'de']) test('mobile 812x375 [' + lan
   assert(!/undefined|NaN|\{[a-z]+\}/.test(r.txt), 'texte manquant : ' + (r.txt.match(/.{0,40}(undefined|NaN|\{[a-z]+\}).{0,40}/) || [])[0]);
     /* la carte est inclinée (skew) : sa boîte déborde de quelques pixels par construction ; le contenu, lui, doit tenir */
   assert(r.b[0] >= -1 && r.b[1] <= 376 && r.b[2] >= -8 && r.b[3] <= 820 && !r.over.length, 'carte de fin hors écran : ' + JSON.stringify(r));
+  await done(ctx, page);
+});
+
+/* vrai écran tactile : corrections mobiles déjà effacées une fois par une PR partie d'une vieille copie de dock.html (#38), d'où ces contrôles */
+for (const [w, h] of [[750, 342], [568, 320]]) test('tactile ' + w + 'x' + h + ' : départ pleine largeur, textes lisibles, message sous le rider, carte de fin qui défile au doigt', async () => {
+  const ctx = await newCtx('tactile-' + w, { width: w, height: h }, false, true), page = await ctx.newPage();
+  await open(page, { lang: 'fr', mode: 'carve' });
+  assert(await page.evaluate(() => document.body.classList.contains('touch')), 'mode tactile non détecté');
+  assert(await page.evaluate(() => +getComputedStyle(document.getElementById('objc')).opacity) < 0.05, 'pastille d\'objectifs vide visible hors partie');
+  await page.evaluate(() => document.getElementById('test').click());
+  await page.waitForSelector('#beat:not(.hide)', { state: 'attached', timeout: 20000 });
+  const b = await page.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(), l = r('#beat .lane'); return { beat: r('#beat').width, lane: l.width, note: r('#beat .note').height }; });
+  assert(b.beat > w * 0.9 && b.lane > w * 0.8 && b.note >= 30, 'bandeau de départ trop petit : ' + JSON.stringify(b));
+  /* en vol : compteurs et message affichés comme après un vrai décollage */
+  const v = await page.evaluate(() => { const $ = i => document.getElementById(i), t = $('toast'); $('nfs').classList.remove('hide'); $('wlab').textContent = '🌊🌊 SÉRIE ! ⬇️ derrière la crête : la pente t\'aide';
+    t.textContent = 'Lis la houle : regarde la vague arriver et place-toi devant la crête. Une série plus grosse arrive toutes les 25 s.'; t.classList.add('on');
+    const px = e => parseFloat(getComputedStyle(e).fontSize) * e.getBoundingClientRect().width / e.offsetWidth, R = e => e.getBoundingClientRect(), hit = (a, c) => a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom;
+    const o = { kmh: px(document.querySelector('.nfs-gauge small')), score: px($('nsl')), houle: px($('wlab')), haut: R(t).top / innerHeight, bas: R(t).bottom, pouces: ['tl', 'tr', 'tp'].filter(i => hit(R(t), R($(i)))), jauge: hit(R($('nfs')), R($('tp'))), fil: (() => { const f = $('ofeed'), d = document.createElement('div'); d.textContent = '✅ Petit carve (50°) +2 000'; f.prepend(d); const q = R(f).height; d.remove(); return q; })() }; t.classList.remove('on'); return o; });
+  assert(Math.min(v.kmh, v.score, v.houle) >= 9.5, 'texte illisible en vol : ' + JSON.stringify(v));
+  assert(v.haut > 0.7 && v.bas <= h && !v.pouces.length && !v.jauge && v.fil < 60, 'message ou compteur mal placé : ' + JSON.stringify(v));
+  await play(page, 41000);
+  await page.waitForTimeout(800);
+  const cdp = await ctx.newCDPSession(page), x = w * 0.62, y = h * 0.75, touch = (type, dy) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: dy === null ? [] : [{ x, y: y - dy }] });
+  await touch('touchStart', 0); for (let q = 1; q <= 12; q++) { await touch('touchMove', q * 15); await page.waitForTimeout(16); } await touch('touchEnd', null);
+  await page.waitForTimeout(500);
+  const e = await page.evaluate(() => { const c = document.getElementById('endc'); return { top: c.scrollTop, max: c.scrollHeight - c.clientHeight }; });
+  assert(e.max <= 0 || e.top > e.max * 0.8, 'la carte de fin ne défile pas au doigt : ' + JSON.stringify(e));
   await done(ctx, page);
 });
 
