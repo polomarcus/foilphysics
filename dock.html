@@ -1315,30 +1315,52 @@ const rider = new THREE.Group(); rider.visible = false; const RID = makeHuman(pi
 //  3. genoux TOUJOURS fléchis (jamais tendus), genou arrière rentré vers l'avant ; fesses un peu en arrière, buste penché vers les orteils, regard vers le nez
 //  4. bras BAS et détendus, mains à hauteur des hanches, coudes un peu pliés : bras avant devant la cuisse, bras arrière le long du corps ou un peu derrière
 //  5. le pump (photo ✅ / ❌) : on pousse VERS LE BAS au-dessus du mât, la tête reste au-dessus du pied arrière ; se pencher sur le pied avant = erreur (le nez plonge)
+let LIFT_S = 0;  /* extension du pump lissée : fait monter les bras façon dunk */
+let TURN_S = 0;  /* bascule d'un virage à l'autre, lissée : vitesse de changement de gîte, + vers les talons, − vers les orteils */
 let ARM_S = 0;   // balancier des bras lissé : +1 devant (mains jointes à la poitrine), −1 derrière le dos, 0 le long du corps
 const FOOT_B = 0.09, FOOT_F = -0.46;   // z des pieds sur la planche : arrière juste derrière le mât (z = 0,05), avant vers le nez
-function riderPose(sq, pb, bk, press, t){ const p = RID.p, c = Math.max(-0.6, Math.min(1, sq || 0)), toe = Math.min(1, Math.max(0, -bk)), heel = Math.min(1, Math.max(0, bk)), ext = Math.max(0, -c)/0.6, g = sstep(toe + heel);
+const HU = new THREE.Vector3(), HF = new THREE.Vector3(), HT = new THREE.Vector3();
+function riderPose(sq, pb, bk, press, t){ const p = RID.p, c = Math.max(-0.6, Math.min(1, sq || 0)), toe = Math.min(1, Math.max(0, -bk)), heel = Math.min(1, Math.max(0, bk)), ext = sstep(Math.max(0, -c)/0.4)*(1 - 0.7*sstep(toe + heel)), g = sstep(toe + heel);
   // 🧍 retour Paul : au repos le rider est DROIT, jambes tendues (pas de flexion) ; les genoux ne plient QUE pendant le pump (flexion) et se tendent à l'extension
-  const fl = 0.025 + 0.19*Math.max(0, c) - 0.02*ext + 0.04*pb + 0.03*press + 0.11*g, sw = 0.008*Math.sin(t*2.1);
+  /* 🦵 retour Paul 2026-12-22 : flexion du pump bien plus marquée (0,19 → 0,36), plafonnée quand elle s'ajoute au carve */
+  const fl = Math.min(0.42, 0.025 + 0.32*Math.max(0, c) - 0.02*ext + 0.04*pb + 0.03*press + 0.11*g), sw = 0.008*Math.sin(t*2.1);
   // 🏄 nuit 2026-12-11 : en carve on descend plus bas sur les jambes (centre de gravité bas), les épaules s'ouvrent vers le nez et la tête regarde la sortie du virage
-  p.fL.set(0, 0.075, FOOT_F); p.fR.set(0, 0.075 + 0.075*ext, FOOT_B + 0.02*ext); p.toeL.set(1, 0, -0.6); p.toeR.set(1, -0.85*ext, 0.05);
+  p.fL.set(0, 0.075, FOOT_F); p.fR.set(0, 0.075, FOOT_B); p.toeL.set(1, 0, -0.6);
   p.kL.set(1, 0, -0.4); p.kR.set(1, 0, -0.3);   // genoux vers l'avant du corps (ce réglage était avalé par un commentaire en milieu de ligne : genoux tordus vers le nez)
   // bassin au-dessus du pied arrière (jambe arrière quasi verticale, jambe avant en diagonale : le triangle des photos), fesses en arrière seulement quand on écrase
-  p.pel.set(-0.01 - 0.08*Math.max(0, c) - 0.03*heel + 0.04*toe, 0.9 - fl, FOOT_B - 0.08 - 0.08*press + sw);
+  p.pel.set(-0.01 - 0.15*Math.max(0, c) - 0.03*heel + 0.04*toe, 0.9 - fl, FOOT_B - 0.21 - 0.06*Math.max(0, c) - 0.08*press + sw);
   // buste droit : le cou est au-dessus du bassin (légère inclinaison vers les orteils, plus marquée en flexion)
-  p.neck.set(p.pel.x + 0.05 + 0.3*Math.max(0, c) + 0.1*heel - 0.22*toe, p.pel.y + 0.5 - 0.08*Math.max(0, c), p.pel.z + 0.01 - 0.05*press - 0.1*Math.max(0, c));
-  p.face.set(1, 0, -0.8 - 0.45*heel + 0.15*toe); p.look.set(0.35 - 0.75*heel + 0.45*toe, -0.08 - 0.06*g, -1);
+  p.neck.set(p.pel.x + 0.05 + 0.36*Math.max(0, c) + 0.1*heel - 0.22*toe, p.pel.y + 0.5 - 0.08*Math.max(0, c), p.pel.z + 0.05 - 0.05*press - 0.1*Math.max(0, c));
+  p.face.set(1, 0, -0.8 - 0.45*heel + 0.15*toe - 0.3*TURN_S); p.look.set(0.35 - 0.75*heel + 0.45*toe - 0.3*TURN_S, -0.08 - 0.06*g, -1);
+  /* 🏀 retour Paul 2026-12-22 : fin du pump = extension COMPLÈTE, comme un dunk. Le bassin passe de « bas et derrière » à « haut et devant ». Le pied avant reste TOUJOURS à plat : c'est la jambe avant tendue qui limite la hauteur du bassin. La jambe arrière se tend aussi, et seul son talon se lève */
+  { const zE = -0.285; p.neck.x += ext*(0.06 - p.neck.x); p.neck.y += ext*(1.5 - p.neck.y); p.neck.z += ext*(zE - 0.02 - p.neck.z); p.pel.x += ext*(0.01 - p.pel.x); p.pel.y += ext*(1 - p.pel.y); p.pel.z += ext*(zE - p.pel.z);
+    /* axe des hanches : même calcul que makeHuman (H.apply) */
+    HU.copy(p.neck).sub(p.pel).normalize(); HF.copy(p.face).addScaledVector(HU, -p.face.dot(HU)).normalize().negate(); HT.crossVectors(HU, HF).normalize();
+    const reach = (sd, F, L) => Math.sqrt(Math.max(0.01, L*L - Math.pow(p.pel.x + sd*0.095*HT.x - F.x, 2) - Math.pow(p.pel.z + sd*0.095*HT.z - F.z, 2)));
+    const over = p.pel.y - 0.095*HT.y - p.fL.y - reach(-1, p.fL, 0.845); if(over > 0){ p.pel.y -= over; p.neck.y -= over; }
+    const up = Math.max(0, Math.min(0.09, p.pel.y + 0.095*HT.y - p.fR.y - reach(1, p.fR, 0.842))); p.fR.y += up; p.toeR.set(1, -9*up, 0.05); }
   // 🙌 balancier des bras = le geste d'un SAUT, calé image par image sur la vidéo de Paul (Pierra Manta, 57-59 s, cycle ~1,2 s) :
   //    flexion → bras ouverts en T, un peu vers l'arrière ; extension → les mains se rejoignent DEVANT, à hauteur de poitrine ; repos → bras le long du corps
   const cmp = Math.max(0, c);
-  const af = Math.max(0, ARM_S), ab = Math.max(0, -ARM_S);
-  // bras devant : les mains vont DEVANT LA POITRINE (le torse regarde vers (1, 0, −0,8)), chacune de son côté ; avant elles visaient +x seul et le bras avant passait derrière le corps (retour Paul)
-  p.hL.set(0.1 + af*(p.pel.x + 0.17) - 0.3*ab - 0.16*heel + 0.22*toe, p.pel.y - 0.1 + 0.42*af + 0.06*ab + 0.04*pb + 0.12*(toe + heel), -0.24 + af*(p.pel.z - 0.1) - 0.04*ab - 0.18*(toe + heel));
-  p.hR.set(0.0 + af*(p.pel.x + 0.39) - 0.3*ab + 0.1*heel + 0.14*toe, p.pel.y - 0.12 + 0.44*af + 0.06*ab + 0.04*pb - 0.04*(toe + heel), 0.24 + af*(p.pel.z - 0.42) + 0.04*ab + 0.12*(toe + heel));
-  // 🙌 bras d'équilibre en carve (nuit 2026-12-11) : côté talons, main avant tendue vers le nez et main arrière qui descend vers l'eau à l'intérieur du virage ; côté orteils, main avant qui va chercher l'eau devant les orteils et main arrière qui remonte derrière pour équilibrer
-  { const k = 1 - 0.7*Math.abs(ARM_S); p.hL.x += k*(-0.06*heel + 0.2*toe); p.hL.y += k*(0.12*heel - 0.2*toe); p.hL.z += k*(-0.2*heel - 0.12*toe);
-    p.hR.x += k*(-0.34*heel + 0.02*toe); p.hR.y += k*(-0.16*heel + 0.26*toe); p.hR.z += k*(0.1*heel + 0.24*toe); }
-  p.eL.set(-1, -0.25, 0.2); p.eR.set(-1, -0.25, -0.2); RID.apply(); }   // coudes vers l'arrière du corps (bras qui pendent : un axe presque vertical rendait l'IK instable, bras levés)
+  /* 🏄 balancier des bras en virage (vidéo de référence de Paul, 2026-12-22) : les bras partent un peu AVANT la planche (bka) ; bascule = bras ouverts en T */
+  const bka = bk + 0.3*TURN_S, wh = sstep(bka), wt = sstep(-bka), wT = sstep(Math.abs(TURN_S)*1.2)*(1 - Math.max(wh, wt)), W = Math.min(1, wh + wt + wT);
+  const af = Math.max(0, ARM_S)*(1 - 0.85*W), ab = Math.max(0, -ARM_S)*(1 - 0.85*W);
+  /* 🙌 balancier du pump = celui de la prod du 21/12 (retour Paul), recalé sur la vidéo « 8 pro tips » (10:21) où le geste est mimé de face. Simple balancement d'avant en arrière, les deux bras ensemble : un pump sur deux devant, à hauteur de poitrine, l'autre franchement derrière ; entre les deux les mains repassent en bas, le long des cuisses */
+  const bx = 0.781, bz = -0.625, sx = 0.625, sz = 0.781;   /* avant du buste, et sa droite */
+  const shx = p.neck.x, shy = p.neck.y - 0.05, shz = p.neck.z, lf = LIFT_S;
+  p.hL.set(0.1, p.pel.y - 0.1 + 0.04*pb, p.pel.z - 0.25); p.hR.set(0, p.pel.y - 0.12 + 0.04*pb, p.pel.z + 0.23);
+  const arm = (H, k, f, o, y) => { H.x += k*(shx + f*bx + o*sx - H.x); H.y += k*(shy + y - H.y); H.z += k*(shz + f*bz + o*sz - H.z); };
+  arm(p.hL, ab, -0.06, -0.40, -0.40 + 0.04*lf); arm(p.hR, ab, -0.38, 0.41, -0.37 + 0.15*lf);   /* bras arrière presque tendu et haut derrière, bras avant plus bas : vidéos @polofoil de juillet */
+  arm(p.hL, af, 0.43, -0.12, -0.31 + 0.09*lf); arm(p.hR, af, 0.41, 0.12, -0.31 + 0.09*lf);
+  /* virage : main = épaule + décalage (x vers les orteils, y vers le haut, z vers le tail). Talons : bras avant tendu à hauteur d'épaule, main arrière devant le ventre ; orteils : main avant basse vers l'eau, main arrière ouverte derrière */
+  { const slx = shx - 0.186*sx, slz = shz - 0.186*sz, srx = shx + 0.186*sx, srz = shz + 0.186*sz, n = W/Math.max(1e-6, wh + wt + wT), h = wh*n, o = wt*n, T = wT*n, m = 1 - W;
+    p.hL.set(m*p.hL.x + W*slx + 0.12*h + 0.24*o + 0.06*T, m*p.hL.y + W*shy - 0.05*h - 0.37*o - 0.20*T, m*p.hL.z + W*slz - 0.47*h - 0.20*o - 0.46*T);
+    p.hR.set(m*p.hR.x + W*srx + 0.23*h - 0.08*o - 0.02*T, m*p.hR.y + W*shy - 0.40*h - 0.22*o - 0.21*T, m*p.hR.z + W*srz - 0.10*h + 0.42*o + 0.46*T);
+    /* coude : vers l'arrière quand le bras pend, vers le bas quand il est levé (jamais aligné avec le bras : calcul stable) */
+    const lift = (H, x, z) => { const dy = H.y - shy, l = Math.hypot(H.x - x, dy, H.z - z) || 1; return sstep(1.25*(1 - Math.max(0, -dy)/l)); }, kL = lift(p.hL, slx, slz), kR = lift(p.hR, srx, srz);
+    p.eL.set(-1 + 0.6*kL, -0.25 - 0.9*kL, 0.2 - 0.2*kL); p.eR.set(-1 + 0.6*kR, -0.25 - 0.9*kR, -0.2 + 0.2*kR);
+p.eL.lerp(HU.set(-0.35*sx - 0.3*bx, -1, -0.35*sz - 0.3*bz), af); p.eR.lerp(HU.set(0.35*sx - 0.3*bx, -1, 0.35*sz - 0.3*bz), af); }   /* bras devant : coudes vers le bas, à peine ouverts */
+  RID.apply(); }   // coudes vers l'arrière du corps (bras qui pendent : un axe presque vertical rendait l'IK instable, bras levés)
 riderPose(0, 0, 0, 0, 0); rider.position.y = 0.036; foil.add(rider);
 
 // 🏊 le nageur (retour Paul : « il faut que le bonhomme nage quand il est tombé ») : vrai crawl, à plat ventre, vers sa planche retournée
@@ -2719,9 +2741,12 @@ function testFrame(now){
   // 🌬️ souffle : plus fort avec la vitesse et quand la houle pousse
   windSnd(test.manual && !test.pumpUp ? Math.max(0, Math.min(1, 0.3*(v/test.vl - 0.85) + 0.25*Math.max(0, test.swS || 0))) : 0);
   // 🦵 le rider fléchit sur l'appui (↓) et se relève sur le délestage (↑)
-  if(test.extAt && now >= test.extAt){ test.extAt = 0; test.squatT = -0.75; }   // 🦵 le pump = flexion (écrase) PUIS extension complète, talon arrière levé (retour Paul)
-  ARM_S += ((test.armT || 0) - ARM_S)*(1 - Math.exp(-dt*7));
-  test.squat = (test.squat || 0) + ((test.squatT || 0) - (test.squat || 0))*(1 - Math.exp(-dt*18)); test.squatT = (test.squatT || 0)*Math.exp(-dt*5);
+  if(test.extAt && now >= test.extAt){ test.extAt = 0; test.squatT = -1; }   // 🦵 le pump = flexion (écrase) PUIS extension complète, talon arrière levé (retour Paul)
+  if(test.armT && now - (test.lastPump || 0) > 750) test.armT = 0;   /* plus de pump : les bras retombent le long du corps (avant : figés devant) */
+  ARM_S += ((test.extAt ? 0 : test.armT || 0) - ARM_S)*(1 - Math.exp(-dt*10));   /* flexion : bras le long des cuisses ; ils partent AVEC l'extension des jambes */
+  test.squat = (test.squat || 0) + ((test.squatT || 0) - (test.squat || 0))*(1 - Math.exp(-dt*(test.squatT < 0 ? 8.5 : 18)));
+  LIFT_S += ((test.squat < -0.05 ? 1 : 0) - LIFT_S)*(1 - Math.exp(-dt*9));  test.squatT = (test.squatT || 0)*Math.exp(-dt*(test.squatT < 0 ? 3.2 : 5));   /* l'extension est tenue un instant */
+  { const b9 = bankV/0.9, d = dt > 0.001 ? (b9 - (test.bk0 === undefined ? b9 : test.bk0))/dt : 0; test.bk0 = b9; TURN_S += (Math.max(-1, Math.min(1, d/1.8)) - TURN_S)*(1 - Math.exp(-dt*7)); }
   riderPose(test.squat, pb, bankV/0.9, test.ff && keys.f ? 1 : 0, t);
   // 💦 sillage : un peu d'écume au mât en vol, beaucoup quand la planche touche l'eau (pump de décollage, vol au ras de l'eau)
   { const low = !!test.pumpUp || ride < 0.22; test.wk = (test.wk || 0) + dt; if(test.manual && test.wk > (low ? 0.04 : 0.1)){ test.wk = 0;
@@ -3075,7 +3100,7 @@ gl.setAnimationLoop(now => {
 
 
   // 🧪 labo de pose (outil, ?poselab=flexion,gîte,bras : flexion −0,6…1, gîte −1…1, bras −1 derrière…1 devant) : rider figé sur le foil du menu, à filmer avec posecam
-  if(window.__PL || POSELAB){ const [sq, bk, arm] = (window.__PL || POSELAB).split(',').map(Number); rider.visible = true; foil.scale.setScalar(1); if(!document.body.classList.contains('plab')){ document.body.classList.add('plab'); const st = document.createElement('style'); st.textContent = 'body.plab > *:not(#scene){visibility:hidden !important}'; document.head.appendChild(st); } ARM_S = arm || 0; riderPose(sq || 0, 0, bk || 0, 0, t); turn.rotation.set(0, 0, 0); foil.rotation.set(0, 0, (bk || 0)*0.7); }
+  if(window.__PL || POSELAB){ const [sq, bk, arm, trn] = (window.__PL || POSELAB).split(',').map(Number); rider.visible = true; foil.scale.setScalar(1); if(!document.body.classList.contains('plab')){ document.body.classList.add('plab'); const st = document.createElement('style'); st.textContent = 'body.plab > *:not(#scene){visibility:hidden !important}'; document.head.appendChild(st); } ARM_S = arm || 0; TURN_S = trn || 0; LIFT_S = sq < -0.1 ? 1 : 0; riderPose(sq || 0, 0, bk || 0, 0, t); turn.rotation.set(0, 0, 0); foil.rotation.set(0, 0, (bk || 0)*0.7); }
   // caméra « face » : suit la tête du rider et la filme de face, légèrement de 3/4 (le visage regarde vers −z local de la tête)
   if(VID && VID.camOverride) VID.camOverride();
   if(POSECAM === 'wind' && WINDS[0]){ const wp = WINDS[0].g.position; cam.position.set(wp.x - 2.5, wp.y + 2.2, wp.z + 8); cam.lookAt(wp.x, wp.y + 1.6, wp.z); }
@@ -3112,7 +3137,7 @@ if(/[?&]video=1/.test(location.search)){
     const hit = (t, f, d, v) => { const n = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); n.buffer = noise; fl.type = 'highpass'; fl.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); n.connect(fl).connect(g).connect(BUS); n.start(t); n.stop(t + d + 0.02); };
     const bass = (t, f) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sawtooth'; o.frequency.value = f; g.gain.setValueAtTime(0.13, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22); o.connect(g).connect(BUS); o.start(t); o.stop(t + 0.25); };
     const BL = [55, 55, 65.4, 73.4, 55, 55, 82.4, 73.4];
-    for(let i = 0; i < (SCENE === 'peau' ? 62 : 52); i++){ const t = T0 + i*B; kick(t); if(i % 2) hit(t, 1800, 0.15, 0.35); hit(t + B/2, 7000, 0.05, 0.18); hit(t, 7000, 0.04, 0.12); bass(t + B/2, BL[i % 8]); if(i % 4 === 3) bass(t + 0.75*B, BL[(i + 1) % 8]*2); } }
+    for(let i = 0; i < (SCENE === 'peau' ? 51 : 52); i++){ const t = T0 + i*B; kick(t); if(i % 2) hit(t, 1800, 0.15, 0.35); hit(t + B/2, 7000, 0.05, 0.18); hit(t, 7000, 0.04, 0.12); bass(t + B/2, BL[i % 8]); if(i % 4 === 3) bass(t + 0.75*B, BL[(i + 1) % 8]*2); } }
   const whoosh = () => { if(!AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(300, t); o.frequency.exponentialRampToValueAtTime(1400, t + 0.15); g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18); o.connect(g).connect(BUS); o.start(t); o.stop(t + 0.2); };
   const SCENE = (/[?&]scene=(\w+)/.exec(location.search) || [])[1] || 'dock';
   let started = !REC; comp.addEventListener('click', () => { if(started) return; started = true; });
@@ -3760,57 +3785,55 @@ if(/[?&]video=1/.test(location.search)){
       if(s > T4 + 0.9){ pill(W/2 - 470, 1080, 940, 220, 'rgba(255,255,255,.1)'); txt('Mets ton pseudo Insta,', W/2, 1170, {s: 58, sk: true, c: '#fff', sh: false, z: pop(k0 + 900, now), max: 880}); txt('on partage les meilleurs en story 📸', W/2, 1250, {s: 48, w: 800, c: '#7dd3fc', sh: false, z: pop(k0 + 1000, now), max: 880}); } }
   }
   // 🐬 vidéo « peau neuve » (~30 s) : dauphins plus réalistes (deux plans au ralenti), le banc avec le rider, sa nouvelle tête, la mer, la cathédrale qui s'allume, rappel des dauphins, appel à jouer
-  const PEAU = [0, 5.0, 9.2, 13.6, 18.0, 24.0, 27.0, 30.2];
+  const PEAU = [[1, 0], [8, 3.0], [4, 6.4], [5, 9.7], [6, 15.7], [7, 18.6], [0, 22.1]];   /* [plan, début] : 1 dauphin, 8 carve de près, 4 mer, 5 cathédrale, 6 rappel des dauphins, 7 fin */
   function peauFrame(now, s){
     if(DOCK_DBG) window.__vid = VID;
     if(!VID.started){ VID.started = true; VID.missions = true; MODE = 'carve'; ST.H = 1; goW('Alpine Foil RSX Carve 1100'); $('big').classList.add('hide'); startTest(); SET.on = 0; waveSync(); $('beat').classList.add('hide'); $('nfs').classList.add('hide'); test.mt0 = now; test.t0 = now; VID.seg = 0; VID.tod = ''; }
-    let seg = 1; while(seg < 7 && s >= PEAU[seg]) seg++;
-    const e = s - PEAU[seg - 1], tod = seg === 6 || seg === 7 || (seg === 5 && e > 2.6) ? 'coucher' : 'midi';
+    let q = 0; while(q < PEAU.length - 2 && s >= PEAU[q + 1][1]) q++;
+    const seg = PEAU[q][0], e = s - PEAU[q][1], tod = seg === 6 || seg === 7 || (seg === 5 && e > 2.6) ? 'coucher' : 'midi';
     if(tod !== VID.tod){ VID.tod = tod; applyTod(tod); if(seg === 5) whoosh(); }
     const H0 = Math.PI;
-    if(seg !== VID.seg){ VID.seg = seg; VID.segT = now; VID.ch = undefined; VID.cx = VID.cz = undefined; trlH.length = 0; VID.uA = null; VID.us = undefined; ST.H = seg === 4 ? 1.75 : seg === 1 || seg === 6 ? 0.55 : 1; waveSync();
+    if(seg !== VID.seg){ VID.seg = seg; VID.segT = now; VID.ch = undefined; VID.cx = VID.cz = undefined; trlH.length = 0; VID.uA = null; VID.us = undefined; ST.H = seg === 4 || seg === 8 ? 1.75 : seg === 1 || seg === 6 ? 0.55 : 1; waveSync();
       if(seg === 1 || seg === 5 || seg === 6 || seg === 7) newsReset(now, 90, -60, Math.PI/2, 1.4);
       if(seg === 2) newsReset(now, 20, -110, 0.5, 1.4);
-      if(seg === 3) newsReset(now, 30, -70, -Math.PI/2, 1.45);
-      if(seg === 4){ const lam = 2*Math.PI/WAVE.k; let z0 = (WAVE.w*clock.elapsedTime + 1.1)/WAVE.k; z0 -= Math.round((z0 + 80)/lam)*lam; newsReset(now, 62, z0, Math.PI, 1.4); }
+      if(seg === 4 || seg === 8){ const lam = 2*Math.PI/WAVE.k; let z0 = (WAVE.w*clock.elapsedTime + 1.1)/WAVE.k; z0 -= Math.round((z0 + 80)/lam)*lam; newsReset(now, 62, z0, Math.PI, 1.4); }
       if(seg === 7) VID.endT = now; VID.cutT = 0; }
     /* horloge des dauphins : 0 = le premier sort de l'eau ; ralentie pendant les sauts */
     VID.dolA = 2.4; VID.dolS = 3.1; VID.dolW = 1.3;
-    VID.dolT = seg === 1 ? (e < 2.75 ? -0.02 + e*0.52 : 1.80 + (e - 2.75)*0.66) : seg === 2 ? 1.35 + e*0.95 : seg === 6 ? 3.72 + e*0.5 : s*0.9;
-    if(test && !test.crashA && !test.swim){ test.sta = 100; test.mt0 = now; test.pushT = 0; keys.l = keys.r = false; test.v = Math.max(test.v, test.vl*(seg === 4 ? 1.8 : 1.4));
-      if(seg === 4){ const m = now - VID.segT, wC = 2*Math.PI/3400, cS = Math.cos(wC*m), sq = Math.sign(cS)*Math.pow(Math.abs(cS), 0.35), hT = H0 + 1.35*Math.sin(wC*m);
+    VID.dolT = seg === 1 ? -0.02 + e*0.5 : seg === 2 ? 1.35 + e*0.95 : seg === 6 ? 3.72 + e*0.5 : s*0.9;
+    if(test && !test.crashA && !test.swim){ test.sta = 100; test.mt0 = now; test.pushT = 0; keys.l = keys.r = false; test.v = Math.max(test.v, test.vl*(seg === 4 || seg === 8 ? 1.8 : 1.3));
+      if(seg === 4 || seg === 8){ const m = now - VID.segT, wC = 2*Math.PI/3400, cS = Math.cos(wC*m), sq = Math.sign(cS)*Math.pow(Math.abs(cS), 0.35), hT = H0 + 1.35*Math.sin(wC*m);
         VID.uA = Math.max(-1.8, Math.min(1.8, (1.5*sq + 1.5*wrapA(hT - test.h))*Math.min(1, m/300)));
         const ep = wrapA(wavePh(test.x, test.z, clock.elapsedTime) + 1.1), dn = Math.min(0.05, Math.max(0, (now - (VID.ln || now))/1000)); VID.ln = now; test.z += Math.max(-3*dn, Math.min(3*dn, ep/WAVE.k*3*dn)); } }
     const ez = k => { k = Math.max(0, Math.min(1, k)); return k*k*(3 - 2*k); };
     VID.camOverride = () => { if(!test) return; const T0c = clock.elapsedTime;
-      if(seg === 1 || seg === 6){ const i = seg === 6 ? 2 : e < 2.75 ? 0 : 1, d = dolphins[i].g.position, a = VID.dolT*DOLPH_V/DOLPH.r + i*0.62, fx = -Math.sin(a), fz = Math.cos(a), ox = Math.cos(a), oz = Math.sin(a), sea = seaVis(d.x, d.z, T0c);
-        const [fw, out, up] = seg === 6 ? [2.4, 5.6, 0.7] : e < 2.75 ? [1.6 - 0.35*e, 6.6, 1.0] : [4.2, 2.6, 0.75]; let px = d.x + fx*fw + ox*out, pz = d.z + fz*fw + oz*out; cam.position.set(px, Math.max(sea, seaVis(px, pz, T0c)) + up, pz); cam.lookAt(d.x + fx*0.2, sea + 0.75 + 0.25*Math.max(0, d.y - sea), d.z + fz*0.2); }
+      if(seg === 1 || seg === 6){ const i = seg === 6 ? 2 : 0, d = dolphins[i].g.position, a = VID.dolT*DOLPH_V/DOLPH.r + i*0.62, fx = -Math.sin(a), fz = Math.cos(a), ox = Math.cos(a), oz = Math.sin(a), sea = seaVis(d.x, d.z, T0c);
+        const [fw, out, up] = seg === 6 ? [2.4, 5.6, 0.7] : [1.6 - 0.35*e, 6.6, 1.0]; let px = d.x + fx*fw + ox*out, pz = d.z + fz*fw + oz*out; cam.position.set(px, Math.max(sea, seaVis(px, pz, T0c)) + up, pz); cam.lookAt(d.x + fx*0.2, sea + 0.75 + 0.25*Math.max(0, d.y - sea), d.z + fz*0.2); }
       else if(seg === 2){ const fx = -Math.sin(test.h), fz = -Math.cos(test.h), px = test.x + fx*9.5 - fz*(4.6 + 0.5*e), pz = test.z + fz*9.5 + fx*(4.6 + 0.5*e); cam.position.set(px, Math.max(seaVis(px, pz, T0c), seaVis(test.x, test.z, T0c)) + 1.5, pz); cam.lookAt(test.x + fx*1.4 - fz*1.2, seaVis(test.x, test.z, T0c) + 1.0, test.z + fz*1.4 + fx*1.2); }
-      else if(seg === 3){ const h = RID.head, V = h.position.constructor, c = h.getWorldPosition(new V()), fx = -Math.sin(test.h), fz = -Math.cos(test.h), k = ez((e - 0.5)/2.2), L = (a, b) => a + (b - a)*k, D = L(4.6, 1.55), an = L(0.95, 0.42) + 0.10*Math.sin(e*0.8); VID.hy = VID.hy === undefined || e < 0.1 ? c.y : VID.hy + (c.y - VID.hy)*0.25;
-        const sx = -fz, sz = fx; cam.position.set(c.x + (fx*Math.cos(an) + sx*Math.sin(an))*D, VID.hy + L(0.0, 0.05), c.z + (fz*Math.cos(an) + sz*Math.sin(an))*D); cam.lookAt(c.x, VID.hy - L(0.55, 0.10), c.z); }
+      else if(seg === 8){ const px = test.x, pz = test.z; VID.cx = VID.cx ?? px; VID.cx += (px - VID.cx)*0.16; VID.cz = VID.cz ?? pz; VID.cz += (pz - VID.cz)*0.16; const ry = seaVis(px, pz, T0c); VID.hy = VID.hy === undefined || e < 0.05 ? ry : VID.hy + (ry - VID.hy)*0.15; cam.position.set(VID.cx + 1.4, VID.hy + 1.9, VID.cz + 6.0); cam.lookAt(px, VID.hy + 0.95, pz - 0.6); }
       else if(seg === 4){ const px = test.x, pz = test.z; VID.cx = VID.cx ?? px; VID.cx += (px - VID.cx)*0.1; VID.cz = VID.cz ?? pz; VID.cz += (pz - VID.cz)*0.1; const ry = seaVis(px, pz, T0c); cam.position.set(VID.cx + 2, ry + 3.0, VID.cz + 8.2); cam.lookAt(px, ry + 1.0, pz - 4); }
       else if(seg === 5){ if(e < 2.6){ const k = ez(e/2.6); cam.position.set(4 - 14*k, 5 + 2*k, -72 + 50*k); cam.lookAt(-36, 19, 150); } else { const k = ez((e - 2.6)/3.6); cam.position.set(-50 + 14*k, 8 + 3*k, 6 + 30*k); cam.lookAt(-37, 21, 150); } }
       else { cam.position.set(2 - 3*e, 5, -50 + 3*e); cam.lookAt(-38, 14, 150); } };
-    if(s > PEAU[7] && !ended){ ended = true; if(rec) rec.stop(); }
+    if(s > PEAU[PEAU.length - 1][1] && !ended){ ended = true; if(rec) rec.stop(); }
     if(s < 0.12){ x.fillStyle = '#0b3a55'; x.fillRect(0, 0, W, H); return; }
     x.drawImage(cv, 0, 0, W, H);
     { const g = x.createLinearGradient(0, 0, 0, 560); g.addColorStop(0, 'rgba(11,18,34,.62)'); g.addColorStop(1, 'rgba(11,18,34,0)'); x.fillStyle = g; x.fillRect(0, 0, W, 560); }
     const k0 = VID.segT || now, two = (a, b, ca, z2) => { txt(a, W/2, 270, {s: 100, sk: true, st: 16, c: ca || '#fde68a', z: pop(k0 + 60, now), max: W - 90}); txt(b, W/2, 400, {s: 112, sk: true, st: 18, z: pop(k0 + (z2 || 260), now), max: W - 80}); };
-    const sub = (t, d) => { const k = pop(k0 + d, now); if(!k) return; const Y = seg === 4 ? 1660 : 1500; x.save(); x.font = F(800, 50); const w = Math.min(W - 80, x.measureText(t).width + 90); x.translate(W/2, Y); x.scale(k, k); pill(-w/2, -52, w, 104, 'rgba(11,18,34,.80)'); x.restore(); txt(t, W/2, Y + 17, {s: 50, w: 800, sh: false, z: k, max: W - 170}); };
-    if(seg === 1){ txt('🎨 LE DOCK FAIT PEAU NEUVE', W/2, 165, {s: 56, sk: true, st: 10, c: '#7dd3fc', z: pop(k0, now), max: W - 90}); txt('DES DAUPHINS', W/2, 300, {s: 118, sk: true, st: 18, c: '#fde68a', z: pop(k0 + 500, now)}); txt('PLUS RÉALISTES !!', W/2, 435, {s: 118, sk: true, st: 18, z: pop(k0 + 800, now), max: W - 70}); if(e < 2.75) sub('Vraie silhouette, vrai saut 🐬', 1300); else sub('Même leur sourire est refait 😁', 1300); }
+    const sub = (t, d) => { const k = pop(k0 + d, now); if(!k) return; const Y = seg === 4 || seg === 8 ? 1660 : 1500; x.save(); x.font = F(800, 50); const w = Math.min(W - 80, x.measureText(t).width + 90); x.translate(W/2, Y); x.scale(k, k); pill(-w/2, -52, w, 104, 'rgba(11,18,34,.80)'); x.restore(); txt(t, W/2, Y + 17, {s: 50, w: 800, sh: false, z: k, max: W - 170}); };
+    if(seg === 1){ txt(VL('🎨 LE DOCK FAIT PEAU NEUVE', '🎨 THE DOCK GOT A MAKEOVER'), W/2, 165, {s: 56, sk: true, st: 10, c: '#7dd3fc', z: pop(k0, now), max: W - 90}); txt(VL('DES DAUPHINS', 'OUR DOLPHINS'), W/2, 300, {s: 118, sk: true, st: 18, c: '#fde68a', z: pop(k0 + 500, now)}); txt(VL('PLUS RÉALISTES !!', 'LOOK REAL NOW!!'), W/2, 435, {s: 118, sk: true, st: 18, z: pop(k0 + 800, now), max: W - 70}); sub(VL('Vraie silhouette, vrai saut 🐬', 'Real shape, real jumps 🐬'), 1000); }
     if(seg === 2){ two('ILS T\'ATTENDENT', 'AU LARGE 🐬'); sub('Va les voir de tout près', 900); }
-    if(seg === 3){ two('TON RIDER A', 'UNE VRAIE TÊTE 🏄'); sub('Style surfeur des années 90', 1100); }
-    if(seg === 4){ two('LA MER', 'A CHANGÉ 🌊'); sub('Écume, reflets, crêtes translucides', 900); }
-    if(seg === 5){ if(e < 2.6){ two('LA CATHÉDRALE', 'DE MAGUELONE 🏰'); sub('Une vraie forteresse', 700); } else { const k1 = k0 + 2600; txt('ET LE SOIR…', W/2, 270, {s: 100, sk: true, st: 16, c: '#fde68a', z: pop(k1 + 60, now)}); txt('ELLE S\'ALLUME ✨', W/2, 400, {s: 112, sk: true, st: 18, z: pop(k1 + 400, now), max: W - 80}); sub('Rosace, vitraux et torches', 3500); } }
-    if(seg === 6){ two('ON TE REMONTRE', 'LES DAUPHINS ?? 🐬'); }
+    if(seg === 8){ two(VL('TON RIDER BOUGE', 'YOUR RIDER MOVES'), VL('COMME EN VRAI 🏄', 'LIKE THE REAL THING 🏄')); sub(VL('Genoux fléchis, bras en balancier', 'Bent knees, swinging arms'), 700); }
+    if(seg === 4){ two(VL('LA MER', 'A BRAND NEW'), VL('A CHANGÉ 🌊', 'OCEAN 🌊')); sub(VL('Écume, reflets, crêtes translucides', 'Foam, reflections, glowing crests'), 900); }
+    if(seg === 5){ if(e < 2.6){ two(VL('LA CATHÉDRALE', 'THE CATHEDRAL'), VL('DE MAGUELONE 🏰', 'OF MAGUELONE 🏰')); sub(VL('Une vraie forteresse', 'South of France, for real'), 700); } else { const k1 = k0 + 2600; txt(VL('ET LE SOIR…', 'AND AT SUNSET…'), W/2, 270, {s: 100, sk: true, st: 16, c: '#fde68a', z: pop(k1 + 60, now)}); txt(VL('ELLE S\'ALLUME ✨', 'IT LIGHTS UP ✨'), W/2, 400, {s: 112, sk: true, st: 18, z: pop(k1 + 400, now), max: W - 80}); sub(VL('Rosace, vitraux et torches', 'Rose window, stained glass, torches'), 3500); } }
+    if(seg === 6){ two(VL('ON TE REMONTRE', 'WANNA SEE'), VL('LES DAUPHINS ?? 🐬', 'THE DOLPHINS AGAIN?? 🐬')); }
     if(seg === 7){ x.globalAlpha = Math.min(1, e/0.3); x.fillStyle = 'rgba(11,18,34,.48)'; x.fillRect(0, 0, W, H); x.globalAlpha = 1;
-      txt('Et toi ? 👇', W/2, 640, {s: 150, sk: true, st: 18, c: '#fde68a', z: pop(k0, now)}); txt('Tu les as trouvés ?', W/2, 800, {s: 92, sk: true, st: 14, z: pop(k0 + 250, now), max: W - 90}); txt('🎮 Le Dock : lien dans la bio de @polofoil', W/2, 1010, {s: 52, w: 800, c: '#fde68a', max: W - 90, z: pop(k0 + 500, now)}); txt('Gratuit, sur téléphone et ordi', W/2, 1090, {s: 44, w: 700, c: '#cbd5e1', max: W - 120, z: pop(k0 + 700, now)}); }
+      txt(VL('Si tu es fan de dauphins', 'If you love dolphins'), W/2, 650, {s: 92, sk: true, st: 14, z: pop(k0, now), max: W - 90}); txt(VL('connecte-toi !! 🐬', 'come and play!! 🐬'), W/2, 800, {s: 120, sk: true, st: 16, c: '#fde68a', z: pop(k0 + 250, now), max: W - 90}); txt(VL('🎮 Le Dock : lien dans la bio de @polofoil', '🎮 The Dock: link in bio @polofoil'), W/2, 1010, {s: 52, w: 800, c: '#fde68a', max: W - 90, z: pop(k0 + 500, now)}); txt(VL('Gratuit, sur téléphone et ordi', 'Free, on phone and computer'), W/2, 1090, {s: 44, w: 700, c: '#cbd5e1', max: W - 120, z: pop(k0 + 700, now)}); }
   }
   function startRec(){ const mime = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '';
     const dest = AC.createMediaStreamDestination(); BUS.connect(dest);
     rec = new MediaRecorder(new MediaStream([...comp.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]), mime ? {mimeType: mime, videoBitsPerSecond: 10e6, audioBitsPerSecond: 160000} : {}); rec.ondataavailable = e => e.data.size && chunks.push(e.data);
     rec.onstop = () => { const blob = new Blob(chunks, {type: rec.mimeType}), ext = rec.mimeType.includes('mp4') ? 'mp4' : 'webm';
-      fetch('/__save/' + (LANG === 'en' ? 'en' : 'fr') + '-insta-' + ({loin: 'longue-distance', houle: 'lire-la-houle', defi: 'defi-2-minutes', news: 'nouveautes-carve', fish: LANG === 'en' ? 'fisherman' : 'pecheur', decor: LANG === 'en' ? 'new-look' : 'nouveau-decor', turbo: 'turbo-source', classement: 'classement', peau: 'dauphins-peau-neuve', gag1: 'gag-surfeur', gag2: 'gag-energie', gag3: 'gag-gouttes', gag4: 'gag-dauphin', gag5: 'gag-on-recommence', gag6: 'gag-perfect', gag7: 'gag-pit-style'}[SCENE] || 'dock') + '.' + ext, {method: 'PUT', body: blob}).then(() => { document.title = 'SAVED ' + ext + ' ' + Math.round(blob.size/1e5)/10 + ' Mo'; }); };
+      fetch('/__save/' + (LANG === 'en' ? 'en' : 'fr') + '-insta-' + ({loin: 'longue-distance', houle: 'lire-la-houle', defi: 'defi-2-minutes', news: 'nouveautes-carve', fish: LANG === 'en' ? 'fisherman' : 'pecheur', decor: LANG === 'en' ? 'new-look' : 'nouveau-decor', turbo: 'turbo-source', classement: 'classement', peau: LANG === 'en' ? 'real-dolphins' : 'dauphins-peau-neuve', gag1: 'gag-surfeur', gag2: 'gag-energie', gag3: 'gag-gouttes', gag4: 'gag-dauphin', gag5: 'gag-on-recommence', gag6: 'gag-perfect', gag7: 'gag-pit-style'}[SCENE] || 'dock') + '.' + ext, {method: 'PUT', body: blob}).then(() => { document.title = 'SAVED ' + ext + ' ' + Math.round(blob.size/1e5)/10 + ' Mo'; }); };
     rec.start(500); }
 }
 </script>
