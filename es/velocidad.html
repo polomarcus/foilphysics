@@ -976,7 +976,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   // Maniabilité en virage : inertie de roulis ∝ surface × envergure² (comme la page carve). Grande envergure = tu tournes moins vite.
   function maniabRow(){
     const b = +$('i-b').value, S = +$('i-s').value;
-    const I = S*b*b/1e6, agi = Math.max(0, Math.min(100, Math.round(100*(30-I)/26)));
+    const I = S*b*b/1e6, agi = Math.max(0, Math.min(100, Math.round((x => x >= 20 ? x : 20*Math.exp((x - 20)/100))(100*(30-I)/26))));   // sous 20 : comprimé au lieu de coupé à 0 (comme carve.html)
     const band = agi>=70 ? {c:'#34d399', l:t('vive','lively')}
               : agi>=50 ? {c:'#a3e635', l:t('moyenne','medium')}
               :           {c:'#fb923c', l:t('lourde en virage','sluggish in turns')};
