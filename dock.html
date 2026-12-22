@@ -599,7 +599,12 @@ const ST = {kg: 80, stab: 130, H: 1, fus: 65};
 const LVL = {cp: 250, wp: 12300, eff: 1.0};
 const wingMan = (b, S) => 100*(30 - S*b*b/1e6)/26, arPen = (b, S) => Math.round(4*Math.max(0, b*b/S - 12));
 const stabMan = st => Math.round(st <= 90 ? (90 - st)/6 : -(st - 90)*7.5/110);
-const manOf = (b, S) => Math.max(0, Math.min(100, Math.round(wingMan(b, S) - arPen(b, S) + stabMan(ST.stab))));
+const manRaw = (b, S) => wingMan(b, S) - arPen(b, S) + stabMan(ST.stab);
+// manOf = score AFFICHÉ : sous 20 le brut est comprimé au lieu d'être coupé à 0 (même règle que carve.html, 22 déc. 2026).
+// manGame = ancien score coupé à 0 : le JEU (rayon de virage, note Carve) le garde, pour ne changer ni les sensations ni le classement.
+const manSoft = x => x >= 20 ? x : 20*Math.exp((x - 20)/100);
+const manOf = (b, S) => Math.max(0, Math.min(100, Math.round(manSoft(manRaw(b, S)))));
+const manGame = (b, S) => Math.max(0, Math.min(100, Math.round(manRaw(b, S))));
 function cruiseState(b_cm, S_cm2, WKG){
   const RHO = 1025, E = 0.91, M_IMM = 0.55, G = 9.81, cd0 = 0.014, S = S_cm2/1e4, b = b_cm/100, W = WKG*G, AR = b*b/S, stabA = ST.stab/1e4, fusL = ST.fus;
   const Kpar = S*cd0 + 0.065*M_IMM*0.008 + 0.028*0.010 + stabA*0.044, Aind = (W*W)/(0.5*RHO*Math.PI*b*b*E);
@@ -1674,7 +1679,7 @@ const RULE = {carve: (b, S) => b <= 135 && b*b/S <= 13.5};
 // qui demande de pumper sans arrêt dans cette houle), soit elle tourne très large (Tourner < CARVE_FIT.turn : grosse aile, pied avant, cutbacks difficiles).
 // Le seuil Tourner est à 15 et pas 40 : à 40 la RSX 1400 G2 (17/100) perdait son ✅, or Paul veut qu'elle le garde.
 const CARVE_FIT = {lift: 16, turn: 15};
-const carveGrade = (b, S) => !RULE.carve(b, S) ? 0 : liftoffKmh(S, 80) > CARVE_FIT.lift ? 1 : manOf(b, S) < CARVE_FIT.turn ? 1 : 2;
+const carveGrade = (b, S) => !RULE.carve(b, S) ? 0 : liftoffKmh(S, 80) > CARVE_FIT.lift ? 1 : manGame(b, S) < CARVE_FIT.turn ? 1 : 2;
 const carveWhy = (b, S) => liftoffKmh(S, 80) > CARVE_FIT.lift ? 'fast' : 'wide';   // pourquoi elle est exigeante
 const fitGrade = (B, w) => MODE === 'carve' ? carveGrade(w[1], w[2]) : isFit(B, w) ? 2 : 0;
 const isFit = (B, w) => RULE[MODE] ? RULE[MODE](w[1], w[2]) : fitOf(B, w) >= fitTable().thr;
@@ -2224,7 +2229,7 @@ function setKeys(kind){ const ff = kind === 'wave' && test && test.ff; $('pad').
     : kind === 'flat' ? K(['↓'], T.kPress || 'press') + K(['↑'], T.kUnw || 'unweight') + K(['←', '→'], T.kTurn || 'turn') + K(['␣'], T.kBig || 'big pump', 1)
     : K(['←', '→'], T.kCarve || 'carve') + '<span><kbd class="wide">␣</kbd><kbd>↑</kbd> ' + (T.kPump || 'pump') + '</span>' + (ff ? K(['↓'], T.kFoot || 'front foot') : '') + (test && test.slalom ? '' : '<span>🌊 ' + (T.kRead || T.kFace || 'read the swell') + '</span>'); }
 function startTest(){ if(!VID && MODE === 'carve' && !DEFI) defiSetup(); else if(DEFI && (VID || MODE !== 'carve')) defiExit(); $('ntime').classList.remove('hide'); gc('test/' + MODE);
-  if(test) return; const [n, b, S] = current(), m = manOf(b, S), L = turnLimits(m);
+  if(test) return; const [n, b, S] = current(), m = manGame(b, S), L = turnLimits(m);
   const vl = liftoffKmh(S, ST.kg)/3.6, vs = vl/1.15*0.88, g = glideScore(b, S), P = takeoffPower(b, S, ST.kg);
   test = {t0: performance.now(), last: performance.now(), m, n, L, S, x: -5, z: TEST.z0, h: Math.PI/2, om: 0, v: vl*1.4, vl, vs, vmax: 0,
     cd: 0.024 + 0.036*(1 - g/100), pumpCost: 0.7 + 3.0*Math.pow(1 - g/100, 1.3),   /* 🔋 retour utilisateur : la barre d'énergie doit montrer la différence entre foils ; % par pump : ~1 pour un foil qui glisse très bien, ~4,5 pour un foil qui glisse mal (6,4 rendait l'après-départ trop dur, retour Paul) */ sta: 100, pushT: 0, pumps: 0,
