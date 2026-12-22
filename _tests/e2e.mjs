@@ -2,6 +2,7 @@
 // Sert le site en local (serveur statique Node, port 8792) et le faux classement public (_tests/mock_lb.mjs, port 8791, tout en mémoire).
 // Aucune partie n'est jouée par un robot : la fin de partie est injectée (score, durée) dans une vraie partie du défi, puis la vraie carte de fin s'affiche.
 // Garde : aucune requête vers la prod (workers.dev) ; le test échoue s'il en part une.
+// Lots en parallèle : DOCK_PORT=8801 DOCK_LOT=a node e2e.mjs --gpu --only 'réglages|garage' (--gpu : vraie carte graphique du Mac ; DOCK_PAGE : autre page). La CI reste en rendu logiciel.
 // Option : --headed (voir le navigateur), --only <mot> (ne lancer que les scénarios dont le nom contient ce mot).
 import { chromium } from 'playwright';
 import { mkdirSync, readFileSync, rmSync } from 'node:fs';
@@ -11,8 +12,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createMock } from './mock_lb.mjs';
 
-const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..'), OUT = path.join(HERE, 'out');
-const SITE = 'http://localhost:8792', LB = 'http://localhost:8791', ARGS = process.argv.slice(2);
+const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..'), OUT = path.join(HERE, 'out', process.env.DOCK_LOT || '');
+const ARGS = process.argv.slice(2), P0 = +(process.env.DOCK_PORT || 8791), SITE = 'http://localhost:' + (P0 + 1), LB = 'http://localhost:' + P0;
+const PAGE = process.env.DOCK_PAGE || 'dock.html', GPU = ARGS.includes('--gpu');
 const ONLY = ARGS.includes('--only') ? ARGS[ARGS.indexOf('--only') + 1] : '';
 const T0 = Date.now(), sec = () => ((Date.now() - T0) / 1000).toFixed(1) + ' s';
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
@@ -20,7 +22,7 @@ rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true 
 /* ---------- serveurs locaux ---------- */
 /* ports déjà pris : on ne teste pas contre un autre serveur que les nôtres */
 const busy = async u => { try { await fetch(u); return true; } catch (e) { return false; } };
-for (const u of ['http://localhost:8792/', 'http://localhost:8791/top']) if (await busy(u)) { console.log('ÉCHEC port déjà occupé : ' + u + ' (arrête ce serveur, ou relance plus tard)'); process.exit(1); }
+for (const u of [SITE + '/', LB + '/top']) if (await busy(u)) { console.log('ÉCHEC port déjà occupé : ' + u + ' (arrête ce serveur, ou relance plus tard)'); process.exit(1); }
 const waitUp = async (url, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { try { const r = await fetch(url); if (r.status < 500) return; } catch (e) {} await new Promise(z => setTimeout(z, 150)); } throw new Error('serveur absent : ' + url); };
 /* site statique servi par Node (python -m http.server perdait des connexions sous la rafale de chargement des modèles 3D : faux échecs) */
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.gltf': 'model/gltf+json', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream', '.css': 'text/css', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain' };
@@ -29,15 +31,15 @@ const site = http.createServer(async (req, res) => {
     if (!f.startsWith(ROOT + path.sep)) { res.writeHead(403); return res.end(); }
     const b = await readFile(f); res.writeHead(200, { 'Content-Type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(b);
   } catch (e) { res.writeHead(404); res.end(); } });
-site.listen(8792, '127.0.0.1');
+site.listen(P0 + 1, '127.0.0.1');
 /* faux classement public : code maison factice tiré à chaque passage */
-const mock = createMock(), CODE = mock.code; await mock.listen(8791);
+const mock = createMock(), CODE = mock.code; await mock.listen(P0);
 await waitUp(SITE + '/dock.html'); await waitUp(LB + '/top');
 
 /* ---------- navigateur ---------- */
 /* prodLike : page servie sous un nom d'hôte non local (dock-prod.example, résolu vers 127.0.0.1) pour vérifier ce que voit le vrai site */
 const PROD_HOST = 'dock-prod.example';
-const browser = await chromium.launch({ headless: !ARGS.includes('--headed'), args: ['--host-resolver-rules=MAP ' + PROD_HOST + ' 127.0.0.1', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const browser = await chromium.launch({ headless: !ARGS.includes('--headed'), ...(GPU ? { channel: 'chromium' } : {}), args: ['--host-resolver-rules=MAP ' + PROD_HOST + ' 127.0.0.1', ...(GPU ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const prodHits = [];
 /* three.js vient d'unpkg : chaque fichier est téléchargé une seule fois par passage, avec 4 essais, puis servi depuis la mémoire à toutes les pages
    (une erreur passagère du CDN, réponse sans en-tête CORS, faisait échouer un scénario au hasard) */
@@ -68,9 +70,9 @@ function watch(ctx, page) {
   /* refus attendus du faux classement (400, 403, 409, 429 : réponses voulues par les scénarios de refus) : pas des erreurs du jeu */
   page.on('console', m => { const u = m.location().url || ''; if (m.type() !== 'error' || /favicon\.ico/.test(m.text() + u) || (u.startsWith(LB) && /status of 4\d\d/.test(m.text())) || (ctx.prodCalls && /workers\.dev/.test(u))) return; ctx.errors.push('console: ' + m.text().slice(0, 300) + (u ? '  [' + u + ']' : '')); });
 }
-const url = (q = {}) => SITE + '/dock.html?' + new URLSearchParams({ mute: '1', debug: '1', lb: LB, ...q }).toString();
+const url = (q = {}) => SITE + '/' + PAGE + '?' + new URLSearchParams({ mute: '1', debug: '1', lb: LB, ...q }).toString();
 async function open(page, q) {
-  const u = url(q); if (!u.includes('lb=http%3A%2F%2Flocalhost%3A8791')) throw new Error('adresse sans mock : ' + u);
+  const u = url(q); if (!u.includes('lb=http%3A%2F%2Flocalhost%3A' + P0)) throw new Error('adresse sans mock : ' + u);
   await page.goto(u, { waitUntil: 'load' });
   /* une seule relance si le chargement reste bloqué (ressource externe lente, three.js vient d'unpkg) ; signalée dans le journal */
   try { await page.waitForSelector('#boot', { state: 'detached', timeout: 45000 }); }
@@ -242,7 +244,7 @@ for (const vp of [[1920, 910], [1280, 800], [1024, 768]]) test('réglages ' + vp
 
 test('vrai site simulé (nom d\'hôte non local) : ?debug=1 sans effet, classement de prod par défaut', async () => {
   const ctx = await newCtx('prod-like', undefined, true), page = await ctx.newPage();
-  await page.goto('http://' + PROD_HOST + ':8792/dock.html?' + new URLSearchParams({ mute: '1', debug: '1', lang: 'fr' }), { waitUntil: 'load' });
+  await page.goto('http://' + PROD_HOST + ':' + (P0 + 1) + '/' + PAGE + '?' + new URLSearchParams({ mute: '1', debug: '1', lang: 'fr' }), { waitUntil: 'load' });
   await page.waitForSelector('#boot', { state: 'detached', timeout: 90000 });
   const h = await page.evaluate(() => ({ dbg: window.DOCK_DBG, hooks: Object.keys(window).filter(k => /^__(dock|gl|scene|cam|vid|cls|drops|QUAL|BLOOM)/.test(k)) }));
   assert(h.dbg === false && !h.hooks.length, 'crochets de test exposés hors local : ' + JSON.stringify(h));
@@ -278,7 +280,7 @@ async function done(ctx, page) {
 }
 let fails = 0;
 for (const t of tests) {
-  if (ONLY && !t.name.includes(ONLY)) continue;
+  if (ONLY && !new RegExp(ONLY).test(t.name)) continue;
   const t1 = Date.now();
   try { await t.fn(); console.log('OK    ' + t.name + '  (' + ((Date.now() - t1) / 1000).toFixed(1) + ' s)'); }
   catch (e) {
@@ -293,6 +295,6 @@ if (shared && shared.page && !shared.page.isClosed()) await shared.close().catch
 await browser.close();
 if (prodHits.length) { fails++; console.log('ÉCHEC garde prod : requêtes vers la prod bloquées\n      ' + prodHits.join('\n      ')); }
 else console.log('OK    garde prod : aucune requête vers workers.dev ni simulator.foil-house.com');
-console.log(`\n${tests.filter(t => !ONLY || t.name.includes(ONLY)).length - fails + (prodHits.length ? 1 : 0)} scénario(s) OK, ${fails} échec(s), ${sec()}. Captures : _tests/out/`);
+console.log(`\n${tests.filter(t => !ONLY || new RegExp(ONLY).test(t.name)).length - fails + (prodHits.length ? 1 : 0)} scénario(s) OK, ${fails} échec(s), ${sec()}. Captures : _tests/out/`);
 site.close(); await mock.close();
 process.exit(fails ? 1 : 0);
