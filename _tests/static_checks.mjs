@@ -1,6 +1,6 @@
 // Contrôles statiques du Dock (rapides, sans navigateur) : node _tests/static_checks.mjs (ne lisent que les fichiers publics du site)
 // Chaque contrôle protège d'un piège déjà rencontré : voir le message de chaque échec.
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -83,6 +83,15 @@ check('aucun « // commentaire » au milieu d\'une ligne suivi de code (le code 
 const det = l => { const { code, comment } = strip(l); return comment !== null && !!code.trim() && CODE_AFTER.test(comment); };
 check('détecteur de commentaire avaleur : attrape les cas connus, ignore les faux positifs',
   det("  const a = 1; // rayon du foil const b = 2; f(b); }") && det("x(); // à revoir y = 3;") && det("if(k){ go(); // fin } ") && !det("    title: 'Le Dock',   // pas T.title (le titre du garage)") && !det("const u = 'https://x.y/z'; f(u);") && !det("const r = /\\/\\//; f(r);"));
+
+/* 6 bis. three.js est hébergé avec le site : aucun CDN, et chaque module importé (même par un autre module) est présent */
+const T3 = 'assets/three/', need = new Set(['three.module.min.js', 'LICENSE']), todo = [...(html + read('prof3d.js') + read('dock-corps.js')).matchAll(/from 'three\/addons\/([^']+)'/g)].map(m => 'jsm/' + m[1]);
+while (todo.length) { const f = todo.pop(); if (need.has(f)) continue; need.add(f); if (existsSync(path.join(ROOT, T3 + f))) for (const m of read(T3 + f).matchAll(/from '(\.[^']+)'/g)) todo.push(path.posix.join(path.posix.dirname(f), m[1])); }
+const lost = [...need].filter(f => !existsSync(path.join(ROOT, T3 + f)));
+check('three.js : ' + need.size + ' fichiers présents dans assets/three, aucun CDN', !lost.length && need.size > 10 && !/unpkg|jsdelivr|cdnjs/.test(html), lost.join('\n'));
+/* 6 ter. les copies par langue (tools/i18n-pages.py) suivent dock.html : tout ce qui suit le <head> doit être identique */
+const bodyOf = h => h.slice(h.indexOf('</head>')), late = ['en', 'es', 'it', 'de'].filter(l => !existsSync(path.join(ROOT, l, 'dock.html')) || bodyOf(read(l + '/dock.html')) !== bodyOf(html));
+check('copies /en/, /es/, /it/, /de/dock.html à jour', !late.length, 'à refaire avec tools/i18n-pages.py : ' + late.join(', '));
 
 /* 7. la trace derrière le foil a été retirée (retour de Paul) */
 check('pas de « trail.visible = true »', !/trail\.visible\s*=\s*true/.test(html));
