@@ -1,0 +1,19 @@
+# Copies par langue : échoue si une page /en, /es, /it ou /de est en retard sur la page française. Rapide, sans dépendance ni secret.
+name: Copies par langue
+on:
+  pull_request:
+    paths: ['**.html', 'lang/**', '_tests/copies_check.mjs', '.github/workflows/copies.yml']
+  push:
+    branches: [main]
+    paths: ['**.html', 'lang/**', '_tests/copies_check.mjs', '.github/workflows/copies.yml']
+permissions:
+  contents: read
+jobs:
+  copies:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node _tests/copies_check.mjs
