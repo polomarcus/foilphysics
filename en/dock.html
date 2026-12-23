@@ -639,6 +639,7 @@ import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {attachSkin, dolphinGeo, dolphinMat, setLow, waterTex} from './dock-corps.js?v=20261222a';
+import {makeEgg} from './dock-egg.js?v=20261223b';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -3157,6 +3158,9 @@ render(false);
     Promise.race([ENV.ready, new Promise(r => setTimeout(r, 1500))]).then(() => { if(BOOT.bar) BOOT.bar.style.width = Math.max(BOOT.pc, 88) + '%'; return gl.compileAsync ? gl.compileAsync(scene, cam) : 0; }).catch(() => {}).then(() => { if(BOOT.bar) BOOT.bar.style.width = '100%'; requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(BOOT.fin, 200))); }); };
   requestAnimationFrame(() => requestAnimationFrame(ready)); setTimeout(BOOT.fin, 16000); }
 const clock = new THREE.Clock();
+/* 👻 secret du large (dock-egg.js) : brume et double en négatif, décor pur. ?debug=1&egg=1 (local) : part juste avant */
+const EGG = VID ? null : makeEgg({scene, cam, foil, rider, RID, piouz, makeHuman, seaVis, beep, popUp, toast, lang: LANG, dockEnd: DOCK_END});
+const EGG_GO = DOCK_DBG && /[?&]egg=1\b/.test(location.search); if(DOCK_DBG) window.__dockEGG = EGG;
 gl.setAnimationLoop(now => {
   const dt = clock.getDelta(); if(DBG_HOLD) clock.elapsedTime -= dt; if(VID && VID.warp) clock.elapsedTime += dt*(VID.warp - 1);   // vidéo « défi » : accéléré   // en pause debug la houle est figée elle aussi (sinon la mer continue de bouger sous des objets figés)
   const t = clock.elapsedTime; seaU.t.value = t; sky.material.uniforms.t.value = t; seaU.cam.value.copy(cam.position);
@@ -3175,6 +3179,7 @@ gl.setAnimationLoop(now => {
     ctl.update(); garageFit(intro); }
   if(test) garageFit(true);
   // 🔍 caméra d'étude de la posture (outil, ?posecam=side|front|nose) : filme le rider comme les photos de référence (side = de face côté orteils, front = depuis le nez, nose = 3/4 avant)
+  if(EGG){ if(EGG_GO && test && test.takeoff) test.eggGo = false; if(EGG_GO && test && test.manual && !test.eggGo && !test.takeoff && !test.pumpUp){ test.eggGo = true; test.v = test.vl*1.6; test.sta = 100; test.x = 20; test.z = DOCK_END - 150; test.h = 0; } EGG.tick(test, now, t, dt); }
   missionTick(t, dt, now); srcTick(t, dt, now); wakeTick(t, dt); seaShadow(t); decorTick(t, dt); dropsTick(); lifeTick(t, dt);
 
 
