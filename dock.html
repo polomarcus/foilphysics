@@ -521,6 +521,10 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
     body.touch .ofeed{bottom:auto;}
   }
   @media (max-height: 500px) and (max-width: 640px){ body.touch .nfs-wave{width:250px;} }   /* très petit écran : le profil de houle ne touche pas la consigne au centre */
+  /* vue ordinateur allégée (23/12) : une seule paire de flèches au garage (les marques se cliquent), objectifs faits qui s'effacent */
+  body:not(.touch) #bprev, body:not(.touch) #bnext{display:none;}
+  .ofeed div{transition:opacity .5s, transform .5s;} .ofeed div.gone{opacity:0; transform:translateX(-14px);}
+  .keys:empty{display:none;}
 </style>
 <script>/* ?debug=1 (crochets __dock* des tests et des vidéos) : seulement en local (localhost, 127.0.0.1, [::1], *.localhost, *.test), jamais sur le vrai site */
 var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /\.(localhost|test)$/.test(location.hostname));</script>
@@ -2048,12 +2052,14 @@ function objStart(){ if(VID && !VID.obj){ test.objList = null; return; } test.ob
   Object.assign(test, {snake: 0, wavesRow: 0, objShore: 0, tourS: 0, dist: 0, perfRow: 0, cardioT: 0, tempoUps: 0, ploufs: 0, tkOk: 0, puPumps: 0, letters: Array(OBJ_POS.length).fill(0), coin: 0});
   objPanel(!(TOUCH && innerHeight <= 500)); }
 const gc = (p, t) => { try{ if(!VID && window.gcEv) window.gcEv(p, t); }catch(e){} };
+/* objectif fait : affiché 10 s, puis il s'efface (retour Paul) ; la liste complète reste derrière la pastille 🎯 */
+const objFeed = txt => { const d = document.createElement('div'); d.textContent = txt; $('ofeed').prepend(d); if(!VID) setTimeout(() => { d.classList.add('gone'); setTimeout(() => d.remove(), 600); }, 10000); };
 function objDone(id){ if(!test || (VID && !VID.obj) || !test.objList || !test.objList.includes(id)) return; gc('objectif/' + id); const saved = OBJ_SAVE[test.objKey] || (OBJ_SAVE[test.objKey] = []);
   const paid = test.objPaid || (test.objPaid = []), bonus = paid.includes(id) || /^s\d$/.test(id) ? 0 : ['surfer', 't360', 'secret', 'gate', 'rase', 'dolph', 'fished', 'paddle', 'lostb'].includes(id) ? 5000 : 2000;   // 💰 objectif (hors paliers de score) = points, une fois par session
   if(bonus){ paid.push(id); test.score += bonus; }
-  if(saved.includes(id)){ if(bonus){ popUp('🎯 ' + objName(id, test.S, true) + ' +' + bonus.toLocaleString(LANG)); const d = document.createElement('div'); d.textContent = '✅ ' + objName(id, test.S, true) + ' +' + bonus.toLocaleString(LANG); $('ofeed').prepend(d); } return; }
+  if(saved.includes(id)){ if(bonus){ popUp('🎯 ' + objName(id, test.S, true) + ' +' + bonus.toLocaleString(LANG)); objFeed('✅ ' + objName(id, test.S, true) + ' +' + bonus.toLocaleString(LANG)); } return; }
   saved.push(id); test.objNew.push(id); if(!VID) try{ localStorage.setItem('dock-obj', JSON.stringify(OBJ_SAVE)); }catch(e){} OBJ_FRESH[test.objKey] = true;
-  popUp('🎯 ' + (T.objWin || 'OBJECTIF !') + ' ' + objName(id, test.S, true) + (bonus ? ' +' + bonus.toLocaleString(LANG) : '')); { const f = $('ofeed'), d = document.createElement('div'); d.textContent = '✅ ' + objName(id, test.S, true) + (bonus ? ' +' + bonus.toLocaleString(LANG) : ''); f.prepend(d); } buzz(70); beep(784, 0.09, 'triangle', 0.14); setTimeout(() => beep(1047, 0.09, 'triangle', 0.14), 90); setTimeout(() => beep(1319, 0.16, 'triangle', 0.14), 180);
+  popUp('🎯 ' + (T.objWin || 'OBJECTIF !') + ' ' + objName(id, test.S, true) + (bonus ? ' +' + bonus.toLocaleString(LANG) : '')); objFeed('✅ ' + objName(id, test.S, true) + (bonus ? ' +' + bonus.toLocaleString(LANG) : '')); buzz(70); beep(784, 0.09, 'triangle', 0.14); setTimeout(() => beep(1047, 0.09, 'triangle', 0.14), 90); setTimeout(() => beep(1319, 0.16, 'triangle', 0.14), 180);
   objCount(); const c = $('objc'); c.classList.remove('opop'); void c.offsetWidth; c.classList.add('opop'); }   // pas « pop » : c'est déjà la classe des popups (décalage −50 %, penché)
 // garage : compteur d'objectifs de l'aile affichée, pour le mode choisi, à côté du badge ; « nouveau ! » si la dernière session en a coché
 function objGarage(){ if(!$('fitb')) return; let g = $('objg'); if(!g){ $('fitb').insertAdjacentHTML('afterend', '<span id="objg" class="wfit objg"></span>'); g = $('objg'); }
@@ -2283,11 +2289,10 @@ function endSlalom(el, finished){ test.done = true; $('pad').classList.add('hide
   $('eshare').textContent = T.shareBtn || '📲 Partager ma session'; $('eshare').style.display = VID ? 'none' : ''; endBtns();
   endCard(finished ? (T.endSlalom || '🏁 Slalom terminé') : (T.endSlalomDnf || '⏱ 30 s écoulées')); $('treplay').textContent = T.replay; $('treplay').classList.remove('hide2'); }
 // ⌨️ légende des touches selon la phase (départ, vague, eau plate)
-function setKeys(kind){ const ff = kind === 'wave' && test && test.ff; $('pad').dataset.k = kind; $('pad').dataset.ff = ff ? '1' : '0'; $('td').textContent = ff ? '🦶' : '↓'; $('td').setAttribute('aria-label', ff ? (T.kFoot || 'pied avant') : (T.aPress || 'appuie')); $('tp').textContent = kind === 'step' ? '👟 ' + (T.kTap || 'TAP') : kind === 'flat' ? '␣ 💪' : (T.pump || '💪 Pump');
+function setKeys(kind){ const ff = kind === 'wave' && test && test.ff; $('pad').dataset.k = kind; $('pad').dataset.ff = ff ? '1' : '0'; $('td').textContent = ff ? '🦶' : '↓'; $('td').setAttribute('aria-label', ff ? (T.kFoot || 'pied avant') : (T.aPress || 'appuie')); $('tp').textContent = (TOUCH ? '' : '␣ ') + (kind === 'step' ? '👟 ' + (T.kTap || 'TAP') : kind === 'flat' ? '💪' : (T.pump || '💪 Pump'));
   const K = (a, l, w) => '<span>' + a.map(k => '<kbd' + (w ? ' class="wide"' : '') + '>' + k + '</kbd>').join('') + ' ' + l + '</span>';
-  $('tkeys').innerHTML = kind === 'step' ? K(['␣'], T.kStep || 'steps', 1) + K(['␣'], T.kPumpUp || 'pump to take off', 1)
-    : kind === 'flat' ? K(['↓'], T.kPress || 'press') + K(['↑'], T.kUnw || 'unweight') + K(['←', '→'], T.kTurn || 'turn') + K(['␣'], T.kBig || 'big pump', 1)
-    : K(['←', '→'], T.kCarve || 'carve') + '<span><kbd class="wide">␣</kbd><kbd>↑</kbd> ' + (T.kPump || 'pump') + '</span>' + (ff ? K(['↓'], T.kFoot || 'front foot') : '') + (test && test.slalom ? '' : '<span>🌊 ' + (T.kRead || T.kFace || 'read the swell') + '</span>'); }
+  /* en haut, seulement les touches que les boutons du bas ne montrent pas (retour Paul : « les flèches en haut sont en doublon ») */
+  $('tkeys').innerHTML = kind === 'flat' ? K(['↓'], T.kPress || 'press') + K(['↑'], T.kUnw || 'unweight') : ff ? K(['↓'], T.kFoot || 'front foot') : ''; }
 function startTest(){ if(!VID && MODE === 'carve' && !DEFI) defiSetup(); else if(DEFI && (VID || MODE !== 'carve')) defiExit(); $('ntime').classList.remove('hide'); gc('test/' + MODE);
   if(test) return; const [n, b, S] = current(), m = manGame(b, S), L = turnLimits(m);
   const vl = liftoffKmh(S, ST.kg)/3.6, vs = vl/1.15*0.88, g = glideScore(b, S), P = takeoffPower(b, S, ST.kg);
@@ -2461,7 +2466,9 @@ function lbPrivacyEl(){ const w = document.createElement('div'), a = document.cr
 const waveName = h => { const i = WAVES.findIndex(w => Math.abs(w.h - h) < 0.01), c = (T.waveCards || [])[i] || {}; return (c.n ? c.n + ' ' : '') + ((T.swells || [])[i] || h + ' m'); };
 function lbChip(){ const b = $('lbb'); if(!b || typeof LB_URL === 'undefined') return; b.textContent = T.lbBtn || '🏆 Défi du jour'; b.style.display = LB_URL && MODE === 'carve' && !VID ? '' : 'none'; }
 function setSwellH(h){ ST.H = h; $('swell').querySelectorAll('button').forEach(x => { const on = +x.dataset.v === h; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
-function defiStart(replayLog, noPlay){ const day = dayUTC(), D = defiOf(day), prev = DEFI ? DEFI.prev : {H: ST.H, tod: TOD.k, period: SET.period, b: SRC.b.slice(), lost: SRC.lost.slice(), padz: SRC.pad.z, dur: SRC.dur, dolph: [DOLPH.cx, DOLPH.cz]}, w = current();
+/* lancé depuis l'accueil (« Voir le classement » puis « Jouer ») : on passe d'abord au garage Carve, sinon la Prof restait ouverte et le garage revenait par-dessus à la fin ; l'aile déjà choisie est gardée */
+function defiStart(replayLog, noPlay){ if(!$('dlg').classList.contains('hide')){ const keep = enter.seen && MODE === 'carve' ? [bi, wi, showAll] : null; enter('carve'); if(keep){ [bi, wi, showAll] = keep; render(false, true); } }
+  const day = dayUTC(), D = defiOf(day), prev = DEFI ? DEFI.prev : {H: ST.H, tod: TOD.k, period: SET.period, b: SRC.b.slice(), lost: SRC.lost.slice(), padz: SRC.pad.z, dur: SRC.dur, dolph: [DOLPH.cx, DOLPH.cz]}, w = current();
   DEFI = Object.assign({day, prev, rng: null, brand: BR[bi].n, wing: w[0], replayLog: replayLog || null}, D); defiApply(D); $('lbm').classList.add('hide'); if(!noPlay) playTest(); }
 /* bandeau non bloquant au départ : « 🏆 Défi du jour · Samedi : mer d'huile puis ça rentre » (+ record de cette mer s'il est connu) */
 let defiRec = null;
@@ -3075,7 +3082,7 @@ function start(k){ $('tabs').classList.remove('pulse'); if(k !== 'intro'){ enter
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
   if(!$('dlg').classList.contains('hide')) start(b.dataset.k); else enter(b.dataset.k); });
-function enter(k){ MODE = k; gc('mode/' + k); try{ waveChip(); }catch(e){} $('dlg').classList.add('hide'); $('big').classList.add('hide'); hud(true); $('mode').textContent = T.tabs[MODE];
+function enter(k){ enter.seen = true; MODE = k; gc('mode/' + k); try{ waveChip(); }catch(e){} $('dlg').classList.add('hide'); $('big').classList.add('hide'); hud(true); $('mode').textContent = T.tabs[MODE];
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.k === k));
   $('more').href = GO[MODE]; $('more').textContent = fill(T.detail, {p: T.pages[MODE]}); $('cont').href = GO[MODE]; $('cont').textContent = fill(T.detail, {p: T.pages[MODE]}); $('more').style.display = 'none';
   document.body.classList.toggle('learn', learning()); $('test').textContent = MODE === 'apprendre' || MODE === 'loin' ? (T.testFlat || T.test) : T.test;
