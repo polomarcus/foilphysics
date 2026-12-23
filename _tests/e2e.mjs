@@ -326,6 +326,35 @@ for (const [w, h] of [[750, 342], [568, 320]]) test('tactile ' + w + 'x' + h + '
   await done(ctx, page);
 });
 
+/* capture d'un joueur (23/12) : défi lancé depuis l'accueil, puis retour : la Prof et le garage s'affichaient l'un sur l'autre et cachaient « Tester dans la vague » */
+test('ordinateur : défi lancé depuis l\'accueil, retour au garage sans la Prof par-dessus', async () => {
+  const ctx = await newCtx('ordi-retour', { width: 1600, height: 860 }), page = await ctx.newPage();
+  await open(page, { lang: 'fr' });
+  await page.waitForSelector('#lbside:not(.hide)', { timeout: 15000 });
+  await page.locator('#lbside button').last().click(); await page.locator('#lbplay').click();
+  await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.defi; }, null, { timeout: 15000 });
+  assert(await page.evaluate(() => ['dlg', 'big'].every(i => document.getElementById(i).classList.contains('hide'))), 'la Prof de l\'accueil reste ouverte pendant la partie');
+  await page.locator('#tback').click();
+  await clickable(page, ['#test', '#back', '#setb'], 'garage au retour du défi', 3);
+  assert(await page.evaluate(() => document.body.classList.contains('indock')), 'le garage n\'est pas remis en place');
+  await done(ctx, page);
+});
+
+test('ordinateur : pas de flèches en double, objectif fait effacé au bout de 10 s', async () => {
+  const ctx = await newCtx('ordi-touches', { width: 1600, height: 860 }), page = await ctx.newPage();
+  await open(page, { lang: 'fr', mode: 'carve' });
+  assert(await page.locator('.sel .circ:visible').count() === 2, 'une seule paire de flèches attendue au garage');
+  await page.evaluate(() => document.getElementById('test').click());
+  await page.waitForFunction(() => window.__dockTest(), null, { timeout: 15000 });
+  assert(await page.locator('#tkeys kbd').count() === 0, 'touches répétées en haut au départ');
+  assert(/␣/.test(await page.locator('#tp').textContent()), 'la barre d\'espace doit être indiquée sur le bouton du bas');
+  await page.evaluate(() => { const t = window.__dockTest(); window.__dockFly(t.x || 0, (t.z || 0) - 12, 0.4); Object.assign(t, { manual: true, mt0: performance.now(), score: 5200 }); });
+  await page.waitForSelector('#ofeed div', { timeout: 15000 }); await page.waitForTimeout(7000);
+  assert(await page.locator('#ofeed div:not(.gone)').count() > 0, 'objectif effacé trop tôt');
+  await page.waitForFunction(() => ![...document.querySelectorAll('#ofeed div')].some(d => /5.000/.test(d.textContent)), null, { timeout: 12000 });
+  await done(ctx, page);
+});
+
 /* ---------- exécution ---------- */
 async function done(ctx, page) {
   if (page) await page.screenshot({ path: path.join(OUT, ctx.name + '.png') }).catch(() => {});
