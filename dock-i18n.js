@@ -3,7 +3,7 @@
 // Règles d'écriture : mots simples, une image drôle, l'info juste, un conseil ; on juge l'AILE, jamais le rider ; pas de tiret cadratin.
 window.DOCK_I18N = {
 fr: {
-  ui: {title: 'Choisis ton aile', brandPrev: 'Marque précédente', brandNext: 'Marque suivante', wingPrev: 'Aile précédente', wingNext: 'Aile suivante',
+  ui: {title: 'Choisis ton aile', brandPrev: 'Marque précédente', brandNext: 'Marque suivante', brandAll: 'Toutes les marques', brandAllShort: '{n} marques', wingPrev: 'Aile précédente', wingNext: 'Aile suivante',
     linkSize: 'Fiche de cette aile chez {b}', linkRange: 'Page de la gamme chez {b}',
     tabs: {carve: '🔥 Carver à fond (recommandé, le plus fun)', vite: '🚀 Aller vite', loin: '🌊 Me balader longtemps', apprendre: '🎵 Le pump, une histoire de rythme'}, tabsAria: 'Que veux-tu faire ?',
     pages: {carve: 'Carve', vite: 'Vitesse', loin: 'Longue distance', apprendre: 'Débuter'}, detail: '📖 Le détail : page {p} →',
@@ -77,7 +77,7 @@ fr: {
        'La {n} est une aile de confirmé. Pour tes premiers vols, vise plus grand.']]}
 },
 en: {
-  ui: {title: 'Choose your wing', brandPrev: 'Previous brand', brandNext: 'Next brand', wingPrev: 'Previous wing', wingNext: 'Next wing',
+  ui: {title: 'Choose your wing', brandPrev: 'Previous brand', brandNext: 'Next brand', brandAll: 'All brands', brandAllShort: '{n} brands', wingPrev: 'Previous wing', wingNext: 'Next wing',
     linkSize: 'This wing at {b}', linkRange: 'Range page at {b}',
     tabs: {carve: '🔥 Carve hard (recommended, most fun)', vite: '🚀 Go fast', loin: '🌊 Cruise for ages', apprendre: '🎵 Pumping is all about rhythm'}, tabsAria: 'What do you want to do?',
     pages: {carve: 'Carve', vite: 'Speed', loin: 'Long distance', apprendre: 'Beginner'}, detail: '📖 The details: {p} page →',
@@ -151,7 +151,7 @@ en: {
        'The {n} is an experienced rider\'s wing. For your first flights, go bigger.']]}
 },
 es: {
-  ui: {title: 'Elige tu ala', brandPrev: 'Marca anterior', brandNext: 'Marca siguiente', wingPrev: 'Ala anterior', wingNext: 'Ala siguiente',
+  ui: {title: 'Elige tu ala', brandPrev: 'Marca anterior', brandNext: 'Marca siguiente', brandAll: 'Todas las marcas', brandAllShort: '{n} marcas', wingPrev: 'Ala anterior', wingNext: 'Ala siguiente',
     linkSize: 'Ficha de esta ala en {b}', linkRange: 'Página de la gama en {b}',
     tabs: {carve: '🔥 Carvear a tope (recomendado, el más divertido)', vite: '🚀 Ir rápido', loin: '🌊 Pasear un buen rato', apprendre: '🎵 El pump, una cuestión de ritmo'}, tabsAria: '¿Qué quieres hacer?',
     pages: {carve: 'Carve', vite: 'Velocidad', loin: 'Larga distancia', apprendre: 'Principiantes'}, detail: '📖 Todos los detalles: página {p} →',
@@ -225,7 +225,7 @@ es: {
        'La {n} es un ala para riders con experiencia. Para tus primeros vuelos, apunta a algo más grande.']]}
 },
 it: {
-  ui: {title: 'Scegli la tua ala', brandPrev: 'Marca precedente', brandNext: 'Marca successiva', wingPrev: 'Ala precedente', wingNext: 'Ala successiva',
+  ui: {title: 'Scegli la tua ala', brandPrev: 'Marca precedente', brandNext: 'Marca successiva', brandAll: 'Tutte le marche', brandAllShort: '{n} marche', wingPrev: 'Ala precedente', wingNext: 'Ala successiva',
     linkSize: 'Scheda di quest\'ala su {b}', linkRange: 'Pagina della gamma su {b}',
     tabs: {carve: '🔥 Carvare a manetta (consigliato, il più divertente)', vite: '🚀 Andare veloce', loin: '🌊 Girovagare a lungo', apprendre: '🎵 Il pump, una questione di ritmo'}, tabsAria: 'Cosa vuoi fare?',
     pages: {carve: 'Carve', vite: 'Velocità', loin: 'Lunga distanza', apprendre: 'Principianti'}, detail: '📖 Tutti i dettagli: pagina {p} →',
@@ -299,7 +299,7 @@ it: {
        'La {n} è un\'ala da rider esperti. Per i tuoi primi voli, punta più in grande.']]}
 },
 de: {
-  ui: {title: 'Wähl deinen Flügel', brandPrev: 'Vorherige Marke', brandNext: 'Nächste Marke', wingPrev: 'Vorheriger Flügel', wingNext: 'Nächster Flügel',
+  ui: {title: 'Wähl deinen Flügel', brandPrev: 'Vorherige Marke', brandNext: 'Nächste Marke', brandAll: 'Alle Marken', brandAllShort: '{n} Marken', wingPrev: 'Vorheriger Flügel', wingNext: 'Nächster Flügel',
     linkSize: 'Dieser Flügel bei {b}', linkRange: 'Seite der Serie bei {b}',
     tabs: {carve: '🔥 Voll carven (empfohlen, am meisten Spaß)', vite: '🚀 Schnell fahren', loin: '🌊 Lange cruisen', apprendre: '🎵 Pumpen ist eine Frage des Rhythmus'}, tabsAria: 'Was willst du machen?',
     pages: {carve: 'Carve', vite: 'Speed', loin: 'Langstrecke', apprendre: 'Einsteiger'}, detail: '📖 Alle Details: Seite {p} →',

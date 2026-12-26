@@ -86,7 +86,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   #lang{width:auto; margin-left:auto; margin-right:18px; padding:6px 10px; border-radius:999px; background:rgba(11,18,34,.6); color:#fff; font-weight:800;}
   .cat{display:flex; align-items:center; gap:10px; background:rgba(11,18,34,.72); border-radius:999px; padding:6px; box-shadow:0 6px 20px rgba(0,0,0,.25);}
   /* 🏁 bandeau des marques (retour Paul : « le changement de marque est trop discret ») */
-  .brands{position:relative; flex:1; display:flex; gap:8px; overflow-x:auto; scroll-behavior:smooth; scrollbar-width:none; padding:4px 40%; mask-image:linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);}
+  .brands{position:relative; flex:1; display:flex; gap:8px; overflow-x:auto; scroll-behavior:smooth; scrollbar-width:none; padding:14px 40%; margin:-10px 0; mask-image:linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);}
   .brands::-webkit-scrollbar{display:none;}
   .bp{flex:none; display:flex; align-items:center; gap:8px; border:2px solid transparent; border-radius:999px; padding:5px 14px 5px 5px; background:rgba(255,255,255,.08); color:#cbd5e1; font-weight:800; font-size:.92rem; cursor:pointer; transition:transform .2s, background .2s, opacity .2s; white-space:nowrap;}
   .bp i{width:26px; height:26px; border-radius:50%; display:grid; place-items:center; font-style:normal; font-size:.72rem; font-weight:900; color:#fff;}
@@ -94,6 +94,15 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .bp:hover{background:rgba(255,255,255,.18); color:#fff;}
   .bp.on{transform:scale(1.18); margin:0 14px; background:#fff; color:#0f172a; border-color:var(--bc); box-shadow:0 0 0 3px var(--bc), 0 0 22px var(--bc); font-size:1.02rem;}
   .bp.off{opacity:.35;}
+  /* 🏷️ toutes les marques d'un coup d'œil : une grille, un clic */
+  .bal{flex:none; display:flex; align-items:center; gap:7px; height:42px; padding:0 15px; border-radius:999px; border:2px solid rgba(255,255,255,.7); background:rgba(11,18,34,.55); color:#fff; font:inherit; font-weight:900; font-size:.9rem; white-space:nowrap; cursor:pointer;} .bal:hover, .bal:focus-visible{border-color:var(--amber); color:var(--amber);} .bal svg{width:16px; height:16px; fill:currentColor; flex:none;}
+  .ball{position:fixed; inset:0; z-index:45; display:flex; justify-content:center; align-items:flex-start; background:rgba(11,18,34,.6); padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));} .ball.hide{display:none;}
+  .ballw{width:min(860px, 100%); max-height:100%; overflow:auto; background:#0f172a; color:#fff; border-radius:20px; padding:14px; box-shadow:0 20px 60px rgba(0,0,0,.5);} .ballh{display:flex; align-items:center; justify-content:space-between; margin:0 4px 10px; font-size:1.15rem; font-weight:900;}
+  .ballg{display:grid; grid-template-columns:repeat(auto-fill, minmax(185px, 1fr)); gap:8px;}
+  .bt{display:flex; align-items:center; gap:9px; min-width:0; min-height:48px; padding:6px 12px 6px 7px; border-radius:14px; border:2px solid transparent; background:rgba(255,255,255,.08); color:#e2e8f0; font:inherit; font-weight:800; font-size:.95rem; text-align:left; cursor:pointer;} .bt i{flex:none; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font-style:normal; font-size:.8rem; font-weight:900;} .bt span{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} .bt em{font-style:normal; font-size:.78rem; opacity:.75;}
+  .bt:hover, .bt:focus-visible{border-color:var(--amber); background:rgba(255,255,255,.16); outline:none;} .bt.on{background:#fff; color:#0f172a; border-color:var(--bc);} .bt.off{opacity:.5;}
+  @media (max-height:500px){ .ballw{padding:8px 10px;} .ballh{margin-bottom:5px; font-size:1rem;} .ballg{gap:5px; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr));} .bt{min-height:44px; padding:3px 10px 3px 5px; font-size:.88rem;} .bt i{width:30px; height:30px;} }
+  @media (max-width:900px), (max-height:500px){ .bal{width:36px; height:36px; padding:0; justify-content:center;} .bal span{display:none;} .brands{padding-left:28%; padding-right:28%; min-width:0;} }
   @keyframes bpop{0%{transform:scale(.6) rotate(-8deg);} 60%{transform:scale(1.12) rotate(3deg);} 100%{transform:none;}}
   @keyframes bflash{0%{box-shadow:0 0 0 0 var(--bc);} 100%{box-shadow:0 0 0 18px transparent;}}
   .logo.pop{animation:bpop .45s ease-out;} .banner.flash{animation:bflash .6s ease-out;}
@@ -564,13 +573,14 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 
 <header class="hudx sel">
   <div class="selbar"><i class="ttl" id="ttl">Choisis ton aile</i><select id="lang" aria-label="Langue"><option value="fr">FR</option><option value="en">EN</option><option value="es">ES</option><option value="it">IT</option><option value="de">DE</option></select>
-  <div class="cat"><button class="circ" id="bprev" aria-label="Marque précédente">←</button><div class="brands" id="brands" role="tablist"></div><b id="bname" hidden>…</b><button class="circ" id="bnext" aria-label="Marque suivante">→</button></div></div>
+  <div class="cat"><button class="circ" id="bprev" aria-label="Marque précédente">←</button><div class="brands" id="brands" role="tablist"></div><b id="bname" hidden>…</b><button class="circ" id="bnext" aria-label="Marque suivante">→</button><button class="bal" id="bal" aria-haspopup="dialog"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z"/></svg><span></span></button></div></div>
   <div class="track"><span id="trk"></span></div>
   <div class="banner"><div class="logo" id="logo">…</div>
     <div class="bn"><div class="bnrow"><small id="wb">…</small><input id="q" list="wlist" aria-label="Recherche"><datalist id="wlist"></datalist><button id="mine" class="mine" aria-pressed="false">⭐</button></div><a id="wlink" target="_blank" rel="noopener" class="wl"><b id="wn">…</b> <span class="ext">↗</span></a><span class="chips" id="dims"></span><span class="fitrow"><span id="fitb" class="wfit"></span><button id="fitall" class="fitall"></button></span></div>
     <button class="circ" id="prev" aria-label="Aile précédente">←</button><button class="circ" id="next" aria-label="Aile suivante">→</button></div>
   <select id="brand" hidden></select>
 </header>
+<div class="ball hide" id="ball" role="dialog" aria-modal="true" aria-labelledby="ballt"><div class="ballw"><div class="ballh"><span id="ballt"></span><button class="circ" id="ballx" aria-label="✕">✕</button></div><div class="ballg" id="ballg"></div></div></div>
 <aside class="hud right set">
   <div style="display:flex; justify-content:space-between; align-items:center; gap:8px"><b id="mode">🔥 Carver à fond</b><a id="more" href="carve.html" style="color:var(--amber); font-size:.85rem; font-weight:800">📖 Le détail →</a></div>
   <div class="verdict" id="verdict">…</div>
@@ -646,7 +656,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   var last = 0; document.addEventListener('touchend', function(e){ var n = Date.now(); if(n - last < 300 && !(e.target.closest && e.target.closest('button, a, input, select, [role=button]'))) e.preventDefault(); last = n; }, {passive: false});
   document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, {passive: false}); })();
 </script>
-<script src="dock-i18n.js?v=20261217a"></script>
+<script src="dock-i18n.js?v=20261226a"></script>
 <script src="ailes.js?v=20261122"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -716,7 +726,7 @@ function waveSession(b_cm, S_cm2, WKG, H){
 }
 function applyUI(){
   $('ttl').textContent = T.title; $('lang').value = LANG;
-  $('bprev').setAttribute('aria-label', T.brandPrev); $('bnext').setAttribute('aria-label', T.brandNext); $('prev').setAttribute('aria-label', T.wingPrev); $('next').setAttribute('aria-label', T.wingNext);
+  $('bprev').setAttribute('aria-label', T.brandPrev); $('bnext').setAttribute('aria-label', T.brandNext); $('bal').setAttribute('aria-label', T.brandAll || 'All brands'); $('bal').title = T.brandAll || 'All brands'; $('bal').querySelector('span').textContent = fill(T.brandAllShort || '{n} brands', {n: BR.length}); $('prev').setAttribute('aria-label', T.wingPrev); $('next').setAttribute('aria-label', T.wingNext);
   document.querySelectorAll('#tabs button').forEach(b => { const L = T.tabs[b.dataset.k], i = L.indexOf(' '); b.innerHTML = '<i>' + L.slice(0, i) + '</i><span>' + L.slice(i + 1) + '</span>'; b.title = L.slice(i + 1); }); $('tabs').setAttribute('aria-label', T.tabsAria); try{ waveChip(); }catch(e){}
   const ks = document.querySelectorAll('.set .k'); ks[0].textContent = T.stab; ks[1].firstChild.textContent = T.weight + ' · '; ks[2].textContent = T.swell;
   $('swell').querySelectorAll('button').forEach((b, i) => b.textContent = T.swells[i]); document.querySelector('.set .sub').textContent = T.note;
@@ -1758,9 +1768,25 @@ function bestIn(B){ const l = listW(B), ok = l.some(w => w[2] >= EASY_S); let k 
   l.forEach((w, i) => { if(ok && w[2] < EASY_S) return; if(k < 0 || fitOf(B, w) > fitOf(B, l[k])) k = i; }); return Math.max(0, k); }
 const initials = n => n.split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase();
 let shownBrand = -1;
+/* encre lisible sur la pastille de la marque (blanc sur jaune ou vert clair ne se lisait pas) */
+const inkFor = c => { const v = i => parseInt(c.slice(i, i + 2), 16); return /^#[0-9a-f]{6}$/i.test(c) && 0.3*v(1) + 0.59*v(3) + 0.11*v(5) > 150 ? '#0f172a' : '#fff'; };
+/* 🏷️ la grille des marques : bouton au bout du bandeau, ou clic sur la marque choisie */
+function openBrands(){ const g = $('ballg'); $('ballt').textContent = T.brandAll || 'All brands'; g.textContent = '';
+  BR.forEach((B, i) => { const nf = showAll ? B.w.length : B.w.filter(w => isFit(B, w)).length, b = document.createElement('button'), c = document.createElement('i'), s = document.createElement('span'), n = document.createElement('em');
+    b.className = 'bt' + (i === bi ? ' on' : '') + (nf ? '' : ' off'); b.style.setProperty('--bc', B.c); c.style.background = B.c; c.style.color = inkFor(B.c); c.textContent = initials(B.n); s.textContent = B.n; n.textContent = nf; if(i === bi) b.setAttribute('aria-current', 'true'); if(!showAll) b.title = fill(T.fitAll, {k: nf});
+    b.append(c, s, n); b.onclick = () => { closeBrands(); stepBrand(i - bi, true); }; g.appendChild(b); });
+  $('ball').classList.remove('hide'); g.children[bi].focus({preventScroll: false}); }
+function closeBrands(){ $('ball').classList.add('hide'); $('bal').focus({preventScroll: true}); }
+$('bal').onclick = openBrands; $('ballx').onclick = closeBrands; $('ball').addEventListener('click', e => { if(e.target === $('ball')) closeBrands(); });
+/* clavier : Échap ferme, les flèches passent d'une marque à l'autre sans changer d'aile derrière */
+$('ball').addEventListener('keydown', e => { e.stopPropagation(); if(e.key === 'Escape') return closeBrands(); const L = [...$('ballg').children], k = L.indexOf(document.activeElement);
+  if(e.key === 'Tab'){ const F = [$('ballx'), ...L], j = F.indexOf(document.activeElement); e.preventDefault(); F[(j + (e.shiftKey ? -1 : 1) + F.length) % F.length].focus(); return; }
+  const cols = L.filter(x => x.offsetTop === L[0].offsetTop).length, d = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols}[e.key]; if(d){ e.preventDefault(); const t = L[k + d]; if(t) t.focus(); } });
+/* souris : la molette fait défiler le bandeau */
+$('brands').addEventListener('wheel', e => { if(Math.abs(e.deltaY) > Math.abs(e.deltaX)){ e.preventDefault(); $('brands').scrollBy({left: e.deltaY, behavior: 'instant'}); } }, {passive: false});
 function drawBrands(){ const box = $('brands');
   if(!box.children.length) BR.forEach((B, i) => { const b = document.createElement('button'); b.className = 'bp'; b.setAttribute('role', 'tab'); b.style.setProperty('--bc', B.c);
-    b.innerHTML = '<i style="background:' + B.c + '">' + initials(B.n) + '</i>' + B.n + '<em></em>'; b.onclick = () => stepBrand(i - bi, true); box.appendChild(b); });
+    b.innerHTML = '<i style="background:' + B.c + ';color:' + inkFor(B.c) + '">' + initials(B.n) + '</i>' + B.n + '<em></em>'; b.onclick = () => i === bi ? openBrands() : stepBrand(i - bi, true); box.appendChild(b); });
   [...box.children].forEach((b, i) => { const nf = BR[i].w.filter(w => isFit(BR[i], w)).length; b.classList.toggle('on', i === bi); b.setAttribute('aria-selected', i === bi ? 'true' : 'false');
     b.classList.toggle('off', !showAll && nf === 0); b.querySelector('em').textContent = showAll ? BR[i].w.length : nf; b.title = fill(T.fitAll, {k: nf}); });
   if(shownBrand !== bi){ const on = box.children[bi]; box.scrollLeft = on.offsetLeft - box.clientWidth/2 + on.offsetWidth/2;
