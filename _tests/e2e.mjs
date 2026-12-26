@@ -340,6 +340,22 @@ test('ordinateur : défi lancé depuis l\'accueil, retour au garage sans la Prof
   await done(ctx, page);
 });
 
+test('garage : grille de toutes les marques, choix en un clic, Échap ferme', async () => {
+  const ctx = await newCtx('grille-marques'), page = await ctx.newPage();
+  await open(page, { lang: 'fr', mode: 'carve' });
+  const n = await page.evaluate(() => window.FOIL_WINGS.filter(b => b.w.length).length);
+  await page.click('#bal');
+  await page.waitForSelector('#ball:not(.hide) .bt', { timeout: 5000 });
+  assert(await page.locator('#ball .bt').count() === n, 'il manque des marques dans la grille');
+  await page.keyboard.press('Escape');
+  assert(await page.locator('#ball').isHidden(), 'Échap ne ferme pas la grille');
+  await page.click('#bal');
+  await page.locator('#ball .bt', { hasText: 'Takoon' }).click();
+  assert(await page.locator('#ball').isHidden(), 'la grille reste ouverte après le choix');
+  assert(/Takoon/.test(await page.locator('.bp.on').innerText()), 'la marque choisie n\'est pas sélectionnée');
+  await done(ctx, page);
+});
+
 test('ordinateur : pas de flèches en double, objectif fait effacé au bout de 10 s', async () => {
   const ctx = await newCtx('ordi-touches', { width: 1600, height: 860 }), page = await ctx.newPage();
   await open(page, { lang: 'fr', mode: 'carve' });
