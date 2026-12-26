@@ -420,12 +420,17 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
     body.indock.showset .set{bottom:100px !important; max-height:calc(100vh - 120px); overflow:auto;}
   }
   /* 🧹 garage allégé (retour Paul : « page trop chargée ») : une seule action forte (Tester), le reste en retrait ; la bulle du Prof s'efface après lecture */
+  /* 🔍 vignette du garage : l'image 3D est dessinée dessous, le bouton est un cadre transparent */
+  .loupe{display:none; position:fixed; z-index:3; left:24px; bottom:22px; width:min(350px, 30vw); height:132px; padding:0; border:4px solid #0b1222; border-radius:8px; background:none; cursor:pointer; outline:2px solid rgba(255,255,255,.55);} .loupe.on{width:210px; height:220px;} body.indock:not(.playing) .loupe{display:block;}
+  .loupe:hover, .loupe:focus-visible{outline-color:#fbbf24;} .loupe span{position:absolute; left:0; bottom:0; right:0; padding:4px 8px; background:rgba(11,18,34,.86); color:#fff; font-size:.85rem; font-weight:800; text-align:center;}
+  @media (max-width:1239px) and (min-width:900px) and (min-height:540px){ .loupe{bottom:96px;} .loupe.on{width:160px; height:160px; left:76px;} }
+  @media (max-width:899px), (max-height:539px){ .loupe{left:auto; right:12px; bottom:auto; top:134px; width:190px; height:92px;} .loupe span{font-size:.74rem; padding:3px 4px;} .loupe.on{width:92px; height:128px; right:6px;} .loupe.on span{font-size:.68rem; line-height:1.15;} }
   body.indock .go .alt{background:rgba(11,18,34,.42); border-color:rgba(255,255,255,.16); box-shadow:none;}
   body.indock .go .alt:hover, body.indock .go .alt:focus-visible{background:var(--panel);}
   @media (min-width: 900px) and (min-height: 560px){ body.indock .go .alt{font-size:.88rem; padding:10px 16px;} body.indock .go .main{font-size:1.08rem; padding:15px 28px;} }
   body.indock .bn .chips{gap:0; margin-top:4px;} body.indock .bn .chips span{background:none; padding:0; font-size:.8rem; font-weight:700; color:#475569;}
   body.indock .bn .chips span + span::before{content:'·'; margin:0 7px; color:#94a3b8;}
-  @media (min-width:900px){ body.indock .banner{width:fit-content; max-width:min(820px, 48vw); grid-template-columns:auto 52px 52px; column-gap:18px;}
+  @media (min-width:900px){ body.indock .banner{width:fit-content; max-width:min(820px, 48vw); grid-template-columns:minmax(0, auto) 52px 52px; column-gap:18px;}
     body.indock.statsup .statsbar{bottom:auto; right:24px; display:flex; flex-direction:column; justify-content:center; padding:8px 16px 6px;} body.indock.statsup #stats{grid-template-columns:repeat(2, minmax(0, 1fr)); gap:4px 22px;} }   /* stats de l'aile à côté de son nom (retour Paul) */   /* bandeau à la taille de son contenu, flèches collées au nom : la droite de l'écran reste au décor (retour Paul) */
   body.indock .cmp:not(:empty){display:inline-block; float:right; align-self:flex-end; margin-top:6px; padding:3px 12px; border-radius:999px; background:#fbbf24; color:#1e1b0b; font-size:.88rem; font-weight:800;} body.indock .cmp:not(:empty)::before{content:'⚖️ ';}   /* « comparé à ta … » bien visible (retour Paul : trop discret) */
   body.indock #q{width:260px; background:#eaf4ff; border-color:#1f5fbf; font-weight:700; box-shadow:0 2px 0 #1f5fbf33;} body.indock #q::placeholder{color:#1e3a8a; opacity:1; font-weight:700;} body.indock #q:focus{outline:3px solid #fbbf24; outline-offset:1px;}   /* recherche bien visible (retour Paul : « hyper discret ») */
@@ -591,6 +596,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 </aside>
 <footer class="statsbar"><div id="stats"></div><div class="cmp" id="cmp"></div></footer>
 <div class="go"><button class="alt" id="back">◀ Prof. Foil</button><button class="alt" id="setb" aria-expanded="false">⚙️</button><button class="alt wchip" id="gwave" style="display:none"></button><button class="alt lbb" id="lbb" type="button" style="display:none"></button><button class="main" id="test">🌊 Tester dans la vague</button><a class="alt cont" id="cont" href="carve.html">Continuer ▶</a></div>
+<button class="loupe" id="loupe" type="button" aria-pressed="false"><span></span></button>
 <div class="toast" id="toast"></div>
 <div class="pcue" id="pcue">💪 PUMP !</div>
 <div class="nfs hide" id="nfs"><div class="ntime" id="ntime">2:00</div>
@@ -666,7 +672,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {attachSkin, dolphinGeo, dolphinMat, setLow, waterTex} from './dock-corps.js?v=20261226a';
 import {makeEgg} from './dock-egg.js?v=20261226a';
-import {makeGear} from './dock-foil.js?v=20261226d';
+import {makeGear, makeLoupe} from './dock-foil.js?v=20261226e';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -1308,7 +1314,7 @@ const piouz = new THREE.Group(); scene.add(piouz);
 // 🖼️ cadrage du garage (retour Paul : la planche passait sous le bandeau de l'aile) : le foil est recentré et, si besoin, dézoomé
 // pour tenir dans l'espace libre entre le bandeau du haut (.banner) et la barre des stats (.statsbar). Asservissement doux, image par image.
 const GF = {dy: 0, s: 1, on: false, box: new THREE.Box3(), v: new THREE.Vector3()};
-function statsUp(bn, sb){ const up = innerWidth >= 900; document.body.classList.toggle('statsup', up);
+function statsUp(bn, sb){ const up = innerWidth >= 900 && innerHeight >= 540; document.body.classList.toggle('statsup', up);
   if(up){ const r = bn.getBoundingClientRect(); sb.style.top = r.top + 'px'; sb.style.left = (r.right + 14) + 'px'; sb.style.minHeight = r.height + 'px'; } else { sb.style.top = sb.style.left = sb.style.minHeight = ''; } }
 function garageFit(off){
   if(off || VID){ if(GF.on){ cam.clearViewOffset(); GF.on = false; GF.dy = 0; GF.s = 1; } return; }
@@ -1334,7 +1340,7 @@ const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.55, 12), 
 const foil = new THREE.Group(); turn.add(foil);
 const BOARD_DZ = -0.2;   // 📸 photos : le mât est à ~25 cm de la queue, pas au milieu de la planche → la planche avance de 20 cm sur le mât
 /* planche, mât, fuselage, aile et stab : dock-foil.js (vrais profils, déco de la marque choisie) */
-const GEAR = makeGear({foil, dz: BOARD_DZ, mob: MOB});
+const GEAR = makeGear({foil, dz: BOARD_DZ, mob: MOB}), drawLoupe = makeLoupe(gl, GEAR);
 let WING_HS = 0.47;   // demi-envergure, en m
 const WING_D = 0.8, TIPV = new THREE.Vector3();
 function setWing(b_cm, S_cm2){ WING_HS = b_cm/200; GEAR.set(BR[bi], current()[0], b_cm, S_cm2, ST.stab); }
@@ -1632,9 +1638,9 @@ function srcTick(t, dt, now){ const on = !!(test && test.surf && (!VID || VFULL)
 // 🏃 le coureur du départ ponton : court sur le bois (foulées, buste penché), la planche tenue à deux mains côté eau, puis saute et se pose en travers dessus
 const runner = new THREE.Group(); runner.visible = false; scene.add(runner); const RUN = makeHuman(piouzFit(0)); runner.add(RUN.g);
 const RB = new THREE.Vector3(-0.38, 0.95, -0.15);   // où est la planche portée, par rapport au coureur
-/* 🤲 les mains sur la planche portée : la droite serre le bord côté rider (doigts dessous), la gauche est posée à plat sur le pont. x : bord réel de la planche choisie */
-const GRIP = {zR: -0.14, zL: -0.2, r: () => GEAR.halfW(-0.14) + 0.02, yR: 0.052, xL: -0.05, yL: 0.075};
-RUN.p.gR = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -0.2);
+/* 🤲 les mains sur la planche portée : la droite passe sous le bord côté rider, paume vers le haut, la gauche est posée à plat sur le pont. x : bord réel de la planche choisie */
+const GRIP = {zR: -0.14, zL: -0.2, r: () => GEAR.halfW(-0.14) + 0.05, yR: -0.062, xL: -0.05, yL: 0.075};
+RUN.p.gR = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -1.3);
 { const f = new THREE.Vector3(-0.45, 0.06, -0.9).normalize(), Y = f.clone().negate(), X = new THREE.Vector3(0, -1, 0).addScaledVector(Y, Y.y).normalize(); RUN.p.gL = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, new THREE.Vector3().crossVectors(X, Y))); }
 // mode 'run' : mv = 0 arrêté … 1 en course, ph = phase de la foulée · 'jump' : k = 0 … 1 (appel, groupé, réception sur la planche), bx/by/bz = planche par rapport au coureur
 // 'plouf' : il tombe à l'eau en moulinant · 'dive' : vol plané (chute sur le ponton), bras devant
@@ -1642,14 +1648,14 @@ function runnerPose(mode, k, ph, bx, by, bz){ const p = RUN.p; k = k || 0; ph = 
   if(mode === 'run'){ const mv = k, S = 0.3*mv, lift = 0.2*mv, sL = Math.sin(ph), cL = Math.cos(ph);
     p.pel.set(-0.02, 0.9 - 0.05*mv + 0.035*mv*Math.abs(sL), 0); p.neck.set(-0.07, p.pel.y + 0.5, -0.1 - 0.14*mv); p.face.set(-0.35, 0, -1); p.look.set(-0.1, -0.08, -1);
     p.fL.set(-0.1, 0.075 + lift*Math.max(0, cL), -S*sL); p.fR.set(0.1, 0.075 + lift*Math.max(0, -cL), S*sL); p.toeL.set(0, -0.5*mv*Math.max(0, cL), -1); p.toeR.set(0, -0.5*mv*Math.max(0, -cL), -1); p.kL.set(0, 0, -1); p.kR.set(0, 0, -1);
-    p.gk = 1; const bb = RB.y + 0.012*mv*Math.sin(ph*2); p.hL.set(RB.x + GRIP.xL, bb + GRIP.yL + 0.006*mv*sL, RB.z + GRIP.zL); p.hR.set(RB.x + GRIP.r(), bb + GRIP.yR + 0.004*mv*sL, RB.z + GRIP.zR); p.eL.set(-0.6, -0.4, 1); p.eR.set(0.8, -0.5, -0.1); }
+    p.gk = 1; const bb = RB.y + 0.012*mv*Math.sin(ph*2); p.hL.set(RB.x + GRIP.xL, bb + GRIP.yL + 0.006*mv*sL, RB.z + GRIP.zL); p.hR.set(RB.x + GRIP.r(), bb + GRIP.yR + 0.004*mv*sL, RB.z + GRIP.zR); p.eL.set(-0.6, -0.4, 1); p.eR.set(0.7, -0.5, 0.5); }
   else if(mode === 'jump'){ const w = sstep((k - 0.3)/0.55), tuck = Math.sin(Math.PI*Math.min(1, k*1.15)), hold = 1 - sstep((k - 0.25)/0.3);
     p.pel.set(lerp(-0.02, bx + 0.05, w), 0.9 - 0.2*tuck*(1 - w) - 0.2*w + by*w, lerp(0, bz + FOOT_B - 0.21, w)); p.neck.set(p.pel.x + lerp(-0.05, 0.13, w), p.pel.y + 0.5, p.pel.z - lerp(0.2, 0.08, w));
     p.face.set(lerp(-0.35, 1, w), 0, lerp(-1, -0.75, w)); p.look.set(0.1*w, -0.2*(1 - w), -1);
     p.fL.set(lerp(-0.1, bx, w), lerp(0.075 + 0.3*tuck, by + 0.111, w), lerp(-0.25*(1 - k), bz + FOOT_F, w)); p.fR.set(lerp(0.1, bx, w), lerp(0.075 + 0.22*tuck, by + 0.111, w), lerp(0.2*(1 - k), bz + FOOT_B, w));
     p.toeL.set(w, -0.4*tuck*(1 - w), -1 + 0.7*w); p.toeR.set(w, -0.4*tuck*(1 - w), -1 + 1.08*w); p.kL.set(w, 0, -1 + 0.55*w); p.kR.set(w, 0, -1 + 1.5*w);
     p.gk = hold; p.hL.set(lerp(bx + 0.26, bx + GRIP.xL, hold), lerp(p.pel.y + 0.3 + 0.2*(1 - w), by + GRIP.yL, hold), lerp(bz - 0.5, bz + GRIP.zL, hold)); p.hR.set(lerp(bx + 0.2, bx + GRIP.r(), hold), lerp(p.pel.y + 0.24 + 0.2*(1 - w), by + GRIP.yR, hold), lerp(bz + 0.5, bz + GRIP.zR, hold));
-    p.eL.set(lerp(0.2, -0.6, hold), -1, lerp(0.3, 1, hold)); p.eR.set(lerp(0.2, 0.8, hold), lerp(-1, -0.5, hold), lerp(-0.3, -0.1, hold)); }
+    p.eL.set(lerp(0.2, -0.6, hold), -1, lerp(0.3, 1, hold)); p.eR.set(lerp(0.2, 0.7, hold), lerp(-1, -0.5, hold), lerp(-0.3, 0.5, hold)); }
   else if(mode === 'plouf'){ const a = ph*3;
     p.pel.set(0, 0.9, 0); p.neck.set(0.04*Math.sin(a), 1.4, 0.06); p.face.set(0, 0, -1); p.look.set(0, 0.3, -1);
     p.fL.set(-0.14, 0.2 + 0.18*Math.sin(a), -0.25*Math.cos(a)); p.fR.set(0.14, 0.2 - 0.18*Math.sin(a), 0.25*Math.cos(a)); p.toeL.set(0, -0.4, -1); p.toeR.set(0, -0.4, -1); p.kL.set(0, 0, -1); p.kR.set(0, 0, -1);
@@ -3012,76 +3018,12 @@ function sessionTick(now, el){
 }
 
 /* ---------- 🧑‍🔬 Prof. Foil : vieux surfeur savant (personnage maison) ---------- */
-const FACE = `<svg viewBox="0 0 300 300" width="100%" height="100%" aria-hidden="true">
-  <defs>
-    <radialGradient id="pfbg" cx="50%" cy="38%" r="72%"><stop offset="0" stop-color="#fff1c9"/><stop offset=".55" stop-color="#ffc08a"/><stop offset="1" stop-color="#e07a5f"/></radialGradient>
-    <radialGradient id="pfskin" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#f7cfae"/><stop offset=".6" stop-color="#e5a57e"/><stop offset="1" stop-color="#c9805c"/></radialGradient>
-    <radialGradient id="pfhair" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#e8edf3"/><stop offset="1" stop-color="#b9c3d0"/></radialGradient>
-    <linearGradient id="pfcoat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cbd5e1"/></linearGradient>
-    <linearGradient id="pfshirt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#0f766e"/></linearGradient>
-    <linearGradient id="pfmast" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1e293b"/><stop offset=".35" stop-color="#94a3b8"/><stop offset=".55" stop-color="#475569"/><stop offset="1" stop-color="#0f172a"/></linearGradient>
-    <linearGradient id="pfwing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7dd3fc"/><stop offset=".45" stop-color="#0284c7"/><stop offset="1" stop-color="#0c2d48"/></linearGradient>
-    <linearGradient id="pfgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fef08a"/><stop offset=".5" stop-color="#fbbf24"/><stop offset="1" stop-color="#b45309"/></linearGradient>
-  </defs>
-  <rect width="300" height="300" fill="url(#pfbg)"/>
-  <!-- bâton de sage : un vrai foil (mât, fuselage, aile avant, stab) -->
-  <rect x="65" y="46" width="14" height="262" rx="5" fill="url(#pfmast)" stroke="#0f172a" stroke-width="4"/>
-  <!-- corps : chemise hawaïenne sous la blouse -->
-  <path d="M52 300 Q62 220 150 210 Q238 220 248 300 Z" fill="url(#pfshirt)" stroke="#0f172a" stroke-width="5"/>
-  <g fill="#fde68a"><circle cx="128" cy="276" r="6"/><circle cx="176" cy="268" r="6"/><circle cx="150" cy="294" r="6"/></g>
-  <!-- cou -->
-  <path d="M128 192 L128 218 Q150 230 172 218 L172 192 Z" fill="#c9805c" stroke="#0f172a" stroke-width="4"/>
-  <path d="M52 300 Q60 228 120 214 L138 300 Z M248 300 Q240 228 180 214 L162 300 Z" fill="url(#pfcoat)" stroke="#0f172a" stroke-width="5" stroke-linejoin="round"/>
-  <!-- collier foil : cordon + pendentif en or (aile + mât + stab) -->
-  <path d="M128 208 Q150 232 172 208" fill="none" stroke="#0f172a" stroke-width="5"/><path d="M128 208 Q150 232 172 208" fill="none" stroke="#a16207" stroke-width="2.5"/>
-  <path d="M146 220 h8 v14 h-8 Z" fill="url(#pfgold)" stroke="#0f172a" stroke-width="3"/>
-  <path d="M138 234 L170 234 Q174 236 170 238 L138 238 Z" fill="url(#pfgold)" stroke="#0f172a" stroke-width="2.5"/>
-  <path d="M122 246 Q134 228 150 232 Q166 228 178 246 Q164 240 150 240 Q136 240 122 246 Z" fill="url(#pfgold)" stroke="#0f172a" stroke-width="3.5" stroke-linejoin="round"/>
-  <circle cx="150" cy="220" r="4" fill="url(#pfgold)" stroke="#0f172a" stroke-width="2.5"/>
-  <circle cx="214" cy="262" r="13" fill="url(#pfgold)" stroke="#0f172a" stroke-width="4"/><path d="M207 264 L214 254 L221 264 M214 254 V270" stroke="#0f172a" stroke-width="3" fill="none"/>
-  <!-- main sur le bâton -->
-  <ellipse cx="72" cy="196" rx="17" ry="14" fill="url(#pfskin)" stroke="#0f172a" stroke-width="4"/><path d="M60 192 H84 M60 200 H84" stroke="#0f172a" stroke-width="2.5"/>
-  <!-- cheveux blancs en nuage (derrière la tête) -->
-  <path d="M86 128 Q70 98 92 80 Q96 56 124 58 Q140 36 166 50 Q194 44 204 70 Q230 82 214 122 Z" fill="url(#pfhair)" stroke="#0f172a" stroke-width="5" stroke-linejoin="round"/>
-  <!-- tête du bâton : le foil (fuselage, stab à l'arrière, aile avant en mouette), devant les cheveux -->
-  <path d="M52 44 Q52 38 64 38 L140 36 Q150 39 140 44 L64 52 Q52 52 52 44 Z" fill="url(#pfmast)" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M48 46 Q54 32 64 32 Q74 32 80 46 Q72 40 64 40 Q56 40 48 46 Z" fill="url(#pfwing)" stroke="#0f172a" stroke-width="3.5" stroke-linejoin="round"/>
-  <path d="M96 56 Q104 22 134 20 Q164 22 172 56 Q160 38 134 36 Q108 38 96 56 Z" fill="url(#pfwing)" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
-  <path d="M108 38 Q134 24 160 38" fill="none" stroke="#e0f2fe" stroke-width="3" stroke-linecap="round" opacity=".85"/>
-  <circle cx="72" cy="46" r="3.5" fill="#fbbf24" stroke="#0f172a" stroke-width="2"/>
-  <!-- tête (volume : dégradé + ombre portée sous le menton) -->
-  <circle cx="92" cy="140" r="11" fill="url(#pfskin)" stroke="#0f172a" stroke-width="4"/><circle cx="208" cy="140" r="11" fill="url(#pfskin)" stroke="#0f172a" stroke-width="4"/>
-  <ellipse cx="150" cy="136" rx="58" ry="64" fill="url(#pfskin)" stroke="#0f172a" stroke-width="5"/>
-  <ellipse cx="128" cy="100" rx="20" ry="10" fill="#fff" opacity=".25"/>
-  <path d="M104 92 Q124 70 150 78 Q176 70 196 92 Q176 84 150 90 Q124 84 104 92 Z" fill="url(#pfhair)" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
-  <!-- sourcils levés (bienveillant) -->
-  <path d="M110 110 Q124 96 140 106" fill="none" stroke="#0f172a" stroke-width="9" stroke-linecap="round"/><path d="M110 110 Q124 96 140 106" fill="none" stroke="#f8fafc" stroke-width="5" stroke-linecap="round"/>
-  <path d="M190 110 Q176 96 160 106" fill="none" stroke="#0f172a" stroke-width="9" stroke-linecap="round"/><path d="M190 110 Q176 96 160 106" fill="none" stroke="#f8fafc" stroke-width="5" stroke-linecap="round"/>
-  <!-- yeux rieurs + pattes d'oie -->
-  <ellipse cx="126" cy="124" rx="8" ry="9" fill="#0f172a"/><ellipse cx="174" cy="124" rx="8" ry="9" fill="#0f172a"/>
-  <circle cx="129" cy="121" r="3" fill="#fff"/><circle cx="177" cy="121" r="3" fill="#fff"/>
-  <path d="M106 124 L100 120 M106 130 L99 131 M194 124 L200 120 M194 130 L201 131" stroke="#9a5f3e" stroke-width="2.5" stroke-linecap="round"/>
-  <!-- lunettes demi-lune posées bas sur le nez -->
-  <path d="M110 140 Q110 154 126 154 Q140 154 140 140 Z" fill="rgba(224,242,254,.55)" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M160 140 Q160 154 174 154 Q190 154 190 140 Z" fill="rgba(224,242,254,.55)" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M114 143 L120 149 M164 143 L170 149" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
-  <path d="M140 142 Q150 136 160 142 M110 141 L95 136 M190 141 L205 136" fill="none" stroke="#0f172a" stroke-width="3.5"/>
-  <!-- joues + nez rond -->
-  <circle cx="110" cy="162" r="11" fill="#f08a72" opacity=".5"/><circle cx="190" cy="162" r="11" fill="#f08a72" opacity=".5"/>
-  <ellipse cx="150" cy="150" rx="12" ry="10" fill="#e39a78" stroke="#0f172a" stroke-width="4"/><circle cx="146" cy="147" r="3" fill="#fff" opacity=".7"/>
-  <!-- grand sourire + fossette au menton -->
-  <path d="M124 176 Q150 206 176 176 Q150 186 124 176 Z" fill="#7f1d1d" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M131 178 Q150 185 169 178 L167 184 Q150 189 133 184 Z" fill="#fff"/>
-  <path d="M142 196 Q150 202 158 196" fill="#f08a72" opacity=".6"/>
-  <path d="M144 207 Q150 211 156 207" fill="none" stroke="#9a5f3e" stroke-width="2.5" stroke-linecap="round"/>
-  <!-- moustache en guidon, relevée -->
-  <path d="M150 166 Q132 158 118 166 Q106 172 100 160 Q104 178 122 176 Q140 174 150 170 Q160 174 178 176 Q196 178 200 160 Q194 172 182 166 Q168 158 150 166 Z" fill="url(#pfhair)" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
-</svg>`;
 $('face').style.display = 'none';
-// 🧑‍🔬 Prof. Foil en 3D (prof3d.js) ; l'ancien dessin SVG seulement en secours (sinon il apparaît une fraction de seconde à chaque chargement, ex. changement de langue)
+// 🧑‍🔬 Prof. Foil en 3D (prof3d.js) : deux nouveaux essais si la 3D ne démarre pas, puis une image fixe de la même Prof
 { const bg = 'radial-gradient(circle at 50% 38%, #fff1c9, #ffc08a 55%, #e07a5f)'; $('big').style.background = bg; $('mini').style.background = '#ffd7a8';
-  const svg = () => { $('mini').innerHTML = FACE; $('big').innerHTML = FACE; };
-  import('./prof3d.js?v=19').then(m => { if(!m.mountProf($('big'), $('mini'), {pr: MOB ? 1.25 : 2})) svg(); }).catch(svg); }
+  const still = () => { for(const [id, z] of [['mini', 'transform:scale(1.5) translateY(14%);'], ['big', '']]) $(id).innerHTML = '<img src="prof-secours.webp" alt="" style="width:100%;height:100%;object-fit:cover;' + z + '">'; };
+  const load = n => { const again = () => n < 2 ? setTimeout(load, 900*(n + 1), n + 1) : still(); import('./prof3d.js?v=19' + (n ? '&r=' + n : '')).then(m => { if(!m.mountProf($('big'), $('mini'), {pr: MOB ? 1.25 : 2})) again(); }).catch(again); };
+  load(0); }
 const hud = on => { document.querySelectorAll('.sel,.right,.go,.statsbar').forEach(e => e.classList.toggle('hide', !on)); document.body.classList.toggle('indock', on); };
 hud(false);
 const GO = {carve: 'carve.html', vite: 'vitesse.html', loin: 'long-distance.html', apprendre: 'debutant.html'};
@@ -3184,6 +3126,13 @@ render(false);
     Promise.race([ENV.ready, new Promise(r => setTimeout(r, 1500))]).then(() => { if(BOOT.bar) BOOT.bar.style.width = Math.max(BOOT.pc, 88) + '%'; return gl.compileAsync ? gl.compileAsync(scene, cam) : 0; }).catch(() => {}).then(() => { if(BOOT.bar) BOOT.bar.style.width = '100%'; requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(BOOT.fin, 200))); }); };
   requestAnimationFrame(() => requestAnimationFrame(ready)); setTimeout(BOOT.fin, 16000); }
 const clock = new THREE.Clock();
+/* 🔍 garage : une vignette montre l'aile vue de dessus ; un clic l'agrandit en grand et le foil complet passe dans la vignette (et inversement) */
+const LP = {on: false, el: $('loupe'), t: ({en: ['🔍 Zoom on the wing', '🛹 Whole foil'], es: ['🔍 Ver el ala de cerca', '🛹 Foil completo'], it: ['🔍 Ala da vicino', '🛹 Foil completo'], de: ['🔍 Flügel von nah', '🛹 Ganzes Foil']})[LANG] || ['🔍 Voir l\'aile de près', '🛹 Voir le foil complet']};
+LP.set = on => { LP.on = on; LP.el.firstElementChild.textContent = LP.t[on ? 1 : 0]; LP.el.setAttribute('aria-pressed', on); LP.el.classList.toggle('on', on); }; LP.set(false); LP.el.onclick = () => { LP.set(!LP.on); LP.el.blur(); };
+LP.show = () => !test && !VID && document.body.classList.contains('indock') && $('big').classList.contains('hide');
+LP.draw = t => { if(!LP.show()) return; const r = LP.el.getBoundingClientRect(), up = document.body.classList.contains('statsup'), bn = document.querySelector('.banner').getBoundingClientRect(), sb = document.querySelector('.statsbar').getBoundingClientRect(), go = document.querySelector('.go').getBoundingClientRect();
+  if(LP.on) drawLoupe({left: up ? 74 : bn.left, right: up ? innerWidth - 8 : r.left - 4, top: (up ? Math.max(bn.bottom, sb.bottom) : bn.bottom) + 4, bottom: (up ? Math.min(go.top, r.top + 40) : sb.top) - 4}, 'aile', t, true);
+  if(r.width) drawLoupe({left: r.left + 3, right: r.right - 3, top: r.top + 3, bottom: r.bottom - 3}, LP.on ? 'foil' : 'aile', t, false, LP.el.firstElementChild.offsetHeight); };
 /* 👻 secrets du large (dock-egg.js), décor pur : tout droit la brume et le double, à droite le bug, à gauche la police des dauphins. ?debug=1&egg=1, egg=d ou egg=g (local) : part juste avant */
 const EGG = VID ? null : makeEgg({scene, cam, foil, rider, RID, piouz, makeHuman, seaVis, beep, popUp, toast, lang: LANG, dockEnd: DOCK_END, makeDolphin: () => new THREE.Mesh(DOLPH_G, dolphinMat())});
 const EGG_GO = DOCK_DBG && (/[?&]egg=([1dg])\b/.exec(location.search) || [])[1], EGG_AN = {d: 1, g: -1}[EGG_GO] || 0.13; if(DOCK_DBG) window.__dockEGG = EGG;
@@ -3219,7 +3168,7 @@ gl.setAnimationLoop(now => {
   else if(POSECAM === 'face' && rider.visible){ const hp = RID.head.getWorldPosition(new THREE.Vector3()), q = RID.head.getWorldQuaternion(new THREE.Quaternion()), fwd = new THREE.Vector3(0.35, 0.12, -1).normalize().applyQuaternion(q);
     cam.position.copy(hp).addScaledVector(fwd, 0.75); cam.lookAt(hp); }
   else if(POSECAM && rider.visible){ const P = {side: [5.2, 0.9, -0.2], front: [0.4, 0.95, -5.4], nose: [3.8, 0.95, -3.8], back: [0.3, 0.95, 5.4], close: [3.4, 1.05, -0.9], face: [1.5, 1.72, -0.75]}[POSECAM] || [5.2, 0.9, -0.2]; cam.position.copy(foil.localToWorld(new THREE.Vector3(...P))); cam.lookAt(foil.localToWorld(new THREE.Vector3(0, POSECAM === "face" ? 1.65 : POSECAM === "close" ? 0.95 : 0.75, -0.18))); }
-  if(BLOOM.c && QUAL.lvl === 0){ LINU.value = 1; BLOOM.render(); } else { LINU.value = 0; gl.render(scene, cam); } if(EGG) EGG.after(gl); if(VID) VID.frame(t);
+  if(BLOOM.c && QUAL.lvl === 0){ LINU.value = 1; BLOOM.render(); } else { LINU.value = 0; { const z = LP.on && LP.show(); if(z) foil.visible = false; gl.render(scene, cam); if(z) foil.visible = true; LP.draw(t); } } if(EGG) EGG.after(gl); if(VID) VID.frame(t);
 
 
 });
