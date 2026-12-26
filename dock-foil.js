@@ -9,14 +9,14 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const FONT = '"Arial Black", "Helvetica Neue", Arial, sans-serif', L = 1.09, BW = 0.46;   // L, BW : cadre de la déco de planche
 /* shape : contour de la planche (w demi-largeur, pn / pt arrondi du nez / de l'arrière, nose / tail largeur relative, waist creux au milieu) */
 const EGGY = {w: 0.212, pn: 2.7, pt: 3.2, nose: 0.93, tail: 0.86, waist: 0}, OVAL = {w: 0.212, pn: 3.0, pt: 3.6, nose: 0.97, tail: 0.92, waist: 0}, WOOD = {w: 0.215, pn: 3.2, pt: 7, nose: 0.96, tail: 0.95, waist: 0}, WAIST = {w: 0.218, pn: 3.8, pt: 3.8, nose: 0.94, tail: 0.98, waist: 0.1};
-const AXI = {w: 0.212, pn: 3.3, pt: 3.6, nose: 0.88, tail: 0.86, waist: 0}, FISH = {w: 0.212, pn: 1.75, pt: 2.3, nose: 0.96, tail: 0.84, waist: 0}, SLIM = {w: 0.208, pn: 3.4, pt: 5, nose: 0.94, tail: 0.86, waist: 0}, LONG = {w: 0.21, pn: 2.5, pt: 3.4, nose: 0.92, tail: 0.86, waist: 0};
+const AXI = {w: 0.212, pn: 3.3, pt: 3.6, nose: 0.88, tail: 0.86, waist: 0}, FISH = {w: 0.212, pn: 1.75, pt: 2.3, nose: 0.96, tail: 0.84, waist: 0}, BONE = {w: 0.216, pn: 3.4, pt: 3.2, nose: 0.92, tail: 0.94, waist: 0.36}, LONG = {w: 0.21, pn: 2.5, pt: 3.4, nose: 0.92, tail: 0.86, waist: 0};
 const KIT = {
   alp: {look: 'band', shape: EGGY, a: '#2496ea', b: '#e5322d', base: '#1f2328', pad: '#353d49', ink: '#f4f7fb'},
   gng: {look: 'split', shape: OVAL, a: '#19c9c4', b: '#1b2536', base: '#f1f4f7', pad: '#93a1a8', ink: '#131a26'},
   tak: {look: 'wood', shape: WOOD, a: '#5fd584', b: '#3fae67', base: '#86c97c', pad: '#86c97c', ink: '#ffffff'},
   ket: {look: 'raw', shape: WAIST, a: '#e8e6dc', b: '#8f8a80', base: '#25252a', pad: '#2f2e33', ink: '#f1efe6'},
   axs: {look: 'own', shape: AXI, a: '#f0383f', b: '#c9cdd2', base: '#1b1d21', pad: '#55585d', ink: '#ffffff'},
-  sab: {look: 'own', shape: SLIM, a: '#e02a24', b: '#ffffff', base: '#f3f4f5', pad: '#16171a', ink: '#ffffff'},
+  sab: {look: 'own', shape: BONE, a: '#e02a24', b: '#ffffff', base: '#26282c', pad: '#303237', ink: '#ffffff'},
   afs: {look: 'own', shape: LONG, a: '#d6127c', b: '#3a2cc0', base: '#1f2023', pad: '#2f3034', ink: '#ffffff'},
   ind: {look: 'own', shape: EGGY, a: '#56cf35', b: '#f2f4f3', base: '#f2f4f3', pad: '#b9bdbf', ink: '#17191c'},
   arm: {look: 'own', shape: LONG, a: '#f0f2f4', b: '#2b49d8', base: '#191b1f', pad: '#a4a8ad', ink: '#ffffff', stripes: true},
@@ -97,7 +97,7 @@ const rr = (x, a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); };
 /* ---------- les planches de chaque marque, d'après leurs vraies planches de pump (couleurs et motifs ; noms en lettres simples) ---------- */
 const box = (x, c, a, b, w, h) => { x.fillStyle = c; x.fillRect(a, b, w, h); };
 /* contour du pad, à d cm du bord, entre z0 et z1 : fn dessine dedans */
-const inPad = (x, s, d, z0, z1, fn) => { x.save(); x.beginPath(); x.rect(-0.3, z0, 0.6, z1 - z0); x.clip(); x.beginPath(); const out = v => { const p = v < 0 ? s.pn : s.pt; return (s.w - d)*Math.pow(Math.max(0, 1 - Math.abs(v)**p), 1/p)*(1 - (1 - (v < 0 ? s.nose : s.tail))*Math.abs(v)**1.5); };
+const inPad = (x, s, d, z0, z1, fn) => { x.save(); x.beginPath(); x.rect(-0.3, z0, 0.6, z1 - z0); x.clip(); x.beginPath(); const out = v => { const p = v < 0 ? s.pn : s.pt; return (s.w - d)*Math.pow(Math.max(0, 1 - Math.abs(v)**p), 1/p)*(1 - (1 - (v < 0 ? s.nose : s.tail))*Math.abs(v)**1.5)*(1 - s.waist*Math.exp(-(((v - 0.02)/0.3)**2))); };
   for(let i = 0; i <= 80; i++){ const v = Math.sin((i/80 - 0.5)*Math.PI); x.lineTo(out(v), v*(0.54 - d)); } for(let i = 80; i >= 0; i--){ const v = Math.sin((i/80 - 0.5)*Math.PI); x.lineTo(-out(v), v*(0.54 - d)); } x.closePath(); x.clip(); fn(x); x.restore(); };
 /* chevron pointe vers le nez : z = pointe, e = épaisseur, p = pente ; w = demi-largeur */
 const chev = (x, c, z, e, p = 0.6, w = 0.3) => { x.fillStyle = c; x.beginPath(); x.moveTo(0, z); x.lineTo(w, z + w*p); x.lineTo(w, z + w*p + e); x.lineTo(0, z + e); x.lineTo(-w, z + w*p + e); x.lineTo(-w, z + w*p); x.closePath(); x.fill(); };
@@ -107,6 +107,8 @@ const brush = (x, dark, lite) => { const r = seed(11); for(let i = 0; i < 90; i+
 const star = (x, c, a, b, q) => { x.fillStyle = c; x.beginPath(); for(let i = 0; i < 10; i++){ const t = -Math.PI/2 + i*Math.PI/5, d = i % 2 ? q*0.42 : q; x.lineTo(a + d*Math.cos(t), b + d*Math.sin(t)); } x.closePath(); x.fill(); };
 const UP = -Math.PI/2, DN = Math.PI/2;
 const hex = (x, c, a, b, q, line) => { x.beginPath(); for(let i = 0; i < 6; i++){ const t = Math.PI/6 + i*Math.PI/3; x.lineTo(a + q*Math.cos(t), b + q*Math.sin(t)); } x.closePath(); if(line){ x.strokeStyle = c; x.lineWidth = line; x.stroke(); } else { x.fillStyle = c; x.fill(); } };
+/* Sabfoil : deux barres blanches en biais de part et d'autre de la ligne rouge */
+const slash = (x, a, b, q) => { x.fillStyle = '#f1f3f5'; for(const d of [1, -1]){ x.beginPath(); x.moveTo(a + d*0.018*q, b - d*0.075*q); x.lineTo(a + d*0.05*q, b - d*0.075*q); x.lineTo(a + d*0.058*q, b - d*0.055*q); x.lineTo(a + d*0.058*q, b + d*0.085*q); x.lineTo(a + d*0.026*q, b + d*0.045*q); x.lineTo(a + d*0.026*q, b - d*0.045*q); x.lineTo(a + d*0.018*q, b - d*0.045*q); x.closePath(); x.fill(); } };
 const OWN = {
   alp: {top(x, K){ inPad(x, K.shape, 0.012, -0.54, 0.54, x => { box(x, K.pad, -0.3, -0.6, 0.6, 1.2); x.save(); x.rotate(0.5); for(let i = -90; i < 90; i++) box(x, 'rgba(0,0,0,.13)', -0.8, i*0.008, 1.6, 0.003); x.restore(); });
       hex(x, K.b, -0.118, 0.178, 0.044); hex(x, '#4db4dc', -0.036, 0.178, 0.044); hex(x, K.ink, -0.077, 0.249, 0.041, 0.005);
@@ -118,8 +120,8 @@ const OWN = {
       for(let i = 0; i < 6; i++) chev(x, K.a, -0.47 + i*0.056, 0.008, 0.45, 0.052); for(let i = 0; i < 4; i++) chev(x, K.a, -0.13 + i*0.025, 0.008 + i*0.003, 0.5, 0.036); chev(x, K.a, -0.03, 0.12, 0.5, 0.034); for(let i = 0; i < 4; i++) chev(x, K.a, 0.104 + i*0.025, 0.017 - i*0.003, 0.5, 0.034); for(let i = 0; i < 6; i++) chev(x, K.a, 0.21 + i*0.05, 0.008, 0.45, 0.03 + i*0.005);
       text(x, 'DOCK', 0, 0.05, 0.016, 0.055, K.ink, 0, false); for(const d of [-1, 1]) text(x, nm, d*0.135, 0.19, 0.034, 0.1, K.ink); },
     bot(x, K, nm){ box(x, K.a, -0.045, -0.56, 0.09, 0.27); text(x, nm, 0, -0.41, 0.058, 0.19, K.ink, DN); [1, 0.8, 0.6, 0.42, 0.25].forEach((o, i) => { x.globalAlpha = o; chev(x, K.a, -0.28 + i*0.055, 0.026, 0.75, 0.045); }); x.globalAlpha = 1; }},
-  sab: {top(x, K, nm){ inPad(x, K.shape, 0.02, -0.52, 0.52, x => { box(x, K.pad, -0.3, -0.6, 0.6, 1.2); grooves(x, 0.3); }); box(x, K.a, -0.016, -0.56, 0.032, 0.04); box(x, K.a, -0.016, 0.52, 0.032, 0.04); text(x, nm, 0, -0.42, 0.022, 0.16, '#d9dcdf', 0, false); },
-    bot(x, K, nm){ box(x, K.pad, -0.105, -0.6, 0.21, 1.2); box(x, K.a, -0.016, -0.56, 0.032, 0.36); box(x, '#ffffff', -0.016, -0.2, 0.032, 0.025); box(x, '#1f9d4d', -0.016, -0.175, 0.032, 0.03); text(x, nm, 0, -0.1, 0.034, 0.18, K.ink, 0, false); for(const d of [-1, 1]){ box(x, '#ffffff', d*0.066 - 0.017, -0.5, 0.034, 0.24); } text(x, 'PUMP', 0, 0.465, 0.02, 0.1, K.ink, 0, false); }},
+  sab: {top(x, K, nm){ inPad(x, K.shape, 0.024, -0.52, 0.52, x => { box(x, K.pad, -0.3, -0.6, 0.6, 1.2); grooves(x, 0.2); }); box(x, K.a, -0.004, -0.47, 0.008, 0.12); text(x, nm, 0, -0.31, 0.03, 0.24, K.ink, 0, false); text(x, 'OSSO', 0, 0.43, 0.03, 0.14, K.ink, 0, false); },
+    bot(x, K){ slash(x, 0, -0.33, 1); box(x, K.a, -0.0045, -0.5, 0.009, 0.36); text(x, 'OSSO', 0, 0.0, 0.05, 0.21, K.ink, DN, false); text(x, '80 x 33 x 3', 0.052, -0.02, 0.013, 0.14, K.a, DN, false); }},
   afs: {top(x, K, nm){ inPad(x, K.shape, 0.01, -0.54, 0.54, x => { box(x, K.pad, -0.3, -0.6, 0.6, 1.2); const r = seed(5); x.lineWidth = 0.0016; for(let i = 0; i < 900; i++){ const a = -0.22 + 0.44*r(), b = -0.54 + 1.08*r(), t = 6*Math.sin(a*14) + 5*Math.sin(b*11 + a*9), q = 0.012; x.strokeStyle = r() > 0.5 ? 'rgba(0,0,0,.3)' : 'rgba(255,255,255,.07)'; x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(a + q*Math.cos(t), b + q*Math.sin(t), a + 2*q*Math.cos(t + 0.8), b + 2*q*Math.sin(t + 0.8)); x.stroke(); } });
       const g = x.createLinearGradient(0, -40, 0, 40); g.addColorStop(0, K.a); g.addColorStop(0.5, K.a); g.addColorStop(0.5, K.b); g.addColorStop(1, K.b); text(x, nm, 0, 0, 0.24, 0.8, g, UP); },
     bot(x, K){ text(x, 'DOCK', 0, -0.31, 0.052, 0.2, K.ink, 0, false); text(x, 'STAR', 0, -0.245, 0.06, 0.2, K.ink, 0, false); star(x, K.a, 0.13, -0.25, 0.028); text(x, 'AFS', 0, 0.05, 0.03, 0.12, K.a); }},
@@ -172,6 +174,7 @@ const MAST = {
   tak(x, K, nm){ [...nm].forEach((c, i) => text(x, c, 0, -0.02 - i*0.042, 0.03, 0.05, '#eef1f4', -Math.PI/2, false)); },
   ket(x, K, nm){ text(x, nm, -0.02, -0.14, 0.036, 0.26, '#eef1f4', UP, false); text(x, 'EVO2', 0.024, -0.225, 0.03, 0.085, '#eef1f4', UP, false); },
   axs(x, K, nm){ text(x, 'POWER CARBON', 0.012, -0.28, 0.009, 0.07, '#ffffff', 0, false); box(x, K.a, -0.024, -0.265, 0.072, 0.2); text(x, nm, 0.012, -0.165, 0.05, 0.18, '#ffffff', UP); text(x, 'HIGH', 0.012, -0.046, 0.014, 0.05, '#ffffff', 0, false); text(x, 'MODULUS', 0.012, -0.029, 0.008, 0.05, '#ffffff', 0, false); },
+  sab(x, K, nm){ slash(x, 0, -0.225, 0.62); box(x, K.a, -0.0025, -0.3, 0.005, 0.18); box(x, '#4a4d52', -0.1, -0.118, 0.2, 0.09); text(x, '75', 0, -0.088, 0.024, 0.06, '#15171a', 0, false); text(x, nm, 0, -0.053, 0.012, 0.08, '#15171a', 0, false); text(x, 'PUMP FOIL', 0, 0.3, 0.01, 0.08, K.a); },
   fone(x, K){ text(x, '80', 0.008, -0.27, 0.015, 0.05, '#eef1f4', 0, false); box(x, K.a, -0.006, -0.257, 0.013, 0.004); box(x, '#eef1f4', 0.008, -0.257, 0.014, 0.004); text(x, 'F-one', 0.008, -0.145, 0.04, 0.17, '#e6e8ea', DN, false); }};
 
 function paintMast(k, br, kit){ const W = k.width/2, H = k.height, c = k.getContext('2d'), nm = br.n.toUpperCase(), lite = kit.look === 'split' || kit.look === 'raw' || kit.look === 'wood'; c.fillStyle = '#1e2229'; c.fillRect(0, 0, k.width, H); weave(k, 0, 0, k.width, H);
