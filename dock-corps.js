@@ -184,7 +184,9 @@ export function attachSkin(H, o){ const list = []; if(o.helmet) list.push('helme
       S.position.copy(A.a.position); w.copy(DOWN).applyQuaternion(A.a.quaternion); swing(H.torso.quaternion, r, w, S.quaternion); F.position.copy(S.position).addScaledVector(w, UA);
       q.copy(A.a.quaternion).multiply(A.b.quaternion); w.copy(DOWN).applyQuaternion(q); swing(S.quaternion, r, w, F.quaternion); Q.position.copy(F.position).addScaledVector(w, FA);
       /* main : pouce à l'opposé du coude, torsion du poignet limitée à 75° */
-      q.multiply(Y180).multiply(RI[i]); qi.copy(F.quaternion).invert().multiply(q); const tw = 2*Math.atan2(qi.x*r.x + qi.y*r.y, qi.w), t2 = Math.max(-1.3, Math.min(1.3, tw > Math.PI ? tw - 2*Math.PI : tw < -Math.PI ? tw + 2*Math.PI : tw)); Q.quaternion.copy(F.quaternion).multiply(q2.setFromAxisAngle(r, t2)); });
+      q.multiply(Y180).multiply(RI[i]); qi.copy(F.quaternion).invert().multiply(q); const tw = 2*Math.atan2(qi.x*r.x + qi.y*r.y, qi.w), t2 = Math.max(-1.3, Math.min(1.3, tw > Math.PI ? tw - 2*Math.PI : tw < -Math.PI ? tw + 2*Math.PI : tw)); Q.quaternion.copy(F.quaternion).multiply(q2.setFromAxisAngle(r, t2));
+      /* prise : p.gL / p.gR = orientation voulue de la main (identité = doigts vers le bas, pouce devant, paume vers le corps), dosée par p.gk */
+      if(H.p.gk > 0 && H.p['g' + k]) Q.quaternion.slerp(q2.copy(H.p['g' + k]).multiply(RI[i]), H.p.gk); });
     [[H.lL, 'TL'], [H.lR, 'TR']].forEach(([L, k]) => { const S = aux[k]; S.position.copy(L.a.position); w.copy(DOWN).applyQuaternion(L.a.quaternion); swing(H.torso.quaternion, DOWN, w, S.quaternion); }); };
   return mesh; }
 
