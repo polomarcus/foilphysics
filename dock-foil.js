@@ -8,17 +8,17 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const FONT = '"Arial Black", "Helvetica Neue", Arial, sans-serif', L = 1.09, BW = 0.46;   // L, BW : cadre de la déco de planche
 /* shape : contour de la planche (w demi-largeur, pn / pt arrondi du nez / de l'arrière, nose / tail largeur relative, waist creux au milieu) */
-const EGGY = {w: 0.212, pn: 2.7, pt: 3.2, nose: 0.93, tail: 0.86, waist: 0}, OVAL = {w: 0.212, pn: 3.0, pt: 3.6, nose: 0.97, tail: 0.92, waist: 0}, WOOD = {w: 0.215, pn: 3.2, pt: 7, nose: 0.96, tail: 0.95, waist: 0}, WAIST = {w: 0.218, pn: 3.8, pt: 3.8, nose: 0.94, tail: 0.98, waist: 0.1};
+const EGGY = {w: 0.212, pn: 2.7, pt: 3.2, nose: 0.93, tail: 0.86, waist: 0}, OVAL = {w: 0.212, pn: 3.0, pt: 3.6, nose: 0.97, tail: 0.92, waist: 0}, WOOD = {w: 0.215, pn: 4.2, pt: 7, nose: 0.93, tail: 0.95, waist: 0}, WAIST = {w: 0.218, pn: 3.8, pt: 3.8, nose: 0.94, tail: 0.98, waist: 0.1};
 const AXI = {w: 0.212, pn: 3.3, pt: 3.6, nose: 0.88, tail: 0.86, waist: 0}, FISH = {w: 0.212, pn: 1.75, pt: 2.3, nose: 0.96, tail: 0.84, waist: 0}, BONE = {w: 0.216, pn: 3.4, pt: 3.2, nose: 0.92, tail: 0.94, waist: 0.36}, LONG = {w: 0.21, pn: 2.5, pt: 3.4, nose: 0.92, tail: 0.86, waist: 0};
 /* vraies tailles (len = longueur, w = demi-largeur, en m) : 80 cm par défaut, 45 cm de large au plus. Les dessins gardent un cadre de 1,08 m, AR les ramène à la longueur réelle sans déformer les lettres */
-const LEN = {alp: 0.78, axs: 0.88, ket: 0.85, code: 0.9}, sized = k => { const s = {...KIT[k].shape, len: LEN[k] || 0.8}; if(k === 'sab') s.w = 0.17; if(k === 'ket') s.w = 0.196; return s; };
+const LEN = {alp: 0.78, axs: 0.88, ket: 0.85, code: 0.9, tak: 0.86}, sized = k => { const s = {...KIT[k].shape, len: LEN[k] || 0.8}; if(k === 'sab') s.w = 0.17; if(k === 'ket') s.w = 0.196; return s; };
 let AR = 1;
 const PRO = {w: 0.215, pn: 3.2, pt: 6, nose: 0.93, tail: 0.6, waist: 0};   /* Pocket Pro : large devant, arrière étroit et carré */
 const CHAMF = {w: 0.212, pn: 4.2, pt: 4.2, nose: 0.94, tail: 0.95, waist: 0, cut: 0.52};   /* Code Foils Dock : bouts à pans coupés */
 const KIT = {
   alp: {look: 'band', shape: PRO, a: '#2496ea', b: '#e5322d', base: '#1f2328', pad: '#353d49', ink: '#f4f7fb'},
   gng: {look: 'split', shape: OVAL, a: '#19c9c4', b: '#1b2536', base: '#f1f4f7', pad: '#93a1a8', ink: '#131a26'},
-  tak: {look: 'wood', shape: WOOD, a: '#5fd584', b: '#3fae67', base: '#86c97c', pad: '#86c97c', ink: '#ffffff'},
+  tak: {look: 'wood', shape: WOOD, a: '#5c2f2c', b: '#c49a68', base: '#c49a68', pad: '#c49a68', ink: '#ffffff'},
   ket: {look: 'raw', shape: WAIST, a: '#e8e6dc', b: '#8f8a80', base: '#25252a', pad: '#2f2e33', ink: '#f1efe6'},
   axs: {look: 'own', shape: AXI, a: '#f0383f', b: '#c9cdd2', base: '#1b1d21', pad: '#55585d', ink: '#ffffff'},
   sab: {look: 'own', shape: BONE, a: '#e02a24', b: '#ffffff', base: '#26282c', pad: '#303237', ink: '#ffffff'},
@@ -135,7 +135,17 @@ const GLY = {P: [[0, 1, 0, 0, 0.8, 0, 1, 0.2, 1, 0.45, 0.8, 0.62, 0, 0.62]], O: 
   7: [[0, 0, 1, 0, 0.35, 1]], 8: [[0.3, 0, 0.7, 0, 0.95, 0.15, 0.95, 0.33, 0.7, 0.47, 1, 0.64, 1, 0.84, 0.7, 1, 0.3, 1, 0, 0.84, 0, 0.64, 0.3, 0.47, 0.05, 0.33, 0.05, 0.15, 0.3, 0], [0.3, 0.47, 0.7, 0.47]], 4: [[0.75, 1, 0.75, 0, 0, 0.68, 1, 0.68]], 2: [[0, 0.2, 0.2, 0, 0.8, 0, 1, 0.2, 1, 0.4, 0, 1, 1, 1]]};
 const glyphs = (x, str, a, b, w, h, l, g, c) => { x.save(); x.strokeStyle = c; x.lineWidth = l; x.lineJoin = 'round'; for(const ch of str){ for(const p of GLY[ch] || []){ x.beginPath(); for(let i = 0; i < p.length; i += 2) x.lineTo(a + p[i]*w, b + p[i + 1]*h); x.stroke(); } a += (ch === ' ' ? 0.6*w : w) + g; } x.restore(); };
 const poly = (x, c, ...L) => { x.fillStyle = c; x.beginPath(); for(const l of L){ l.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); } x.fill('evenodd'); };
+/* bois clair : veines en flammes de chaque côté de la bande sombre */
+const wood = (x, K, flip) => { const r = seed(23); for(let i = 0; i < 70; i++) box(x, r() > 0.5 ? 'rgba(120,78,36,.05)' : 'rgba(255,232,190,.07)', -0.24 + 0.48*r(), -0.6, 0.004 + 0.016*r(), 1.2);
+  for(const d of [-1, 1]){ x.save(); x.beginPath(); x.rect(d < 0 ? -0.3 : 0, -0.6, 0.3, 1.2); x.clip(); const kx = d*0.105, kz = d*flip < 0 ? -0.2 : 0.12;
+    for(let n = 0; n < 30; n++){ const a = 0.004 + n*0.0052, b = 0.03 + n*0.043 + 0.012*r(); x.strokeStyle = `rgba(112,70,30,${0.16 + 0.2*r()})`; x.lineWidth = 0.0008 + 0.0009*r(); x.beginPath(); for(let j = 0; j <= 60; j++){ const t = j/60*2*Math.PI, z = kz + b*Math.sin(t); x.lineTo(kx + a*Math.cos(t) + 0.004*Math.sin(z*11 + d) + 0.0014*Math.sin(z*37 + n*0.4), z); } x.stroke(); } x.restore(); }
+  box(x, K.a, -0.0165, -0.6, 0.033, 1.2); };
 const OWN = {
+  tak: {rails: true, top(x, K, nm){ wood(x, K, 1); poly(x, K.ink, [[0.086, -0.382], [0.137, -0.382], [0.13, -0.362], [0.118, -0.356], [0.106, -0.328], [0.09, -0.328], [0.101, -0.36], [0.108, -0.367], [0.082, -0.367]], [[0.09, -0.377], [0.129, -0.377], [0.127, -0.37], [0.113, -0.363], [0.102, -0.333], [0.097, -0.333], [0.107, -0.361], [0.117, -0.371], [0.088, -0.371]]);
+      [...nm].forEach((c, i) => text(x, c, (i - (nm.length - 1)/2)*0.0135, 0.19, 0.012, 0.012, K.ink, 0, false)); text(x, 'PUMP', 0, 0.208, 0.007, 0.03, K.ink, 0, false); },
+    bot(x, K){ wood(x, K, -1); x.lineWidth = 0.007; x.strokeStyle = 'rgba(255,240,214,.4)'; x.lineCap = 'round'; for(const d of [-1, 1]){ x.beginPath(); x.moveTo(d*0.045, -0.47); x.bezierCurveTo(d*0.1, -0.3, d*0.125, 0, d*0.09, 0.56); x.stroke(); }
+      for(const d of [-1, 1]){ x.fillStyle = '#1d1e20'; rr(x, d*0.049 - 0.02, 0.076, 0.04, 0.436, 0.02); x.fill(); x.fillStyle = '#060708'; rr(x, d*0.049 - 0.006, 0.1, 0.012, 0.388, 0.006); x.fill(); for(let i = 0; i < 19; i++) for(const e of [-1, 1]) box(x, 'rgba(203,164,110,.75)', d*0.049 + e*0.0135 - 0.003, 0.102 + i*0.021, 0.006, 0.0024); }
+      box(x, K.ink, -0.001, 0.36, 0.0012, 0.13); for(let i = 0; i < 11; i++) box(x, K.ink, -0.001, 0.36 + i*0.0129, i % 5 ? 0.006 : 0.01, 0.0014); }},
   ket: {rails: true, top(x, K, nm){ claws(x, 9, [[-0.15, -0.055, 0.15, 0.03]]); text(x, nm, 0, -0.012, 0.05, 0.31, '#23201f', 0, false); x.fillStyle = '#23201f'; for(const z of [-0.44, -0.385, -0.21, -0.155]) for(const d of [-1, 1]) x.fillRect(d*0.05 - 0.003, z, 0.006, 0.006*AR); slots(x, '#f3f1ea'); },
     bot(x, K, nm){ claws(x, 21, [[-0.17, -0.5, -0.075, -0.07], [-0.075, -0.49, 0.15, -0.31]]); ['コ', 'ブ', 'ン'].forEach((c, i) => text(x, c, -0.106 + i*0.004, -0.405 + i*0.12, 0.09, 0.12, '#23201f', 0, false)); text(x, 'KOBUN', 0.035, -0.445, 0.042, 0.2, '#23201f', 0, false); text(x, 'BY', 0.035, -0.411, 0.012, 0.03, '#23201f', 0, false); text(x, nm, 0.035, -0.38, 0.038, 0.2, '#23201f', 0, false); text(x, 'FOIL', 0.045, -0.338, 0.03, 0.12, '#23201f', 0, false);
       slots(x, '#0b0d11'); box(x, '#23201f', -0.0009, 0.33, 0.0018, 0.16); for(let i = 0; i < 11; i++){ const h = i === 5 ? 0.036 : 0.008 + 0.018*(1 - Math.abs(i - 5)/5); box(x, '#23201f', -h, 0.338 + i*0.0145, 2*h, 0.0018); } }},
