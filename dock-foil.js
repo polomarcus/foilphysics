@@ -10,6 +10,9 @@ const FONT = '"Arial Black", "Helvetica Neue", Arial, sans-serif', L = 1.09, BW 
 /* shape : contour de la planche (w demi-largeur, pn / pt arrondi du nez / de l'arrière, nose / tail largeur relative, waist creux au milieu) */
 const EGGY = {w: 0.212, pn: 2.7, pt: 3.2, nose: 0.93, tail: 0.86, waist: 0}, OVAL = {w: 0.212, pn: 3.0, pt: 3.6, nose: 0.97, tail: 0.92, waist: 0}, WOOD = {w: 0.215, pn: 3.2, pt: 7, nose: 0.96, tail: 0.95, waist: 0}, WAIST = {w: 0.218, pn: 3.8, pt: 3.8, nose: 0.94, tail: 0.98, waist: 0.1};
 const AXI = {w: 0.212, pn: 3.3, pt: 3.6, nose: 0.88, tail: 0.86, waist: 0}, FISH = {w: 0.212, pn: 1.75, pt: 2.3, nose: 0.96, tail: 0.84, waist: 0}, BONE = {w: 0.216, pn: 3.4, pt: 3.2, nose: 0.92, tail: 0.94, waist: 0.36}, LONG = {w: 0.21, pn: 2.5, pt: 3.4, nose: 0.92, tail: 0.86, waist: 0};
+/* vraies tailles (len = longueur, w = demi-largeur, en m) : 80 cm par défaut, 45 cm de large au plus. Les dessins gardent un cadre de 1,08 m, AR les ramène à la longueur réelle sans déformer les lettres */
+const LEN = {alp: 0.78, axs: 0.88}, sized = k => { const s = {...KIT[k].shape, len: LEN[k] || 0.8}; if(k === 'alp') s.w = 0.21; if(k === 'sab') s.w = 0.17; return s; };
+let AR = 1;
 const KIT = {
   alp: {look: 'band', shape: EGGY, a: '#2496ea', b: '#e5322d', base: '#1f2328', pad: '#353d49', ink: '#f4f7fb'},
   gng: {look: 'split', shape: OVAL, a: '#19c9c4', b: '#1b2536', base: '#f1f4f7', pad: '#93a1a8', ink: '#131a26'},
@@ -17,7 +20,7 @@ const KIT = {
   ket: {look: 'raw', shape: WAIST, a: '#e8e6dc', b: '#8f8a80', base: '#25252a', pad: '#2f2e33', ink: '#f1efe6'},
   axs: {look: 'own', shape: AXI, a: '#f0383f', b: '#c9cdd2', base: '#1b1d21', pad: '#55585d', ink: '#ffffff'},
   sab: {look: 'own', shape: BONE, a: '#e02a24', b: '#ffffff', base: '#26282c', pad: '#303237', ink: '#ffffff'},
-  afs: {look: 'own', shape: LONG, a: '#d6127c', b: '#3a2cc0', base: '#1f2023', pad: '#2f3034', ink: '#ffffff'},
+  afs: {look: 'own', shape: LONG, bumps: true, a: '#d6127c', b: '#3a2cc0', base: '#1f2023', pad: '#2f3034', ink: '#ffffff'},
   ind: {look: 'own', shape: EGGY, a: '#56cf35', b: '#f2f4f3', base: '#f2f4f3', pad: '#b9bdbf', ink: '#17191c'},
   arm: {look: 'own', shape: LONG, a: '#f0f2f4', b: '#2b49d8', base: '#191b1f', pad: '#a4a8ad', ink: '#ffffff', stripes: true},
   code: {look: 'own', shape: OVAL, a: '#f08a33', b: '#8d9299', base: '#1c1e22', pad: '#292b30', ink: '#aab0b7'},
@@ -26,18 +29,22 @@ const KIT = {
   srk: {look: 'own', shape: EGGY, a: '#8fd9c4', b: '#e9f3f0', base: '#1d1f22', pad: '#26282b', ink: '#ffffff'},
   nor: {look: 'own', shape: LONG, a: '#35b4d0', b: '#0d2f3d', base: '#2a9fbd', pad: '#263a47', ink: '#0c1a22'}};
 /* les autres marques : la couleur de leur carte dans le jeu, le pad légèrement teinté */
+for(const k in KIT) KIT[k].shape = sized(k);
+const PLAIN = {...OVAL, len: 0.8};
 const mix = (c, d, k) => '#' + new THREE.Color(c).lerp(new THREE.Color(d), k).getHexString(), inkOn = c => { const h = new THREE.Color(c).getHexString(), v = i => parseInt(h.slice(i, i + 2), 16); return 0.3*v(0) + 0.59*v(2) + 0.11*v(4) > 165 ? '#14181f' : '#ffffff'; };
-const kitOf = br => KIT[br.k] || {look: 'plain', shape: OVAL, a: br.c || '#22b8e6', b: '#f4f7fb', base: '#23272e', pad: mix('#343b46', br.c || '#22b8e6', 0.12), ink: '#f4f7fb'};
+const kitOf = br => KIT[br.k] || {look: 'plain', shape: PLAIN, a: br.c || '#22b8e6', b: '#f4f7fb', base: '#23272e', pad: mix('#343b46', br.c || '#22b8e6', 0.12), ink: '#f4f7fb'};
 
 /* ---------- maillages ---------- */
 const geo = (pos, uv, idx) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g; };
 /* deux sommets au même endroit (couture entre deux faces de la déco) : même normale, la couture ne se voit pas */
 const weld = (g, pairs) => { const n = g.attributes.normal, v = new THREE.Vector3(), w = new THREE.Vector3(); for(const [a, b] of pairs){ v.fromBufferAttribute(n, a); w.fromBufferAttribute(n, b); v.add(w).normalize(); n.setXYZ(a, v.x, v.y, v.z); n.setXYZ(b, v.x, v.y, v.z); } return g; };
 
+/* demi-largeur de la planche ; v = -1 au nez, 1 à l'arrière */
+const halfOf = (s, v) => { const p = v < 0 ? s.pn : s.pt, k = (1 + v)/2; return s.w*Math.pow(Math.max(0, 1 - Math.pow(Math.abs(v), p)), 1/p)*(s.nose + (1 - s.nose)*Math.sin(Math.PI*Math.min(1, k*1.05)) + (s.tail - s.nose)*k*k*k)*(1 - s.waist*Math.exp(-(((v - 0.02)/0.3)**2))); };
 function boardGeo(s){
   const TOP = 0.036, BOT = -0.03, R = 0.024, RINGS = 6, H = [], pos = [], uv = [], idx = [], pairs = [];
   /* un demi-contour, du nez à l'arrière */
-  const half = v => { const p = v < 0 ? s.pn : s.pt, k = (1 + v)/2; return s.w*Math.pow(Math.max(0, 1 - Math.pow(Math.abs(v), p)), 1/p)*(s.nose + (1 - s.nose)*Math.sin(Math.PI*Math.min(1, k*1.05)) + (s.tail - s.nose)*k*k*k)*(1 - s.waist*Math.exp(-(((v - 0.02)/0.3)**2))); };
+  const half = v => halfOf(s, v);
   for(let i = 0; i <= 14; i++) H.push(-1 + 0.3*(1 - Math.cos(i/14*Math.PI/2))**1.6); for(let i = 1; i < 16; i++) H.push(-0.7 + 1.4*i/16); for(let i = 14; i >= 0; i--) H.push(1 - 0.3*(1 - Math.cos(i/14*Math.PI/2))**1.6);
   const n = H.length, P = H.map(v => [half(v), v*0.54]);
   for(let i = n - 2; i > 0; i--) P.push([-P[i][0], P[i][1]]);
@@ -50,16 +57,18 @@ function boardGeo(s){
     const q = o + RINGS*N, m = i => q + (N - i) % N;   /* dessus et dessous : bandes entre le bord droit et le bord gauche */
     for(let i = 0; i < n - 1; i++){ const a = q + i, b = q + i + 1, c = m(i), e = m(i + 1); if(up > 0){ idx.push(a, c, b); if(b !== e) idx.push(b, c, e); } else { idx.push(a, b, c); if(b !== e) idx.push(b, e, c); } }
     if(up > 0) for(let i = 0; i < N; i++) pairs.push([i, (RINGS + 1)*N + i]); }
-  return weld(geo(pos, uv, idx), pairs); }
+  const g = weld(geo(pos, uv, idx), pairs); g.scale(1, 1, s.len/1.08); return g; }
 
 /* profil d'aile (NACA à 4 chiffres) : épaisseur t et cambrure m en fraction de corde ; k = 0 au bord d'attaque, 1 au bord de fuite */
 const thick = (k, t) => 5*t*(0.2969*Math.sqrt(k) - 0.126*k - 0.3516*k*k + 0.2843*k**3 - 0.1036*k**4), camber = (k, m) => k < 0.4 ? m/0.16*(0.8*k - k*k) : m/0.36*(0.2 + 0.8*k - k*k);
 /* aile : corde en ellipse calée sur la vraie surface, bord d'attaque qui part en arrière, bouts fins qui tombent un peu */
-function wingGeo(b, S, {t = 0.13, m = 0.025, drop = 0.03, lead = 0.38} = {}){
-  const c0 = 4*S/(Math.PI*b), NS = 48, NC = 14, pos = [], uv = [], idx = [], pairs = [], z0 = -lead*c0, z1 = z0 + c0*1.02, row = NC + 1;
+function wingGeo(b, S, {t = 0.13, m = 0.025, drop = 0.03, lead = 0.38, bumps = false} = {}){
+  /* bosses du bord d'attaque (AFS) : une tous les 10 % de demi-envergure, plus douces vers les bouts, le centre reste lisse */
+  const bump = e => { const a = Math.abs(e); return bumps && a > 0.07 && a < 0.87 ? Math.cos((a - 0.12)/0.1*2*Math.PI)*Math.min(1, (a - 0.07)/0.03, (0.87 - a)/0.35) : 0; };
+  const c0 = 4*S/(Math.PI*b), NS = bumps ? 144 : 48, NC = 14, pos = [], uv = [], idx = [], pairs = [], z0 = -lead*c0, z1 = z0 + c0*1.02, row = NC + 1;
   for(const up of [1, -1]){ const o = pos.length/3;
-    for(let i = 0; i <= NS; i++){ const e = -Math.cos(i/NS*Math.PI), c = c0*Math.max(0.012, Math.sin(i/NS*Math.PI)), le = z0 + 0.74*(c0 - c), y0 = -drop*b*Math.abs(e)**2.4, tt = t*(1 - 0.3*e*e);
-      for(let j = 0; j <= NC; j++){ const k = (1 - Math.cos(j/NC*Math.PI))/2, z = le + k*c; pos.push(e*b/2, y0 + c*(camber(k, m) + up*thick(k, tt)), z); uv.push(0.5 + up*e/2, (up > 0 ? 1 : 0.5) - (z - z0)/(z1 - z0)/2); } }
+    for(let i = 0; i <= NS; i++){ const e = -Math.cos(i/NS*Math.PI), c = c0*Math.max(0.012, Math.sin(i/NS*Math.PI)), le = z0 + 0.74*(c0 - c), y0 = -drop*b*Math.abs(e)**2.4, tt = t*(1 - 0.3*e*e), bp = bump(e);
+      for(let j = 0; j <= NC; j++){ const k = (1 - Math.cos(j/NC*Math.PI))/2, z = le + k*c - bp*0.03*c0*(1 - k)**2; pos.push(e*b/2, y0 + c*(camber(k, m) + up*thick(k, tt)*(1 + 0.22*bp*(1 - k)**2)), z); uv.push(0.5 + up*e/2, (up > 0 ? 1 : 0.5) - (z - z0)/(z1 - z0)/2); } }
     for(let i = 0; i < NS; i++) for(let j = 0; j < NC; j++){ const a = o + i*row + j, d = a + 1, c = a + row, e = c + 1; up > 0 ? idx.push(a, d, c, c, d, e) : idx.push(a, c, d, c, e, d); }
     if(up > 0) for(let i = 0; i <= NS; i++) pairs.push([i*row, (NS + 1)*row + i*row]); }
   const g = weld(geo(pos, uv, idx), pairs); g.userData = {D: z1 - z0}; return g; }
@@ -91,7 +100,7 @@ let TW = null; const twill = () => { if(TW) return TW; TW = canvas(8, 8); const 
 const face = (k, X, Y, W, H, w, h, fn) => { const x = k.getContext('2d'); x.save(); x.beginPath(); x.rect(X, Y, W, H); x.clip(); x.translate(X + W/2, Y + H/2); x.scale(W/w, H/h); fn(x); x.restore(); };
 const weave = (k, X, Y, W, H) => { const x = k.getContext('2d'); x.fillStyle = x.createPattern(twill(), 'repeat'); x.fillRect(X, Y, W, H); };
 /* texte centré, h = hauteur de lettre, max = largeur à ne pas dépasser (mesuré en gros puis réduit : les polices n'aiment pas les tailles en mètres) */
-const text = (x, s, px, py, h, max, col, rot = 0, it = true) => { x.save(); x.translate(px, py); x.rotate(rot); x.font = `${it ? 'italic ' : ''}900 100px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; const w = x.measureText(s).width, k = Math.min(h/72, max/w); x.scale(k, k); x.fillStyle = col; x.fillText(s, 0, 0); x.restore(); };
+const text = (x, s, px, py, h, max, col, rot = 0, it = true) => { x.save(); x.translate(px, py); x.scale(AR, 1); x.rotate(rot); x.font = `${it ? 'italic ' : ''}900 100px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; const w = x.measureText(s).width, k = Math.min(h/72, max/w); x.scale(k, k); x.fillStyle = col; x.fillText(s, 0, 0); x.restore(); };
 const rr = (x, a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); };
 
 /* ---------- les planches de chaque marque, d'après leurs vraies planches de pump (couleurs et motifs ; noms en lettres simples) ---------- */
@@ -104,11 +113,11 @@ const chev = (x, c, z, e, p = 0.6, w = 0.3) => { x.fillStyle = c; x.beginPath();
 const grooves = (x, a = 0.16) => { for(let i = -62; i < 62; i++) box(x, `rgba(0,0,0,${a})`, -0.3, i*0.0095, 0.6, 0.0024); };
 const seed = q => () => (q = (q*16807) % 2147483647)/2147483647;
 const brush = (x, dark, lite) => { const r = seed(11); for(let i = 0; i < 90; i++){ x.globalAlpha = 0.05 + 0.13*r(); box(x, r() > 0.5 ? dark : lite, -0.24 + 0.48*r(), -0.6 + 0.5*r(), 0.004 + 0.02*r(), 0.3 + 0.8*r()); } x.globalAlpha = 1; };
-const star = (x, c, a, b, q) => { x.fillStyle = c; x.beginPath(); for(let i = 0; i < 10; i++){ const t = -Math.PI/2 + i*Math.PI/5, d = i % 2 ? q*0.42 : q; x.lineTo(a + d*Math.cos(t), b + d*Math.sin(t)); } x.closePath(); x.fill(); };
+const star = (x, c, a, b, q) => { x.fillStyle = c; x.beginPath();  for(let i = 0; i < 10; i++){ const t = -Math.PI/2 + i*Math.PI/5, d = i % 2 ? q*0.42 : q; x.lineTo(a + d*AR*Math.cos(t), b + d*Math.sin(t)); } x.closePath(); x.fill(); };
 const UP = -Math.PI/2, DN = Math.PI/2;
-const hex = (x, c, a, b, q, line) => { x.beginPath(); for(let i = 0; i < 6; i++){ const t = Math.PI/6 + i*Math.PI/3; x.lineTo(a + q*Math.cos(t), b + q*Math.sin(t)); } x.closePath(); if(line){ x.strokeStyle = c; x.lineWidth = line; x.stroke(); } else { x.fillStyle = c; x.fill(); } };
+const hex = (x, c, a, b, q, line) => { x.beginPath(); for(let i = 0; i < 6; i++){ const t = Math.PI/6 + i*Math.PI/3; x.lineTo(a + q*AR*Math.cos(t), b + q*Math.sin(t)); } x.closePath(); if(line){ x.strokeStyle = c; x.lineWidth = line; x.stroke(); } else { x.fillStyle = c; x.fill(); } };
 /* Sabfoil : deux barres blanches en biais de part et d'autre de la ligne rouge */
-const slash = (x, a, b, q) => { x.fillStyle = '#f1f3f5'; for(const d of [1, -1]){ x.beginPath(); x.moveTo(a + d*0.018*q, b - d*0.075*q); x.lineTo(a + d*0.05*q, b - d*0.075*q); x.lineTo(a + d*0.058*q, b - d*0.055*q); x.lineTo(a + d*0.058*q, b + d*0.085*q); x.lineTo(a + d*0.026*q, b + d*0.045*q); x.lineTo(a + d*0.026*q, b - d*0.045*q); x.lineTo(a + d*0.018*q, b - d*0.045*q); x.closePath(); x.fill(); } };
+const slash = (x, a, b, q) => { x.fillStyle = '#f1f3f5'; for(const d of [1, -1]){ x.beginPath(); x.moveTo(a + d*0.018*q*AR, b - d*0.075*q); x.lineTo(a + d*0.05*q*AR, b - d*0.075*q); x.lineTo(a + d*0.058*q*AR, b - d*0.055*q); x.lineTo(a + d*0.058*q*AR, b + d*0.085*q); x.lineTo(a + d*0.026*q*AR, b + d*0.045*q); x.lineTo(a + d*0.026*q*AR, b - d*0.045*q); x.lineTo(a + d*0.018*q*AR, b - d*0.045*q); x.closePath(); x.fill(); } };
 const OWN = {
   alp: {top(x, K){ inPad(x, K.shape, 0.012, -0.54, 0.54, x => { box(x, K.pad, -0.3, -0.6, 0.6, 1.2); x.save(); x.rotate(0.5); for(let i = -90; i < 90; i++) box(x, 'rgba(0,0,0,.13)', -0.8, i*0.008, 1.6, 0.003); x.restore(); });
       hex(x, K.b, -0.118, 0.178, 0.044); hex(x, '#4db4dc', -0.036, 0.178, 0.044); hex(x, K.ink, -0.077, 0.249, 0.041, 0.005);
@@ -163,7 +172,7 @@ function paintBoard(k, br, kit){ const W = k.width/2, H = k.height, c = k.getCon
     else if(kit.look === 'raw'){ text(x, nm, 0, -0.33, 0.055, 0.3, kit.ink, 0, false); text(x, 'PUMP FOIL', 0, -0.27, 0.024, 0.24, kit.ink, 0, false); }
     else { x.fillStyle = kit.a; x.fillRect(-0.3, -0.16, 0.6, 0.15); x.fillStyle = kit.b; x.fillRect(-0.3, 0.012, 0.6, 0.045); text(x, nm, 0, -0.085, 0.07, 0.34, inkOn(kit.a)); text(x, 'PUMP', 0, -0.33, 0.1, 0.3, kit.ink); }
     /* les deux rails où se visse le mât */
-    x.fillStyle = '#0b0d11'; for(const d of [-1, 1]){ rr(x, d*0.045 - 0.006, 0.12, 0.012, 0.29, 0.006); x.fill(); } }); }
+    x.fillStyle = '#0b0d11'; for(const d of [-1, 1]){ rr(x, d*0.045 - 0.006, 0.25/AR - 0.13, 0.012, 0.25, 0.006); x.fill(); } }); }
 
 /* mâts d'après les vrais : y = -0.38 en haut (platine), 0.38 en bas (fuselage) */
 const MAST = {
@@ -185,25 +194,26 @@ function paintMast(k, br, kit){ const W = k.width/2, H = k.height, c = k.getCont
 function paintWing(k, br, kit, name, b, D){ const W = k.width, H = k.height/2, c = k.getContext('2d'); c.fillStyle = '#20242b'; c.fillRect(0, 0, W, k.height); weave(k, 0, 0, W, k.height);
   if(kit.look === 'raw'){ c.fillStyle = 'rgba(255,255,255,.055)'; for(let i = 0; i < 40; i++) for(let j = 0; j < 10; j++) if((i + j) % 2) c.fillRect(i*W/40, j*k.height/10, W/40, k.height/10); }
   if(kit.stripes){ const n = 34; for(let i = 0; i < n; i++) if(i % 2 && Math.abs(i - n/2) > 1) { c.fillStyle = 'rgba(236,239,242,.92)'; c.fillRect(i*W/n, 0, W/n*(0.35 + 0.65*Math.abs(i/n - 0.5)*2), k.height); } }
-  const lite = kit.look === 'wood' || kit.look === 'raw' ? '#eef1f4' : kit.a;
+  const lite = kit.bumps || kit.look === 'wood' || kit.look === 'raw' ? '#eef1f4' : kit.a;
   if(!kit.stripes) for(const i of [0, 1]) face(k, 0, i*H, W, H, b, D, x => { const y = (0.38 + 0.12 - 0.5)*D + 0.04*D;
     text(x, name.toUpperCase(), b*0.27, y, D*0.2, b*0.2, '#eef1f4'); text(x, br.n.toUpperCase(), -b*0.27, y, D*0.2, b*0.2, lite);
-    for(const d of [-1, 1]){ x.fillStyle = kit.a; x.fillRect(d*b*0.425 - b*0.005, -D, b*0.01, 2*D); x.fillStyle = kit.b; x.fillRect(d*b*0.44 - b*0.002, -D, b*0.004, 2*D); } }); }
+    if(!kit.bumps) for(const d of [-1, 1]){ x.fillStyle = kit.a; x.fillRect(d*b*0.425 - b*0.005, -D, b*0.01, 2*D); x.fillStyle = kit.b; x.fillRect(d*b*0.44 - b*0.002, -D, b*0.004, 2*D); } }); }
 
 /* ---------- montage ---------- */
 export function makeGear({foil, dz = -0.2, mob = false}){
   const tex = (w, h) => { const t = new THREE.CanvasTexture(canvas(w, h)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   const q = mob ? 0.5 : 1, bT = tex(1024*q, 1024*q), mT = tex(512*q, 1024*q), wT = tex(1024, 256);
   const mat = o => new THREE.MeshStandardMaterial({roughness: 0.42, metalness: 0.08, envMapIntensity: 0.6, ...o}), mesh = (g, m, sh) => { const o = new THREE.Mesh(g, m); o.castShadow = !!sh; foil.add(o); return o; };
-  const board = mesh(boardGeo(OVAL), mat({map: bT, roughness: 0.55}), true); board.position.z = dz;
+  const board = mesh(boardGeo(PLAIN), mat({map: bT, roughness: 0.55}), true); board.position.z = dz;
   const mast = mesh(mastGeo(), mat({map: mT}), true), hard = mesh(hardGeo(), mat({vertexColors: true, roughness: 0.34, metalness: 0.45}));
   const wing = mesh(new THREE.BufferGeometry(), mat({map: wT, roughness: 0.34}), true), stab = mesh(new THREE.BufferGeometry(), mat({color: '#2a2f38', roughness: 0.34}));
   wing.position.set(0, -0.792, -0.28); stab.position.set(0, -0.772, 0.42);
-  let brand = null, shape = OVAL, last = '';
+  let brand = null, shape = PLAIN, last = '';
   /* br : la marque {k, n, c} ; name : le modèle ; b (cm), S (cm²) : l'aile ; sa (cm²) : le stab */
   const set = (br, name, b, S, sa) => { const kit = kitOf(br);
-    if(brand !== br.k){ brand = br.k; if(kit.shape !== shape){ shape = kit.shape; board.geometry.dispose(); board.geometry = boardGeo(shape); } paintBoard(bT.image, br, kit); paintMast(mT.image, br, kit); bT.needsUpdate = mT.needsUpdate = true; }
+    if(brand !== br.k){ brand = br.k; if(kit.shape !== shape){ shape = kit.shape; board.geometry.dispose(); board.geometry = boardGeo(shape); } AR = shape.len/1.08; paintBoard(bT.image, br, kit); AR = 1; paintMast(mT.image, br, kit); bT.needsUpdate = mT.needsUpdate = true; }
     const key = [br.k, name, b, S, sa].join(); if(key === last) return; last = key;
-    wing.geometry.dispose(); wing.geometry = wingGeo(b/100, S/1e4); paintWing(wT.image, br, kit, name, b/100, wing.geometry.userData.D); wT.needsUpdate = true;
+    wing.geometry.dispose(); wing.geometry = wingGeo(b/100, S/1e4, {bumps: !!kit.bumps}); paintWing(wT.image, br, kit, name, b/100, wing.geometry.userData.D); wT.needsUpdate = true;
     stab.geometry.dispose(); stab.geometry = wingGeo(Math.sqrt(sa/1e4*5.6), sa/1e4, {t: 0.1, m: -0.015, drop: -0.02}); };
-  return {board, mast, hard, wing, stab, set}; }
+  /* halfW(z) : demi-largeur de la planche à la hauteur z du foil (là où la main la tient) */
+  return {board, mast, hard, wing, stab, set, halfW: z => halfOf(shape, (z - dz)*2/shape.len)}; }
