@@ -11,7 +11,7 @@ const FONT = '"Arial Black", "Helvetica Neue", Arial, sans-serif', L = 1.09, BW 
 const EGGY = {w: 0.212, pn: 2.7, pt: 3.2, nose: 0.93, tail: 0.86, waist: 0}, OVAL = {w: 0.212, pn: 3.0, pt: 3.6, nose: 0.97, tail: 0.92, waist: 0}, WOOD = {w: 0.215, pn: 3.2, pt: 7, nose: 0.96, tail: 0.95, waist: 0}, WAIST = {w: 0.218, pn: 3.8, pt: 3.8, nose: 0.94, tail: 0.98, waist: 0.1};
 const AXI = {w: 0.212, pn: 3.3, pt: 3.6, nose: 0.88, tail: 0.86, waist: 0}, FISH = {w: 0.212, pn: 1.75, pt: 2.3, nose: 0.96, tail: 0.84, waist: 0}, BONE = {w: 0.216, pn: 3.4, pt: 3.2, nose: 0.92, tail: 0.94, waist: 0.36}, LONG = {w: 0.21, pn: 2.5, pt: 3.4, nose: 0.92, tail: 0.86, waist: 0};
 /* vraies tailles (len = longueur, w = demi-largeur, en m) : 80 cm par défaut, 45 cm de large au plus. Les dessins gardent un cadre de 1,08 m, AR les ramène à la longueur réelle sans déformer les lettres */
-const LEN = {alp: 0.78, axs: 0.88}, sized = k => { const s = {...KIT[k].shape, len: LEN[k] || 0.8}; if(k === 'alp') s.w = 0.21; if(k === 'sab') s.w = 0.17; return s; };
+const LEN = {alp: 0.78, axs: 0.88, ket: 0.85}, sized = k => { const s = {...KIT[k].shape, len: LEN[k] || 0.8}; if(k === 'alp') s.w = 0.21; if(k === 'sab') s.w = 0.17; if(k === 'ket') s.w = 0.196; return s; };
 let AR = 1;
 const KIT = {
   alp: {look: 'band', shape: EGGY, a: '#2496ea', b: '#e5322d', base: '#1f2328', pad: '#353d49', ink: '#f4f7fb'},
@@ -118,7 +118,17 @@ const UP = -Math.PI/2, DN = Math.PI/2;
 const hex = (x, c, a, b, q, line) => { x.beginPath(); for(let i = 0; i < 6; i++){ const t = Math.PI/6 + i*Math.PI/3; x.lineTo(a + q*AR*Math.cos(t), b + q*Math.sin(t)); } x.closePath(); if(line){ x.strokeStyle = c; x.lineWidth = line; x.stroke(); } else { x.fillStyle = c; x.fill(); } };
 /* Sabfoil : deux barres blanches en biais de part et d'autre de la ligne rouge */
 const slash = (x, a, b, q) => { x.fillStyle = '#f1f3f5'; for(const d of [1, -1]){ x.beginPath(); x.moveTo(a + d*0.018*q*AR, b - d*0.075*q); x.lineTo(a + d*0.05*q*AR, b - d*0.075*q); x.lineTo(a + d*0.058*q*AR, b - d*0.055*q); x.lineTo(a + d*0.058*q*AR, b + d*0.085*q); x.lineTo(a + d*0.026*q*AR, b + d*0.045*q); x.lineTo(a + d*0.026*q*AR, b - d*0.045*q); x.lineTo(a + d*0.018*q*AR, b - d*0.045*q); x.closePath(); x.fill(); } };
+/* Ketos Kobun : dégradé orange vers jaune et griffures noires, en évitant les zones de texte [x0, z0, x1, z1] */
+const claws = (x, n, free) => { const g = x.createLinearGradient(0, -0.54, 0, 0.54); g.addColorStop(0, '#e2701a'); g.addColorStop(0.45, '#ee7a22'); g.addColorStop(0.58, '#eeb014'); g.addColorStop(1, '#ecc40c'); box(x, g, -0.3, -0.6, 0.6, 1.2);
+  const r = seed(n), C = Math.cos(0.75), S = Math.sin(0.75); x.fillStyle = '#23201f';
+  for(let i = 0; i < 14; i++) for(let j = 0; j < 5; j++){ const l = 0.08 + 0.09*r(), w = 0.009 + 0.008*r(), a = -0.2 + j*0.1 + (i % 2)*0.05 + 0.03*(r() - 0.5), b = -0.54 + i*0.083 + 0.03*(r() - 0.5), P = []; let ok = true;
+    for(let k = 0; k <= 12; k++){ const u = -l/2 + l*k/12, X = a + u*C, Y = b - u*S; if(free.some(f => X > f[0] && X < f[2] && Y > f[1] && Y < f[3])) ok = false; P.push([X, Y, w*Math.sin(Math.PI*(k/12)**0.75)*(0.7 + 0.6*r())]); }
+    if(!ok) continue; x.beginPath(); for(const [X, Y, h] of P) x.lineTo(X - S*h/2, Y - C*h/2); for(const [X, Y, h] of P.reverse()) x.lineTo(X + S*h/2, Y + C*h/2); x.closePath(); x.fill(); } };
+const slots = (x, c) => { x.fillStyle = c; for(const d of [-1, 1]) for(const z of [0.15, 0.355]){ rr(x, d*0.05 - 0.005, z, 0.01, 0.13, 0.005); x.fill(); } };
 const OWN = {
+  ket: {rails: true, top(x, K, nm){ claws(x, 9, [[-0.15, -0.055, 0.15, 0.03]]); text(x, nm, 0, -0.012, 0.05, 0.31, '#23201f', 0, false); x.fillStyle = '#23201f'; for(const z of [-0.44, -0.385, -0.21, -0.155]) for(const d of [-1, 1]) x.fillRect(d*0.05 - 0.003, z, 0.006, 0.006*AR); slots(x, '#f3f1ea'); },
+    bot(x, K, nm){ claws(x, 21, [[-0.17, -0.5, -0.075, -0.07], [-0.075, -0.49, 0.15, -0.31]]); ['コ', 'ブ', 'ン'].forEach((c, i) => text(x, c, -0.106 + i*0.004, -0.405 + i*0.12, 0.09, 0.12, '#23201f', 0, false)); text(x, 'KOBUN', 0.035, -0.445, 0.042, 0.2, '#23201f', 0, false); text(x, 'BY', 0.035, -0.411, 0.012, 0.03, '#23201f', 0, false); text(x, nm, 0.035, -0.38, 0.038, 0.2, '#23201f', 0, false); text(x, 'FOIL', 0.045, -0.338, 0.03, 0.12, '#23201f', 0, false);
+      slots(x, '#0b0d11'); box(x, '#23201f', -0.0009, 0.33, 0.0018, 0.16); for(let i = 0; i < 11; i++){ const h = i === 5 ? 0.036 : 0.008 + 0.018*(1 - Math.abs(i - 5)/5); box(x, '#23201f', -h, 0.338 + i*0.0145, 2*h, 0.0018); } }},
   alp: {top(x, K){ inPad(x, K.shape, 0.012, -0.54, 0.54, x => { box(x, K.pad, -0.3, -0.6, 0.6, 1.2); x.save(); x.rotate(0.5); for(let i = -90; i < 90; i++) box(x, 'rgba(0,0,0,.13)', -0.8, i*0.008, 1.6, 0.003); x.restore(); });
       hex(x, K.b, -0.118, 0.178, 0.044); hex(x, '#4db4dc', -0.036, 0.178, 0.044); hex(x, K.ink, -0.077, 0.249, 0.041, 0.005);
       text(x, 'POCKET PRO', 0.068, 0.268, 0.021, 0.18, K.ink); text(x, '78', 0.05, 0.322, 0.05, 0.09, K.ink, 0, false); text(x, '42', 0.122, 0.333, 0.026, 0.05, K.ink, 0, false);
@@ -172,7 +182,7 @@ function paintBoard(k, br, kit){ const W = k.width/2, H = k.height, c = k.getCon
     else if(kit.look === 'raw'){ text(x, nm, 0, -0.33, 0.055, 0.3, kit.ink, 0, false); text(x, 'PUMP FOIL', 0, -0.27, 0.024, 0.24, kit.ink, 0, false); }
     else { x.fillStyle = kit.a; x.fillRect(-0.3, -0.16, 0.6, 0.15); x.fillStyle = kit.b; x.fillRect(-0.3, 0.012, 0.6, 0.045); text(x, nm, 0, -0.085, 0.07, 0.34, inkOn(kit.a)); text(x, 'PUMP', 0, -0.33, 0.1, 0.3, kit.ink); }
     /* les deux rails où se visse le mât */
-    x.fillStyle = '#0b0d11'; for(const d of [-1, 1]){ rr(x, d*0.045 - 0.006, 0.25/AR - 0.13, 0.012, 0.25, 0.006); x.fill(); } }); }
+    if(own && own.rails) return; x.fillStyle = '#0b0d11'; for(const d of [-1, 1]){ rr(x, d*0.045 - 0.006, 0.25/AR - 0.13, 0.012, 0.25, 0.006); x.fill(); } }); }
 
 /* mâts d'après les vrais : y = -0.38 en haut (platine), 0.38 en bas (fuselage) */
 const MAST = {
