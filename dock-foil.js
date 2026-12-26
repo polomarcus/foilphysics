@@ -170,7 +170,9 @@ const MAST = {
     for(let j = 0; j < 11; j++){ const h = 0.006 + 0.018*Math.sin(Math.PI*(j + 0.4)/10.8); box(x, '#eef0f2', -0.1, -0.198 + j*0.0455 - h/2, 0.2, h); } },
   gng(x, K, nm){ text(x, nm, 0, -0.25, 0.026, 0.09, K.a); text(x, 'PUMP FOIL', 0, -0.205, 0.008, 0.06, 'rgba(238,241,244,.75)', 0, false); },
   tak(x, K, nm){ [...nm].forEach((c, i) => text(x, c, 0, -0.02 - i*0.042, 0.03, 0.05, '#eef1f4', -Math.PI/2, false)); },
-  ket(x, K, nm){ text(x, nm, -0.014, -0.2, 0.03, 0.17, '#eef1f4', -Math.PI/2, false); text(x, 'PUMP FOIL', 0.018, -0.2, 0.016, 0.15, '#eef1f4', -Math.PI/2, false); }};
+  ket(x, K, nm){ text(x, nm, -0.02, -0.14, 0.036, 0.26, '#eef1f4', UP, false); text(x, 'EVO2', 0.024, -0.225, 0.03, 0.085, '#eef1f4', UP, false); },
+  axs(x, K, nm){ text(x, 'POWER CARBON', 0.012, -0.28, 0.009, 0.07, '#ffffff', 0, false); box(x, K.a, -0.024, -0.265, 0.072, 0.2); text(x, nm, 0.012, -0.165, 0.05, 0.18, '#ffffff', UP); text(x, 'HIGH', 0.012, -0.046, 0.014, 0.05, '#ffffff', 0, false); text(x, 'MODULUS', 0.012, -0.029, 0.008, 0.05, '#ffffff', 0, false); },
+  fone(x, K){ text(x, '80', 0.008, -0.27, 0.015, 0.05, '#eef1f4', 0, false); box(x, K.a, -0.006, -0.257, 0.013, 0.004); box(x, '#eef1f4', 0.008, -0.257, 0.014, 0.004); text(x, 'F-one', 0.008, -0.145, 0.04, 0.17, '#e6e8ea', DN, false); }};
 
 function paintMast(k, br, kit){ const W = k.width/2, H = k.height, c = k.getContext('2d'), nm = br.n.toUpperCase(), lite = kit.look === 'split' || kit.look === 'raw' || kit.look === 'wood'; c.fillStyle = '#1e2229'; c.fillRect(0, 0, k.width, H); weave(k, 0, 0, k.width, H);
   for(const i of [0, 1]) face(k, i*W, 0, W, H, MW, MH, x => { if(MAST[br.k]){ MAST[br.k](x, kit, nm); return; }
