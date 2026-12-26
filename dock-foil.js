@@ -49,10 +49,10 @@ function boardGeo(s){
   const n = H.length, P = H.map(v => [half(v), v*0.54]);
   for(let i = n - 2; i > 0; i--) P.push([-P[i][0], P[i][1]]);
   const N = P.length, NR = P.map((p, i) => { const a = P[(i + N - 1) % N], b = P[(i + 1) % N], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [-dz/l, dx/l]; });   // normale vers l'intérieur
-  const mid = (TOP + BOT)/2, rock = z => 0.03*Math.max(0, (-z - 0.3)/0.24)**2 + 0.008*Math.max(0, (z - 0.32)/0.22)**2;
+  const mid = (TOP + BOT)/2;   /* planche de pump : plate, sans rocker */
   for(const up of [1, -1]){ const o = pos.length/3, h = up > 0 ? TOP - mid : mid - BOT;
     for(let r = 0; r <= RINGS; r++){ const a = r/RINGS*Math.PI/2, d = R*(1 - Math.cos(a)), y = Math.sin(a);
-      for(let i = 0; i < N; i++){ const x = P[i][0] + NR[i][0]*d, z = P[i][1] + NR[i][1]*d; pos.push(x, mid + up*h*y + rock(z), z); uv.push((up*x/BW + 0.5)/2 + (up > 0 ? 0 : 0.5), 0.5 - z/L); } }
+      for(let i = 0; i < N; i++){ const x = P[i][0] + NR[i][0]*d, z = P[i][1] + NR[i][1]*d; pos.push(x, mid + up*h*y, z); uv.push((up*x/BW + 0.5)/2 + (up > 0 ? 0 : 0.5), 0.5 - z/L); } }
     for(let r = 0; r < RINGS; r++) for(let i = 0; i < N; i++){ const a = o + r*N + i, b = o + r*N + (i + 1) % N, c = a + N, e = b + N; up > 0 ? idx.push(a, c, b, b, c, e) : idx.push(a, b, c, b, e, c); }
     const q = o + RINGS*N, m = i => q + (N - i) % N;   /* dessus et dessous : bandes entre le bord droit et le bord gauche */
     for(let i = 0; i < n - 1; i++){ const a = q + i, b = q + i + 1, c = m(i), e = m(i + 1); if(up > 0){ idx.push(a, c, b); if(b !== e) idx.push(b, c, e); } else { idx.push(a, b, c); if(b !== e) idx.push(b, e, c); } }
