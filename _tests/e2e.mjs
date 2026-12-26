@@ -140,7 +140,7 @@ test('chargement : le classement raté au premier essai revient tout seul en que
 test('langues : /en/ et /de/dock.html, aperçu de partage traduit et jeu dans la bonne langue', async () => {
   for (const [l, t] of [['en', 'The Dock'], ['de', 'Der Dock']]) {
     const raw = await (await fetch(SITE + '/' + l + '/dock.html')).text(), og = (raw.match(/<meta property="og:title" content="([^"]*)"/) || [])[1] || '';
-    assert(og.startsWith(t) && raw.includes('og-dock-' + l + '.png'), l + ' : aperçu pas traduit (relance tools/i18n-pages.py) : ' + og);
+    assert(og.startsWith(t) && raw.includes('og-dock-' + l + '.jpg'), l + ' : aperçu pas traduit (relance tools/i18n-pages.py) : ' + og);
     const ctx = await newCtx('langue-' + l), page = await ctx.newPage(), bad = []; page.on('response', r => { if (r.url().startsWith(SITE) && r.status() >= 400 && !/favicon/.test(r.url())) bad.push(r.url()); });
     await page.goto(SITE + '/' + l + '/dock.html?' + new URLSearchParams({ mute: '1', debug: '1', lb: LB }), { waitUntil: 'load' });
     await page.waitForSelector('#boot', { state: 'detached', timeout: 90000 });

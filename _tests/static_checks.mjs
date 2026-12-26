@@ -89,6 +89,13 @@ const T3 = 'assets/three/', need = new Set(['three.module.min.js', 'LICENSE']), 
 while (todo.length) { const f = todo.pop(); if (need.has(f)) continue; need.add(f); if (existsSync(path.join(ROOT, T3 + f))) for (const m of read(T3 + f).matchAll(/from '(\.[^']+)'/g)) todo.push(path.posix.join(path.posix.dirname(f), m[1])); }
 const lost = [...need].filter(f => !existsSync(path.join(ROOT, T3 + f)));
 check('three.js : ' + need.size + ' fichiers présents dans assets/three, aucun CDN', !lost.length && need.size > 10 && !/unpkg|jsdelivr|cdnjs/.test(html), lost.join('\n'));
+/* 6 bis b. préchargement : chaque <link rel="modulepreload"> vise exactement un module importé (?v= compris), sinon il est téléchargé deux fois ; et chaque fichier du décor existe */
+const pre = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map(m => m[1]), want = new Set([...[...need].filter(f => f.endsWith('.js')).map(f => T3 + f), ...[...main.matchAll(/^import [^\n]*from '\.\/([^']+)'/gm)].map(m => m[1])]);
+check('modulepreload : ' + pre.length + ' liens identiques aux imports', pre.length === want.size && pre.every(f => want.has(f)), 'en trop : ' + pre.filter(f => !want.has(f)).join(', ') + '\nmanquants : ' + [...want].filter(f => !pre.includes(f)).join(', '));
+const decor = [...main.matchAll(/natInst\(D \+ '([^']+)'/g)].map(m => 'assets/decor/' + m[1]), files = [...decor, ...new Set([...main.matchAll(/'(assets\/[^']+\.\w+)'/g)].map(m => m[1]))];
+for (const g of decor) if (existsSync(path.join(ROOT, g))) { const j = JSON.parse(read(g)); files.push(...[...j.buffers, ...j.images].map(x => 'assets/decor/' + x.uri)); }
+const gone = files.filter(f => !existsSync(path.join(ROOT, f)));
+check('décor, ciel et logo : ' + new Set(files).size + ' fichiers présents', decor.length >= 7 && !gone.length, gone.join('\n'));
 /* 6 ter. les copies par langue (tools/i18n-pages.py) suivent dock.html : tout ce qui suit le <head> doit être identique */
 const bodyOf = h => h.slice(h.indexOf('</head>')), late = ['en', 'es', 'it', 'de'].filter(l => !existsSync(path.join(ROOT, l, 'dock.html')) || bodyOf(read(l + '/dock.html')) !== bodyOf(html));
 check('copies /en/, /es/, /it/, /de/dock.html à jour', !late.length, 'à refaire avec tools/i18n-pages.py : ' + late.join(', '));
