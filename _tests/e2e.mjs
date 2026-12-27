@@ -192,7 +192,8 @@ test('accueil avec données : top 3 du jour dans l\'encart', async () => {
 test('garage Carve : bouton 🏆 Classement et classement du jour', async () => {
   const ctx = await newCtx('garage'), page = await ctx.newPage();
   await open(page, { lang: 'fr' });
-  await page.click('#tabs [data-k=carve]');
+  /* ce bouton bouge sans arrêt (animation d'appel) : vrai clic souris, sans attendre qu'il s'immobilise ; la suite vérifie que la page Carve s'ouvre */
+  await page.click('#tabs [data-k=carve]', { force: true });
   await page.waitForSelector('#lbb', { state: 'visible', timeout: 10000 });
   assert(/Classement/.test(await page.locator('#lbb').innerText()), 'bouton « Classement » absent');
   await page.click('#lbb');
