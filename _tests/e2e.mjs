@@ -458,6 +458,34 @@ test('à plusieurs, seul à l\'eau : la Prof. Foil fantôme arrive, s\'efface de
   await done(ctx, page);
 });
 
+/* les secrets du large étaient coupés en multijoueur, donc invisibles pour tout le monde dès que le multijoueur est devenu le mode normal */
+for (const [cote, a, mode] of [['à gauche, la police des dauphins', -1, 'cop'], ['tout droit, la brume', 0.13, 'ghost'], ['à droite, le bug', 1, 'bug']]) test('à plusieurs, secret du large ' + cote, async () => {
+  const ctx = await newCtx('secret-' + mode, { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); R.dis({ k: 'out', id: 'fauxfaux' });
+  await page.evaluate(a => window.__dockFly(172 * Math.sin(a), -172 * Math.cos(a), -a), a);
+  await page.waitForFunction(m => { const e = window.__dockEGG.state(); return e.on && e.mode === m && e.k > 0.3 && (m === 'cop' ? e.cop : m === 'bug' ? e.bug : e.twin); }, mode, { timeout: 30000 });
+  assert(await page.evaluate(() => window.__dockTest().duo), 'la partie doit être en multijoueur');
+  await page.waitForFunction(() => window.__DUO.gh.a === 0, null, { timeout: 20000 });   /* la Prof fantôme laisse la place au secret */
+  await done(ctx, page);
+});
+
+test('à plusieurs, étiquettes : marque et aile de notre liste, sans chevauchement, maillots tous différents', async () => {
+  const ctx = await newCtx('etiquettes', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); R.dis({ k: 'out', id: 'fauxfaux' });
+  /* trois riders au même endroit, avec le même nom que moi : même couleur demandée ; le 3e envoie une marque inventée */
+  const nm = await page.evaluate(() => +localStorage.getItem('dock-duo-nom')), ids = ['rideraaa', 'riderbbb', 'riderccc'], mat = [{ b: 'Alpine Foil', w: 'DW 1180' }, { b: 'Alpine Foil', w: 'aile inventée' }, { b: 'gros mot', w: 'gros mot' }];
+  ids.forEach((id, i) => { R.dis({ k: 'in', p: { id, nm, cc: 'FR', d: null, best: 0 } }); R.dis({ k: 'play', f: id, d: mat[i] }); });
+  let fini = false; const boucle = (async () => { while (!fini) { const [x, z] = await page.evaluate(() => { const v = window.__cam.position.clone(); window.__cam.getWorldDirection(v); const f = window.__dockFoil().position, n = Math.hypot(v.x, v.z) || 1; return [f.x + 14 * v.x / n, f.z + 14 * v.z / n]; });
+    ids.forEach((f, i) => { const q = Array(24).fill(0); Object.assign(q, { 0: Date.now(), 1: 1, 2: 100, 3: x + 0.5 * i, 4: 0.4, 5: z, 9: x + 0.5 * i, 10: 0.5, 11: z, 15: 1, 16: 5, 18: 1 }); R.dis({ k: 's', f, a: [q] }); }); await page.waitForTimeout(100); } })().catch(() => {});
+  try {
+    await page.waitForFunction(() => { const r = [...document.querySelectorAll('.duot')].filter(e => e.style.display !== 'none' && e.offsetWidth && !/Prof/.test(e.textContent)).map(e => e.getBoundingClientRect()); return r.length === 3 && r.every((a, i) => r.every((b, j) => i === j || a.right < b.left || b.right < a.left || a.bottom < b.top || b.bottom < a.top)); }, null, { timeout: 30000 });
+    const v = await page.evaluate(() => ({ ailes: [...window.__DUO.ps.values()].map(p => p.V.aile.textContent), teintes: [...window.__DUO.ps.values()].map(p => p.V.c), moi: window.__DUO.teinte }));
+    assert(v.ailes[0] === 'Alpine Foil DW 1180' && !v.ailes[1] && !v.ailes[2], 'marque et aile : ' + JSON.stringify(v.ailes));
+    assert(new Set([v.moi, ...v.teintes]).size === 4, 'maillots de la même couleur : ' + JSON.stringify(v));
+  } finally { fini = true; await boucle; }
+  await done(ctx, page);
+});
+
 test('à plusieurs, Prof. Foil fantôme en panne : elle disparaît, la partie continue', async () => {
   const ctx = await newCtx('fantome-panne', { width: 900, height: 600 }), page = await ctx.newPage(); ctx.panneVoulue = /fantôme/; await dejaVu(ctx); const R = await relais(ctx);
   await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); R.dis({ k: 'out', id: 'fauxfaux' });
