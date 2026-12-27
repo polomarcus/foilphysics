@@ -71,6 +71,8 @@ body.duo.playing:not(.duofin) .duoe,body.duo.playing:not(.duofin) .duos{display:
     D.busy = true; H.start({t0: performance.now() + rd.at - shared(), day: new Date(shared()).toISOString().slice(0, 10), dx}); D.busy = false; D.live = true; warm(3); H.mine.forEach(h => shirt(h, tint(MY))); document.body.classList.remove('duofin'); document.body.classList.add('duo'); ui(); H.toast(H.touch ? T.go : T.go + ' · ' + T.keys); }
   const okRd = q => q && num(q.at, 1e14) && Math.abs(q.at - shared()) < 864e5 && Number.isInteger(q.seed) && WAVES.includes(q.H);
   /* ---------- liaison ---------- */
+  /* plan d'eau du lien d'invitation : gardé, pour y aller même si on clique avant la fin de la connexion, et y revenir après une coupure ; oublié s'il est plein */
+  let INV = /^[a-z0-9]{8}$/.test(qs.get('duo') || '') ? qs.get('duo') : null;
   function join(code){ D.on = true; document.body.classList.add('duoon'); D.code = null; D.err = null; D.inv = false; D.rtt = 1e9; const L = D.link = makeNet(dsrv, code, 'id=' + KEY + '&nm=' + MY + (LOCAL && qs.get('cc') ? '&cc=' + qs.get('cc') : '')); L.on = recv;
     L.down = (end, c) => { clearPs(); if(end && !D.err) D.err = c === 4002 ? 'idle' : 'off'; if(end && D.q) return quickFail(); ui(); }; L.open(); D.iv = setInterval(tick1, 1000); setTimeout(() => warm(3), 60); ui(); }
   function tick1(){ if(D.live && !(++D.pi % 20)) ping(); }
@@ -90,15 +92,15 @@ body.duo.playing:not(.duofin) .duoe,body.duo.playing:not(.duofin) .duos{display:
     else if(m.k === 'out'){ const q = D.ps.get(m.id); if(q){ if(D.live) H.toast(F('gone', who(q))); drop(q); ui(); } }
     else if(m.k === 'pong'){ if(!num(m.t, 1e14) || !num(m.r, 1e14)) return; const n = mine(), rtt = n - m.t; if(rtt <= D.rtt + 2){ D.rtt = rtt; D.off = m.r - (m.t + n)/2; } D.rtt += 1; }
     else if(m.k === 'go'){ if(okRd(m.rd)){ const w = D.want; go(m.rd); if(w) D.ps.forEach(reset); } }
-    else if(m.k === 'no'){ if(['full', 'busy', 'day'].includes(m.why)){ D.err = m.why; D.link.close(); clearPs(); if(D.q) return quickFail(); if(H.test()) H.toast(T[m.why]); ui(); } }
+    else if(m.k === 'no'){ if(['full', 'busy', 'day'].includes(m.why)){ D.err = m.why; if(m.why === 'full') INV = null; D.link.close(); clearPs(); if(D.q) return quickFail(); if(H.test()) H.toast(T[m.why]); ui(); } }
     else if(!p) return;
-    else if(m.k === 'play'){ p.d = gearOk(m.d); reset(p); ui(); }
+    else if(m.k === 'play'){ p.d = gearOk(m.d); reset(p); }   /* le panneau ne dépend pas de ça : le refaire ferait perdre un clic en cours */
     else if(m.k === 's'){ if(!Array.isArray(m.a) || m.a.length > 4) return; const now = shared(), B = p.buf, z0 = B[B.length - 1];
       for(const a of m.a){ if(!Array.isArray(a) || (a.length !== POSE && a.length !== POSE + 42) || !a.every((v, i) => num(v, i ? i === 2 ? 1e6 : 1e4 : 1e14)) || !num(a[0] - now, 5000)) return; const z = B[B.length - 1]; if(!z || a[0] > z[0]) B.push(a); }
       const z = B[B.length - 1]; if(!z) return; p.seen = performance.now(); p.lag = Math.max(now - z[0], p.lag - 3); if(z0 && z !== z0) p.gap += (Math.min(350, z[0] - z0[0]) - p.gap)*0.2; while(B.length > 40) B.shift(); }
     else if(m.k === 'e'){ if(p.V && m.i >= 0 && m.i < 4 && p.opp){ p.V.bub.textContent = EMO[m.i | 0]; p.bubT = performance.now() + 2200; H.beep(m.i === 3 ? 1175 : 880, 0.12, 'triangle', 0.1); } }
     else if(m.k === 'fin'){ if(!num(m.s, 1e6)) return; p.best = Math.max(p.best, Math.round(m.s)); p.d = null; reset(p); verdict(); ui(); }
-    else if(m.k === 'quit'){ p.d = null; reset(p); ui(); } }
+    else if(m.k === 'quit'){ p.d = null; reset(p); } }
   /* ---------- les autres riders ---------- */
   const EMO = ['🤙', '🔥', '🐬', T.push], POOL = [];
   /* perf : l'arrivée d'un joueur est étalée sur plusieurs images, sinon elle fait un à-coup : un rider pris dans la réserve (préparée pendant la connexion et le départ), puis son matériel peint, puis une texture envoyée à la carte graphique par image. Il se montre quand tout est prêt */
@@ -207,7 +209,7 @@ body.duo.playing:not(.duofin) .duoe,body.duo.playing:not(.duofin) .duos{display:
   D.end = s => { D.my = s; D.best = Math.max(D.best, s); document.body.classList.add('duofin'); send({k: 'fin', f: D.me, s}); $('beat').classList.add('hide'); $('eobj').innerHTML = ''; $('emenu').textContent = '↩'; verdict(); setTimeout(verdict, 1500); ui(); if(ROBOT) setTimeout(play, 2500); };
   D.again = () => D.open();   /* serveur tombé entre deux parties : nouvelle connexion, sinon solo */
   D.exit = () => { if(D.busy || !D.on) return; if(D.live){ hide(); if(D.my === null) send({k: 'quit', f: D.me}); } setTimeout(ui, 0); };
-  D.open = () => { if(D.on){ if(!D.err && D.link.up && D.code){ play(); return; } if(D.q) return; leave(); } if(LOCAL && !qs.get('duosrv')){ H.solo(); return; } D.q = 1; D.go1 = seen(); if(D.go1) H.prep(); join(null); const l = D.link; setTimeout(() => { if(D.link === l && D.q) quickFail(); }, 5000); };
+  D.open = () => { if(D.on){ if(!D.err && D.link.up && D.code){ play(); return; } if(D.q) return; leave(); } if(LOCAL && !qs.get('duosrv')){ H.solo(); return; } D.q = 1; D.go1 = seen(); if(D.go1) H.prep(); join(INV); const l = D.link; setTimeout(() => { if(D.link === l && D.q) quickFail(); }, 5000); };
   D.shared = shared; D.teinte = tint(MY);
-  { const c = qs.get('duo'); if(c && /^[a-z0-9]{8}$/.test(c)) setTimeout(() => join(c), 0); }
+  if(INV) setTimeout(() => { if(!D.on) join(INV); }, 0);   /* pas deux connexions si le joueur a déjà cliqué */
   return D; }
