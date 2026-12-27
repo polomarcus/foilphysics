@@ -54,7 +54,7 @@ body.duo.playing:not(.duofin) .duoe,body.duo.playing:not(.duofin) .duos{display:
   const say = txt => { const s = el('', bar, 'span'); s.textContent = txt; s.setAttribute('role', 'status'); };
   function ui(){ if(!D.on) return; if(!bar) bar = el('duop'); bar.innerHTML = ''; const t = H.test();
     if(t && t.done && t.duo){ bar.style.display = 'none'; put($('eagain'), T.again); return; } bar.style.display = '';
-    if(D.err){ say(T[D.err]); btn(D.err === 'full' ? T.other : T.retry, () => { const c = D.err === 'full' ? null : D.code; leave(); join(c); }, true); }
+    if(D.err){ say(T[D.err]); btn(D.err === 'full' ? T.other : T.retry, () => { if(D.err === 'full'){ leave(); join(null); } else D.open(); }, true); }
     else if(!D.link.up || !D.code)say('👥 ' + T.join);
     else { const l = [...D.ps.values()].map(p => who(p)); say(F('you', who({cc: D.cc, nm: MY, p: D.p})) + ' · ' + F('water', l.length + 1) + (l.length ? ' : ' + l.slice(0, 3).join(', ') + (l.length > 3 ? '…' : '') : '')); if(!l.length && !D.inv) say(T.alone); if(D.my === null && !D.inv){ say(T.priv); bar.lastChild.style.cssText = 'font-size:.74rem;font-weight:600;opacity:.75'; }
       if(D.inv){ say(T.send); const i = el('', bar, 'input'); i.readOnly = true; i.value = url(); i.setAttribute('aria-label', T.send); i.onfocus = () => i.select(); i.onkeydown = e => e.stopPropagation(); btn(T.copy, b => navigator.clipboard.writeText(url()).then(() => b.textContent = T.copied).catch(() => i.select())); if(H.touch && navigator.share) btn(T.share, () => navigator.share({title: 'Le Dock', url: url()}).catch(() => {})); }
@@ -161,9 +161,9 @@ body.duo.playing:not(.duofin) .duoe,body.duo.playing:not(.duofin) .duos{display:
   function verdict(){ if(D.my === null || !H.test() || !H.test().done || !H.test().duo) return; const l = [...D.ps.values()].filter(p => p.d || p.best).map(p => ({n: who(p), s: score(p)})); if(!l.length) return; l.push({n: T.me, s: D.best, me: 1}); l.sort((x, y) => y.s - x.s || (x.me ? -1 : 1)); const r = l.findIndex(x => x.me);
     $('etitle').textContent = r ? F('lose', l[0].n) : T.win; $('emedal').textContent = r === 0 ? '🏆' : r === 1 ? '🥈' : r === 2 ? '🥉' : '🌊'; $('erec').className = 'rec' + (r ? ' old' : ''); $('erec').textContent = l.map((x, i) => (i + 1) + '. ' + x.n + ' ' + N(x.s)).join(' · '); }
   D.end = s => { D.my = s; D.best = Math.max(D.best, s); document.body.classList.add('duofin'); send({k: 'fin', f: D.me, s}); $('beat').classList.add('hide'); $('eobj').innerHTML = ''; $('emenu').textContent = '↩'; verdict(); setTimeout(verdict, 1500); ui(); if(ROBOT) setTimeout(play, 2500); };
-  D.again = () => { if(D.err || !D.link || !D.link.up) $('emenu').click(); else play(); };
+  D.again = () => D.open();   /* serveur tombé entre deux parties : nouvelle connexion, sinon solo */
   D.exit = () => { if(D.busy || !D.on) return; if(D.live){ hide(); if(D.my === null) send({k: 'quit', f: D.me}); } setTimeout(ui, 0); };
-  D.open = () => { if(D.on) return; if(LOCAL && !qs.get('duosrv')){ H.solo(); return; } D.q = 1; D.go1 = seen(); if(D.go1) H.prep(); join(null); const l = D.link; setTimeout(() => { if(D.link === l && D.q) quickFail(); }, 5000); };
+  D.open = () => { if(D.on){ if(!D.err && D.link.up && D.code){ play(); return; } if(D.q) return; leave(); } if(LOCAL && !qs.get('duosrv')){ H.solo(); return; } D.q = 1; D.go1 = seen(); if(D.go1) H.prep(); join(null); const l = D.link; setTimeout(() => { if(D.link === l && D.q) quickFail(); }, 5000); };
   D.shared = shared;
   { const c = qs.get('duo'); if(c && /^[a-z0-9]{8}$/.test(c)) setTimeout(() => join(c), 0); }
   return D; }

@@ -105,13 +105,17 @@ async function clickable(page, sels, label, min = 1) {
   assert(r.seen >= min && !r.bad.length, label + ' : contrôles en partie non cliquables (' + r.seen + ' vérifiés) :\n  ' + r.bad.join('\n  '));
 }
 /* fantômes : aucun élément invisible (opacité cumulée quasi nulle) ne doit recevoir de clic */
-async function noGhost(page, label) {
-  const g = await page.evaluate(() => { const out = []; for (const e of document.body.querySelectorAll('*')) { const cs = getComputedStyle(e); if (cs.pointerEvents === 'none' || cs.visibility !== 'visible' || cs.display === 'none' || /blink/.test(cs.animationName)) continue;
+async function noGhost(page, label, ms = 12000) {
+  /* un fondu en cours n'est pas un fantôme (très long en rendu logiciel) : seul ce qui reste invisible et cliquable après ms fait échouer */
+  const t0 = Date.now(); let g = await ghosts(page); while (g.length && Date.now() - t0 < ms) { await page.waitForTimeout(400); g = await ghosts(page); }
+  assert(!g.length, label + ' : éléments invisibles qui reçoivent les clics : ' + g.join(', '));
+}
+function ghosts(page) {
+  return page.evaluate(() => { const out = []; for (const e of document.body.querySelectorAll('*')) { const cs = getComputedStyle(e); if (cs.pointerEvents === 'none' || cs.visibility !== 'visible' || cs.display === 'none' || /blink/.test(cs.animationName)) continue;
     const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
     let op = 1; for (let q = e; q && q !== document.body; q = q.parentElement) op *= +getComputedStyle(q).opacity; if (op > 0.05) continue;
     const t = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)));
     if (t && (t === e || e.contains(t))) out.push((e.id ? '#' + e.id : e.tagName) + '.' + String(e.className).split(' ')[0]); } return out; });
-  assert(!g.length, label + ' : éléments invisibles qui reçoivent les clics : ' + g.join(', '));
 }
 /* comme après un vrai message en jeu (pêcheur, story) : le toast éteint garde son texte et sa place */
 const toastTrace = page => page.evaluate(() => { const t = document.getElementById('toast'); t.textContent = '🎣 Le pêcheur : « Belle prise ! Allez, je te ramène au bord. » 📲 Image enregistrée'; t.classList.remove('on'); });
@@ -360,6 +364,53 @@ test('à plusieurs : départ en un clic dès la 2e fois, et en solo si le serveu
   assert(/Multijoueur/.test(await page.locator('#duob').innerText()) && !(await page.locator('#test').isVisible()), 'Multijoueur doit être le seul gros bouton en Carve');
   await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && !t.duo; }, null, { timeout: 20000 });
   assert(await page.evaluate(() => !!window.__dockDEFI() && !window.__dockDEFI().duo), 'le solo de secours doit être le défi du jour');
+  await done(ctx, page);
+});
+
+/* pannes du serveur multijoueur : la partie en cours continue et son score est publié au classement du jour (faux relais et faux classement) */
+for (const [panne, tag, casse] of [
+  ['serveur qui tombe', 'coupure', (ws, say) => ws.close({ code: 1011 })],
+  ['limite du jour atteinte', 'limite', (ws, say) => { say({ k: 'no', why: 'day' }); ws.close({ code: 4001 }); }]
+]) test('à plusieurs, panne en pleine partie (' + panne + ') : la partie continue, le score est publié', async () => {
+  const ctx = await newCtx('panne-' + tag, { width: 900, height: 600 }), page = await ctx.newPage(), nom = 'panne.' + tag; let sock = null, mort = false;
+  await ctx.addInitScript(n => { localStorage.setItem('dock-duo-vu', '1'); localStorage.setItem('dock-lb-pseudo', n); }, nom);
+  await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { if (mort) { ws.close({ code: 1011 }); return; } sock = ws; const say = o => ws.send(JSON.stringify(o));
+    say({ k: 'room', room: 'testeau2', me: 'moimoi22', slot: 0, cc: 'FR', now: Date.now(), rd: null, ps: [] });
+    ws.onMessage(msg => { const m = JSON.parse(msg); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'play') say({ k: 'go', rd: { at: Date.now() + 200, seed: 7, H: 1 } }); }); });
+  await open(page, { lang: 'fr', mode: 'carve', duosrv: 'ws://localhost:9' });
+  await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.duo && t.fN !== undefined && t.lb && t.lb.tk; }, null, { timeout: 20000 });
+  mort = true; casse(sock, o => sock.send(JSON.stringify(o)));
+  const f0 = await page.evaluate(() => window.__dockTest().fN); await page.waitForTimeout(1500);
+  assert(await page.evaluate(f => { const t = window.__dockTest(); return t && !t.done && t.fN > f + 500; }, f0), 'la partie s\'arrête avec le serveur');
+  await play(page, 43000); await waitLbo(page, /Score envoyé/, 15000);
+  const top = await (await fetch(LB + '/top?n=50')).json(); assert(top.rows.some(r => r.pseudo === nom && r.score >= 43000), 'score absent du classement : ' + JSON.stringify(top.rows.map(r => r.pseudo)));
+  /* serveur toujours en panne : « Encore » repart quand même, en solo */
+  await page.locator('#eagain').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && !t.done && !t.duo && t.defi; }, null, { timeout: 25000 });
+  await done(ctx, page);
+});
+
+test('à plusieurs, parties à la suite : « Encore », retour au garage, puis « Jouer le défi » depuis le classement', async () => {
+  const ctx = await newCtx('a-la-suite', { width: 1400, height: 800 }), page = await ctx.newPage(); let departs = 0;
+  await ctx.addInitScript(() => { localStorage.setItem('dock-duo-vu', '1'); localStorage.setItem('dock-lb-pseudo', 'a.la.suite'); });
+  await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { const say = o => ws.send(JSON.stringify(o));
+    say({ k: 'room', room: 'testeau2', me: 'moimoi22', slot: 0, cc: 'FR', now: Date.now(), rd: null, ps: [] });
+    ws.onMessage(msg => { const m = JSON.parse(msg); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'play') { departs++; say({ k: 'go', rd: { at: Date.now() + 200, seed: 7, H: 1 } }); } }); });
+  const vol = n => page.waitForFunction(() => { const t = window.__dockTest(); return t && !t.done && t.duo && t.fN !== undefined; }, null, { timeout: 20000 }).then(() => assert(departs === n, 'départs vus par le serveur : ' + departs + ' au lieu de ' + n));
+  await open(page, { lang: 'fr', mode: 'carve', duosrv: 'ws://localhost:9' });
+  await page.locator('#duob').click(); await vol(1); await play(page, 31000);
+  await page.locator('#eagain').click(); await vol(2);
+  await page.locator('#tback').click(); await page.waitForFunction(() => !window.__dockTest()); await page.locator('.duop .m').click(); await vol(3); await play(page, 32000);
+  await page.locator('#emenu').click(); await page.waitForFunction(() => !window.__dockTest()); await page.locator('.duop button').last().click(); await page.locator('#lbb').click(); await page.locator('#lbplay').click(); await vol(4);
+  await done(ctx, page);
+});
+
+test('à plusieurs, serveur muet : départ en solo tout seul, score publié', async () => {
+  const ctx = await newCtx('panne-muet', { width: 900, height: 600 }), page = await ctx.newPage();
+  await ctx.addInitScript(() => { localStorage.setItem('dock-duo-vu', '1'); localStorage.setItem('dock-lb-pseudo', 'panne.muet'); });
+  await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, () => {});
+  await open(page, { lang: 'fr', mode: 'carve', duosrv: 'ws://localhost:9' });
+  await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && !t.duo && t.defi; }, null, { timeout: 25000 });
+  await play(page, 42000); await waitLbo(page, /Score envoyé/, 15000);
   await done(ctx, page);
 });
 
