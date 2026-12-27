@@ -193,8 +193,8 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .nfs{position:fixed; z-index:6; right:28px; bottom:26px; display:flex; flex-direction:column; align-items:flex-end; gap:10px; pointer-events:none; font-family:inherit;}
   .nfs-score{display:flex; align-items:baseline; gap:10px; transform:skewX(-10deg);} .nfs-score small{font-weight:900; letter-spacing:.2em; color:#fde68a; font-size:.8rem;}
   .nfs-score b{font-size:2.6rem; font-weight:900; font-style:italic; color:#fff; text-shadow:0 0 12px #22d3ee, 0 3px 0 #0b1222; font-variant-numeric:tabular-nums;}
-  .nfs-score i{font-size:1.4rem; font-weight:900; color:#0b1222; background:#fbbf24; padding:2px 10px; border-radius:6px; font-style:italic;} .nfs-score i.up{animation:mup .35s ease-out;}
-  @keyframes mup{from{transform:scale(1.6);} to{transform:none;}}
+  .nfs-score i{font-size:1.4rem; font-weight:900; color:#0b1222; background:#fbbf24; padding:2px 10px; border-radius:6px; font-style:italic;} .nfs-score i.up{animation:mup .35s ease-out;} .nfs-score i.up2{animation-name:mup2;}
+  @keyframes mup{from{transform:scale(1.6);} to{transform:none;}} @keyframes mup2{from{transform:scale(1.6);} to{transform:none;}}
   .ntime{font-size:2rem; font-weight:900; font-style:italic; color:#fff; text-shadow:0 0 10px #22d3ee, 0 2px 0 #0b1222; font-variant-numeric:tabular-nums;} .ntime.low{color:#fca5a5; animation:npulse .5s infinite alternate;}
   .nfs-wave{background:rgba(11,18,34,.8); border-radius:14px; padding:8px 10px 6px; width:250px;} .nw-row{display:flex; gap:8px; align-items:stretch;}
   .nw-svg{flex:1; height:70px;} .w-line{fill:none; stroke:#7dd3fc; stroke-width:3;} #wdot{fill:#22c55e; stroke:#fff; stroke-width:2; transition:fill .2s;}
@@ -222,7 +222,8 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .slow.foot{color:#fdba74; text-shadow:0 2px 0 #7c2d12, 0 0 16px rgba(249,115,22,.95); top:31%; font-size:2.1rem;} .slow.foot.on{animation:footcue .32s ease-in-out infinite alternate;} @keyframes footcue{to{transform:translateX(-50%) skewX(-10deg) scale(1.1);}}
   .trend{position:absolute; right:-6px; top:18px; font-weight:900; font-size:1.5rem; font-style:italic; text-shadow:0 2px 0 #0b1222;}
   .trend.dn{color:#ef4444; animation:npulse .4s infinite alternate;} @keyframes npulse{to{scale:1.12;}} .trend.up{color:#22c55e;}
-  .vig{position:fixed; inset:0; z-index:5; pointer-events:none; opacity:0; box-shadow:inset 0 0 160px 50px rgba(239,68,68,.85); transition:opacity .15s;} .vig.up{box-shadow:inset 0 0 170px 55px rgba(34,197,94,.8);}
+  /* perf : même voile qu'une ombre intérieure floue (couleur, force, marge, flou), mais dessiné une fois en petite image par veil() : Firefox recalculait ce flou plein écran à chaque image */
+  .vig{--c:239,68,68; --a:.85; --s:50; --b:160; position:fixed; inset:0; z-index:5; pointer-events:none; opacity:0; background:var(--v0) 0 0/100% 100%; transition:opacity .15s;} .vig.up{--c:34,197,94; --a:.8; --s:55; --b:170; background-image:var(--v1);}
   .slow.good{color:#86efac; text-shadow:0 2px 0 #052e16, 0 0 16px rgba(34,197,94,.9); top:31%; font-size:2rem;}
   .nfs{transform:scale(1.3); transform-origin:bottom right;} .nfs.slalom #nscore, .nfs.slalom #nmult, .nfs.slalom #nfswave{display:none;} .nfs.slalom .ntime{font-size:2.6rem;} .wlab{font-size:.95rem !important;}
   .slow{position:fixed; z-index:6; left:50%; top:24%; transform:translateX(-50%) skewX(-10deg); font-weight:900; font-style:italic; font-size:1.8rem; color:#fca5a5; text-shadow:0 2px 0 #450a0a, 0 0 14px rgba(239,68,68,.8); opacity:0; transition:opacity .2s; pointer-events:none;} .slow.on{opacity:1;}
@@ -380,7 +381,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   body.touch .pcur{top:-18px; font-size:1.4rem;} body.touch .plg{display:none;} body.touch .prate{font-size:1.1rem; margin-top:4px;} body.touch .pheart{font-size:.95rem; margin-top:4px;}
   body.touch .beatlbl{font-size:.95rem; margin-bottom:6px;} body.touch .brate{font-size:1.1rem; margin-top:4px;}
   body.touch .pcue{font-size:1.7rem; top:46%;} body.touch .slow{font-size:1.25rem; top:34%;} body.touch .slow.good{font-size:1.4rem; top:40%;} body.touch .slow.foot{font-size:1.5rem; top:40%;} body.touch .slow.shore{font-size:1.4rem; top:34%;} body.touch .pop{font-size:1.4rem;}
-  body.touch .vig{box-shadow:inset 0 0 80px 24px rgba(239,68,68,.85);} body.touch .vig.up{box-shadow:inset 0 0 80px 24px rgba(34,197,94,.8);}
+  body.touch .vig{--s:24; --b:80;}
   body.touch .endc{padding:10px 26px;} body.touch .endc b{font-size:2rem;} body.touch .endc .medal{font-size:1.6rem;}
   @media (orientation: portrait){ body.touch .plane, body.touch .beat{top:auto; bottom:calc(190px + env(safe-area-inset-bottom)); width:94vw;} body.touch .tbar{max-width:calc(50vw - 64px);} }
 
@@ -477,7 +478,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
     body.touch #tp{right:calc(8px + env(safe-area-inset-right)); bottom:calc(8px + env(safe-area-inset-bottom)); width:84px; height:84px; font-size:.85rem; opacity:.7;}
     body.touch #td, body.touch #tu{right:calc(100px + env(safe-area-inset-right)); width:52px; height:52px; font-size:1.4rem;} body.touch #tu{bottom:calc(66px + env(safe-area-inset-bottom));}
     body.touch .pad .pump.need, body.touch .pad .steer.need{opacity:1;}
-    body.touch .vig{box-shadow:inset 0 0 50px 12px rgba(239,68,68,.7);} body.touch .vig.up{box-shadow:inset 0 0 50px 12px rgba(34,197,94,.65);}
+    body.touch .vig{--s:12; --b:50; --a:.7;} body.touch .vig.up{--a:.65;}
     body.touch .endc{top:50%; max-height:calc(100vh - 12px); overflow-y:auto; padding:6px 20px 8px; max-width:min(560px, 80vw);}
     body.touch .endc .etitle{font-size:.8rem; padding:2px 10px; margin-bottom:2px;} body.touch .endc .medal{font-size:1.2rem;} body.touch .endc b{font-size:1.6rem;} body.touch .endc small{font-size:.6rem;}
     body.touch .estats, body.touch .endc .rec, body.touch .eread{font-size:.72rem;} body.touch .eobj{font-size:.66rem; line-height:1.4; margin-top:2px; max-height:1.4em; overflow:hidden;} body.touch:has(#endc:not(.hide)) .ofeed{display:none;} body.touch .eobj .eo-n{font-size:.8rem;}
@@ -2213,7 +2214,7 @@ const popUp = (txt, pts, bad) => { buzz(bad ? 45 : 12); if(test) test.popT = pno
   d.style.marginLeft = (Math.random()*80 - 40) + 'px'; $('pops').appendChild(d); setTimeout(() => d.remove(), 1400); };
 const mult = () => 1 + test.flow/50;   // ×1 à ×3, un seul multiplicateur affiché
 const award = (key, base, extra) => { const pts = Math.round(base*mult()); test.score += pts; popUp((T[key] || key) + (extra || ''), pts); test.lastPop = pnow(); };
-const bumpFlow = d => { test.flow = Math.max(0, Math.min(100, test.flow + d)); if(d > 0){ const m = $('nmult'); m.classList.remove('up'); void m.offsetWidth; m.classList.add('up'); } };
+const bumpFlow = d => { test.flow = Math.max(0, Math.min(100, test.flow + d)); if(d > 0){ const m = $('nmult'); m.className = m.className === 'up' ? 'up up2' : 'up'; } };
 /* ---------- 🎯 objectifs de session (demande Paul) : une liste par mode, cochée en jeu, mémorisée pour toujours par aile et par mode ----------
    Rien ici ne touche à la physique : on observe l'état du test (score, virages, position, cœur...) et on coche. Désactivé en mode vidéo. */
 const OBJ_LIST = {carve: ['s1', 's2', 's3', 's4', 's5', 'carve', 'big', 'cut', 'snake', 'x3', 'face', 'waves', 'read70', 'set', 'foil', 'pump', 'shore', 'tamed', 'nofall', 'kiss', 'tour', 'surfer', 'gate', 'rase', 't360', 'dolph', 'lowpump', 'fished', 'crest', 'chain', 'boost', 'paddle', 'lostb', 'secret'],
@@ -2238,14 +2239,15 @@ function objStart(){ if(VID && !VID.obj){ test.objList = null; return; } test.ob
 const gc = (p, t) => { try{ if(!VID && window.gcEv) window.gcEv(p, t); }catch(e){} };
 /* objectif fait : affiché 10 s, puis il s'efface (retour Paul) ; la liste complète reste derrière la pastille 🎯 */
 const OF_V = new THREE.Vector3(), OF_R = new THREE.Vector3();
-let ofX = 0, ofY = 0, ofOn = false;
-function ofFollow(){ const F = $('ofeed'); if(VID || !test || test.done || !F.firstChild){ F.classList.remove('near'); F.style.transform = ''; ofOn = false; return; }
+let ofX = 0, ofY = 0, ofOn = false, ofRun = false, ofN = 0, ofW = 0, ofH = 0, scrW = innerWidth, scrH = innerHeight; addEventListener('resize', () => { scrW = innerWidth; scrH = innerHeight; ofN = -1; });
+/* perf : une seule boucle à la fois, et la taille du bloc n'est relue que si une ligne arrive ou part (la lire à chaque image fait recalculer toute la page) */
+function ofFollow(){ const F = $('ofeed'); if(VID || !test || test.done || !F.firstChild){ F.classList.remove('near'); F.style.transform = ''; ofOn = ofRun = false; ofN = 0; return; }
   requestAnimationFrame(ofFollow);
   if(rider.visible){ (RID.torso || rider).getWorldPosition(OF_V); if(!RID.torso) OF_V.y += 1.35; OF_R.setFromMatrixColumn(cam.matrixWorld, 0); OF_V.addScaledVector(OF_R, 0.55).project(cam);
-    const w = F.offsetWidth, h = F.offsetHeight, x = Math.max(8, Math.min(innerWidth - w - 8, (OF_V.x + 1)/2*innerWidth)), y = Math.max(innerHeight*0.2, Math.min(innerHeight*0.62, (1 - OF_V.y)/2*innerHeight - h/2)); if(ofOn){ ofX += (x - ofX)*0.18; ofY += (y - ofY)*0.18; } else { ofX = x; ofY = y; } }
-  else if(!ofOn){ ofX = innerWidth*0.56; ofY = innerHeight*0.35; }
+    if(ofN !== F.childElementCount){ ofN = F.childElementCount; ofW = F.offsetWidth; ofH = F.offsetHeight; } const w = ofW, h = ofH, x = Math.max(8, Math.min(scrW - w - 8, (OF_V.x + 1)/2*scrW)), y = Math.max(scrH*0.2, Math.min(scrH*0.62, (1 - OF_V.y)/2*scrH - h/2)); if(ofOn){ ofX += (x - ofX)*0.18; ofY += (y - ofY)*0.18; } else { ofX = x; ofY = y; } }
+  else if(!ofOn){ ofX = scrW*0.56; ofY = scrH*0.35; }
   ofOn = true; F.classList.add('near'); F.style.transform = 'translate(' + ofX.toFixed(1) + 'px,' + ofY.toFixed(1) + 'px)'; }
-const objFeed = txt => { if(!VID && !ofOn) requestAnimationFrame(ofFollow); const d = document.createElement('div'); d.textContent = txt; $('ofeed').prepend(d); if(!VID) setTimeout(() => { d.classList.add('gone'); setTimeout(() => d.remove(), 500); }, 3500); };
+const objFeed = txt => { if(!VID && !ofRun){ ofRun = true; requestAnimationFrame(ofFollow); } const d = document.createElement('div'); d.textContent = txt; $('ofeed').prepend(d); if(!VID) setTimeout(() => { d.classList.add('gone'); setTimeout(() => d.remove(), 500); }, 3500); };
 function objDone(id){ if(!test || (VID && !VID.obj) || !test.objList || !test.objList.includes(id)) return; gc('objectif/' + id); const saved = OBJ_SAVE[test.objKey] || (OBJ_SAVE[test.objKey] = []);
   const paid = test.objPaid || (test.objPaid = []), bonus = paid.includes(id) || /^s\d$/.test(id) ? 0 : id === 'pump' ? 20000 : id === 'foil' ? 10000 : ['surfer', 't360', 'secret', 'gate', 'rase', 'dolph', 'fished', 'paddle', 'lostb'].includes(id) ? 5000 : 2000;   // 💰 objectif (hors paliers de score) = points, une fois par session
   if(bonus){ paid.push(id); test.score += bonus; }
@@ -2375,6 +2377,13 @@ let WIND = null, FOV0 = 38; const windSnd = k => { try{ if(!SND || !AC || VID){ 
   WIND.g.gain.setTargetAtTime(0.1*k, AC.currentTime, 0.15); WIND.f.frequency.setTargetAtTime(450 + 1500*k, AC.currentTime, 0.2); }catch(e){} };
 $('tsnd').textContent = SND ? '🔊' : '🔇'; $('tsnd').onclick = () => { SND = !SND; try{ localStorage.setItem('dock-snd', SND ? '1' : '0'); }catch(e){} $('tsnd').textContent = SND ? '🔊' : '🔇'; beep(660, 0.08); };
 // 🎬 coupe franche avec fondu (0,3 s) quand on change de lieu (retour au ponton après la nage ou une chute) : plus de caméra qui traverse 40 m ni de coureur téléporté à vue
+/* le voile rouge ou vert du bord de l'écran : une ombre intérieure (marge --s, flou --b), calculée une fois à 1/8 de la taille puis étirée */
+function veil(){ const e = $('vig'), up0 = e.classList.contains('up'), W = innerWidth, Q = innerHeight, w = Math.max(8, Math.round(W/8)), h = Math.max(8, Math.round(Q/8)), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = w; c.height = h;
+  const cdf = z => 1/(1 + Math.exp(-1.7*z)), F = (v, L, s, g) => Math.max(0, cdf((v - s)/g) - cdf((v - L + s)/g));
+  for(const u of [0, 1]){ e.classList.toggle('up', !!u); const S = getComputedStyle(e), n = k => +S.getPropertyValue(k), rgb = S.getPropertyValue('--c').split(',').map(Number), a = n('--a')*255, s = n('--s'), g = n('--b')/2, I = x.createImageData(w, h);
+    for(let j = 0; j < h; j++){ const fy = F((j + 0.5)*Q/h, Q, s, g); for(let i = 0; i < w; i++) I.data.set([...rgb, a*(1 - fy*F((i + 0.5)*W/w, W, s, g))], 4*(j*w + i)); }
+    x.putImageData(I, 0, 0); e.style.setProperty('--v' + u, 'url(' + c.toDataURL() + ')'); } e.classList.toggle('up', up0); }
+veil(); addEventListener('resize', () => { clearTimeout(veil.h); veil.h = setTimeout(veil, 200); });
 function camCut(px, py, pz, lx, ly, lz){ if(VID) return; cam.position.set(px, py, pz); cam.lookAt(lx, ly, lz); if(RM) return; const f = $('fade'); f.style.transition = 'none'; f.style.opacity = 1; void f.offsetWidth; f.style.transition = 'opacity .3s ease-out'; f.style.opacity = 0; }
 function beginTakeoff(){ if(test) test.sta = 100; setKeys('step'); swimHud(false); if(test.didDemo) camCut(RUN_X - 5.1, 2.3, RUN_Z0 + 2.8, RUN_X + 0.1, 0.5, RUN_Z0 - 2.2); const first = !test.didDemo; test.didDemo = true; const now = pnow();
   const demo0 = first ? 1.3 : -9, you = first ? 1.3 + 1.02 + 0.9 : 0.4, P0 = VID ? 0.6 : you + 3*BEAT + 0.15;   // démo du Prof (1re fois), « à toi », décompte 3-2-1, puis tes 4 notes
@@ -3334,7 +3343,7 @@ function duoStart(c){ if(test) endTest(true); if(!$('dlg').classList.contains('h
   DEFI = Object.assign({day, duo: true, t0: c.t0, prev, rng: null, brand: BR[bi].n, wing: current()[0]}, D); defiApply(D); RUN_X = -0.9 + c.dx; piouz.position.x = c.dx; startTest(); gc('plusieurs'); }
 /* en Carve, on joue en ligne par défaut ; le solo ne sert que de secours (serveur plein ou qui ne répond pas) */
 function duoBtn(){ const b = $('duob'); if(!b) return; const on = MODE === 'carve'; b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; }
-const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261227p', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && EGG.state().on, makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], shirt0: piouzFit(0).top, touch: TOUCH, who: () => ({p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}), prep: () => { audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
+const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261227r', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], shirt0: piouzFit(0).top, touch: TOUCH, who: () => ({p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}), prep: () => { audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
   actor: () => rider.visible ? RID : runner.visible ? RUN : swimmer.visible ? SWM : null, test: () => test, mode: () => MODE, wing: () => ({brand: BR[bi].n, w: current()}), wave: () => ST.H, brand: n => BR.find(b => b.n === n), start: duoStart, solo: () => { if(test) endTest(true); playTest(); }, pump: () => pump(), beat: s => beatHit(s)}); if(DOCK_DBG) window.__DUO = DUO; return DUO; }).catch(e => { duoLoad.p = null; throw e; }));
 if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); duoLoad().then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 gl.setAnimationLoop(now => {

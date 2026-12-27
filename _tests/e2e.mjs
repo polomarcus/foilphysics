@@ -487,6 +487,27 @@ test('à plusieurs, étiquettes : marque et aile de notre liste, sans chevauchem
   await done(ctx, page);
 });
 
+test('à plusieurs, coût de l\'affichage : 4 riders restent légers, et les allées et venues ne remplissent pas la mémoire', async () => {
+  const ctx = await newCtx('cout', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); R.dis({ k: 'out', id: 'fauxfaux' }); await page.evaluate(() => window.__dockFly(0, -40, 0));
+  const ids = ['rideraaa', 'riderbbb', 'riderccc', 'riderddd'], ailes = ['DW 1180', 'DW 750', 'DK 1240', 'RSX 700']; let la = true, fini = false;
+  const boucle = (async () => { while (!fini) { if (la) { const [x, z] = await page.evaluate(() => { const v = window.__cam.position.clone(); window.__cam.getWorldDirection(v); const f = window.__dockFoil().position, n = Math.hypot(v.x, v.z) || 1; return [f.x + 14 * v.x / n, f.z + 14 * v.z / n]; });
+    ids.forEach((f, i) => { const q = Array(24).fill(0); Object.assign(q, { 0: Date.now(), 1: 1, 3: x + 2 * i, 4: 0.4, 5: z, 9: x + 2 * i, 10: 0.5, 11: z, 15: 1, 16: 5, 18: 1, 19: 1 }); R.dis({ k: 's', f, a: [q] }); }); } await page.waitForTimeout(100); } })().catch(() => {});
+  const visibles = n => page.waitForFunction(n => [...window.__DUO.ps.values()].filter(p => p.V && p.V.foil.visible && p.opp).length === n, n, { timeout: 40000 });
+  const arrive = async () => { ids.forEach((id, i) => { R.dis({ k: 'in', p: { id, nm: 10 + i, cc: 'FR', d: null, best: 0 } }); R.dis({ k: 'play', f: id, d: { b: 'Alpine Foil', w: ailes[i] } }); }); la = true; await visibles(4); await page.waitForTimeout(400); };
+  const memoire = () => page.evaluate(() => ({ ...window.__gl.info.memory }));
+  /* coût d'une image entière : on additionne tous les passages de dessin entre deux images */
+  const cout = () => page.evaluate(() => new Promise(ok => { const g = window.__gl, r = g.render; let c = 0, t = 0, n = 0; g.render = function (...a) { r.apply(this, a); c += g.info.render.calls; t += g.info.render.triangles; }; const f = () => { if (++n > 10) { g.render = r; ok({ appels: Math.round(c / 10), triangles: Math.round(t / 10) }); } else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
+  try {
+    const seul = await cout(); await arrive(); const quatre = await cout(), m1 = await memoire();
+    for (let k = 0; k < 3; k++) { la = false; ids.forEach(id => R.dis({ k: 'out', id })); await visibles(0); await arrive(); }
+    const m2 = await memoire(); console.log('      seul ' + JSON.stringify(seul) + ' · avec 4 riders ' + JSON.stringify(quatre) + ' · mémoire ' + JSON.stringify([m1, m2]));
+    assert(quatre.triangles - seul.triangles < 4 * 45000 && quatre.appels - seul.appels < 4 * 60, '4 riders coûtent trop cher : ' + JSON.stringify({ seul, quatre }));
+    assert(m2.geometries <= m1.geometries + 6 && m2.textures <= m1.textures + 6, 'la mémoire grossit à chaque arrivée : ' + JSON.stringify([m1, m2]));
+  } finally { fini = true; await boucle; }
+  await done(ctx, page);
+});
+
 test('à plusieurs, Prof. Foil fantôme en panne : elle disparaît, la partie continue', async () => {
   const ctx = await newCtx('fantome-panne', { width: 900, height: 600 }), page = await ctx.newPage(); ctx.panneVoulue = /fantôme/; await dejaVu(ctx); const R = await relais(ctx);
   await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); R.dis({ k: 'out', id: 'fauxfaux' });
