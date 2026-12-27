@@ -505,6 +505,9 @@ test('à plusieurs, coût de l\'affichage : 4 riders restent légers, et les all
   try {
     const seul = await cout(); await arrive(); const quatre = await cout(), m1 = await memoire();
     for (let k = 0; k < 3; k++) { la = false; ids.forEach(id => R.dis({ k: 'out', id })); await visibles(0); await arrive(); }
+    /* les étiquettes affichées ne couvrent ni le compteur de score ni la barre du haut */
+    const bas = await page.evaluate(() => { const b = document.querySelector('.duos').getBoundingClientRect().bottom; return [...document.querySelectorAll('.duot')].filter(e => e.style.display !== 'none' && e.offsetWidth).map(e => Math.round(e.getBoundingClientRect().top - b)); });
+    assert(bas.length >= 1 && bas.every(d => d >= -4), 'étiquette sur le compteur de score : ' + bas);
     const m2 = await memoire(); console.log('      seul ' + JSON.stringify(seul) + ' · avec 4 riders ' + JSON.stringify(quatre) + ' · mémoire ' + JSON.stringify([m1, m2]));
     assert(quatre.triangles - seul.triangles < 4 * 45000 && quatre.appels - seul.appels < 4 * 60, '4 riders coûtent trop cher : ' + JSON.stringify({ seul, quatre }));
     assert(m2.geometries <= m1.geometries + 6 && m2.textures <= m1.textures + 6, 'la mémoire grossit à chaque arrivée : ' + JSON.stringify([m1, m2]));
