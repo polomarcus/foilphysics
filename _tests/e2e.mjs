@@ -327,6 +327,27 @@ for (const [w, h] of [[750, 342], [568, 320]]) test('tactile ' + w + 'x' + h + '
 });
 
 /* capture d'un joueur (23/12) : défi lancé depuis l'accueil, puis retour : la Prof et le garage s'affichaient l'un sur l'autre et cachaient « Tester dans la vague » */
+test('à plusieurs : même mer, l\'autre rider est affiché, chrono personnel, départ de l\'autre', async () => {
+  const ctx = await newCtx('plusieurs', { width: 900, height: 600 }), page = await ctx.newPage(), got = []; let sock = null;
+  /* faux relais en mémoire, avec un faux joueur qui renvoie nos propres positions décalées de 3 m (une deuxième fenêtre 3D serait trop lourde en rendu logiciel) */
+  await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { sock = ws; const say = o => ws.send(JSON.stringify(o)), rd = { at: Date.now() - 60000, seed: 7, H: 1 };
+    say({ k: 'room', room: 'testeau2', me: 'moimoi22', slot: 1, cc: 'FR', now: Date.now(), rd, ps: [{ id: 'fauxfaux', nm: 3, cc: 'IT', p: 'Testeur.Foil', d: { b: 'Inconnue', w: 'X' }, best: 50 }] });
+    ws.onMessage(msg => { const m = JSON.parse(msg); got.push(m.k); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'play') say({ k: 'go', rd });
+      else if (m.k === 's') say({ k: 's', f: 'fauxfaux', a: m.a.map(p => p.map((v, i) => i === 3 || i === 9 ? v + 3 : v)) }); }); });
+  await open(page, { lang: 'fr', mode: 'carve', duosrv: 'ws://localhost:9' });
+  assert(!(await page.evaluate(() => !!window.__DUO)), 'le module est chargé avant le clic');
+  await page.locator('#duob').click(); await page.waitForFunction(() => window.__DUO && window.__DUO.code, null, { timeout: 20000 });
+  assert(/@Testeur\.Foil/.test(await page.locator('.duop').innerText()), 'le nom du classement n\'est pas affiché');
+  await page.locator('.duop .m').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.duo && t.fN !== undefined; }, null, { timeout: 20000 });
+  assert((await page.evaluate(() => window.__dockTest().fT)) > 1055, 'la mer commune n\'est pas reprise en route');
+  assert((await page.locator('#ntime').textContent()) === '2:00', 'le chrono n\'est pas personnel');
+  await page.waitForFunction(() => [...window.__DUO.ps.values()].some(q => q.opp && q.V.foil.visible), null, { timeout: 30000 });
+  sock.send(JSON.stringify({ k: 'out', id: 'fauxfaux' })); await page.waitForFunction(() => window.__DUO.ps.size === 0, null, { timeout: 15000 });
+  assert(got.includes('s'), 'aucune position envoyée');
+  await page.locator('#tback').click(); await page.waitForFunction(() => !window.__dockTest(), null, { timeout: 15000 });
+  await done(ctx, page);
+});
+
 test('ordinateur : défi lancé depuis l\'accueil, retour au garage sans la Prof par-dessus', async () => {
   const ctx = await newCtx('ordi-retour', { width: 1600, height: 860 }), page = await ctx.newPage();
   await open(page, { lang: 'fr' });

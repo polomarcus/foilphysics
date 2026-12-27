@@ -1618,7 +1618,7 @@ function fishLineHit(x, z){ const ax = FISH.bx, az = FISH.bz, bx = FISH.hx, bz =
   return Math.hypot(x - px, z - pz) < 0.9 && z < shoreZ(x) - 6; }
 function missionTick(t, dt, now){ const on = (test && test.surf && (!VID || VID.missions)) || POSECAM === 'surfer' || POSECAM === 'wind' || POSECAM === 'dolph'; surfer.visible = on; dolphTick(t, on); fishTick(t, on);
   buoys.forEach((b, i) => { b.visible = on; const q = i ? GATE.b : GATE.a; b.position.set(q[0], seaVis(q[0], q[1], t) - 0.12, q[1]); b.rotation.z = 0.09*Math.sin(t*1.7 + i*2); });
-  WINDS.forEach(w => { w.g.visible = on; if(!on) return; w.x += w.dir*5*dt; if(Math.abs(w.x) > 45){ w.x = Math.sign(w.x)*45; w.dir = -w.dir; } w.g.position.set(w.x, seaVis(w.x, w.z, t) - 0.04, w.z); w.g.rotation.set(0, w.dir > 0 ? 0 : Math.PI, 0.05*Math.sin(t*1.3 + w.z)); });
+  WINDS.forEach(w => { w.g.visible = on; if(!on) return; if(test && test.duo) DUO.wind(w, WINDS.indexOf(w), t); else w.x += w.dir*5*dt; if(Math.abs(w.x) > 45){ w.x = Math.sign(w.x)*45; w.dir = -w.dir; } w.g.position.set(w.x, seaVis(w.x, w.z, t) - 0.04, w.z); w.g.rotation.set(0, w.dir > 0 ? 0 : Math.PI, 0.05*Math.sin(t*1.3 + w.z)); });
   if(!on) return; const S = SURF;
   if(S.ko){ const k = S.ko, el = (now - k.t0)/1000;
     if(!k.land){ k.vy -= 9.81*dt; k.x += k.vx*dt; k.z += k.vz*dt; k.y += k.vy*dt; k.r += 10*dt; const fl = seaVis(k.x, k.z, t);
@@ -1767,7 +1767,7 @@ function fxStep(dt, t){ for(let k = 0; k < FX_N; k++){ if(fxL[k] <= 0) continue;
   fxRings.forEach(m => { if(!m.visible) return; const u = m.userData; u.t += dt; const k = u.t/1.5; if(k >= 1){ m.visible = false; return; } const s = u.s*(0.35 + 1.25*Math.sqrt(k)); m.scale.set(s, 1, s); m.material.uniforms.k.value = k; }); }
 // 💥 chute réaliste sur le ponton : vol plané du rider (culbute), réception sur le bois (glisse, reste allongé) ou dans l'eau ;
 // la planche rebondit en arrière nez en l'air puis retombe sur le côté ; la caméra tremble au choc
-const onDeckXZ = (x, z) => Math.abs(x + 0.9) < 0.3 && z > -1.2 && z < 2.6;   // 🪜 la tôle de la Piouz (0,55 m de large, de z = −1,2 à 2,6)
+const onDeckXZ = (x, z) => Math.abs(x - RUN_X) < 0.3 && z > -1.2 && z < 2.6;   // 🪜 la tôle de la Piouz (0,55 m de large, de z = −1,2 à 2,6)
 function crashFrame(now){ const c = test.crashA, dt = Math.max(0, Math.min(VID ? 0.2 : 0.05, (now - test.last)/1000)), t = clock.elapsedTime, el = (now - c.t0)/1000; test.last = Math.max(test.last, now);
   // planche : recul + cabré puis à plat sur le côté
   const kb = Math.min(1, el/(c.toon ? 1.2 : 0.45)), bx = c.x + (c.bx - c.x)*kb, bz = c.z + (c.bz - c.z)*kb;
@@ -1931,7 +1931,7 @@ $('brand').onchange = e => { stepBrand(+e.target.value - bi); };
 $('bprev').onclick = () => stepBrand(-1); $('bnext').onclick = () => stepBrand(1);
 $('back').onclick = () => $('profbtn').click();
 $('tback').onclick = () => { if(test) endTest(); };
-$('treplay').onclick = () => { if(test){ endTest(true, true); startTest(); } };
+$('treplay').onclick = () => { if(test && test.duo){ DUO.again(); return; } if(test){ endTest(true, true); startTest(); } };
 addEventListener('keydown', e => { if(e.key === 'Escape' && test) endTest(); });
 // ⭐ ton aile : le repère de toutes les comparaisons (mémorisé)
 $('fitall').onclick = () => keepWing(() => { showAll = !showAll; }) || render(false);
@@ -1984,7 +1984,7 @@ const seaVis = (x, z, t) => { const x0 = Math.floor(x/SEA_CELL)*SEA_CELL, z0 = M
 // La maniabilité du modèle fixe le rayon mini (Rmin) et la vitesse de mise en virage (tau) : une aile peu maniable répond plus lentement et tourne plus large.
 // 🎮 v2 (retours Paul) : la houle aide à rester en l'air (descendre la pente = gagner de la vitesse), il faut pumper quand on ralentit,
 // sous la vitesse de décrochage (modèle : liftoffKmh/1,15) la planche touche l'eau et c'est fini. La maniabilité fixe le rayon mini.
-let DBG_HOLD = false; const TEST = {dur: 120, z0: -15}, ZONE = {warn: 190, max: 240};   // ZONE : rayon (m) autour du bout du ponton, alerte puis chute (Carve, slalom)
+let DBG_HOLD = false, DUO = null; const TEST = {dur: 120, z0: -15}, ZONE = {warn: 190, max: 240};   // ZONE : rayon (m) autour du bout du ponton, alerte puis chute (Carve, slalom)
 // 🌊 calibrage de la force de houle en Carve (repères rider, demande Paul) : sur une belle face +3 à 6 km/h en 1 à 2 s (0,5 à 1 m/s², jamais plus de ~1,5 en pointe),
 // sur le dos ou dans le creux la vague retire 2 à 4 km/h par passage ; quasi nul à 0,5 m, net à 1 m, fort à 1,5-2 m.
 // K : part de la poussée orbitale (g·w/v) récupérée · back : part du frein sur le dos · cruise / cruiseMax : rappel vers la croisière (m/s² par m/s, plafonné)
@@ -2118,7 +2118,7 @@ const steerKey = (e, down) => { if(!test || test.done) return; const k = e.key.t
   else if(k === 'arrowup' || k === 'w' || k === 'z' || k === ' ' || k === 'arrowdown' || k === 's'){ e.preventDefault(); if(down && !e.repeat){ if(laneOn()) laneHit(k === 'w' || k === 'z' ? 'arrowup' : k === 's' ? 'arrowdown' : k); else pump(); } return; } else return;
   if(down && !e.repeat && laneOn() && (k === 'arrowleft' || k === 'arrowright')) laneHit(k);
   test.manual = true; $('tl').classList.toggle('on', keys.l); $('tr').classList.toggle('on', keys.r); };
-addEventListener('keydown', e => { if(test && test.objList && !$('objp').classList.contains('off') && performance.now() - test.objT0 > 900) objPanel(false); steerKey(e, true); }); addEventListener('keyup', e => steerKey(e, false));
+addEventListener('keydown', e => { if(test && test.objList && !$('objp').classList.contains('off') && performance.now() - test.objT0 > 900) objPanel(false); if(DUO && DUO.key(e, true)) return; steerKey(e, true); }); addEventListener('keyup', e => { if(DUO && DUO.key(e, false)) return; steerKey(e, false); });
 // touche « coincée » si la fenêtre perd le focus pendant l'appui (le keyup n'arrive jamais) → on relâche tout
 const releaseAll = () => { keys.l = keys.r = keys.f = false; $('tl').classList.remove('on'); $('tr').classList.remove('on'); $('td').classList.remove('on'); };
 addEventListener('blur', releaseAll); document.addEventListener('visibilitychange', releaseAll);
@@ -2284,7 +2284,8 @@ let BEST = {}; try{ BEST = JSON.parse(localStorage.getItem('dock-best') || '{}')
 // on atterrit SOUS la vitesse de vol : les premiers pumps font décoller (la vraie leçon du dockstart). Un appui hors temps compte raté.
 // 🎵 ligne du métronome (retour Paul : « plus large, qu'on voie vraiment quand il arrive ») : la tête part 1,2 s avant la 1re note
 const B_LEAD = 1.2, B_SPAN = B_LEAD + 1.02 + 0.35, bX = v => Math.max(0, Math.min(100, 100*(v + B_LEAD)/B_SPAN));
-const STEPS = [0, 0.42, 0.76, 1.02], STEP_D = [0.9, 1.9, 3.0, 3.4], DOCK_END = -1.2, RUN_Z0 = DOCK_END + 3.4, RUN_X = -0.9, DECK = 0.27, BEAT = 0.45;
+const STEPS = [0, 0.42, 0.76, 1.02], STEP_D = [0.9, 1.9, 3.0, 3.4], DOCK_END = -1.2, RUN_Z0 = DOCK_END + 3.4, DECK = 0.27, BEAT = 0.45;
+let RUN_X = -0.9;
 // 🔊 petit synthé WebAudio (coupé par défaut, bouton 🔊 dans la barre)
 // 🔇 ?mute=1 : aucun son (tests automatiques), même en mode vidéo
 const MUTE = /[?&]mute=1\b/.test(location.search), POSELAB = (/[?&]poselab=([-\d.,]+)/.exec(location.search) || [])[1], POSECAM = (/[?&]posecam=(\w+)/.exec(location.search) || [])[1];
@@ -2300,7 +2301,7 @@ let WIND = null, FOV0 = 38; const windSnd = k => { try{ if(!SND || !AC || VID){ 
 $('tsnd').textContent = SND ? '🔊' : '🔇'; $('tsnd').onclick = () => { SND = !SND; try{ localStorage.setItem('dock-snd', SND ? '1' : '0'); }catch(e){} $('tsnd').textContent = SND ? '🔊' : '🔇'; beep(660, 0.08); };
 // 🎬 coupe franche avec fondu (0,3 s) quand on change de lieu (retour au ponton après la nage ou une chute) : plus de caméra qui traverse 40 m ni de coureur téléporté à vue
 function camCut(px, py, pz, lx, ly, lz){ if(VID) return; cam.position.set(px, py, pz); cam.lookAt(lx, ly, lz); if(RM) return; const f = $('fade'); f.style.transition = 'none'; f.style.opacity = 1; void f.offsetWidth; f.style.transition = 'opacity .3s ease-out'; f.style.opacity = 0; }
-function beginTakeoff(){ if(test) test.sta = 100; setKeys('step'); swimHud(false); if(test.didDemo) camCut(-6.0, 2.3, RUN_Z0 + 2.8, -0.8, 0.5, RUN_Z0 - 2.2); const first = !test.didDemo; test.didDemo = true; const now = pnow();
+function beginTakeoff(){ if(test) test.sta = 100; setKeys('step'); swimHud(false); if(test.didDemo) camCut(RUN_X - 5.1, 2.3, RUN_Z0 + 2.8, RUN_X + 0.1, 0.5, RUN_Z0 - 2.2); const first = !test.didDemo; test.didDemo = true; const now = pnow();
   const demo0 = first ? 1.3 : -9, you = first ? 1.3 + 1.02 + 0.9 : 0.4, P0 = VID ? 0.6 : you + 3*BEAT + 0.15;   // démo du Prof (1re fois), « à toi », décompte 3-2-1, puis tes 4 notes
   test.takeoff = {t0: now, demo0, you, P0, hits: [null, null, null, null], phase: 'show', step: -1, zt: RUN_Z0, beeped: {}};
   test.x = RUN_X; test.z = RUN_Z0; test.h = 0; test.v = 0; test.pumpUp = null; test.beat0 = 0; $('plane').classList.add('hide'); rider.visible = false; runner.visible = true; runner.rotation.set(0, 0, 0); runner.position.set(RUN_X, DECK, RUN_Z0); runnerPose('run', 0, 0);
@@ -2368,8 +2369,8 @@ function takeoffFrame(now, dt, t){ const tk = test.takeoff, s = (now - tk.t0)/10
     foil.position.set(RUN_X - 0.6, seaH(RUN_X - 0.6, z - 0.8, t) + 0.06, z - 0.8); foil.rotation.set(0, 0, 0.4);
     if(now - tk.jt > (VID ? 1300 : 2000)){ beginTakeoff(); } }
   // caméra de côté, côté eau
-  const fz = runner.visible ? runner.position.z : foil.position.z, want = VID ? new THREE.Vector3(-6.5, 2.0, fz + 0.4) : new THREE.Vector3(-6.0, 2.3, fz + 2.8);
-  cam.position.lerp(want, 1 - Math.exp(-dt*4)); if(VID) cam.lookAt(RUN_X - 0.3, 1.25, fz - 0.4); else cam.lookAt(-0.8, 0.5, fz - 2.2); }
+  const fz = runner.visible ? runner.position.z : foil.position.z, want = VID ? new THREE.Vector3(-6.5, 2.0, fz + 0.4) : new THREE.Vector3(RUN_X - 5.1, 2.3, fz + 2.8);
+  cam.position.lerp(want, 1 - Math.exp(-dt*4)); if(VID) cam.lookAt(RUN_X - 0.3, 1.25, fz - 0.4); else cam.lookAt(RUN_X + 0.1, 0.5, fz - 2.2); }
 // 🚩 slalom de la page Vitesse (retour Paul) : 8 portes de bouées en zigzag, chrono, porte ratée = +2 s, 30 s max, record par aile
 const slalomG = new THREE.Group(); slalomG.visible = false; scene.add(slalomG);
 const buoyM = () => new THREE.MeshStandardMaterial({color: '#f97316', emissive: '#7c2d12', emissiveIntensity: 0.3, roughness: 0.5});
@@ -2428,13 +2429,13 @@ function startTest(){ if(!VID && MODE === 'carve' && !DEFI) defiSetup(); else if
   WAVE.k = test.surf && (!VID || VFULL) && FX.wk ? WAVE_K(ST.H) : 0.35; test.kC = 0.35/WAVE.k; WAVE.w = test.surf ? WAVE.k*waveSpeed(ST.H) : WAVE_W0; SET.on = test.surf && !VID ? SET.gain : 0; { const wi = WAVES.findIndex(w => Math.abs(w.h - ST.H) < 0.01); IRR.on = test.surf && wi > 0 ? wi/(WAVES.length - 1) : 0; } waveSync(); test.read = {g: 0, b: 0, n: 0, a: 0}; trail.visible = false; trailGeo.setDrawRange(0, 0); $('treplay').classList.add('hide2');
   plate.visible = ring.visible = pole.visible = false;
   $('nfswave').style.display = test.flat ? 'none' : ''; $('prhy').style.display = 'none'; $('plane').classList.add('hide'); test.beat0 = 0; $('prz').style.left = (100*(test.I - 0.14)/2.5) + '%'; $('prz').style.width = (100*0.28/2.5) + '%';
-  if(DEFI && !VID) defiBanner();
-  if(DEFI && !VID){ DEFI.rng = mulb(DEFI.seed); test.defi = DEFI.day; test.manual = true; lbArm(test); clock.elapsedTime = 1000; } else test.defi = null;   // défi : même phase de houle au départ pour tout le monde
+  if(DEFI && !VID && !DEFI.duo) defiBanner();
+  if(DEFI && !VID){ DEFI.rng = mulb(DEFI.seed); test.defi = DEFI.day; test.manual = true; if(DEFI.duo){ test.duo = true; test.didDemo = true; } else lbArm(test); clock.elapsedTime = 1000; } else test.defi = null;   // défi : même phase de houle au départ pour tout le monde
   objStart(); if(!VID) beginTakeoff(); document.body.classList.add('playing');
   document.querySelectorAll('.sel,.right,.statsbar,.tabs,.go').forEach(e => e.classList.add('hide')); $('tip').classList.add('hide');
   $('tcap').textContent = fill(T.testCap, {n, k: T.turnKinds[m >= 55 ? 0 : m >= 35 ? 1 : 2]}) + (MODE === 'carve' ? ' · 🌊 ' + (((T.waveCards || [])[[0.5, 1, 1.75, 2.5].indexOf(ST.H)] || {}).n || '') + ' ' + (T.swells[[0.5, 1, 1.75, 2.5].indexOf(ST.H)] || '') : ''); setKeys('step'); $('pad').classList.remove('hide'); $('tenl').textContent = T.energy || '💪'; $('tstall').textContent = fill(T.stall || '< {v}', {v: Math.round(vs*3.6)}); $('tbar').classList.remove('hide');
 }
-function endTest(silent, keep){ if(!keep) defiExit(); $('elb').innerHTML = ''; $('ofeed').innerHTML = ''; ['good', 'shore', 'slow', 'foot'].forEach(id => $(id) && $(id).classList.remove('on')); $('ntime').classList.add('hide'); objPts.visible = objBuoys.visible = false; clearTimeout(objPanel.h); $('objp').classList.add('off'); $('objc').classList.add('off'); $('eobj').innerHTML = ''; $('eread').innerHTML = '';
+function endTest(silent, keep){ if(test && test.duo) DUO.exit(); if(!keep) defiExit(); $('elb').innerHTML = ''; $('ofeed').innerHTML = ''; ['good', 'shore', 'slow', 'foot'].forEach(id => $(id) && $(id).classList.remove('on')); $('ntime').classList.add('hide'); objPts.visible = objBuoys.visible = false; clearTimeout(objPanel.h); $('objp').classList.add('off'); $('objc').classList.add('off'); $('eobj').innerHTML = ''; $('eread').innerHTML = '';
   showRot(needRotate()); document.body.classList.remove('playing');   // on reste en paysage (plein écran gardé) : tout le Dock se joue à l'horizontale
   $('pad').classList.add('hide'); slalomG.visible = false;
   test = null; keys.l = keys.r = keys.f = false; trail.visible = false; rider.visible = false; fxL.fill(0); fxP.fill(-99); fxGeo.attributes.position.needsUpdate = true; fxRings.forEach(m => m.visible = false); swimmer.visible = false; runner.visible = false; $('plane').classList.add('hide'); $('beat').classList.add('hide'); $('vig').style.opacity = 0; $('slow').classList.remove('on'); $('foot').classList.remove('on'); $('td').classList.remove('on'); cam.fov = FOV0; cam.updateProjectionMatrix(); windSnd(0); $('nfs').classList.add('hide'); $('endc').classList.add('hide'); $('pops').innerHTML = ''; plate.visible = ring.visible = pole.visible = false;
@@ -2605,7 +2606,7 @@ function defiSwell(S){ if(!test.defi || !DEFI) return S; const i = SWELL_LV.inde
   if(DEFI.mod === 'huile'){ const j = Math.max(0, i - 1); S.h = S.to = SWELL_LV[j]; S.next = 30; S.up = true; if(j === i) S.i0 = i + 1 < SWELL_LV.length ? i + 1 : i; seaU.H.value = 2*S.h; test.swM = swGain(S.h); }
   if(DEFI.mod === 'serie'){ S.next = 60; S.up = true; }
   return S; }
-function defiExit(){ if(!DEFI) return; const p = DEFI.prev; DEFI = null; setSwellH(p.H); SET.period = p.period; SRC.b[0] = p.b[0]; SRC.b[1] = p.b[1]; SRC.lost[0] = p.lost[0]; SRC.lost[1] = p.lost[1]; SRC.pad.z = p.padz; SRC.dur = p.dur; DOLPH.cx = p.dolph[0]; DOLPH.cz = p.dolph[1];
+function defiExit(){ if(!DEFI) return; const p = DEFI.prev; DEFI = null; RUN_X = -0.9; piouz.position.x = 0; setSwellH(p.H); SET.period = p.period; SRC.b[0] = p.b[0]; SRC.b[1] = p.b[1]; SRC.lost[0] = p.lost[0]; SRC.lost[1] = p.lost[1]; SRC.pad.z = p.padz; SRC.dur = p.dur; DOLPH.cx = p.dolph[0]; DOLPH.cz = p.dolph[1];
   try{ applyTod(p.tod); waveSync(); waveChip(); }catch(e){} }
 const brandOf = n => BR.find(B => B.n === n);
 function brandChip(n){ const B = brandOf(n), sp = document.createElement('span'); sp.className = 'bc'; sp.textContent = initials(n || '?'); sp.title = n || ''; sp.style.background = B ? B.c : '#64748b'; return sp; }
@@ -2796,7 +2797,7 @@ if(DOCK_DBG) { window.__dockSRC = () => ({pad: srcPad.position, lost: srcLost.po
 // 🌊 la houle change pendant le run (retour Paul) : la vague choisie est celle du départ, puis toutes les 25 à 37 s elle forcit ou se calme
 // d'un cran (au plus un cran autour du choix), en douceur (0,25 m/s). Seule la hauteur varie : la vitesse des vagues reste (sinon elles « sauteraient »).
 const SWELL_LV = [0.5, 1, 1.75, 2.5];
-function swellTick(dt){ const S = test.sw || (test.sw = defiSwell({h: ST.H, to: ST.H, next: 25 + 8*rnd(), i0: Math.max(0, SWELL_LV.indexOf(ST.H))}));
+function swellTick(dt){ if(test.duo) return; const S = test.sw || (test.sw = defiSwell({h: ST.H, to: ST.H, next: 25 + 8*rnd(), i0: Math.max(0, SWELL_LV.indexOf(ST.H))}));
   S.next -= dt;
   if(S.next <= 0){ S.next = 25 + 12*rnd(); const i = SWELL_LV.indexOf(S.to), opts = S.up ? [Math.min(SWELL_LV.length - 1, i + 1)] : [i - 1, i + 1].filter(j => j >= 0 && j < SWELL_LV.length && Math.abs(j - S.i0) <= 1); S.up = false; if(opts[0] === i) opts.length = 0;
     if(opts.length){ const j = opts[Math.floor(rnd()*opts.length)], up = j > i; S.to = SWELL_LV[j];
@@ -2807,10 +2808,10 @@ function swellTick(dt){ const S = test.sw || (test.sw = defiSwell({h: ST.H, to: 
    Hors défi : un pas par image, comme avant. */
 function stepTest(now){ if(!test.defi || VID){ testFrame(now); return; }
   /* temps de jeu = temps réel + fOff, avec la même origine (DEFI_G0) pour tous : mêmes calculs flottants d'une partie à l'autre */
-  const H = 1000/60; if(test.fN === undefined){ test.fOff = DEFI_G0 - now; shiftT(test.fOff); test.fN = DEFI_G0 - H; test.fT = 1000; test.t0 = DEFI_G0; test.last = DEFI_G0 - H; if(test.takeoff) test.takeoff.t0 = DEFI_G0; }
+  const H = 1000/60; if(test.fN === undefined){ test.fOff = DEFI_G0 - (test.duo ? DEFI.t0 : now); shiftT(test.fOff); test.fN = DEFI_G0 - H; test.fT = 1000; test.t0 = DEFI_G0; test.last = DEFI_G0 - H; if(test.duo){ const l = Math.max(0, Math.floor((now - DEFI.t0)/H)); test.fN += l*H; test.last += l*H; test.fT += l/60; } if(test.takeoff) test.takeoff.t0 = test.fN + H; }
   const g = now + test.fOff; let n = 0; if(test.lb && !test.lb.t0) test.lb.t0 = test.fN + H;
   while(g - test.fN >= H && n < 8){ if(test.rp) rpApply(test.rp); if(test.autoFly && test.takeoff) test.autoFly(); test.fN += H; test.fT += 1/60; clock.elapsedTime = test.fT; testFrame(test.fN); n++; if(window.__TR) window.__TR.push(window.__TRF ? window.__TRF(test, keys) : [Math.round(test.fN - (test.lb && test.lb.t0 || 0)), +test.x.toFixed(4), +test.z.toFixed(4), +(test.v || 0).toFixed(4), keys.l ? 1 : 0, keys.r ? 1 : 0, keys.f ? 1 : 0, test.pumps, test.sta, +(test.h || 0).toFixed(4)]); }
-  if(n === 8 && g - test.fN >= H) test.fOff -= g - test.fN - H;
+  if(n === 8 && g - test.fN >= H){ if(test.duo){ const k = Math.floor((g - test.fN)/H); test.fN += k*H; test.fT += k/60; test.last = test.fN; } else test.fOff -= g - test.fN - H; }   /* à plusieurs : la mer et le chrono sont communs, on rattrape au lieu de ralentir */
   clock.elapsedTime = test.fT; }
 const DEFI_G0 = 1e6;
 /* pause (téléphone à tourner, onglet figé) : tous les chronos de la partie glissent d'autant, le temps de jeu reste continu */
@@ -2826,6 +2827,7 @@ function testFrame(now){
   if(test.done){ if(test.swim) swimFrame(now); return; }
   if(test.crashA){ crashFrame(now); if(test.slalom && test.slalom.t0 && !test.done) slalomFrame(now, clock.elapsedTime); return; }
   if(test.swim){ swimFrame(now); if(test.slalom && test.slalom.t0 && slalomFrame(now, clock.elapsedTime)) return; if(!test.slalom && sessionTick(now, (now - test.t0)/1000)) return; if(now > test.respawnAt){ test.swim = null; swimmer.visible = false; beginTakeoff(); } return; }
+  if(test.duo && test.takeoff && sessionTick(now, 0)) return;
   if(test.takeoff){ const dt0 = Math.max(0, Math.min(VID ? 0.2 : 0.05, (now - test.last)/1000)); test.last = now; takeoffFrame(now, dt0, clock.elapsedTime); if(test.slalom && test.slalom.t0) slalomFrame(now, clock.elapsedTime); return; }
   const dt = Math.max(0, Math.min(VID ? 0.2 : 0.05, (now - test.last)/1000)), el = (now - test.t0)/1000, t = clock.elapsedTime, {Rmin, tau} = test.L; test.last = Math.max(test.last, now);
   // sans touche, il va tout droit (plus de pilote auto ni de rappel forcé)
@@ -3024,7 +3026,7 @@ function testFrame(now){
   $('pcue').textContent = test.pumpUp ? (TOUCH ? (T.pumpUpTap || '👆 TAPE POUR PUMPER !') : (T.pumpUpKey || '␣ ESPACE POUR PUMPER !')) : test.speedUp ? fill(T.speedUpCue || '💪 {v} km/h', {v: Math.round(test.speedUp.target*3.6)}) : test.sta < test.pumpCost ? (T.noEnergy || '😮‍💨') : (T.pumpNow || '💪 PUMP !');
   if(test.manual && !test.mt0) test.mt0 = now;   // le chrono démarre à la première action
   // 💥 ponton (retour Paul : « il doit chuter s'il touche le ponton ») : platelage 3,2 m de large de z = −1,2 à 28,8 m, + marge planche/aile
-  const crash = Math.abs(test.x + 0.9) < 0.42 + 0.45 && test.z > -1.2 - 0.45 && test.z < 2.6 + 1.1 + 0.45;   // 🪜 la Piouz (planche + échelles + roues), plus le long ponton de 30 m
+  const crash = Math.abs(test.x - RUN_X) < 0.42 + 0.45 && test.z > -1.2 - 0.45 && test.z < 2.6 + 1.1 + 0.45;   // 🪜 la Piouz (planche + échelles + roues), plus le long ponton de 30 m
   // décollage depuis l'eau (pump-up) : on chute si on n'a pas décollé à temps
   const pu = test.pumpUp; if(pu) pu.el = (pu.el || 0) + dt; const puFail = pu && (pu.el > 6 || v < test.vl*0.45);   // 6 s pour décoller (retour Paul : « frustrant »)   // délai en temps de simulation (robuste si l'ordi rame)
   // 🌊 shore break : à moins de SHORE.warn m du sable, alerte ; à moins de SHORE.kill m, le rouleau te ramasse (Carve seulement)
@@ -3042,7 +3044,7 @@ function testFrame(now){
   if(test.surf && !pu){ const ax = GATE.a[0], az = GATE.a[1], bx = GATE.b[0], bz = GATE.b[1], px = test.gpx ?? test.x, pz = test.gpz ?? test.z;
     const cr = (ox, oz, ux, uz, wx, wz) => (ux - ox)*(wz - oz) - (uz - oz)*(wx - ox), d1 = cr(ax, az, bx, bz, px, pz), d2 = cr(ax, az, bx, bz, test.x, test.z), d3 = cr(px, pz, test.x, test.z, ax, az), d4 = cr(px, pz, test.x, test.z, bx, bz);
     if(d1*d2 < 0 && d3*d4 < 0) objDone('gate');
-    const rdx = Math.max(Math.abs(test.x + 0.9) - 0.3, 0), rdz = Math.max(-1.2 - test.z, test.z - 3.7, 0), rd = Math.hypot(rdx, rdz);
+    const rdx = Math.max(Math.abs(test.x - RUN_X) - 0.3, 0), rdz = Math.max(-1.2 - test.z, test.z - 3.7, 0), rd = Math.hypot(rdx, rdz);
     if(rd > 0.6 && rd < 1.7 && v > test.vl*1.35 && test.mt0 && now - test.mt0 > 6000) objDone('rase');
     let dh = test.h - (test.gph ?? test.h); dh = Math.atan2(Math.sin(dh), Math.cos(dh)); test.spinAcc = (test.spinAcc || 0) + dh; if(Math.abs(test.spinAcc) >= Math.PI*2) objDone('t360'); }
   test.gpx = test.x; test.gpz = test.z; test.gph = test.h;
@@ -3074,14 +3076,14 @@ function testFrame(now){
 function endCard(title){ $('ntime').classList.add('hide'); gc('fin/' + MODE); $('etitle').textContent = title; $('estats').textContent = $('tcap').textContent.replace(/^🏁\s*/, ''); if(test && test.surfHit){ const em = document.createElement('em'); em.textContent = T.surfEnd || '🏄 En vrai, on contourne les surfeurs !'; $('estats').appendChild(em); } $('tbar').classList.add('hide');
   $('endc').classList.remove('hide'); $('nfs').classList.add('hide'); }
 function sessionTick(now, el){
-  const air = test.manual ? (now - test.mt0)/1000 : 0, left = Math.max(0, TEST.dur - air);
+  const air = test.manual && test.mt0 ? (now - test.mt0)/1000 : 0, left = Math.max(0, TEST.dur - air);
   const ntEl = $('ntime'); if(ntEl){ ntEl.textContent = Math.floor(left/60) + ':' + String(Math.floor(left % 60)).padStart(2, '0'); ntEl.classList.toggle('low', test.manual && left < 10); }
   if(!((test.manual && air >= TEST.dur) || (!test.manual && el > 25))) return false;
   test.done = true; if(TOUCH && innerHeight <= 500) $('ofeed').innerHTML = ''; ['good', 'shore', 'slow', 'foot'].forEach(id => $(id) && $(id).classList.remove('on')); $('pad').classList.add('hide'); keys.l = keys.r = keys.f = false; ['tl', 'tr', 'tp', 'thint', 'thud'].forEach(id => $(id).classList.add('hide2')); $('pcue').classList.remove('on'); $('plane').classList.add('hide'); $('vig').style.opacity = 0; $('slow').classList.remove('on'); $('foot').classList.remove('on'); $('td').classList.remove('on', 'need');
   const [n] = current(), sec = Math.round(air);
   $('tcap').textContent = '🏁 ' + fill(T.res3 || '{s} s · {t} · {vmax} km/h · {p}', {s: Math.round(test.airT || 0), t: test.turns, vmax: Math.round(test.vmax*3.6), p: test.pumps}) + ' · 💦 ' + test.falls;
   // carte de fin façon jeu de course : score, médaille, record par aile (mémorisé)
-  const sc = Math.round(test.score), key = BR[bi].n + ' ' + n, old = BEST[key] || 0, rec = sc > old;
+  const sc = Math.round(test.score), key = BR[bi].n + ' ' + n, old = BEST[key] || 0, rec = !test.duo && sc > old;
   if(rec){ BEST[key] = sc; try{ localStorage.setItem('dock-best', JSON.stringify(BEST)); }catch(e){} }
   $('escore').textContent = sc.toLocaleString(LANG); $('emedal').textContent = MEDALS.find(([k]) => sc >= k)[1]; $('esl').textContent = T.pScore || 'SCORE';
   $('erec').textContent = rec ? (T.newBest || 'NEW BEST!') : fill(T.best || 'best {b}', {b: old.toLocaleString(LANG)}); $('erec').className = 'rec' + (rec ? '' : ' old');
@@ -3092,7 +3094,7 @@ function sessionTick(now, el){
     test.share = {medal: $('emedal').textContent, label: test.flat ? (T.shDist || 'DISTANCE') : (T.pScore || 'SCORE'), value: test.flat ? dist.toLocaleString(LANG) + ' m' : sc.toLocaleString(LANG),
       rec: rec ? '🏆 ' + (T.newBest || 'NEW BEST!') : '', obj: test.objList ? '🎯 ' + test.objList.filter(id => sv.includes(id)).length + '/' + test.objList.length : '', read: test.surf ? '🌊 ' + (T.readShort || 'Houle') + ' ' + rd + '/100' : (test.flat ? '⭐ ' + sc.toLocaleString(LANG) + ' ' + (T.pts || 'pts') : '')}; }
   $('eshare').textContent = T.shareBtn || '📲 Partager ma session'; $('eshare').style.display = VID ? 'none' : ''; endBtns();
-  endCard(T.endSession || '⏱ Fin de la session : 2 min de vol'); if(test.defi) lbEnd(sc, air); else { $('endc').classList.remove('defi'); $('eagain').classList.remove('main'); }
+  endCard(T.endSession || '⏱ Fin de la session : 2 min de vol'); if(test.duo){ $('endc').classList.remove('defi'); $('elb').innerHTML = ''; DUO.end(sc); } else if(test.defi) lbEnd(sc, air); else { $('endc').classList.remove('defi'); $('eagain').classList.remove('main'); }
   $('treplay').textContent = T.replay; $('treplay').classList.remove('hide2'); return true;
 }
 
@@ -3215,12 +3217,19 @@ LP.draw = t => { if(!LP.show()) return; const r = LP.el.getBoundingClientRect(),
 /* 👻 secrets du large (dock-egg.js), décor pur : tout droit la brume et le double, à droite le bug, à gauche la police des dauphins. ?debug=1&egg=1, egg=d ou egg=g (local) : part juste avant */
 const EGG = VID ? null : makeEgg({scene, cam, foil, rider, RID, piouz, makeHuman, seaVis, beep, popUp, toast, lang: LANG, dockEnd: DOCK_END, makeDolphin: () => new THREE.Mesh(DOLPH_G, dolphinMat())});
 const EGG_GO = DOCK_DBG && (/[?&]egg=([1dg])\b/.exec(location.search) || [])[1], EGG_AN = {d: 1, g: -1}[EGG_GO] || 0.13; if(DOCK_DBG) window.__dockEGG = EGG;
+/* 👥 à plusieurs (dock-duo.js) : chargé seulement si on clique sur le bouton ou si on arrive par un lien ?duo= */
+function duoStart(c){ if(test) endTest(true); if(!$('dlg').classList.contains('hide') || MODE !== 'carve') enter('carve');
+  const D = Object.assign(defiOf('duo-' + c.seed), {wave: c.H, tod: c.tod, mod: 'aucun', period: 26}), prev = {H: ST.H, tod: TOD.k, period: SET.period, b: SRC.b.slice(), lost: SRC.lost.slice(), padz: SRC.pad.z, dur: SRC.dur, dolph: [DOLPH.cx, DOLPH.cz]};
+  DEFI = Object.assign({day: 'duo', duo: true, t0: c.t0, prev, rng: null}, D); defiApply(D); RUN_X = -0.9 + c.dx; piouz.position.x = c.dx; startTest(); gc('plusieurs'); }
+const duoLoad = () => duoLoad.p || (duoLoad.p = import('./dock-duo.js?v=20261227f').then(m => { DUO = m.makeDuo({scene, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, makeHuman, touch: TOUCH, who: () => ({p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}), prep: () => { audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
+  actor: () => rider.visible ? RID : runner.visible ? RUN : swimmer.visible ? SWM : null, test: () => test, mode: () => MODE, wing: () => ({brand: BR[bi].n, w: current()}), wave: () => ST.H, brand: n => BR.find(b => b.n === n), start: duoStart, pump: () => pump(), beat: s => beatHit(s)}); if(DOCK_DBG) window.__DUO = DUO; return DUO; }).catch(e => { duoLoad.p = null; throw e; }));
+if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'alt'; b.id = 'duob'; b.textContent = {fr: '👥 À plusieurs', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); duoLoad().then(d => d.open()).catch(() => {}); }; $('test').before(b); setInterval(() => { b.style.display = MODE === 'carve' && !(DUO && DUO.on) ? '' : 'none'; }, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 gl.setAnimationLoop(now => {
   const dt = clock.getDelta(); if(DBG_HOLD) clock.elapsedTime -= dt; if(VID && VID.warp) clock.elapsedTime += dt*(VID.warp - 1);   // vidéo « défi » : accéléré   // en pause debug la houle est figée elle aussi (sinon la mer continue de bouger sous des objets figés)
   const t = clock.elapsedTime; seaU.t.value = t; sky.material.uniforms.t.value = t; seaU.cam.value.copy(cam.position);
   sea.position.x = Math.round(cam.position.x/SEA_CELL)*SEA_CELL; sea.position.z = Math.round(cam.position.z/SEA_CELL)*SEA_CELL; sky.position.set(cam.position.x, 0, cam.position.z);
   if(!test || test.done || test.swim || test.takeoff || test.crashA) windSnd(0);
-  if(test && document.body.classList.contains('rotating')){ const d = now - (test.lastRaf || now); if(test.defi && test.fN !== undefined) test.fOff -= d; else { shiftT(d); test.last = now; } }   // 📱 écran « tourne ton téléphone » : partie en pause
+  if(test && !test.duo && document.body.classList.contains('rotating')){ const d = now - (test.lastRaf || now); if(test.defi && test.fN !== undefined) test.fOff -= d; else { shiftT(d); test.last = now; } }   // 📱 écran « tourne ton téléphone » : partie en pause
   else if(test){ if(!DBG_HOLD) stepTest(VID && VID.warp ? VID.w0 + (now - VID.w0)*VID.warp : VID && VID.toff ? now + VID.toff : now); } if(test) test.lastRaf = now;   // vidéo « défi » : temps de jeu décalé après chaque coupe · DBG_HOLD (?debug=1) : la simulation est avancée à la main, la boucle ne fait qu'afficher
   else { if(autoSpin) turn.rotation.y += dt*0.35;
     // pendant l'accueil, le foil flotte plus haut pour ne pas être caché par le portrait du Prof (retour Paul)
@@ -3233,7 +3242,8 @@ gl.setAnimationLoop(now => {
     ctl.update(); garageFit(intro); }
   if(test) garageFit(true);
   // 🔍 caméra d'étude de la posture (outil, ?posecam=side|front|nose) : filme le rider comme les photos de référence (side = de face côté orteils, front = depuis le nez, nose = 3/4 avant)
-  if(EGG){ if(EGG_GO && test && test.takeoff) test.eggGo = false; if(EGG_GO && test && test.manual && !test.eggGo && !test.takeoff && !test.pumpUp){ test.eggGo = true; test.v = test.vl*1.6; test.sta = 100; test.x = 150*Math.sin(EGG_AN); test.z = DOCK_END - 150*Math.cos(EGG_AN); test.h = Math.abs(EGG_AN) === 1 ? -EGG_AN : 0; } EGG.tick(test, now, t, dt); }
+  if(EGG){ if(EGG_GO && test && test.takeoff) test.eggGo = false; if(EGG_GO && test && test.manual && !test.eggGo && !test.takeoff && !test.pumpUp){ test.eggGo = true; test.v = test.vl*1.6; test.sta = 100; test.x = 150*Math.sin(EGG_AN); test.z = DOCK_END - 150*Math.cos(EGG_AN); test.h = Math.abs(EGG_AN) === 1 ? -EGG_AN : 0; } EGG.tick(test && test.duo ? null : test, now, t, dt); }
+  if(DUO) DUO.tick(test, test && test.fN !== undefined ? test.fN : now, t, dt);
   missionTick(t, dt, now); srcTick(t, dt, now); wakeTick(t, dt); seaShadow(t); decorTick(t, dt); JELLY.tick(t); dropsTick(); lifeTick(t, dt);
 
 

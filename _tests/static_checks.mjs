@@ -43,6 +43,7 @@ check('traductions : ' + dicts.join(', ') + ' complets dans les 5 langues', dict
 const dash = f => read(f).split('\n').map((l, i) => l.includes('—') ? f + ':' + (i + 1) : '').filter(Boolean);
 check('aucun tiret cadratin dans dock.html et dock-i18n.js', !dash('dock.html').length && !dash('dock-i18n.js').length, dash('dock.html').concat(dash('dock-i18n.js')).join('\n'));
 
+const e19 = syntax('dock-duo.js', read('dock-duo.js')); check('dock-duo.js : JavaScript valide, sans tiret cadratin', !e19 && !read('dock-duo.js').includes('\u2014'), e19);
 /* 4. cache-buster : sans ?v=, les navigateurs gardent l'ancien dock-i18n.js après une mise en ligne */
 check('dock.html charge dock-i18n.js avec un cache-buster ?v=', /<script[^>]+src="dock-i18n\.js\?v=[0-9]{8}[a-z]*"/.test(html));
 
