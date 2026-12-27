@@ -9,10 +9,10 @@
 name: Tests du Dock
 on:
   pull_request:
-    paths: ['dock.html', 'dock-corps.js', 'dock-egg.js', 'dock-foil.js', 'dock-i18n.js', 'prof3d.js', 'prof-secours.webp', 'ailes.js', 'index.html', '*/dock.html', 'assets/**', '_tests/**', '.github/workflows/tests.yml']
+    paths: ['dock.html', 'dock-corps.js', 'dock-duo.js', 'dock-egg.js', 'dock-foil.js', 'dock-i18n.js', 'prof3d.js', 'prof-secours.webp', 'ailes.js', 'index.html', '*/dock.html', 'assets/**', '_tests/**', '.github/workflows/tests.yml']
   push:
     branches: [main]
-    paths: ['dock.html', 'dock-corps.js', 'dock-egg.js', 'dock-foil.js', 'dock-i18n.js', 'prof3d.js', 'prof-secours.webp', 'ailes.js', 'index.html', '*/dock.html', 'assets/**', '_tests/**', '.github/workflows/tests.yml']
+    paths: ['dock.html', 'dock-corps.js', 'dock-duo.js', 'dock-egg.js', 'dock-foil.js', 'dock-i18n.js', 'prof3d.js', 'prof-secours.webp', 'ailes.js', 'index.html', '*/dock.html', 'assets/**', '_tests/**', '.github/workflows/tests.yml']
   workflow_dispatch: {}
 permissions:
   contents: read
@@ -23,6 +23,10 @@ jobs:
   tests:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        lot: [1, 2, 3]   # tous les scénarios, répartis sur 3 machines (lot n/3)
     defaults:
       run:
         working-directory: _tests
@@ -56,12 +60,12 @@ jobs:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ hashFiles('_tests/package-lock.json') }}
       - name: E2E
-        run: npm run e2e
+        run: npm run e2e -- --lot ${{ matrix.lot }}/3
       - name: Captures et traces en cas d'échec
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-captures
+          name: e2e-captures-${{ matrix.lot }}
           path: _tests/out/
           retention-days: 7
           if-no-files-found: ignore

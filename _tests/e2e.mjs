@@ -16,6 +16,9 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(H
 const ARGS = process.argv.slice(2), P0 = +(process.env.DOCK_PORT || 8791), SITE = 'http://localhost:' + (P0 + 1), LB = 'http://localhost:' + P0;
 const PAGE = process.env.DOCK_PAGE || 'dock.html', GPU = ARGS.includes('--gpu');
 const ONLY = ARGS.includes('--only') ? ARGS[ARGS.indexOf('--only') + 1] : '';
+/* --lot 2/3 : un tiers des scénarios (CI en parallèle) ; ensemble, les lots les contiennent tous. Les « défi » partagent une partie : même lot. */
+const LOT = ARGS.includes('--lot') ? ARGS[ARGS.indexOf('--lot') + 1].split('/').map(Number) : null;
+if (LOT && !(LOT[0] >= 1 && LOT[0] <= LOT[1])) { console.log('ÉCHEC lot invalide'); process.exit(1); }
 const T0 = Date.now(), sec = () => ((Date.now() - T0) / 1000).toFixed(1) + ' s';
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
 
@@ -411,8 +414,11 @@ async function done(ctx, page) {
   await ctx.tracing.stop().catch(() => {}); await ctx.close();
   assert(!errs.length, 'erreurs dans la console :\n  ' + errs.join('\n  '));
 }
+const units = [...new Set(tests.map(t => t.name.startsWith('défi') ? 'défi' : t.name))], inLot = t => !LOT || units.indexOf(t.name.startsWith('défi') ? 'défi' : t.name) % LOT[1] === LOT[0] - 1;
+if (ARGS.includes('--list')) { for (const t of tests.filter(inLot)) console.log(t.name); process.exit(0); }
 let fails = 0;
 for (const t of tests) {
+  if (!inLot(t)) continue;
   if (ONLY && !new RegExp(ONLY).test(t.name)) continue;
   const t1 = Date.now();
   try { await t.fn(); console.log('OK    ' + t.name + '  (' + ((Date.now() - t1) / 1000).toFixed(1) + ' s)'); }
@@ -428,6 +434,6 @@ if (shared && shared.page && !shared.page.isClosed()) await shared.close().catch
 await browser.close();
 if (prodHits.length) { fails++; console.log('ÉCHEC garde prod : requêtes vers la prod bloquées\n      ' + prodHits.join('\n      ')); }
 else console.log('OK    garde prod : aucune requête vers workers.dev ni simulator.foil-house.com');
-console.log(`\n${tests.filter(t => !ONLY || new RegExp(ONLY).test(t.name)).length - fails + (prodHits.length ? 1 : 0)} scénario(s) OK, ${fails} échec(s), ${sec()}. Captures : _tests/out/`);
+console.log(`\n${tests.filter(t => inLot(t) && (!ONLY || new RegExp(ONLY).test(t.name))).length - fails + (prodHits.length ? 1 : 0)} scénario(s) OK, ${fails} échec(s), ${sec()}. Captures : _tests/out/`);
 site.close(); await mock.close();
 process.exit(fails ? 1 : 0);
