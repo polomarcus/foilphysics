@@ -472,6 +472,7 @@ for (const [cote, a, mode] of [['à gauche, la police des dauphins', -1, 'cop'],
 test('à plusieurs, étiquettes : marque et aile de notre liste, sans chevauchement, maillots tous différents', async () => {
   const ctx = await newCtx('etiquettes', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
   await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); R.dis({ k: 'out', id: 'fauxfaux' });
+  await page.evaluate(() => window.__dockFly(0, -40, 0));   /* sur le ponton, les étiquettes sont masquées exprès */
   /* trois riders au même endroit, avec le même nom que moi : même couleur demandée ; le 3e envoie une marque inventée */
   const nm = await page.evaluate(() => +localStorage.getItem('dock-duo-nom')), ids = ['rideraaa', 'riderbbb', 'riderccc'], mat = [{ b: 'Alpine Foil', w: 'DW 1180' }, { b: 'Alpine Foil', w: 'aile inventée' }, { b: 'gros mot', w: 'gros mot' }];
   ids.forEach((id, i) => { R.dis({ k: 'in', p: { id, nm, cc: 'FR', d: null, best: 0 } }); R.dis({ k: 'play', f: id, d: mat[i] }); });
