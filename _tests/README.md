@@ -34,7 +34,11 @@ npm run mock
 
 Options de l'E2E :
 - `npm run e2e -- --headed` montre le navigateur ;
-- `npm run e2e -- --only mobile` ne lance que les scénarios dont le nom contient « mobile ».
+- `npm run e2e -- --only mobile` ne lance que les scénarios dont le nom contient « mobile » ;
+- `npm run e2e -- --browser webkit` (moteur de Safari) ou `--browser firefox` change de navigateur, à installer d'abord avec `npx playwright install webkit firefox` ;
+- `npm run e2e -- --lot 2/4` lance le 2e quart des scénarios (`--list` les affiche sans les lancer).
+
+À chaque PR, GitHub lance tous les scénarios sur les trois navigateurs, en 4 lots chacun. Le glissement réel du doigt n'est simulé que dans Chromium.
 
 Si un test échoue, les captures et la trace sont dans `_tests/out/`. Pour ouvrir une trace :
 

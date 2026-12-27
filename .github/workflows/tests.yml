@@ -1,5 +1,5 @@
 # Tests du Dock : à chaque PR de mise en ligne et à chaque push sur main, si le jeu ou le classement change.
-# Contrôles statiques, puis E2E (Chromium sans écran contre le faux classement public _tests/mock_lb.mjs). Les tests du serveur du classement sont privés (lancés avant chaque push).
+# Contrôles statiques, puis E2E sur Chromium, WebKit (moteur de Safari) et Firefox (sans écran, contre le faux classement public _tests/mock_lb.mjs). Les tests du serveur du classement sont privés (lancés avant chaque push).
 # Sécurité (dépôt public) :
 # - aucun secret GitHub, aucun appel à la prod (l'E2E échoue si une requête part vers workers.dev) ;
 # - permissions en lecture seule, pas de pull_request_target ;
@@ -26,7 +26,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lot: [1, 2, 3]   # tous les scénarios, répartis sur 3 machines (lot n/3)
+        nav: [chromium, webkit, firefox]   # Chrome, moteur de Safari, Firefox
+        lot: [1, 2, 3, 4]   # tous les scénarios, répartis sur 4 machines (lot n/4)
     defaults:
       run:
         working-directory: _tests
@@ -46,26 +47,26 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: pw-${{ runner.os }}-${{ hashFiles('_tests/package-lock.json') }}
-      - name: Chromium sans écran (seulement si absent du cache)
+          key: pw-${{ matrix.nav }}-${{ runner.os }}-${{ hashFiles('_tests/package-lock.json') }}
+      - name: Navigateur sans écran (seulement si absent du cache)
         if: steps.pw.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps --only-shell chromium
-      - name: Bibliothèques système de Chromium (cache présent)
+        run: npx playwright install --with-deps --only-shell ${{ matrix.nav }}
+      - name: Bibliothèques système du navigateur (cache présent)
         if: steps.pw.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
+        run: npx playwright install-deps ${{ matrix.nav }}
       - name: Cache du navigateur Playwright (écriture, push sur main seulement)
-        if: github.event_name == 'push' && steps.pw.outputs.cache-hit != 'true'
+        if: github.event_name == 'push' && matrix.lot == 1 && steps.pw.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: pw-${{ runner.os }}-${{ hashFiles('_tests/package-lock.json') }}
+          key: pw-${{ matrix.nav }}-${{ runner.os }}-${{ hashFiles('_tests/package-lock.json') }}
       - name: E2E
-        run: npm run e2e -- --lot ${{ matrix.lot }}/3
+        run: npm run e2e -- --browser ${{ matrix.nav }} --lot ${{ matrix.lot }}/4
       - name: Captures et traces en cas d'échec
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-captures-${{ matrix.lot }}
+          name: e2e-captures-${{ matrix.nav }}-${{ matrix.lot }}
           path: _tests/out/
           retention-days: 7
           if-no-files-found: ignore
