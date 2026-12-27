@@ -560,6 +560,66 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   body:not(.touch) #bprev, body:not(.touch) #bnext{display:none;}
   .ofeed div{transition:opacity .5s, transform .5s;} .ofeed div.gone{opacity:0; transform:translateX(-14px);}
   .keys:empty{display:none;}
+  /* 👍 gauche et droite faciles à toucher au pouce (retour Paul, 27/12 : « les boutons sont tout petits sur mobile ») ; ::after = zone de toucher 8 px plus large que le dessin */
+  body.touch #tl::after, body.touch #tr::after{content:''; position:absolute; inset:-8px;}
+  body.touch #tl, body.touch #tr{width:100px; height:100px; font-size:2.1rem;} body.touch #tr{left:calc(130px + env(safe-area-inset-left));}
+  @media (max-height:500px){
+    body.touch #tl, body.touch #tr{width:96px; height:96px; font-size:2rem;} body.touch #tr{left:calc(120px + env(safe-area-inset-left));}
+    body.touch .objc{bottom:calc(116px + env(safe-area-inset-bottom));}
+    body.touch .objp{left:calc(226px + env(safe-area-inset-left)); right:calc(100px + env(safe-area-inset-right)); max-width:none; transform:none;} body.touch .objp.off{transform:translateY(10px);} body.touch .pad{z-index:8;}
+    body.touch.playing:not(:has(#endc:not(.hide))) .toast{max-width:calc(100vw - 2*(226px + max(env(safe-area-inset-left), env(safe-area-inset-right))));}
+  }
+  @media (max-width:760px) and (orientation:portrait){   /* ↓ ↑ côte à côte au-dessus du gros bouton : ils mordaient sur ➡️ */
+    body.touch #td, body.touch #tu{bottom:calc(132px + env(safe-area-inset-bottom));} body.touch #tu{right:calc(14px + env(safe-area-inset-right));} body.touch #td{right:calc(92px + env(safe-area-inset-right));} body.touch #tl, body.touch #tr{width:96px; height:96px;} body.touch #tr{left:calc(126px + env(safe-area-inset-left));}
+    body.touch .ofeed{bottom:auto;} body.touch .plane{bottom:calc(210px + env(safe-area-inset-bottom));}
+  }
+  /* même manette quand le téléphone ne se déclare pas tactile (stylet, souris, version ordinateur du site) : rangée « ⬅️ ␣ TAPE ➡️ » en bas */
+  @media (max-height:520px), (max-width:760px), (any-pointer:coarse){
+    body:not(.touch):has(#beat:not(.hide)) .objp{opacity:0;}   /* la liste des objectifs ne cache plus les boutons ni le départ */
+    body:not(.touch) .pad{z-index:8; bottom:calc(14px + env(safe-area-inset-bottom)); gap:18px; align-items:center;}
+    body:not(.touch) .pad button{position:relative; white-space:nowrap; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
+    body:not(.touch) #tl, body:not(.touch) #tr{flex:none; width:96px; height:88px; padding:0; font-size:2rem;} body:not(.touch) #tl::after, body:not(.touch) #tr::after{content:''; position:absolute; inset:-8px;}
+    body:not(.touch) #tp{height:72px; padding:0 24px;} body:not(.touch) #td, body:not(.touch) #tu{height:64px; padding:0 18px;}
+  }
+  @media (max-height:520px){ body:not(.touch) .objp{bottom:calc(112px + env(safe-area-inset-bottom));} body:not(.touch) .objc{bottom:calc(124px + env(safe-area-inset-bottom));} body:not(.touch) .ofeed{bottom:calc(164px + env(safe-area-inset-bottom));} }
+  @media (max-width:760px) and (orientation:portrait){   /* écran étroit : ↓ ↑ passent au-dessus de TAPE, rien ne sort de l'écran */
+    body:not(.touch) .pad{display:grid; grid-template-columns:96px auto auto 96px; gap:10px 14px; justify-items:center;} body:not(.touch) .pad.hide{display:none;}
+    body:not(.touch) #tl{grid-area:2/1;} body:not(.touch) #tp{grid-area:2/2/3/4; padding:0 14px;} body:not(.touch) #tr{grid-area:2/4;} body:not(.touch) #td{grid-area:1/2;} body:not(.touch) #tu{grid-area:1/3;} body:not(.touch) .pad[data-k="wave"] #td{grid-area:1/2/2/4;}
+    body:not(.touch) .objc, body:not(.touch) .objp{bottom:calc(176px + env(safe-area-inset-bottom));} body.playing:not(.touch) .toast{bottom:calc(218px + env(safe-area-inset-bottom));} body:not(.touch) .ofeed{bottom:calc(290px + env(safe-area-inset-bottom));}
+  }
+  /* GARAGE-PETIT : barre du bas toujours sur une ligne (icônes seules sous 1440 px, sauf les deux façons de jouer), vignette de l'aile sous le bandeau, rien ne se chevauche */
+  body.indock .go button, body.indock .go .cont{white-space:nowrap; flex:none;} body.indock .go i{font-style:normal;}
+  body.indock .bnrow{flex-wrap:wrap; row-gap:6px;} body.indock .bnrow #q{flex:1 1 150px; min-width:0; max-width:260px;} body.indock .bn{min-width:0;}
+  @media (max-width:1439px), (max-height:500px){ body.indock .go{align-items:center; gap:8px;} body.indock .go .alt:not(#duob) span{display:none;} body.indock .go .alt:not(#duob):not(.wchip){padding:0; width:46px; height:46px; display:inline-flex; align-items:center; justify-content:center; font-size:1.15rem;} body.indock .go .alt[style*="display: none"], body.indock .go .alt[style*="display:none"]{display:none !important;} }
+  @media (min-width:900px) and (max-width:1239px) and (min-height:540px){ .loupe, .loupe.on{left:84px;} body.indock .banner{grid-template-columns:minmax(0, 1fr) 40px 40px; column-gap:8px; padding:8px 12px;} body.indock .banner .circ{width:40px; height:40px;} body.indock .bnrow{gap:6px;} body.indock .bnrow small{display:none;} body.indock .bnrow #q{flex:1 1 100px; padding-left:8px; padding-right:4px;} body.indock .mine{font-size:.76rem; padding:6px 9px;} body.indock .fitrow{gap:6px;} body.indock .fitrow .wfit{font-size:.72rem; padding:3px 7px;} body.indock .fitall{display:none;} }
+  @media (max-width:899px), (max-height:539px){ .loupe, .loupe.on{top:calc(var(--ban, 124px) + 10px);} }
+  @media (min-width:701px) and (max-width:899px) and (min-height:540px){ .loupe, .loupe.on{left:84px; right:auto;} }
+  @media (max-width:700px){ body.indock .go{justify-content:center;} body.indock .go .main{flex:0 1 auto; overflow:hidden; text-overflow:ellipsis;} }
+  @media (max-width:430px){ body.indock .go #cont{display:none;} body.indock .go #duob span{display:none;} }
+  /* connecté à plusieurs : le panneau prend la place de la barre du bas, la marque et l'aile restent accessibles en haut */
+  body.indock.duoon:not(.playing) .go{visibility:hidden;} body.indock.duoon .lbside{display:none;}
+  body.indock.duoon .duop{top:auto; bottom:calc(14px + env(safe-area-inset-bottom));}
+  @media (min-width:900px) and (min-height:540px){ body.indock.duoon .duop{left:auto; right:24px; transform:none; max-width:min(560px, calc(100vw - 440px));} }
+  @media (max-width:899px), (max-height:539px){ body.indock.duoon:not(.playing) .statsbar{visibility:hidden;} body.indock.duoon .tip{display:none;} }
+  /* GARAGE-EPURE : autour du foil, seulement choisir l'aile et jouer ; le reste est dans le menu ⋯ */
+  body.indock .go > .alt i{margin-right:.35em;} @media (max-width:699px), (max-height:500px){ body.indock .go > .lbb i{margin-right:0;} }
+  body.showset #gmoreb{font-size:0 !important;} body.showset #gmoreb::after{content:'✕'; font-size:1.15rem;}   /* réglages ouverts : le même bouton les ferme */
+  /* petit téléphone : le message se cale entre les gros boutons ⬅️ ➡️ et TAPE */
+  @media (max-height:500px) and (max-width:700px){ body.touch.playing:not(:has(#endc:not(.hide))) .toast{left:calc(50% + 62px); max-width:calc(100vw - 336px);} }
+  .gmore{position:relative; flex:none;} body.indock .go .gmore > .alt{padding:0; width:46px; height:46px; font-size:1.3rem; line-height:1;}
+  .gmenu{position:absolute; left:0; bottom:calc(100% + 10px); z-index:8; display:flex; flex-direction:column; gap:4px; min-width:230px; max-width:calc(100vw - 24px); max-height:calc(100vh - 80px); overflow:auto; padding:8px; border-radius:16px; background:rgba(11,18,34,.95); border:1px solid rgba(255,255,255,.2); box-shadow:0 10px 30px rgba(0,0,0,.45);} .gmenu.hide{display:none;}
+  body.indock .go .gmenu > *{all:unset; box-sizing:border-box; display:block; width:100%; padding:11px 14px; border-radius:10px; color:#f1f5f9; font:700 .95rem/1.25 system-ui, -apple-system, sans-serif; cursor:pointer; white-space:nowrap;}
+  body.indock .go .gmenu > *:hover, body.indock .go .gmenu > *:focus-visible{background:rgba(255,255,255,.14);} body.indock .go .gmenu > .mine.on{color:#fbbf24;} body.indock .go .gmenu > [style*="none"]{display:none !important;}
+  body.learn .go .gmenu > #mine, body.learn .go .gmenu > #fitall{display:none !important;}
+  body.indock .bnrow, body.indock .fitrow .wfit.ok{display:none;} .selbar #q{order:2; flex:none;} body.indock .selbar #q{width:180px; padding:9px 12px;} body:not(.indock) .selbar #q{display:none;}
+  @media (max-width:899px){ body.indock .selbar #q{width:120px;} }
+  .lbb small{margin-left:7px; color:#fbbf24; font-size:.82em; font-weight:800;} @media (max-width:1100px){ .lbb small{display:none;} }
+  @media (min-width:700px) and (min-height:501px){ body.indock .go .alt.lbb span{display:inline !important;} body.indock .go .alt.lbb.lbb:not(#duob):not(.wchip){width:auto; padding:10px 16px; font-size:.88rem;} }
+  .loupe:not(.on){width:min(260px, 24vw); height:104px;} @media (max-width:899px), (max-height:539px){ .loupe:not(.on){width:160px; height:80px;} }
+  @media (min-width:900px) and (min-height:540px){ body.indock.statsup .statsbar{right:auto; width:min(560px, 44vw); background:rgba(11,18,34,.42);} body.indock.statsup .st .lab{display:flex; justify-content:space-between; font-size:.82rem !important;} body.indock.statsup .st .lab span{display:inline;} }
+  /* objectif réussi : la carte suit le rider, à côté du maillot (retour Paul : « on a pas le temps de lire ») */
+  .ofeed.near{top:0 !important; bottom:auto !important; left:0 !important; max-width:min(300px, 38vw) !important; will-change:transform;} .ofeed.near div{font-size:1.02rem; padding:9px 13px; animation:ofin .4s ease-out, ofsoft .8s ease-out 2.7s forwards !important;} .ofeed.near div:nth-child(n+3){display:none;} @keyframes ofsoft{to{opacity:.6;}}
+  body.touch .ofeed.near div{font-size:.82rem; padding:6px 10px;} body.touch .ofeed.near div:nth-child(n+2){display:none;} .ofeed.near div.gone{animation:none !important;}
 </style>
 <script>/* ?debug=1 (crochets __dock* des tests et des vidéos) : seulement en local (localhost, 127.0.0.1, [::1], *.localhost, *.test), jamais sur le vrai site */
 var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /\.(localhost|test)$/.test(location.hostname));</script>
@@ -589,7 +649,9 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
   var T = {fr: ['Chargement de la mer…', 'On gonfle la houle…', 'La Prof cherche son foil…', 'On cire l\'échelle Piouz…', 'Les dauphins arrivent…'], en: ['Loading the sea…', 'Pumping up the swell…', 'The Prof is looking for her foil…', 'Waxing the Piouz ladder…', 'Dolphins incoming…'], es: ['Cargando el mar…', 'Inflando el oleaje…', 'La Profe busca su foil…', 'Encerando la escalera Piouz…', 'Llegan los delfines…'], it: ['Carico il mare…', 'Gonfio l\'onda…', 'La Prof cerca il suo foil…', 'Incero la scala Piouz…', 'Arrivano i delfini…'], de: ['Das Meer lädt…', 'Die Dünung wird aufgepumpt…', 'Die Prof sucht ihr Foil…', 'Die Piouz-Leiter wird gewachst…', 'Delfine im Anmarsch…']}[L] || null;
   if(!T) T = ['Loading the sea…', 'Pumping up the swell…', 'The Prof is looking for her foil…', 'Waxing the Piouz ladder…', 'Dolphins incoming…'];
-  var t = document.getElementById('boottip'), i = 0; t.textContent = T[0]; var iv = setInterval(function(){ if(!document.getElementById('boot')) return clearInterval(iv); i = (i + 1) % T.length; t.textContent = T[i]; }, 1400); })();</script>
+  var t = document.getElementById('boottip'), i = 0; t.textContent = T[0]; var iv = setInterval(function(){ if(!document.getElementById('boot')) return clearInterval(iv); i = (i + 1) % T.length; t.textContent = T[i]; }, 1400);
+  addEventListener('error', function(e){ if(!document.getElementById('boot') || !/webgl/i.test(e.message || '')) return; clearInterval(iv); b.querySelector('.bwave').style.display = b.querySelector('.bbar').style.display = 'none'; t.id = 'bootko'; t.style.cssText = 'max-width:30em;margin:14px auto;padding:0 16px;line-height:1.5;';
+    t.textContent = {fr: "Ton navigateur n'arrive pas à afficher la 3D. Mets-le à jour, active l'accélération matérielle dans ses réglages, ou essaie sur ton téléphone.", es: 'Tu navegador no puede mostrar el 3D. Actualízalo, activa la aceleración por hardware en sus ajustes o prueba con tu móvil.', it: "Il tuo browser non riesce a mostrare il 3D. Aggiornalo, attiva l'accelerazione hardware nelle impostazioni o prova con il telefono.", de: 'Dein Browser kann kein 3D anzeigen. Aktualisiere ihn, schalte die Hardwarebeschleunigung in den Einstellungen ein oder versuch es mit dem Handy.'}[L] || 'Your browser cannot display 3D. Update it, turn on hardware acceleration in its settings, or try on your phone.'; }); })();</script>
 <canvas id="scene"></canvas>
 <div class="hud top"><b>⚓ Le Dock</b><span>Carve · choisis ton aile comme dans un jeu de course</span></div>
 
@@ -1623,7 +1685,7 @@ function fishLineHit(x, z){ const ax = FISH.bx, az = FISH.bz, bx = FISH.hx, bz =
   return Math.hypot(x - px, z - pz) < 0.9 && z < shoreZ(x) - 6; }
 function missionTick(t, dt, now){ const on = (test && test.surf && (!VID || VID.missions)) || POSECAM === 'surfer' || POSECAM === 'wind' || POSECAM === 'dolph'; surfer.visible = on; dolphTick(t, on); fishTick(t, on);
   buoys.forEach((b, i) => { b.visible = on; const q = i ? GATE.b : GATE.a; b.position.set(q[0], seaVis(q[0], q[1], t) - 0.12, q[1]); b.rotation.z = 0.09*Math.sin(t*1.7 + i*2); });
-  WINDS.forEach(w => { w.g.visible = on; if(!on) return; w.x += w.dir*5*dt; if(Math.abs(w.x) > 45){ w.x = Math.sign(w.x)*45; w.dir = -w.dir; } w.g.position.set(w.x, seaVis(w.x, w.z, t) - 0.04, w.z); w.g.rotation.set(0, w.dir > 0 ? 0 : Math.PI, 0.05*Math.sin(t*1.3 + w.z)); });
+  WINDS.forEach(w => { w.g.visible = on; if(!on) return; if(test && test.duo) DUO.wind(w, WINDS.indexOf(w), t); else w.x += w.dir*5*dt; if(Math.abs(w.x) > 45){ w.x = Math.sign(w.x)*45; w.dir = -w.dir; } w.g.position.set(w.x, seaVis(w.x, w.z, t) - 0.04, w.z); w.g.rotation.set(0, w.dir > 0 ? 0 : Math.PI, 0.05*Math.sin(t*1.3 + w.z)); });
   if(!on) return; const S = SURF;
   if(S.ko){ const k = S.ko, el = (now - k.t0)/1000;
     if(!k.land){ k.vy -= 9.81*dt; k.x += k.vx*dt; k.z += k.vz*dt; k.y += k.vy*dt; k.r += 10*dt; const fl = seaVis(k.x, k.z, t);
@@ -1772,7 +1834,7 @@ function fxStep(dt, t){ for(let k = 0; k < FX_N; k++){ if(fxL[k] <= 0) continue;
   fxRings.forEach(m => { if(!m.visible) return; const u = m.userData; u.t += dt; const k = u.t/1.5; if(k >= 1){ m.visible = false; return; } const s = u.s*(0.35 + 1.25*Math.sqrt(k)); m.scale.set(s, 1, s); m.material.uniforms.k.value = k; }); }
 // 💥 chute réaliste sur le ponton : vol plané du rider (culbute), réception sur le bois (glisse, reste allongé) ou dans l'eau ;
 // la planche rebondit en arrière nez en l'air puis retombe sur le côté ; la caméra tremble au choc
-const onDeckXZ = (x, z) => Math.abs(x + 0.9) < 0.3 && z > -1.2 && z < 2.6;   // 🪜 la tôle de la Piouz (0,55 m de large, de z = −1,2 à 2,6)
+const onDeckXZ = (x, z) => Math.abs(x - RUN_X) < 0.3 && z > -1.2 && z < 2.6;   // 🪜 la tôle de la Piouz (0,55 m de large, de z = −1,2 à 2,6)
 function crashFrame(now){ const c = test.crashA, dt = Math.max(0, Math.min(VID ? 0.2 : 0.05, (now - test.last)/1000)), t = clock.elapsedTime, el = (now - c.t0)/1000; test.last = Math.max(test.last, now);
   // planche : recul + cabré puis à plat sur le côté
   const kb = Math.min(1, el/(c.toon ? 1.2 : 0.45)), bx = c.x + (c.bx - c.x)*kb, bz = c.z + (c.bz - c.z)*kb;
@@ -1936,7 +1998,7 @@ $('brand').onchange = e => { stepBrand(+e.target.value - bi); };
 $('bprev').onclick = () => stepBrand(-1); $('bnext').onclick = () => stepBrand(1);
 $('back').onclick = () => $('profbtn').click();
 $('tback').onclick = () => { if(test) endTest(); };
-$('treplay').onclick = () => { if(test){ endTest(true, true); startTest(); } };
+$('treplay').onclick = () => { if(test && test.duo){ DUO.again(); return; } if(test){ endTest(true, true); startTest(); } };
 addEventListener('keydown', e => { if(e.key === 'Escape' && test) endTest(); });
 // ⭐ ton aile : le repère de toutes les comparaisons (mémorisé)
 $('fitall').onclick = () => keepWing(() => { showAll = !showAll; }) || render(false);
@@ -1989,7 +2051,7 @@ const seaVis = (x, z, t) => { const x0 = Math.floor(x/SEA_CELL)*SEA_CELL, z0 = M
 // La maniabilité du modèle fixe le rayon mini (Rmin) et la vitesse de mise en virage (tau) : une aile peu maniable répond plus lentement et tourne plus large.
 // 🎮 v2 (retours Paul) : la houle aide à rester en l'air (descendre la pente = gagner de la vitesse), il faut pumper quand on ralentit,
 // sous la vitesse de décrochage (modèle : liftoffKmh/1,15) la planche touche l'eau et c'est fini. La maniabilité fixe le rayon mini.
-let DBG_HOLD = false; const TEST = {dur: 120, z0: -15}, ZONE = {warn: 190, max: 240};   // ZONE : rayon (m) autour du bout du ponton, alerte puis chute (Carve, slalom)
+let DBG_HOLD = false, DUO = null; const TEST = {dur: 120, z0: -15}, ZONE = {warn: 190, max: 240};   // ZONE : rayon (m) autour du bout du ponton, alerte puis chute (Carve, slalom)
 // 🌊 calibrage de la force de houle en Carve (repères rider, demande Paul) : sur une belle face +3 à 6 km/h en 1 à 2 s (0,5 à 1 m/s², jamais plus de ~1,5 en pointe),
 // sur le dos ou dans le creux la vague retire 2 à 4 km/h par passage ; quasi nul à 0,5 m, net à 1 m, fort à 1,5-2 m.
 // K : part de la poussée orbitale (g·w/v) récupérée · back : part du frein sur le dos · cruise / cruiseMax : rappel vers la croisière (m/s² par m/s, plafonné)
@@ -2123,7 +2185,7 @@ const steerKey = (e, down) => { if(!test || test.done) return; const k = e.key.t
   else if(k === 'arrowup' || k === 'w' || k === 'z' || k === ' ' || k === 'arrowdown' || k === 's'){ e.preventDefault(); if(down && !e.repeat){ if(laneOn()) laneHit(k === 'w' || k === 'z' ? 'arrowup' : k === 's' ? 'arrowdown' : k); else pump(); } return; } else return;
   if(down && !e.repeat && laneOn() && (k === 'arrowleft' || k === 'arrowright')) laneHit(k);
   test.manual = true; $('tl').classList.toggle('on', keys.l); $('tr').classList.toggle('on', keys.r); };
-addEventListener('keydown', e => { if(test && test.objList && !$('objp').classList.contains('off') && performance.now() - test.objT0 > 900) objPanel(false); steerKey(e, true); }); addEventListener('keyup', e => steerKey(e, false));
+addEventListener('keydown', e => { if(test && test.objList && !$('objp').classList.contains('off') && performance.now() - test.objT0 > 900) objPanel(false); if(DUO && DUO.key(e, true)) return; steerKey(e, true); }); addEventListener('keyup', e => { if(DUO && DUO.key(e, false)) return; steerKey(e, false); });
 // touche « coincée » si la fenêtre perd le focus pendant l'appui (le keyup n'arrive jamais) → on relâche tout
 const releaseAll = () => { keys.l = keys.r = keys.f = false; $('tl').classList.remove('on'); $('tr').classList.remove('on'); $('td').classList.remove('on'); };
 addEventListener('blur', releaseAll); document.addEventListener('visibilitychange', releaseAll);
@@ -2172,16 +2234,24 @@ function objPanel(on, ms){ const p = $('objp'); if(!test || !test.objList){ p.cl
 function objCount(){ if(!test || !test.objList) return; const saved = OBJ_SAVE[test.objKey] || []; $('objc').innerHTML = '🎯 <small>' + (T.objTitle || 'OBJECTIFS') + '</small> <b>' + test.objList.filter(id => saved.includes(id)).length + '/' + test.objList.length + '</b>'; }
 function objStart(){ if(VID && !VID.obj){ test.objList = null; return; } test.objKey = VID ? 'vid-defi' : objKey(); if(VID) OBJ_SAVE[test.objKey] = []; test.objList = objIds(test.S); test.objNew = []; test.objT0 = performance.now();
   Object.assign(test, {snake: 0, wavesRow: 0, objShore: 0, tourS: 0, dist: 0, perfRow: 0, cardioT: 0, tempoUps: 0, ploufs: 0, tkOk: 0, puPumps: 0, letters: Array(OBJ_POS.length).fill(0), coin: 0});
-  objPanel(!(TOUCH && innerHeight <= 500)); }
+  objPanel(false); }   /* liste fermée au départ (retour Paul : trop chargé) : la pastille 🎯 l'ouvre */
 const gc = (p, t) => { try{ if(!VID && window.gcEv) window.gcEv(p, t); }catch(e){} };
 /* objectif fait : affiché 10 s, puis il s'efface (retour Paul) ; la liste complète reste derrière la pastille 🎯 */
-const objFeed = txt => { const d = document.createElement('div'); d.textContent = txt; $('ofeed').prepend(d); if(!VID) setTimeout(() => { d.classList.add('gone'); setTimeout(() => d.remove(), 600); }, 10000); };
+const OF_V = new THREE.Vector3(), OF_R = new THREE.Vector3();
+let ofX = 0, ofY = 0, ofOn = false;
+function ofFollow(){ const F = $('ofeed'); if(VID || !test || test.done || !F.firstChild){ F.classList.remove('near'); F.style.transform = ''; ofOn = false; return; }
+  requestAnimationFrame(ofFollow);
+  if(rider.visible){ (RID.torso || rider).getWorldPosition(OF_V); if(!RID.torso) OF_V.y += 1.35; OF_R.setFromMatrixColumn(cam.matrixWorld, 0); OF_V.addScaledVector(OF_R, 0.55).project(cam);
+    const w = F.offsetWidth, h = F.offsetHeight, x = Math.max(8, Math.min(innerWidth - w - 8, (OF_V.x + 1)/2*innerWidth)), y = Math.max(innerHeight*0.2, Math.min(innerHeight*0.62, (1 - OF_V.y)/2*innerHeight - h/2)); if(ofOn){ ofX += (x - ofX)*0.18; ofY += (y - ofY)*0.18; } else { ofX = x; ofY = y; } }
+  else if(!ofOn){ ofX = innerWidth*0.56; ofY = innerHeight*0.35; }
+  ofOn = true; F.classList.add('near'); F.style.transform = 'translate(' + ofX.toFixed(1) + 'px,' + ofY.toFixed(1) + 'px)'; }
+const objFeed = txt => { if(!VID && !ofOn) requestAnimationFrame(ofFollow); const d = document.createElement('div'); d.textContent = txt; $('ofeed').prepend(d); if(!VID) setTimeout(() => { d.classList.add('gone'); setTimeout(() => d.remove(), 500); }, 3500); };
 function objDone(id){ if(!test || (VID && !VID.obj) || !test.objList || !test.objList.includes(id)) return; gc('objectif/' + id); const saved = OBJ_SAVE[test.objKey] || (OBJ_SAVE[test.objKey] = []);
   const paid = test.objPaid || (test.objPaid = []), bonus = paid.includes(id) || /^s\d$/.test(id) ? 0 : id === 'pump' ? 20000 : id === 'foil' ? 10000 : ['surfer', 't360', 'secret', 'gate', 'rase', 'dolph', 'fished', 'paddle', 'lostb'].includes(id) ? 5000 : 2000;   // 💰 objectif (hors paliers de score) = points, une fois par session
   if(bonus){ paid.push(id); test.score += bonus; }
-  if(saved.includes(id)){ if(bonus){ popUp('🎯 ' + objName(id, test.S, true) + ' +' + bonus.toLocaleString(LANG)); objFeed('✅ ' + objName(id, test.S, true) + ' +' + bonus.toLocaleString(LANG)); } return; }
+  if(saved.includes(id)){ if(bonus){ if(VID) popUp('🎯 ' + objName(id, test.S, true) + ' +' + bonus.toLocaleString(LANG)); objFeed('✅ ' + objName(id, test.S, true) + ' +' + bonus.toLocaleString(LANG)); } return; }
   saved.push(id); test.objNew.push(id); if(!VID) try{ localStorage.setItem('dock-obj', JSON.stringify(OBJ_SAVE)); }catch(e){} OBJ_FRESH[test.objKey] = true;
-  popUp('🎯 ' + (T.objWin || 'OBJECTIF !') + ' ' + objName(id, test.S, true) + (bonus ? ' +' + bonus.toLocaleString(LANG) : '')); objFeed('✅ ' + objName(id, test.S, true) + (bonus ? ' +' + bonus.toLocaleString(LANG) : '')); buzz(70); beep(784, 0.09, 'triangle', 0.14); setTimeout(() => beep(1047, 0.09, 'triangle', 0.14), 90); setTimeout(() => beep(1319, 0.16, 'triangle', 0.14), 180);
+  if(VID) popUp('🎯 ' + (T.objWin || 'OBJECTIF !') + ' ' + objName(id, test.S, true) + (bonus ? ' +' + bonus.toLocaleString(LANG) : '')); objFeed('🎯 ' + (T.objWin || 'OBJECTIF !') + ' ' + objName(id, test.S, true) + (bonus ? ' +' + bonus.toLocaleString(LANG) : '')); buzz(70); beep(784, 0.09, 'triangle', 0.14); setTimeout(() => beep(1047, 0.09, 'triangle', 0.14), 90); setTimeout(() => beep(1319, 0.16, 'triangle', 0.14), 180);
   objCount(); const c = $('objc'); c.classList.remove('opop'); void c.offsetWidth; c.classList.add('opop'); }   // pas « pop » : c'est déjà la classe des popups (décalage −50 %, penché)
 // garage : compteur d'objectifs de l'aile affichée, pour le mode choisi, à côté du badge ; « nouveau ! » si la dernière session en a coché
 function objGarage(){ if(!$('fitb')) return; let g = $('objg'); if(!g){ $('fitb').insertAdjacentHTML('afterend', '<span id="objg" class="wfit objg"></span>'); g = $('objg'); }
@@ -2289,7 +2359,8 @@ let BEST = {}; try{ BEST = JSON.parse(localStorage.getItem('dock-best') || '{}')
 // on atterrit SOUS la vitesse de vol : les premiers pumps font décoller (la vraie leçon du dockstart). Un appui hors temps compte raté.
 // 🎵 ligne du métronome (retour Paul : « plus large, qu'on voie vraiment quand il arrive ») : la tête part 1,2 s avant la 1re note
 const B_LEAD = 1.2, B_SPAN = B_LEAD + 1.02 + 0.35, bX = v => Math.max(0, Math.min(100, 100*(v + B_LEAD)/B_SPAN));
-const STEPS = [0, 0.42, 0.76, 1.02], STEP_D = [0.9, 1.9, 3.0, 3.4], DOCK_END = -1.2, RUN_Z0 = DOCK_END + 3.4, RUN_X = -0.9, DECK = 0.27, BEAT = 0.45;
+const STEPS = [0, 0.42, 0.76, 1.02], STEP_D = [0.9, 1.9, 3.0, 3.4], DOCK_END = -1.2, RUN_Z0 = DOCK_END + 3.4, DECK = 0.27, BEAT = 0.45;
+let RUN_X = -0.9;
 // 🔊 petit synthé WebAudio (coupé par défaut, bouton 🔊 dans la barre)
 // 🔇 ?mute=1 : aucun son (tests automatiques), même en mode vidéo
 const MUTE = /[?&]mute=1\b/.test(location.search), POSELAB = (/[?&]poselab=([-\d.,]+)/.exec(location.search) || [])[1], POSECAM = (/[?&]posecam=(\w+)/.exec(location.search) || [])[1];
@@ -2305,7 +2376,7 @@ let WIND = null, FOV0 = 38; const windSnd = k => { try{ if(!SND || !AC || VID){ 
 $('tsnd').textContent = SND ? '🔊' : '🔇'; $('tsnd').onclick = () => { SND = !SND; try{ localStorage.setItem('dock-snd', SND ? '1' : '0'); }catch(e){} $('tsnd').textContent = SND ? '🔊' : '🔇'; beep(660, 0.08); };
 // 🎬 coupe franche avec fondu (0,3 s) quand on change de lieu (retour au ponton après la nage ou une chute) : plus de caméra qui traverse 40 m ni de coureur téléporté à vue
 function camCut(px, py, pz, lx, ly, lz){ if(VID) return; cam.position.set(px, py, pz); cam.lookAt(lx, ly, lz); if(RM) return; const f = $('fade'); f.style.transition = 'none'; f.style.opacity = 1; void f.offsetWidth; f.style.transition = 'opacity .3s ease-out'; f.style.opacity = 0; }
-function beginTakeoff(){ if(test) test.sta = 100; setKeys('step'); swimHud(false); if(test.didDemo) camCut(-6.0, 2.3, RUN_Z0 + 2.8, -0.8, 0.5, RUN_Z0 - 2.2); const first = !test.didDemo; test.didDemo = true; const now = pnow();
+function beginTakeoff(){ if(test) test.sta = 100; setKeys('step'); swimHud(false); if(test.didDemo) camCut(RUN_X - 5.1, 2.3, RUN_Z0 + 2.8, RUN_X + 0.1, 0.5, RUN_Z0 - 2.2); const first = !test.didDemo; test.didDemo = true; const now = pnow();
   const demo0 = first ? 1.3 : -9, you = first ? 1.3 + 1.02 + 0.9 : 0.4, P0 = VID ? 0.6 : you + 3*BEAT + 0.15;   // démo du Prof (1re fois), « à toi », décompte 3-2-1, puis tes 4 notes
   test.takeoff = {t0: now, demo0, you, P0, hits: [null, null, null, null], phase: 'show', step: -1, zt: RUN_Z0, beeped: {}};
   test.x = RUN_X; test.z = RUN_Z0; test.h = 0; test.v = 0; test.pumpUp = null; test.beat0 = 0; $('plane').classList.add('hide'); rider.visible = false; runner.visible = true; runner.rotation.set(0, 0, 0); runner.position.set(RUN_X, DECK, RUN_Z0); runnerPose('run', 0, 0);
@@ -2373,8 +2444,8 @@ function takeoffFrame(now, dt, t){ const tk = test.takeoff, s = (now - tk.t0)/10
     foil.position.set(RUN_X - 0.6, seaH(RUN_X - 0.6, z - 0.8, t) + 0.06, z - 0.8); foil.rotation.set(0, 0, 0.4);
     if(now - tk.jt > (VID ? 1300 : 2000)){ beginTakeoff(); } }
   // caméra de côté, côté eau
-  const fz = runner.visible ? runner.position.z : foil.position.z, want = VID ? new THREE.Vector3(-6.5, 2.0, fz + 0.4) : new THREE.Vector3(-6.0, 2.3, fz + 2.8);
-  cam.position.lerp(want, 1 - Math.exp(-dt*4)); if(VID) cam.lookAt(RUN_X - 0.3, 1.25, fz - 0.4); else cam.lookAt(-0.8, 0.5, fz - 2.2); }
+  const fz = runner.visible ? runner.position.z : foil.position.z, want = VID ? new THREE.Vector3(-6.5, 2.0, fz + 0.4) : new THREE.Vector3(RUN_X - 5.1, 2.3, fz + 2.8);
+  cam.position.lerp(want, 1 - Math.exp(-dt*4)); if(VID) cam.lookAt(RUN_X - 0.3, 1.25, fz - 0.4); else cam.lookAt(RUN_X + 0.1, 0.5, fz - 2.2); }
 // 🚩 slalom de la page Vitesse (retour Paul) : 8 portes de bouées en zigzag, chrono, porte ratée = +2 s, 30 s max, record par aile
 const slalomG = new THREE.Group(); slalomG.visible = false; scene.add(slalomG);
 const buoyM = () => new THREE.MeshStandardMaterial({color: '#f97316', emissive: '#7c2d12', emissiveIntensity: 0.3, roughness: 0.5});
@@ -2433,13 +2504,13 @@ function startTest(){ if(!VID && MODE === 'carve' && !DEFI) defiSetup(); else if
   WAVE.k = test.surf && (!VID || VFULL) && FX.wk ? WAVE_K(ST.H) : 0.35; test.kC = 0.35/WAVE.k; WAVE.w = test.surf ? WAVE.k*waveSpeed(ST.H) : WAVE_W0; SET.on = test.surf && !VID ? SET.gain : 0; { const wi = WAVES.findIndex(w => Math.abs(w.h - ST.H) < 0.01); IRR.on = test.surf && wi > 0 ? wi/(WAVES.length - 1) : 0; } waveSync(); test.read = {g: 0, b: 0, n: 0, a: 0}; trail.visible = false; trailGeo.setDrawRange(0, 0); $('treplay').classList.add('hide2');
   plate.visible = ring.visible = pole.visible = false;
   $('nfswave').style.display = test.flat ? 'none' : ''; $('prhy').style.display = 'none'; $('plane').classList.add('hide'); test.beat0 = 0; $('prz').style.left = (100*(test.I - 0.14)/2.5) + '%'; $('prz').style.width = (100*0.28/2.5) + '%';
-  if(DEFI && !VID) defiBanner();
-  if(DEFI && !VID){ DEFI.rng = mulb(DEFI.seed); test.defi = DEFI.day; test.manual = true; lbArm(test); clock.elapsedTime = 1000; } else test.defi = null;   // défi : même phase de houle au départ pour tout le monde
+  if(DEFI && !VID && !DEFI.duo) defiBanner();
+  if(DEFI && !VID){ DEFI.rng = mulb(DEFI.seed); test.defi = DEFI.day; test.manual = true; if(DEFI.duo){ test.duo = true; test.didDemo = true; } lbArm(test); clock.elapsedTime = 1000; } else test.defi = null;   // défi : même phase de houle au départ pour tout le monde
   objStart(); if(!VID) beginTakeoff(); document.body.classList.add('playing');
   document.querySelectorAll('.sel,.right,.statsbar,.tabs,.go').forEach(e => e.classList.add('hide')); $('tip').classList.add('hide');
   $('tcap').textContent = fill(T.testCap, {n, k: T.turnKinds[m >= 55 ? 0 : m >= 35 ? 1 : 2]}) + (MODE === 'carve' ? ' · 🌊 ' + (((T.waveCards || [])[[0.5, 1, 1.75, 2.5].indexOf(ST.H)] || {}).n || '') + ' ' + (T.swells[[0.5, 1, 1.75, 2.5].indexOf(ST.H)] || '') : ''); setKeys('step'); $('pad').classList.remove('hide'); $('tenl').textContent = T.energy || '💪'; $('tstall').textContent = fill(T.stall || '< {v}', {v: Math.round(vs*3.6)}); $('tbar').classList.remove('hide');
 }
-function endTest(silent, keep){ if(!keep) defiExit(); $('elb').innerHTML = ''; $('ofeed').innerHTML = ''; ['good', 'shore', 'slow', 'foot'].forEach(id => $(id) && $(id).classList.remove('on')); $('ntime').classList.add('hide'); objPts.visible = objBuoys.visible = false; clearTimeout(objPanel.h); $('objp').classList.add('off'); $('objc').classList.add('off'); $('eobj').innerHTML = ''; $('eread').innerHTML = '';
+function endTest(silent, keep){ if(test && test.duo) DUO.exit(); if(!keep) defiExit(); $('elb').innerHTML = ''; $('ofeed').innerHTML = ''; ['good', 'shore', 'slow', 'foot'].forEach(id => $(id) && $(id).classList.remove('on')); $('ntime').classList.add('hide'); objPts.visible = objBuoys.visible = false; clearTimeout(objPanel.h); $('objp').classList.add('off'); $('objc').classList.add('off'); $('eobj').innerHTML = ''; $('eread').innerHTML = '';
   showRot(needRotate()); document.body.classList.remove('playing');   // on reste en paysage (plein écran gardé) : tout le Dock se joue à l'horizontale
   $('pad').classList.add('hide'); slalomG.visible = false;
   test = null; keys.l = keys.r = keys.f = false; trail.visible = false; rider.visible = false; fxL.fill(0); fxP.fill(-99); fxGeo.attributes.position.needsUpdate = true; fxRings.forEach(m => m.visible = false); swimmer.visible = false; runner.visible = false; $('plane').classList.add('hide'); $('beat').classList.add('hide'); $('vig').style.opacity = 0; $('slow').classList.remove('on'); $('foot').classList.remove('on'); $('td').classList.remove('on'); cam.fov = FOV0; cam.updateProjectionMatrix(); windSnd(0); $('nfs').classList.add('hide'); $('endc').classList.add('hide'); $('pops').innerHTML = ''; plate.visible = ring.visible = pole.visible = false;
@@ -2586,7 +2657,7 @@ const lbErr = e => { const X = T.lbEExpired, I = T.lbEImpl, O = T.lbEOff || T.lb
 function lbPrivacyEl(){ const w = document.createElement('div'), a = document.createElement('button'), t = document.createElement('small'); w.className = 'lbprv'; a.type = 'button'; a.className = 'lk'; a.textContent = T.lbPrivLink || 'Confidentialité'; a.setAttribute('aria-expanded', 'false');
   t.textContent = T.lbPriv || ''; t.hidden = true; a.onclick = () => { t.hidden = !t.hidden; a.setAttribute('aria-expanded', String(!t.hidden)); }; w.append(a, t); return w; }
 const waveName = h => { const i = WAVES.findIndex(w => Math.abs(w.h - h) < 0.01), c = (T.waveCards || [])[i] || {}; return (c.n ? c.n + ' ' : '') + ((T.swells || [])[i] || h + ' m'); };
-function lbChip(){ const b = $('lbb'); if(!b || typeof LB_URL === 'undefined') return; b.textContent = T.lbBtn || '🏆 Défi du jour'; b.style.display = LB_URL && MODE === 'carve' && !VID ? '' : 'none'; }
+function lbChip(){ const b = $('lbb'); if(!b || typeof LB_URL === 'undefined') return; const top = LBS.r && LBS.r.rows && LBS.r.rows[0], tx = (T.lbBtn || '🏆 Défi du jour') + (top ? '|' + top.score : ''); if(b.dataset.t !== tx){ b.dataset.t = tx; b.textContent = T.lbBtn || '🏆 Défi du jour'; goSplit(); if(top){ const m = document.createElement('small'); m.textContent = '1. ' + Math.round(top.score).toLocaleString(LANG); b.appendChild(m); b.title = '1. @' + top.pseudo; } } duoBtn(); b.style.display = LB_URL && MODE === 'carve' && !VID ? '' : 'none'; }
 function setSwellH(h){ ST.H = h; $('swell').querySelectorAll('button').forEach(x => { const on = +x.dataset.v === h; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
 /* lancé depuis l'accueil (« Voir le classement » puis « Jouer ») : on passe d'abord au garage Carve, sinon la Prof restait ouverte et le garage revenait par-dessus à la fin ; l'aile déjà choisie est gardée */
 function defiStart(replayLog, noPlay){ if(!$('dlg').classList.contains('hide')){ const keep = enter.seen && MODE === 'carve' ? [bi, wi, showAll] : null; enter('carve'); if(keep){ [bi, wi, showAll] = keep; render(false, true); } }
@@ -2610,7 +2681,7 @@ function defiSwell(S){ if(!test.defi || !DEFI) return S; const i = SWELL_LV.inde
   if(DEFI.mod === 'huile'){ const j = Math.max(0, i - 1); S.h = S.to = SWELL_LV[j]; S.next = 30; S.up = true; if(j === i) S.i0 = i + 1 < SWELL_LV.length ? i + 1 : i; seaU.H.value = 2*S.h; test.swM = swGain(S.h); }
   if(DEFI.mod === 'serie'){ S.next = 60; S.up = true; }
   return S; }
-function defiExit(){ if(!DEFI) return; const p = DEFI.prev; DEFI = null; setSwellH(p.H); SET.period = p.period; SRC.b[0] = p.b[0]; SRC.b[1] = p.b[1]; SRC.lost[0] = p.lost[0]; SRC.lost[1] = p.lost[1]; SRC.pad.z = p.padz; SRC.dur = p.dur; DOLPH.cx = p.dolph[0]; DOLPH.cz = p.dolph[1];
+function defiExit(){ if(!DEFI) return; const p = DEFI.prev; DEFI = null; RUN_X = -0.9; piouz.position.x = 0; setSwellH(p.H); SET.period = p.period; SRC.b[0] = p.b[0]; SRC.b[1] = p.b[1]; SRC.lost[0] = p.lost[0]; SRC.lost[1] = p.lost[1]; SRC.pad.z = p.padz; SRC.dur = p.dur; DOLPH.cx = p.dolph[0]; DOLPH.cz = p.dolph[1];
   try{ applyTod(p.tod); waveSync(); waveChip(); }catch(e){} }
 const brandOf = n => BR.find(B => B.n === n);
 function brandChip(n){ const B = brandOf(n), sp = document.createElement('span'); sp.className = 'bc'; sp.textContent = initials(n || '?'); sp.title = n || ''; sp.style.background = B ? B.c : '#64748b'; return sp; }
@@ -2741,14 +2812,14 @@ $('lbb').onclick = () => { lbTab = 'day'; lbOpen(false); };
 $('lbx').onclick = () => $('lbm').classList.add('hide');
 $('lbm').addEventListener('click', e => { if(e.target === $('lbm')) $('lbm').classList.add('hide'); });
 $('lbtd').onclick = () => { lbTab = 'day'; lbList(); }; $('lbtw').onclick = () => { lbTab = 'week'; lbList(); }; $('lbta').onclick = () => { lbTab = 'all'; lbList(); };
-$('lbplay').onclick = () => defiStart();
+$('lbplay').onclick = () => { if(test) endTest(true); defiStart(null, true); if($('duob')) $('duob').click(); else playTest(); };   /* tout le monde joue en multijoueur */
 /* encart classement sur l'accueil (sous les 4 modes) et dans le garage Carve (sous la bulle de la Prof, à droite) :
    un seul GET /top par minute au plus (cache), rien si l'encart n'est pas affiché ou l'onglet caché, masqué hors ligne */
 /* n : échecs de suite. Un échec (réseau, téléphone lent) est retenté après 3, 6, 12… s, 60 s au plus ; un succès est gardé 60 s */
 const lbSideWait = () => LBS.n ? Math.min(60000, 3000*Math.pow(2, LBS.n - 1)) : 60000;
 const LBS = {n: 0, t: 0, day: '', r: null, busy: false, key: ''};
 function lbSideWhere(){ if(!LB_URL || VID || test || document.hidden || document.body.classList.contains('showset') || !$('lbm').classList.contains('hide') || !$('endc').classList.contains('hide')) return '';
-  if(document.body.classList.contains('indock')) return MODE === 'carve' ? 'garage' : '';
+  if(document.body.classList.contains('indock')) return '';   /* garage épuré : le bouton 🏆 Classement suffit */
   return $('dlg') && !$('dlg').classList.contains('hide') ? 'home' : ''; }
 function lbSide(){ let E = $('lbside'); const where = lbSideWhere();
   if(!E){ E = document.createElement('div'); E.id = 'lbside'; E.className = 'lbside hide'; E.setAttribute('aria-live', 'polite'); document.body.appendChild(E); }
@@ -2785,23 +2856,55 @@ function lbSide(){ let E = $('lbside'); const where = lbSideWhere();
   E.appendChild(see); E.classList.remove('hide'); }
 /* placement : accueil sous les boutons de mode ; garage sous la bulle de la Prof (ou sous les stats), sinon au-dessus des boutons du bas */
 function lbSidePlace(E, where, short){ const tb = $('tabs').getBoundingClientRect(), go = document.querySelector('.go');
-  E.style.left = E.style.right = E.style.top = E.style.bottom = '';
+  E.style.left = E.style.right = E.style.top = E.style.bottom = E.style.visibility = '';
   if(where === 'home'){ E.style.left = Math.max(8, tb.left) + 'px'; if(short) E.style.bottom = '8px'; else E.style.top = (tb.bottom + 12) + 'px'; return; }
   const tip = $('tip'), tr = tip && !tip.classList.contains('hide') && getComputedStyle(tip).display !== 'none' ? tip.getBoundingClientRect() : null, sb = document.querySelector('.statsbar').getBoundingClientRect();
   E.style.right = '24px';
   if(short){ E.style.bottom = (innerHeight - (go ? go.getBoundingClientRect().top : innerHeight) + 6) + 'px'; return; }
-  E.style.top = (Math.max(sb.bottom < innerHeight*0.6 ? sb.bottom : 0, tr && tr.width ? tr.bottom : 0, document.querySelector('.banner').getBoundingClientRect().bottom) + 12) + 'px'; }
-setInterval(lbSide, 1000); document.addEventListener('visibilitychange', lbSide); addEventListener('resize', () => { LBS.key = ''; lbSide(); });
+  E.style.top = (Math.max(sb.bottom < innerHeight*0.6 ? sb.bottom : 0, tr && tr.width ? tr.bottom : 0, document.querySelector('.banner').getBoundingClientRect().bottom) + 12) + 'px';
+  E.style.visibility = go && E.getBoundingClientRect().bottom > go.getBoundingClientRect().top - 6 ? 'hidden' : ''; }   /* pas la place au-dessus de la barre : le bouton 🏆 suffit */
+/* barre du bas : l'icône et le texte séparés, pour n'afficher que l'icône quand la place manque ; le texte complet reste dit aux lecteurs d'écran */
+function goSplit(){ document.querySelectorAll('.go > button:not(.main):not(.wchip)').forEach(b => { if(b.querySelector('i')) return; const t = b.textContent.trim(), k = t.indexOf(' '); if(k < 1 || k > 4) return; const i = document.createElement('i'), x = document.createElement('span'); i.textContent = t.slice(0, k); x.textContent = t.slice(k); b.replaceChildren(i, x); b.title = t.slice(k + 1); b.setAttribute('aria-label', t.slice(k + 1)); }); }
+goSplit(); new MutationObserver(goSplit).observe(document.querySelector('.go'), {childList: true, subtree: true});
+setInterval(lbSide, 1000); setInterval(lbChip, 1500);
+/* menu ⋯ : la Prof, réglages, comparer, toutes les ailes, page détaillée */
+{ const go = document.querySelector('.go'), w = document.createElement('div'), b = document.createElement('button'), m = document.createElement('div'); w.className = 'gmore'; b.className = 'alt'; b.id = 'gmoreb'; b.type = 'button'; b.textContent = '⋯'; b.setAttribute('aria-expanded', 'false'); b.title = {fr: 'Plus d\'options', es: 'Más opciones', it: 'Altre opzioni', de: 'Mehr Optionen'}[LANG] || 'More options'; b.setAttribute('aria-label', b.title);
+  m.className = 'gmenu hide'; m.id = 'gmenu'; ['mine', 'fitall', 'setb', 'back', 'cont'].forEach(i => { $(i).classList.remove('alt'); m.appendChild($(i)); }); w.append(b, m); go.prepend(w); document.querySelector('.selbar').insertBefore($('q'), document.querySelector('.selbar .cat').nextSibling);
+  const set = on => { m.classList.toggle('hide', !on); b.setAttribute('aria-expanded', on ? 'true' : 'false'); }; b.onclick = () => { if(document.body.classList.contains('showset')){ $('setb').click(); b.blur(); return; } set(m.classList.contains('hide')); b.blur(); }; m.addEventListener('click', () => set(false));
+  addEventListener('pointerdown', e => { if(!w.contains(e.target)) set(false); }); addEventListener('keydown', e => { if(e.key === 'Escape' && !m.classList.contains('hide')){ set(false); b.focus(); } }); } document.addEventListener('visibilitychange', lbSide); addEventListener('resize', () => { LBS.key = ''; lbSide(); });
 addEventListener('keydown', e => { if(e.key === 'Escape' && !$('lbm').classList.contains('hide')) $('lbm').classList.add('hide'); });
 /* ?debug=1 : __dockLbDemo() remplit le classement du mock (tools/leaderboard/mock_server.py) avec des données fictives, pour la démo et la future vidéo explicative */
 if(DOCK_DBG){ window.__dockDEFI = () => DEFI; window.__dockDefiDay = d => { DEFI_DAY = d || ''; }; window.__dockBeat = () => beatHit(); window.__dockDefiStart = log => defiStart(log); window.__dockDefiSync = now => { if(!test || !test.lb) return; const tk = test.lb.tk; lbArm(test); test.lb.tk = tk; test.lb.pumps = test.pumps || 0; if(test.rp0) test.rp = {log: test.rp0, i: {p: 0, s: 0, f: 0}}; test.fN = undefined; test.last = now; test.t0 = now; test.objT0 = now; test.manual = true; test.fOff = DEFI_G0 - now; shiftT(test.fOff); test.fN = DEFI_G0 - 1000/60; test.fT = 1000; clock.elapsedTime = 1000; }; window.__dockDefiExit = () => { if(test) endTest(true); defiExit(); }; window.__dockDefiOf = defiOf; window.__dockLbEnd = lbEnd;
   window.__dockLbDemo = async () => { const r = await lbFetch('/demo', {method: 'POST'}); if(!$('lbm').classList.contains('hide')) lbList(); return r; }; }
 if(DOCK_DBG){ window.__dockKeys = keys; window.__dockST = ST; window.__dockFX = FX; window.__dockCREST = CREST; window.__dockEXIT = EXIT; window.__dockGoW = full => { for(let i = 0; i < BR.length; i++){ const w = sortW(BR[i]), j = w.findIndex(q => BR[i].n + ' ' + q[0] === full); if(j >= 0){ bi = i; showAll = true; wi = listW(BR[i]).findIndex(q => q[0] === w[j][0]); render(true, true); return true; } } return false; }; }
 if(DOCK_DBG) { window.__dockSRC = () => ({pad: srcPad.position, lost: srcLost.position, boost: srcBoost, SRC}); window.__gl = gl; window.__scene = scene; window.__cam = cam; window.__dockTest = () => test; window.__RID = RID; window.__dockH_ = {RID, SWM, RUN, SRF, PAD, FSH}; window.__WINDS = WINDS; window.__surf = () => surferHit(performance.now(), 2, 9); window.__scold = profScold; window.__dolph = dolphins; window.__ENV = ENV; window.__seaU = seaU; window.__pump = () => pump(); window.__FISH = FISH; window.__dockStep = (n, ms) => { const n0 = test.last || performance.now(); for(let k = 1; k <= n; k++){ testFrame(n0 + k*(ms || 33)); missionTick(clock.elapsedTime + k*(ms || 33)/1000, (ms || 33)/1000, n0 + k*(ms || 33)); } gl.render(scene, cam); }; window.__dockFly = (x, z, h) => { const now = pnow(); test.takeoff = null; test.pumpUp = null; runner.visible = false; rider.visible = true; $('beat').classList.add('hide'); test.x = x; test.z = z; test.h = h; test.v = test.vl*1.5; test.manual = true; test.mt0 = now - 10000; test.last = now; test.sta = 100; }; window.__dockSW = SW; window.__dockShare = () => { const d = shareData(); return d ? shareCanvas(d) : null; }; window.__dockSET = SET; window.__dockSWG = SWG; window.__dockCam = (x, y, z, tx, ty, tz) => { cam.position.set(x, y, z); cam.lookAt(tx, ty, tz); }; window.__dockFoil = () => foil; window.__dockTod = applyTod; window.__runPose = runnerPose; window.__dockTime = t => { clock.elapsedTime = t; missionTick(t, 0.033, performance.now()); }; window.__dockHold = b => { DBG_HOLD = !!b; }; window.__dockInfo = () => { let meshes = 0, vis = 0; scene.traverse(o => { if(o.isMesh || o.isLine || o.isPoints){ meshes++; let v = true; for(let q = o; q; q = q.parent) if(!q.visible){ v = false; break; } if(v) vis++; } }); return {calls: gl.info.render.calls, tris: gl.info.render.triangles, meshes, visibles: vis, geoms: gl.info.memory.geometries}; }; window.__dockTURN = TURN; window.__dockH = h => { if(h !== undefined) seaU.H.value = h; return seaU.H.value; }; window.__dockK = (k, b) => { SW.K = k; if(b !== undefined) SW.back = b; }; window.__dockFrame = (now, t) => { if(t !== undefined) clock.elapsedTime = t; stepTest(now); }; }   // tests locaux : placer le rider
+/* 🔎 parties immergées vues à travers l'eau claire : chaque pièce a un double dessiné juste après la mer (opaque), en transparence et seulement là où l'eau la cache ; le reste de la scène passe ensuite par-dessus. Plus il y a d'eau à traverser, plus la pièce s'efface. Rien en mode vidéo. */
+const SUBM = (() => { if(VID) return {tick(){}}; const T0 = {value: 0}, V = new THREE.Vector3(), N = new THREE.Vector3(), roots = [], skip = new Set([rider]);
+  const mat = (m, R) => { const k = new THREE.MeshLambertMaterial({map: m.map || null, vertexColors: !!m.vertexColors, side: m.side, blending: THREE.CustomBlending, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthFunc: THREE.GreaterDepth, depthWrite: false}); if(m.color) k.color.copy(m.color);
+    k.onBeforeCompile = sh => { Object.assign(sh.uniforms, {uPl: R.pl, uTs: T0, uKs: R.k}); sh.vertexShader = 'uniform vec4 uPl; uniform float uTs; varying vec3 vSw;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vSw = (modelMatrix*vec4(transformed, 1.0)).xyz; { float dp = clamp(uPl.w - dot(uPl.xyz, vSw), 0.0, 1.0); gl_Position.x += 0.020*dp*sin(vSw.y*7.0 + vSw.z*5.0 + uTs*2.6); }');
+      sh.fragmentShader = 'uniform vec4 uPl; uniform float uKs; varying vec3 vSw;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n { float dw = uPl.w - dot(uPl.xyz, vSw), ci = max(dot(uPl.xyz, normalize(cameraPosition - vSw)), 0.03), len = max(dw, 0.0)/ci; gl_FragColor.a = uKs*exp(-0.16*len)*smoothstep(0.0, 0.05, dw)*smoothstep(0.05, 0.22, ci); gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.04, 0.20, 0.21), 1.0 - exp(-0.18*len)); }'); };
+    k.customProgramCacheKey = () => 'subm'; return k; };
+  const add = (g, k) => { const R = {g, pl: {value: new THREE.Vector4(0, 1, 0, -99)}, k: {value: k}, ms: new Map(), tw: []}; roots.push(R); return R; };
+  const sync = R => { const todo = []; R.tw = []; const walk = o => { if(skip.has(o) || o.userData.subm) return; if(o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.material && !o.material.transparent) todo.push(o); o.children.forEach(walk); }; walk(R.g);
+    for(const o of todo){ let w = o.children.find(c => c.userData.subm); if(!w){ w = new THREE.Mesh(o.geometry); w.userData.subm = 1; w.renderOrder = -1; w.raycast = () => {}; o.add(w); } if(w.geometry !== o.geometry) w.geometry = o.geometry;
+      const one = m => { let q = R.ms.get(m); if(!q) R.ms.set(m, q = mat(m, R)); return q; }; if(w.userData.src !== o.material){ w.userData.src = o.material; w.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); } R.tw.push(w); } };
+  const plane = (R, x, z, t) => { const d = 0.7; N.set(-(seaVis(x + d, z, t) - seaVis(x - d, z, t))/(2*d), 1, -(seaVis(x, z + d, t) - seaVis(x, z - d, t))/(2*d)).normalize(); R.pl.value.set(N.x, N.y, N.z, N.x*x + N.y*seaVis(x, z, t) + N.z*z); };
+  const F = add(foil, 0.92), P = add(piouz, 0.8); let n = 0;
+  return {roots, tick(t){ T0.value = t; const on = !!test; if(on && n++ % 30 === 0) roots.forEach(sync); if(!on) n = 0;
+    F.g.getWorldPosition(V); if(on) plane(F, V.x, V.z, t); F.tw.forEach(w => w.visible = on);
+    const near = on && piouz.visible && Math.hypot(cam.position.x - piouz.position.x + 0.9, cam.position.z - 2) < 30; if(near) plane(P, piouz.position.x - 0.9, 2.1, t); P.tw.forEach(w => w.visible = near); }}; })();
+if(DOCK_DBG) window.__SUBM = SUBM;
 // 🌊 la houle change pendant le run (retour Paul) : la vague choisie est celle du départ, puis toutes les 25 à 37 s elle forcit ou se calme
 // d'un cran (au plus un cran autour du choix), en douceur (0,25 m/s). Seule la hauteur varie : la vitesse des vagues reste (sinon elles « sauteraient »).
 const SWELL_LV = [0.5, 1, 1.75, 2.5];
-function swellTick(dt){ const S = test.sw || (test.sw = defiSwell({h: ST.H, to: ST.H, next: 25 + 8*rnd(), i0: Math.max(0, SWELL_LV.indexOf(ST.H))}));
+/* 👥 multijoueur : la houle du défi du jour, la même pour tout le plan d'eau. Elle suit un cycle de 2 min tiré du jour : quel que soit le moment du départ, une session voit le cycle entier, donc les scores se comparent */
+function duoSwell(){ const C = 120, K = DEFI.sw || (DEFI.sw = (() => { const r = mulb((DEFI.seed ^ 0x51ed270b) >>> 0), i = Math.max(0, SWELL_LV.indexOf(DEFI.wave)); let l = i, i0 = i, t = 25 + 8*r(), up = false;
+    if(DEFI.mod === 'huile'){ l = Math.max(0, i - 1); if(l === i) i0 = Math.min(SWELL_LV.length - 1, i + 1); t = 30; up = true; } if(DEFI.mod === 'serie'){ t = 60; up = true; }
+    const K = [[0, l]]; while(t < C - 8){ const o = up ? [Math.min(SWELL_LV.length - 1, l + 1)] : [l - 1, l + 1].filter(j => j >= 0 && j < SWELL_LV.length && Math.abs(j - i0) <= 1); up = false; const j = o[Math.floor(r()*o.length)]; if(j !== undefined && j !== l){ l = j; K.push([t, l]); } t += 25 + 12*r(); } return K; })());
+  const T1 = Math.max(0, test.fT - 1000), n = Math.floor(T1/C), c = T1 - n*C; let k = K.length - 1; while(k && K[k][0] > c) k--; const to = SWELL_LV[K[k][1]], from = k ? SWELL_LV[K[k - 1][1]] : n ? SWELL_LV[K[K.length - 1][1]] : to, id = n*100 + k;
+  const h = from + Math.sign(to - from)*Math.min(Math.abs(to - from), 0.25*(c - K[k][0])); seaU.H.value = 2*h; test.swM = swGain(h);
+  if(test.swId !== undefined && id !== test.swId && to !== from && !test.takeoff && !test.done){ const up = to > from; popUp(fill(up ? (T.swellUp || '🌊 La houle forcit : {h}') : (T.swellDown || '🌊 La houle se calme : {h}'), {h: T.swells[K[k][1]]})); beep(up ? 392 : 523, 0.25, 'sine', 0.12); } test.swId = id; }
+function swellTick(dt){ if(test.duo) return; const S = test.sw || (test.sw = defiSwell({h: ST.H, to: ST.H, next: 25 + 8*rnd(), i0: Math.max(0, SWELL_LV.indexOf(ST.H))}));
   S.next -= dt;
   if(S.next <= 0){ S.next = 25 + 12*rnd(); const i = SWELL_LV.indexOf(S.to), opts = S.up ? [Math.min(SWELL_LV.length - 1, i + 1)] : [i - 1, i + 1].filter(j => j >= 0 && j < SWELL_LV.length && Math.abs(j - S.i0) <= 1); S.up = false; if(opts[0] === i) opts.length = 0;
     if(opts.length){ const j = opts[Math.floor(rnd()*opts.length)], up = j > i; S.to = SWELL_LV[j];
@@ -2812,10 +2915,10 @@ function swellTick(dt){ const S = test.sw || (test.sw = defiSwell({h: ST.H, to: 
    Hors défi : un pas par image, comme avant. */
 function stepTest(now){ if(!test.defi || VID){ testFrame(now); return; }
   /* temps de jeu = temps réel + fOff, avec la même origine (DEFI_G0) pour tous : mêmes calculs flottants d'une partie à l'autre */
-  const H = 1000/60; if(test.fN === undefined){ test.fOff = DEFI_G0 - now; shiftT(test.fOff); test.fN = DEFI_G0 - H; test.fT = 1000; test.t0 = DEFI_G0; test.last = DEFI_G0 - H; if(test.takeoff) test.takeoff.t0 = DEFI_G0; }
+  const H = 1000/60; if(test.fN === undefined){ test.fOff = DEFI_G0 - (test.duo ? DEFI.t0 : now); shiftT(test.fOff); test.fN = DEFI_G0 - H; test.fT = 1000; test.t0 = DEFI_G0; test.last = DEFI_G0 - H; if(test.duo){ const l = Math.max(0, Math.floor((now - DEFI.t0)/H)); test.fN += l*H; test.last += l*H; test.fT += l/60; } if(test.takeoff) test.takeoff.t0 = test.fN + H; }
   const g = now + test.fOff; let n = 0; if(test.lb && !test.lb.t0) test.lb.t0 = test.fN + H;
   while(g - test.fN >= H && n < 8){ if(test.rp) rpApply(test.rp); if(test.autoFly && test.takeoff) test.autoFly(); test.fN += H; test.fT += 1/60; clock.elapsedTime = test.fT; testFrame(test.fN); n++; if(window.__TR) window.__TR.push(window.__TRF ? window.__TRF(test, keys) : [Math.round(test.fN - (test.lb && test.lb.t0 || 0)), +test.x.toFixed(4), +test.z.toFixed(4), +(test.v || 0).toFixed(4), keys.l ? 1 : 0, keys.r ? 1 : 0, keys.f ? 1 : 0, test.pumps, test.sta, +(test.h || 0).toFixed(4)]); }
-  if(n === 8 && g - test.fN >= H) test.fOff -= g - test.fN - H;
+  if(n === 8 && g - test.fN >= H){ if(test.duo){ const k = Math.floor((g - test.fN)/H); test.fN += k*H; test.fT += k/60; test.last = test.fN; } else test.fOff -= g - test.fN - H; }   /* à plusieurs : la mer et le chrono sont communs, on rattrape au lieu de ralentir */
   clock.elapsedTime = test.fT; }
 const DEFI_G0 = 1e6;
 /* pause (téléphone à tourner, onglet figé) : tous les chronos de la partie glissent d'autant, le temps de jeu reste continu */
@@ -2831,6 +2934,8 @@ function testFrame(now){
   if(test.done){ if(test.swim) swimFrame(now); return; }
   if(test.crashA){ crashFrame(now); if(test.slalom && test.slalom.t0 && !test.done) slalomFrame(now, clock.elapsedTime); return; }
   if(test.swim){ swimFrame(now); if(test.slalom && test.slalom.t0 && slalomFrame(now, clock.elapsedTime)) return; if(!test.slalom && sessionTick(now, (now - test.t0)/1000)) return; if(now > test.respawnAt){ test.swim = null; swimmer.visible = false; beginTakeoff(); } return; }
+  if(test.duo) duoSwell();
+  if(test.duo && test.takeoff && sessionTick(now, 0)) return;
   if(test.takeoff){ const dt0 = Math.max(0, Math.min(VID ? 0.2 : 0.05, (now - test.last)/1000)); test.last = now; takeoffFrame(now, dt0, clock.elapsedTime); if(test.slalom && test.slalom.t0) slalomFrame(now, clock.elapsedTime); return; }
   const dt = Math.max(0, Math.min(VID ? 0.2 : 0.05, (now - test.last)/1000)), el = (now - test.t0)/1000, t = clock.elapsedTime, {Rmin, tau} = test.L; test.last = Math.max(test.last, now);
   // sans touche, il va tout droit (plus de pilote auto ni de rappel forcé)
@@ -3029,7 +3134,7 @@ function testFrame(now){
   $('pcue').textContent = test.pumpUp ? (TOUCH ? (T.pumpUpTap || '👆 TAPE POUR PUMPER !') : (T.pumpUpKey || '␣ ESPACE POUR PUMPER !')) : test.speedUp ? fill(T.speedUpCue || '💪 {v} km/h', {v: Math.round(test.speedUp.target*3.6)}) : test.sta < test.pumpCost ? (T.noEnergy || '😮‍💨') : (T.pumpNow || '💪 PUMP !');
   if(test.manual && !test.mt0) test.mt0 = now;   // le chrono démarre à la première action
   // 💥 ponton (retour Paul : « il doit chuter s'il touche le ponton ») : platelage 3,2 m de large de z = −1,2 à 28,8 m, + marge planche/aile
-  const crash = Math.abs(test.x + 0.9) < 0.42 + 0.45 && test.z > -1.2 - 0.45 && test.z < 2.6 + 1.1 + 0.45;   // 🪜 la Piouz (planche + échelles + roues), plus le long ponton de 30 m
+  const crash = Math.abs(test.x - RUN_X) < 0.42 + 0.45 && test.z > -1.2 - 0.45 && test.z < 2.6 + 1.1 + 0.45;   // 🪜 la Piouz (planche + échelles + roues), plus le long ponton de 30 m
   // décollage depuis l'eau (pump-up) : on chute si on n'a pas décollé à temps
   const pu = test.pumpUp; if(pu) pu.el = (pu.el || 0) + dt; const puFail = pu && (pu.el > 6 || v < test.vl*0.45);   // 6 s pour décoller (retour Paul : « frustrant »)   // délai en temps de simulation (robuste si l'ordi rame)
   // 🌊 shore break : à moins de SHORE.warn m du sable, alerte ; à moins de SHORE.kill m, le rouleau te ramasse (Carve seulement)
@@ -3047,7 +3152,7 @@ function testFrame(now){
   if(test.surf && !pu){ const ax = GATE.a[0], az = GATE.a[1], bx = GATE.b[0], bz = GATE.b[1], px = test.gpx ?? test.x, pz = test.gpz ?? test.z;
     const cr = (ox, oz, ux, uz, wx, wz) => (ux - ox)*(wz - oz) - (uz - oz)*(wx - ox), d1 = cr(ax, az, bx, bz, px, pz), d2 = cr(ax, az, bx, bz, test.x, test.z), d3 = cr(px, pz, test.x, test.z, ax, az), d4 = cr(px, pz, test.x, test.z, bx, bz);
     if(d1*d2 < 0 && d3*d4 < 0) objDone('gate');
-    const rdx = Math.max(Math.abs(test.x + 0.9) - 0.3, 0), rdz = Math.max(-1.2 - test.z, test.z - 3.7, 0), rd = Math.hypot(rdx, rdz);
+    const rdx = Math.max(Math.abs(test.x - RUN_X) - 0.3, 0), rdz = Math.max(-1.2 - test.z, test.z - 3.7, 0), rd = Math.hypot(rdx, rdz);
     if(rd > 0.6 && rd < 1.7 && v > test.vl*1.35 && test.mt0 && now - test.mt0 > 6000) objDone('rase');
     let dh = test.h - (test.gph ?? test.h); dh = Math.atan2(Math.sin(dh), Math.cos(dh)); test.spinAcc = (test.spinAcc || 0) + dh; if(Math.abs(test.spinAcc) >= Math.PI*2) objDone('t360'); }
   test.gpx = test.x; test.gpz = test.z; test.gph = test.h;
@@ -3079,25 +3184,27 @@ function testFrame(now){
 function endCard(title){ $('ntime').classList.add('hide'); gc('fin/' + MODE); $('etitle').textContent = title; $('estats').textContent = $('tcap').textContent.replace(/^🏁\s*/, ''); if(test && test.surfHit){ const em = document.createElement('em'); em.textContent = T.surfEnd || '🏄 En vrai, on contourne les surfeurs !'; $('estats').appendChild(em); } $('tbar').classList.add('hide');
   $('endc').classList.remove('hide'); $('nfs').classList.add('hide'); }
 function sessionTick(now, el){
-  const air = test.manual ? (now - test.mt0)/1000 : 0, left = Math.max(0, TEST.dur - air);
+  const air = test.manual && test.mt0 ? (now - test.mt0)/1000 : 0, left = Math.max(0, TEST.dur - air);
   const ntEl = $('ntime'); if(ntEl){ ntEl.textContent = Math.floor(left/60) + ':' + String(Math.floor(left % 60)).padStart(2, '0'); ntEl.classList.toggle('low', test.manual && left < 10); }
   if(!((test.manual && air >= TEST.dur) || (!test.manual && el > 25))) return false;
   test.done = true; if(TOUCH && innerHeight <= 500) $('ofeed').innerHTML = ''; ['good', 'shore', 'slow', 'foot'].forEach(id => $(id) && $(id).classList.remove('on')); $('pad').classList.add('hide'); keys.l = keys.r = keys.f = false; ['tl', 'tr', 'tp', 'thint', 'thud'].forEach(id => $(id).classList.add('hide2')); $('pcue').classList.remove('on'); $('plane').classList.add('hide'); $('vig').style.opacity = 0; $('slow').classList.remove('on'); $('foot').classList.remove('on'); $('td').classList.remove('on', 'need');
   const [n] = current(), sec = Math.round(air);
   $('tcap').textContent = '🏁 ' + fill(T.res3 || '{s} s · {t} · {vmax} km/h · {p}', {s: Math.round(test.airT || 0), t: test.turns, vmax: Math.round(test.vmax*3.6), p: test.pumps}) + ' · 💦 ' + test.falls;
   // carte de fin façon jeu de course : score, médaille, record par aile (mémorisé)
+  const rd = test.surf ? readScore() : 0; if(test.surf && rd >= 70 && air >= 60) objDone('read70');
+  if(!test.falls) objDone('nofall'); if(test.surf && test.pumps < 100) objDone('lowpump'); if(test.surf && !test.cols) objDone('nocol'); if(test.flat && (test.hr || 110) < 130) objDone('zen');
+  if(test.surf) OBJ.score.forEach((s, i) => { if(test.score >= s) objDone('s' + (i + 1)); });
   const sc = Math.round(test.score), key = BR[bi].n + ' ' + n, old = BEST[key] || 0, rec = sc > old;
   if(rec){ BEST[key] = sc; try{ localStorage.setItem('dock-best', JSON.stringify(BEST)); }catch(e){} }
   $('escore').textContent = sc.toLocaleString(LANG); $('emedal').textContent = MEDALS.find(([k]) => sc >= k)[1]; $('esl').textContent = T.pScore || 'SCORE';
   $('erec').textContent = rec ? (T.newBest || 'NEW BEST!') : fill(T.best || 'best {b}', {b: old.toLocaleString(LANG)}); $('erec').className = 'rec' + (rec ? '' : ' old');
-  const rd = test.surf ? readScore() : 0; if(test.surf && rd >= 70 && air >= 60) objDone('read70');
   $('eread').innerHTML = test.surf ? '🌊 ' + (T.readLbl || 'Lecture de houle') + ' ' + rd + '/100 <em>· ' + readWord(rd) + '</em>' : '';
-  if(!test.falls) objDone('nofall'); if(test.surf && test.pumps < 100) objDone('lowpump'); if(test.surf && !test.cols) objDone('nocol'); if(test.flat && (test.hr || 110) < 130) objDone('zen'); objEnd();
+  objEnd();
   { const sv = test.objList ? (OBJ_SAVE[test.objKey] || []) : [], dist = Math.round(test.dist || 0);
     test.share = {medal: $('emedal').textContent, label: test.flat ? (T.shDist || 'DISTANCE') : (T.pScore || 'SCORE'), value: test.flat ? dist.toLocaleString(LANG) + ' m' : sc.toLocaleString(LANG),
       rec: rec ? '🏆 ' + (T.newBest || 'NEW BEST!') : '', obj: test.objList ? '🎯 ' + test.objList.filter(id => sv.includes(id)).length + '/' + test.objList.length : '', read: test.surf ? '🌊 ' + (T.readShort || 'Houle') + ' ' + rd + '/100' : (test.flat ? '⭐ ' + sc.toLocaleString(LANG) + ' ' + (T.pts || 'pts') : '')}; }
   $('eshare').textContent = T.shareBtn || '📲 Partager ma session'; $('eshare').style.display = VID ? 'none' : ''; endBtns();
-  endCard(T.endSession || '⏱ Fin de la session : 2 min de vol'); if(test.defi) lbEnd(sc, air); else { $('endc').classList.remove('defi'); $('eagain').classList.remove('main'); }
+  endCard(T.endSession || '⏱ Fin de la session : 2 min de vol'); if(test.defi){ lbEnd(sc, air); if(test.duo) DUO.end(sc); } else { $('endc').classList.remove('defi'); $('eagain').classList.remove('main'); }
   $('treplay').textContent = T.replay; $('treplay').classList.remove('hide2'); return true;
 }
 
@@ -3106,7 +3213,7 @@ $('face').style.display = 'none';
 // 🧑‍🔬 Prof. Foil en 3D (prof3d.js) : deux nouveaux essais si la 3D ne démarre pas, puis une image fixe de la même Prof
 { const bg = 'radial-gradient(circle at 50% 38%, #fff1c9, #ffc08a 55%, #e07a5f)'; $('big').style.background = bg; $('mini').style.background = '#ffd7a8';
   const still = () => { for(const [id, z] of [['mini', 'transform:scale(1.5) translateY(14%);'], ['big', '']]) $(id).innerHTML = '<img src="prof-secours.webp" alt="" style="width:100%;height:100%;object-fit:cover;' + z + '">'; };
-  const load = n => { const again = () => n < 2 ? setTimeout(load, 900*(n + 1), n + 1) : still(); import('./prof3d.js?v=19' + (n ? '&r=' + n : '')).then(m => { if(!m.mountProf($('big'), $('mini'), {pr: MOB ? 1.25 : 2})) again(); }).catch(again); };
+  const load = n => { const again = () => n < 2 ? setTimeout(load, 900*(n + 1), n + 1) : still(); import(new URL('prof3d.js?v=19' + (n ? '&r=' + n : ''), document.baseURI).href).then(m => { if(!m.mountProf($('big'), $('mini'), {pr: MOB ? 1.25 : 2})) again(); }).catch(again); };
   load(0); }
 const hud = on => { document.querySelectorAll('.sel,.right,.go,.statsbar').forEach(e => e.classList.toggle('hide', !on)); document.body.classList.toggle('indock', on); };
 hud(false);
@@ -3214,18 +3321,28 @@ const clock = new THREE.Clock();
 const LP = {on: false, el: $('loupe'), t: ({en: ['🔍 Zoom on the wing', '🛹 Whole foil'], es: ['🔍 Ver el ala de cerca', '🛹 Foil completo'], it: ['🔍 Ala da vicino', '🛹 Foil completo'], de: ['🔍 Flügel von nah', '🛹 Ganzes Foil']})[LANG] || ['🔍 Voir l\'aile de près', '🛹 Voir le foil complet']};
 LP.set = on => { LP.on = on; LP.el.firstElementChild.textContent = LP.t[on ? 1 : 0]; LP.el.setAttribute('aria-pressed', on); LP.el.classList.toggle('on', on); }; LP.set(false); LP.el.onclick = () => { LP.set(!LP.on); LP.el.blur(); };
 LP.show = () => !test && !VID && document.body.classList.contains('indock') && $('big').classList.contains('hide');
-LP.draw = t => { if(!LP.show()) return; const r = LP.el.getBoundingClientRect(), up = document.body.classList.contains('statsup'), bn = document.querySelector('.banner').getBoundingClientRect(), sb = document.querySelector('.statsbar').getBoundingClientRect(), go = document.querySelector('.go').getBoundingClientRect();
+LP.draw = t => { if(!LP.show()) return; const bn = document.querySelector('.banner').getBoundingClientRect(), bb = Math.round(bn.bottom); if(LP.bb !== bb) document.body.style.setProperty('--ban', (LP.bb = bb) + 'px'); const r = LP.el.getBoundingClientRect(), up = document.body.classList.contains('statsup'), sb = document.querySelector('.statsbar').getBoundingClientRect(), go = document.querySelector('.go').getBoundingClientRect();
   if(LP.on) drawLoupe({left: up ? 74 : bn.left, right: up ? innerWidth - 8 : r.left - 4, top: (up ? Math.max(bn.bottom, sb.bottom) : bn.bottom) + 4, bottom: (up ? Math.min(go.top, r.top + 40) : sb.top) - 4}, 'aile', t, true);
   if(r.width) drawLoupe({left: r.left + 3, right: r.right - 3, top: r.top + 3, bottom: r.bottom - 3}, LP.on ? 'foil' : 'aile', t, false, LP.el.firstElementChild.offsetHeight); };
 /* 👻 secrets du large (dock-egg.js), décor pur : tout droit la brume et le double, à droite le bug, à gauche la police des dauphins. ?debug=1&egg=1, egg=d ou egg=g (local) : part juste avant */
 const EGG = VID ? null : makeEgg({scene, cam, foil, rider, RID, piouz, makeHuman, seaVis, beep, popUp, toast, lang: LANG, dockEnd: DOCK_END, makeDolphin: () => new THREE.Mesh(DOLPH_G, dolphinMat())});
 const EGG_GO = DOCK_DBG && (/[?&]egg=([1dg])\b/.exec(location.search) || [])[1], EGG_AN = {d: 1, g: -1}[EGG_GO] || 0.13; if(DOCK_DBG) window.__dockEGG = EGG;
+/* 👥 à plusieurs (dock-duo.js) : chargé seulement si on clique sur le bouton ou si on arrive par un lien ?duo= */
+function duoStart(c){ if(test) endTest(true); if(!$('dlg').classList.contains('hide') || MODE !== 'carve') enter('carve');
+  /* même mer que le défi du jour (houle, heure, bouées, dauphins) : le score va au classement comme avant */
+  const day = DEFI_DAY || c.day, D = defiOf(day), prev = DEFI ? DEFI.prev : {H: ST.H, tod: TOD.k, period: SET.period, b: SRC.b.slice(), lost: SRC.lost.slice(), padz: SRC.pad.z, dur: SRC.dur, dolph: [DOLPH.cx, DOLPH.cz]};
+  DEFI = Object.assign({day, duo: true, t0: c.t0, prev, rng: null, brand: BR[bi].n, wing: current()[0]}, D); defiApply(D); RUN_X = -0.9 + c.dx; piouz.position.x = c.dx; startTest(); gc('plusieurs'); }
+/* en Carve, on joue en ligne par défaut ; le solo ne sert que de secours (serveur plein ou qui ne répond pas) */
+function duoBtn(){ const b = $('duob'); if(!b) return; const on = MODE === 'carve'; b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; }
+const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261227m', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], shirt0: piouzFit(0).top, touch: TOUCH, who: () => ({p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}), prep: () => { audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
+  actor: () => rider.visible ? RID : runner.visible ? RUN : swimmer.visible ? SWM : null, test: () => test, mode: () => MODE, wing: () => ({brand: BR[bi].n, w: current()}), wave: () => ST.H, brand: n => BR.find(b => b.n === n), start: duoStart, solo: () => { if(test) endTest(true); playTest(); }, pump: () => pump(), beat: s => beatHit(s)}); if(DOCK_DBG) window.__DUO = DUO; return DUO; }).catch(e => { duoLoad.p = null; throw e; }));
+if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); duoLoad().then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 gl.setAnimationLoop(now => {
   const dt = clock.getDelta(); if(DBG_HOLD) clock.elapsedTime -= dt; if(VID && VID.warp) clock.elapsedTime += dt*(VID.warp - 1);   // vidéo « défi » : accéléré   // en pause debug la houle est figée elle aussi (sinon la mer continue de bouger sous des objets figés)
   const t = clock.elapsedTime; seaU.t.value = t; sky.material.uniforms.t.value = t; seaU.cam.value.copy(cam.position);
   sea.position.x = Math.round(cam.position.x/SEA_CELL)*SEA_CELL; sea.position.z = Math.round(cam.position.z/SEA_CELL)*SEA_CELL; sky.position.set(cam.position.x, 0, cam.position.z);
   if(!test || test.done || test.swim || test.takeoff || test.crashA) windSnd(0);
-  if(test && document.body.classList.contains('rotating')){ const d = now - (test.lastRaf || now); if(test.defi && test.fN !== undefined) test.fOff -= d; else { shiftT(d); test.last = now; } }   // 📱 écran « tourne ton téléphone » : partie en pause
+  if(test && !test.duo && document.body.classList.contains('rotating')){ const d = now - (test.lastRaf || now); if(test.defi && test.fN !== undefined) test.fOff -= d; else { shiftT(d); test.last = now; } }   // 📱 écran « tourne ton téléphone » : partie en pause
   else if(test){ if(!DBG_HOLD) stepTest(VID && VID.warp ? VID.w0 + (now - VID.w0)*VID.warp : VID && VID.toff ? now + VID.toff : now); } if(test) test.lastRaf = now;   // vidéo « défi » : temps de jeu décalé après chaque coupe · DBG_HOLD (?debug=1) : la simulation est avancée à la main, la boucle ne fait qu'afficher
   else { if(autoSpin) turn.rotation.y += dt*0.35;
     // pendant l'accueil, le foil flotte plus haut pour ne pas être caché par le portrait du Prof (retour Paul)
@@ -3238,7 +3355,8 @@ gl.setAnimationLoop(now => {
     ctl.update(); garageFit(intro); }
   if(test) garageFit(true);
   // 🔍 caméra d'étude de la posture (outil, ?posecam=side|front|nose) : filme le rider comme les photos de référence (side = de face côté orteils, front = depuis le nez, nose = 3/4 avant)
-  if(EGG){ if(EGG_GO && test && test.takeoff) test.eggGo = false; if(EGG_GO && test && test.manual && !test.eggGo && !test.takeoff && !test.pumpUp){ test.eggGo = true; test.v = test.vl*1.6; test.sta = 100; test.x = 150*Math.sin(EGG_AN); test.z = DOCK_END - 150*Math.cos(EGG_AN); test.h = Math.abs(EGG_AN) === 1 ? -EGG_AN : 0; } EGG.tick(test, now, t, dt); }
+  if(EGG){ if(EGG_GO && test && test.takeoff) test.eggGo = false; if(EGG_GO && test && test.manual && !test.eggGo && !test.takeoff && !test.pumpUp){ test.eggGo = true; test.v = test.vl*1.6; test.sta = 100; test.x = 150*Math.sin(EGG_AN); test.z = DOCK_END - 150*Math.cos(EGG_AN); test.h = Math.abs(EGG_AN) === 1 ? -EGG_AN : 0; } EGG.tick(test && test.duo ? null : test, now, t, dt); }
+  if(DUO) DUO.tick(test, test && test.fN !== undefined ? test.fN : now, t, dt);
   missionTick(t, dt, now); srcTick(t, dt, now); wakeTick(t, dt); seaShadow(t); decorTick(t, dt); JELLY.tick(t); dropsTick(); lifeTick(t, dt);
 
 
@@ -3252,6 +3370,7 @@ gl.setAnimationLoop(now => {
   else if(POSECAM === 'face' && rider.visible){ const hp = RID.head.getWorldPosition(new THREE.Vector3()), q = RID.head.getWorldQuaternion(new THREE.Quaternion()), fwd = new THREE.Vector3(0.35, 0.12, -1).normalize().applyQuaternion(q);
     cam.position.copy(hp).addScaledVector(fwd, 0.75); cam.lookAt(hp); }
   else if(POSECAM && rider.visible){ const P = {side: [5.2, 0.9, -0.2], front: [0.4, 0.95, -5.4], nose: [3.8, 0.95, -3.8], back: [0.3, 0.95, 5.4], close: [3.4, 1.05, -0.9], face: [1.5, 1.72, -0.75]}[POSECAM] || [5.2, 0.9, -0.2]; cam.position.copy(foil.localToWorld(new THREE.Vector3(...P))); cam.lookAt(foil.localToWorld(new THREE.Vector3(0, POSECAM === "face" ? 1.65 : POSECAM === "close" ? 0.95 : 0.75, -0.18))); }
+  SUBM.tick(t);
   if(BLOOM.c && QUAL.lvl === 0){ LINU.value = 1; BLOOM.render(); } else { LINU.value = 0; { const z = LP.on && LP.show(); if(z) foil.visible = false; gl.render(scene, cam); if(z) foil.visible = true; LP.draw(t); } } if(EGG) EGG.after(gl); if(VID) VID.frame(t);
 
 

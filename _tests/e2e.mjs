@@ -4,7 +4,7 @@
 // Garde : aucune requête vers la prod (workers.dev) ; le test échoue s'il en part une.
 // Lots en parallèle : DOCK_PORT=8801 DOCK_LOT=a node e2e.mjs --gpu --only 'réglages|garage' (--gpu : vraie carte graphique du Mac ; DOCK_PAGE : autre page). La CI reste en rendu logiciel.
 // Option : --headed (voir le navigateur), --only <mot> (ne lancer que les scénarios dont le nom contient ce mot).
-import { chromium } from 'playwright';
+import { chromium, firefox, webkit } from 'playwright';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
@@ -16,6 +16,12 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(H
 const ARGS = process.argv.slice(2), P0 = +(process.env.DOCK_PORT || 8791), SITE = 'http://localhost:' + (P0 + 1), LB = 'http://localhost:' + P0;
 const PAGE = process.env.DOCK_PAGE || 'dock.html', GPU = ARGS.includes('--gpu');
 const ONLY = ARGS.includes('--only') ? ARGS[ARGS.indexOf('--only') + 1] : '';
+/* --lot 2/3 : un tiers des scénarios (CI en parallèle) ; ensemble, les lots les contiennent tous. Les « défi » partagent une partie : même lot. */
+const LOT = ARGS.includes('--lot') ? ARGS[ARGS.indexOf('--lot') + 1].split('/').map(Number) : null;
+if (LOT && !(LOT[0] >= 1 && LOT[0] <= LOT[1])) { console.log('ÉCHEC lot invalide'); process.exit(1); }
+/* --browser webkit | firefox : moteur de Safari ou Firefox (Chromium par défaut) */
+const NAV = ARGS.includes('--browser') ? ARGS[ARGS.indexOf('--browser') + 1] : 'chromium', CHROME = NAV === 'chromium';
+if (!['chromium', 'firefox', 'webkit'].includes(NAV)) { console.log('ÉCHEC navigateur inconnu : ' + NAV); process.exit(1); }
 const T0 = Date.now(), sec = () => ((Date.now() - T0) / 1000).toFixed(1) + ' s';
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
 
@@ -39,10 +45,15 @@ await waitUp(SITE + '/dock.html'); await waitUp(LB + '/top');
 /* ---------- navigateur ---------- */
 /* prodLike : page servie sous un nom d'hôte non local (dock-prod.example, résolu vers 127.0.0.1) pour vérifier ce que voit le vrai site */
 const PROD_HOST = 'dock-prod.example';
-const browser = await chromium.launch({ headless: !ARGS.includes('--headed'), ...(GPU ? { channel: 'chromium' } : {}), args: ['--host-resolver-rules=MAP ' + PROD_HOST + ' 127.0.0.1', ...(GPU ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const browser = NAV === 'webkit' ? await webkit.launch({ headless: !ARGS.includes('--headed') }) : NAV === 'firefox' ? await firefox.launch({ headless: !ARGS.includes('--headed'), firefoxUserPrefs: { 'webgl.force-enabled': true, 'media.autoplay.default': 0 } }) : await chromium.launch({ headless: !ARGS.includes('--headed'), ...(GPU ? { channel: 'chromium' } : {}), args: ['--host-resolver-rules=MAP ' + PROD_HOST + ' 127.0.0.1', ...(GPU ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+/* sans 3D, aucun scénario ne peut passer : on le dit tout de suite au lieu d'attendre chaque délai */
+{ const p = await browser.newPage(), g = await p.evaluate(() => { const x = document.createElement('canvas').getContext('webgl2'), e = x && x.getExtension('WEBGL_debug_renderer_info'); return x ? String(x.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : x.RENDERER)) : ''; }); await p.close();
+  if (!ARGS.includes('--list')) console.log(NAV + ' ' + browser.version() + ' · 3D : ' + (g || 'ABSENTE')); if (!g) { console.log('ÉCHEC ce navigateur n\'a pas la 3D (WebGL2) sur cette machine'); process.exit(1); } }
 const prodHits = [];
 async function newCtx(name, viewport = { width: 1280, height: 800 }, prodLike = false, touch = false) {
-  const ctx = await browser.newContext({ viewport, acceptDownloads: true, locale: 'fr-FR', ...(touch ? { hasTouch: true, isMobile: true } : {}) });
+  const ctx = await browser.newContext({ viewport, acceptDownloads: true, locale: 'fr-FR', ...(touch ? { hasTouch: true, ...(NAV === 'firefox' ? {} : { isMobile: true }) } : {}) });
+  /* Safari et Firefox : le faux nom d'hôte du « vrai site » est servi par notre serveur local */
+  if (prodLike && !CHROME) await ctx.route('http://' + PROD_HOST + ':*/**', async q => { const u = new URL(q.request().url()), a = await fetch(SITE + u.pathname); await q.fulfill({ status: a.status, contentType: a.headers.get('content-type') || undefined, body: Buffer.from(await a.arrayBuffer()) }); });
   await ctx.tracing.start({ screenshots: true, snapshots: true });
   /* garde : jamais la prod */
   ctx.prodCalls = [];
@@ -53,6 +64,8 @@ async function newCtx(name, viewport = { width: 1280, height: 800 }, prodLike = 
   await ctx.route(/goatcounter|gc\.zgo\.at/, r => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
   /* partage natif absent (comme sur un ordinateur) : l'image de story part en téléchargement, qu'on intercepte */
   await ctx.addInitScript(() => { try { Object.defineProperty(Navigator.prototype, 'canShare', { value: undefined, configurable: true }); } catch (e) {} });
+  /* plein écran : le Firefox de test prend alors la taille d'un écran d'ordinateur, pas celle du téléphone simulé (Chromium garde le plein écran) */
+  if (touch && !CHROME) await ctx.addInitScript(() => { Element.prototype.requestFullscreen = undefined; });
   ctx.errors = []; ctx.name = name;
   ctx.on('page', p => watch(ctx, p));
   return ctx;
@@ -62,7 +75,7 @@ function watch(ctx, page) {
   page.pending = new Set(); page.on('request', r => page.pending.add(r.url())); page.on('requestfinished', r => page.pending.delete(r.url())); page.on('requestfailed', r => page.pending.delete(r.url()));
   page.on('pageerror', e => ctx.errors.push('pageerror: ' + e.message));
   /* refus attendus du faux classement (400, 403, 409, 429 : réponses voulues par les scénarios de refus) : pas des erreurs du jeu */
-  page.on('console', m => { const u = m.location().url || ''; if (m.type() !== 'error' || /favicon\.ico/.test(m.text() + u) || (u.startsWith(LB) && /status of 4\d\d/.test(m.text())) || (ctx.prodCalls && /workers\.dev/.test(u))) return; ctx.errors.push('console: ' + m.text().slice(0, 300) + (u ? '  [' + u + ']' : '')); });
+  page.on('console', m => { const u = m.location().url || ''; if (m.type() !== 'error' || /favicon\.ico/.test(m.text() + u) || (u.startsWith(LB) && /status of 4\d\d/.test(m.text())) || (ctx.prodCalls && /workers\.dev/.test(u)) || (ctx.panneVoulue && ctx.panneVoulue.test(m.text() + ' ' + u))) return; ctx.errors.push('console: ' + m.text().slice(0, 300) + (u ? '  [' + u + ']' : '')); });
 }
 const url = (q = {}) => SITE + '/' + PAGE + '?' + new URLSearchParams({ mute: '1', debug: '1', lb: LB, ...q }).toString();
 async function open(page, q) {
@@ -102,13 +115,17 @@ async function clickable(page, sels, label, min = 1) {
   assert(r.seen >= min && !r.bad.length, label + ' : contrôles en partie non cliquables (' + r.seen + ' vérifiés) :\n  ' + r.bad.join('\n  '));
 }
 /* fantômes : aucun élément invisible (opacité cumulée quasi nulle) ne doit recevoir de clic */
-async function noGhost(page, label) {
-  const g = await page.evaluate(() => { const out = []; for (const e of document.body.querySelectorAll('*')) { const cs = getComputedStyle(e); if (cs.pointerEvents === 'none' || cs.visibility !== 'visible' || cs.display === 'none' || /blink/.test(cs.animationName)) continue;
+async function noGhost(page, label, ms = 12000) {
+  /* un fondu en cours n'est pas un fantôme (très long en rendu logiciel) : seul ce qui reste invisible et cliquable après ms fait échouer */
+  const t0 = Date.now(); let g = await ghosts(page); while (g.length && Date.now() - t0 < ms) { await page.waitForTimeout(400); g = await ghosts(page); }
+  assert(!g.length, label + ' : éléments invisibles qui reçoivent les clics : ' + g.join(', '));
+}
+function ghosts(page) {
+  return page.evaluate(() => { const out = []; for (const e of document.body.querySelectorAll('*')) { const cs = getComputedStyle(e); if (cs.pointerEvents === 'none' || cs.visibility !== 'visible' || cs.display === 'none' || /blink/.test(cs.animationName)) continue;
     const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
     let op = 1; for (let q = e; q && q !== document.body; q = q.parentElement) op *= +getComputedStyle(q).opacity; if (op > 0.05) continue;
     const t = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)));
     if (t && (t === e || e.contains(t))) out.push((e.id ? '#' + e.id : e.tagName) + '.' + String(e.className).split(' ')[0]); } return out; });
-  assert(!g.length, label + ' : éléments invisibles qui reçoivent les clics : ' + g.join(', '));
 }
 /* comme après un vrai message en jeu (pêcheur, story) : le toast éteint garde son texte et sa place */
 const toastTrace = page => page.evaluate(() => { const t = document.getElementById('toast'); t.textContent = '🎣 Le pêcheur : « Belle prise ! Allez, je te ramène au bord. » 📲 Image enregistrée'; t.classList.remove('on'); });
@@ -175,7 +192,8 @@ test('accueil avec données : top 3 du jour dans l\'encart', async () => {
 test('garage Carve : bouton 🏆 Classement et classement du jour', async () => {
   const ctx = await newCtx('garage'), page = await ctx.newPage();
   await open(page, { lang: 'fr' });
-  await page.click('#tabs [data-k=carve]');
+  /* ce bouton bouge sans arrêt (animation d'appel) : vrai clic souris, sans attendre qu'il s'immobilise ; la suite vérifie que la page Carve s'ouvre */
+  await page.click('#tabs [data-k=carve]', { force: true });
   await page.waitForSelector('#lbb', { state: 'visible', timeout: 10000 });
   assert(/Classement/.test(await page.locator('#lbb').innerText()), 'bouton « Classement » absent');
   await page.click('#lbb');
@@ -256,17 +274,17 @@ for (const vp of [[1920, 910], [1280, 800], [1024, 768]]) test('réglages ' + vp
   await open(page, { lang: 'fr' });
   await noGhost(page, 'accueil');
   await page.evaluate(() => document.querySelector('#tabs [data-k=carve]').click());
-  await page.waitForSelector('#lbside:not(.hide)', { timeout: 15000 });
+  await page.waitForSelector('#lbb', { state: 'visible', timeout: 15000 });
   await toastTrace(page);
   /* la bulle de la Prof apparaît en fondu : on attend la fin de l'animation d'entrée */
   await page.waitForTimeout(2500);
   await noGhost(page, 'garage');
-  await clickable(page, ['#prev', '#next', '#setb', '#lbb', '#test', '#lbside button'], 'garage', 4);
-  await page.click('#setb');
-  await page.waitForSelector('#lbside.hide', { state: 'attached', timeout: 3000 });
+  await clickable(page, ['#prev', '#next', '#gmoreb', '#lbb', '#duob'], 'garage', 5);
+  await page.click('#gmoreb'); await clickable(page, ['#gmenu > *'], 'menu ⋯', 4);
+  await page.click('#setb'); assert(await page.evaluate(() => document.getElementById('gmenu').classList.contains('hide') && document.body.classList.contains('showset')), 'le menu ⋯ ne se ferme pas ou les réglages ne s\'ouvrent pas');
   await clickable(page, ['.set button', '.set input', '.set select'], 'panneau de réglages ouvert', 6);
-  await page.click('#setb');
-  await page.waitForSelector('#lbside:not(.hide)', { timeout: 3000 });
+  await page.click('#gmoreb');
+  assert(await page.evaluate(() => !document.body.classList.contains('showset')), 'réglages pas refermés');
   await done(ctx, page);
 });
 
@@ -318,6 +336,9 @@ for (const [w, h] of [[750, 342], [568, 320]]) test('tactile ' + w + 'x' + h + '
   assert(v.haut > 0.7 && v.bas <= h && !v.pouces.length && !v.jauge && v.fil < 60, 'message ou compteur mal placé : ' + JSON.stringify(v));
   await play(page, 41000);
   await page.waitForTimeout(800);
+  if (!CHROME) {   /* le glissement réel du doigt n'est simulable que dans Chromium : ici, la carte doit au moins pouvoir défiler jusqu'en bas */
+    const e = await page.evaluate(() => { const c = document.getElementById('endc'); c.scrollTop = 1e5; return { top: c.scrollTop, max: c.scrollHeight - c.clientHeight, o: getComputedStyle(c).overflowY }; });
+    assert(e.max <= 0 || (e.top > e.max * 0.8 && /auto|scroll/.test(e.o)), 'la carte de fin ne défile pas : ' + JSON.stringify(e)); await done(ctx, page); return; }
   const cdp = await ctx.newCDPSession(page), x = w * 0.62, y = h * 0.75, touch = (type, dy) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: dy === null ? [] : [{ x, y: y - dy }] });
   await touch('touchStart', 0); for (let q = 1; q <= 12; q++) { await touch('touchMove', q * 15); await page.waitForTimeout(16); } await touch('touchEnd', null);
   await page.waitForTimeout(500);
@@ -327,6 +348,199 @@ for (const [w, h] of [[750, 342], [568, 320]]) test('tactile ' + w + 'x' + h + '
 });
 
 /* capture d'un joueur (23/12) : défi lancé depuis l'accueil, puis retour : la Prof et le garage s'affichaient l'un sur l'autre et cachaient « Tester dans la vague » */
+test('à plusieurs : même mer, l\'autre rider est affiché, chrono personnel, départ de l\'autre', async () => {
+  const ctx = await newCtx('plusieurs', { width: 900, height: 600 }), page = await ctx.newPage(), got = []; let sock = null;
+  /* faux relais en mémoire, avec un faux joueur qui renvoie nos propres positions décalées de 3 m (une deuxième fenêtre 3D serait trop lourde en rendu logiciel) */
+  await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { sock = ws; const say = o => ws.send(JSON.stringify(o)), rd = { at: Date.now() - 60000, seed: 7, H: 1 };
+    say({ k: 'room', room: 'testeau2', me: 'moimoi22', slot: 1, cc: 'FR', now: Date.now(), rd, ps: [{ id: 'fauxfaux', nm: 3, cc: 'IT', p: 'Testeur.Foil', d: { b: 'Inconnue', w: 'X' }, best: 50 }] });
+    ws.onMessage(msg => { const m = JSON.parse(msg); got.push(m.k); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'play') say({ k: 'go', rd });
+      else if (m.k === 's') say({ k: 's', f: 'fauxfaux', a: m.a.map(p => p.map((v, i) => i === 3 || i === 9 ? v + 3 : v)) }); }); });
+  await open(page, { lang: 'fr', mode: 'carve', duosrv: 'ws://localhost:9' });
+  assert(!(await page.evaluate(() => !!window.__DUO)), 'le module est chargé avant le clic');
+  await page.locator('#duob').click(); await page.waitForFunction(() => window.__DUO && window.__DUO.code, null, { timeout: 20000 });
+  assert(/@Testeur\.Foil/.test(await page.locator('.duop').innerText()), 'le nom du classement n\'est pas affiché');
+  await page.locator('.duop .m').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.duo && t.fN !== undefined; }, null, { timeout: 20000 });
+  assert((await page.evaluate(() => window.__dockTest().fT)) > 1055, 'la mer commune n\'est pas reprise en route');
+  assert((await page.locator('#ntime').textContent()) === '2:00', 'le chrono n\'est pas personnel');
+  await page.waitForFunction(() => [...window.__DUO.ps.values()].some(q => q.opp && q.V.foil.visible), null, { timeout: 30000 });
+  sock.send(JSON.stringify({ k: 'out', id: 'fauxfaux' })); await page.waitForFunction(() => window.__DUO.ps.size === 0, null, { timeout: 15000 });
+  assert(got.includes('s'), 'aucune position envoyée');
+  assert(await page.evaluate(() => { const D = window.__dockDEFI(), t = window.__dockTest(), O = window.__dockDefiOf(new Date().toISOString().slice(0, 10)); return D.duo && D.seed === O.seed && D.wave === O.wave && t.defi === D.day && !!t.lb; }), 'la partie multijoueur doit être le défi du jour, comptée au classement');
+  await page.locator('#tback').click(); await page.waitForFunction(() => !window.__dockTest(), null, { timeout: 15000 });
+  await done(ctx, page);
+});
+
+test('à plusieurs : départ en un clic dès la 2e fois, et en solo si le serveur est plein', async () => {
+  const ctx = await newCtx('plusieurs-plein', { width: 900, height: 600 }), page = await ctx.newPage();
+  await ctx.addInitScript(() => localStorage.setItem('dock-duo-vu', '1'));
+  await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => ws.send(JSON.stringify({ k: 'no', why: 'busy' })));
+  await open(page, { lang: 'fr', mode: 'carve', duosrv: 'ws://localhost:9' });
+  assert(/Multijoueur/.test(await page.locator('#duob').innerText()) && !(await page.locator('#test').isVisible()), 'Multijoueur doit être le seul gros bouton en Carve');
+  await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && !t.duo; }, null, { timeout: 20000 });
+  assert(await page.evaluate(() => !!window.__dockDEFI() && !window.__dockDEFI().duo), 'le solo de secours doit être le défi du jour');
+  await done(ctx, page);
+});
+
+/* pannes du serveur multijoueur : la partie en cours continue et son score est publié au classement du jour (faux relais et faux classement) */
+for (const [panne, tag, casse] of [
+  ['serveur qui tombe', 'coupure', (ws, say) => ws.close({ code: 1011 })],
+  ['limite du jour atteinte', 'limite', (ws, say) => { say({ k: 'no', why: 'day' }); ws.close({ code: 4001 }); }]
+]) test('à plusieurs, panne en pleine partie (' + panne + ') : la partie continue, le score est publié', async () => {
+  const ctx = await newCtx('panne-' + tag, { width: 900, height: 600 }), page = await ctx.newPage(), nom = 'panne.' + tag; let sock = null, mort = false;
+  await ctx.addInitScript(n => { localStorage.setItem('dock-duo-vu', '1'); localStorage.setItem('dock-lb-pseudo', n); }, nom);
+  await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { if (mort) { ws.close({ code: 1011 }); return; } sock = ws; const say = o => ws.send(JSON.stringify(o));
+    say({ k: 'room', room: 'testeau2', me: 'moimoi22', slot: 0, cc: 'FR', now: Date.now(), rd: null, ps: [] });
+    ws.onMessage(msg => { const m = JSON.parse(msg); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'play') say({ k: 'go', rd: { at: Date.now() + 200, seed: 7, H: 1 } }); }); });
+  await open(page, { lang: 'fr', mode: 'carve', duosrv: 'ws://localhost:9' });
+  await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.duo && t.fN !== undefined && t.lb && t.lb.tk; }, null, { timeout: 20000 });
+  mort = true; casse(sock, o => sock.send(JSON.stringify(o)));
+  const f0 = await page.evaluate(() => window.__dockTest().fN); await page.waitForTimeout(1500);
+  assert(await page.evaluate(f => { const t = window.__dockTest(); return t && !t.done && t.fN > f + 500; }, f0), 'la partie s\'arrête avec le serveur');
+  await play(page, 43000); await waitLbo(page, /Score envoyé/, 15000);
+  const top = await (await fetch(LB + '/top?n=50')).json(); assert(top.rows.some(r => r.pseudo === nom && r.score >= 43000), 'score absent du classement : ' + JSON.stringify(top.rows.map(r => r.pseudo)));
+  /* serveur toujours en panne : « Encore » repart quand même, en solo */
+  await page.locator('#eagain').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && !t.done && !t.duo && t.defi; }, null, { timeout: 25000 });
+  await done(ctx, page);
+});
+
+test('à plusieurs, parties à la suite : « Encore », retour au garage, puis « Jouer le défi » depuis le classement', async () => {
+  const ctx = await newCtx('a-la-suite', { width: 1400, height: 800 }), page = await ctx.newPage(); let departs = 0;
+  await ctx.addInitScript(() => { localStorage.setItem('dock-duo-vu', '1'); localStorage.setItem('dock-lb-pseudo', 'a.la.suite'); });
+  await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { const say = o => ws.send(JSON.stringify(o));
+    say({ k: 'room', room: 'testeau2', me: 'moimoi22', slot: 0, cc: 'FR', now: Date.now(), rd: null, ps: [] });
+    ws.onMessage(msg => { const m = JSON.parse(msg); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'play') { departs++; say({ k: 'go', rd: { at: Date.now() + 200, seed: 7, H: 1 } }); } }); });
+  const vol = n => page.waitForFunction(() => { const t = window.__dockTest(); return t && !t.done && t.duo && t.fN !== undefined; }, null, { timeout: 20000 }).then(() => assert(departs === n, 'départs vus par le serveur : ' + departs + ' au lieu de ' + n));
+  await open(page, { lang: 'fr', mode: 'carve', duosrv: 'ws://localhost:9' });
+  await page.locator('#duob').click(); await vol(1); await play(page, 31000);
+  await page.locator('#eagain').click(); await vol(2);
+  await page.locator('#tback').click(); await page.waitForFunction(() => !window.__dockTest()); await page.locator('.duop .m').click(); await vol(3); await play(page, 32000);
+  await page.locator('#emenu').click(); await page.waitForFunction(() => !window.__dockTest()); await page.locator('.duop button').last().click(); await page.locator('#lbb').click(); await page.locator('#lbplay').click(); await vol(4);
+  await done(ctx, page);
+});
+
+/* faux relais en mémoire : R.recus = messages du jeu, R.sock = liaison en cours, R.departs = départs ; opts.rd : mer donnée au départ */
+async function relais(ctx) {
+  const R = { recus: [], departs: 0, liaisons: 0, sock: null, rd: null }; R.dis = o => R.sock.send(typeof o === 'string' ? o : JSON.stringify(o));
+  await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { R.sock = ws; R.liaisons++; const say = o => ws.send(JSON.stringify(o));
+    say({ k: 'room', room: 'testeau2', me: 'moimoi22', slot: 0, cc: 'FR', now: Date.now(), rd: R.rd, ps: [{ id: 'fauxfaux', nm: 3, cc: 'IT', d: { b: 'Inconnue', w: 'X' }, best: 0 }] });
+    ws.onMessage(msg => { const m = JSON.parse(msg); R.recus.push(m.k); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'play') { R.departs++; R.rd = R.rd || { at: Date.now() + 200, seed: 7, H: 1 }; say({ k: 'go', rd: R.rd }); } }); });
+  return R;
+}
+const dejaVu = ctx => ctx.addInitScript(() => { try { localStorage.setItem('dock-duo-vu', '1'); } catch (e) {} });
+const enVol = (page, duo, ms = 25000) => page.waitForFunction(d => { const t = window.__dockTest(); return t && !t.done && t.fN !== undefined && !!t.duo === d; }, duo, { timeout: ms });
+const DUO_Q = { mode: 'carve', duosrv: 'ws://localhost:9' };
+
+/* Safari ignore <base> pour import() : dans /en/, le module multijoueur était introuvable et tout le monde jouait en solo */
+for (const l of ['en', 'es', 'it', 'de']) test('à plusieurs, page /' + l + '/ : le module se charge et la partie part en multijoueur', async () => {
+  const ctx = await newCtx('plusieurs-' + l, { width: 900, height: 600 }), page = await ctx.newPage(), bad = [];
+  page.on('response', r => { if (r.url().startsWith(SITE) && r.status() >= 400 && !/favicon/.test(r.url())) bad.push(r.url()); });
+  await dejaVu(ctx); await relais(ctx);
+  await page.goto(url(DUO_Q).replace('/' + PAGE, '/' + l + '/' + PAGE)); await page.waitForSelector('#boot', { state: 'detached', timeout: 60000 });
+  await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.fN !== undefined; }, null, { timeout: 25000 });
+  assert(await page.evaluate(() => window.__dockTest().duo), 'partie en solo au lieu du multijoueur'); assert(!bad.length, 'fichiers absents : ' + bad.join(', '));
+  await done(ctx, page);
+});
+
+test('à plusieurs, réseau coupé quelques secondes : la même partie reprend en multijoueur', async () => {
+  const ctx = await newCtx('coupure-breve', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true);
+  const positions = async quand => { R.recus.length = 0; const t = Date.now(); while (!R.recus.includes('s') && Date.now() - t < 20000) await page.waitForTimeout(100); assert(R.recus.includes('s'), 'aucune position envoyée ' + quand + ' la coupure'); };
+  await positions('avant');
+  await page.evaluate(() => { window.__dockTest().memePartie = 1; }); await R.sock.close({ code: 1011 });
+  const t0 = Date.now(); while ((R.liaisons < 2 || R.departs < 2) && Date.now() - t0 < 20000) await page.waitForTimeout(100);
+  assert(R.liaisons === 2 && R.departs === 2, 'pas de reconnexion : ' + R.liaisons + ' liaison(s), ' + R.departs + ' départ(s)');
+  await positions('après');
+  assert(await page.evaluate(() => { const t = window.__dockTest(); return t && t.memePartie === 1 && !t.done && t.duo; }), 'la partie a été relancée ou arrêtée par la coupure');
+  await done(ctx, page);
+});
+
+test('à plusieurs, messages abîmés ou malveillants du réseau : ignorés, la partie continue', async () => {
+  const ctx = await newCtx('messages-abimes', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); const P = 24, pose = (v, t = Date.now()) => [t, 1, ...Array(P - 2).fill(v)];
+  for (const m of ['', 'pas du json', 'null', '[]', '42', '{"k":null}', { k: 'in' }, { k: 'in', p: { id: '<img src=x onerror=alert(1)>', nm: 1 } }, { k: 'in', p: { id: 'autreaut', nm: 'x', cc: '<b>', p: '<img src=x onerror="window.__xss=1">', d: { b: 'Alpine Foil', w: 'x' }, best: 'NaN' } },
+    { k: 'play', f: 'fauxfaux', d: { b: 'Marque inconnue', w: 'Aile inconnue' } }, { k: 's', f: 'fauxfaux', a: [pose(null)] }, { k: 's', f: 'fauxfaux', a: [pose('x')] }, { k: 's', f: 'fauxfaux', a: [pose(1e300)] }, { k: 's', f: 'fauxfaux', a: [pose(0.5, Date.now() + 9e6)] }, { k: 's', f: 'fauxfaux', a: 'x' }, { k: 's', f: 'inconnu1', a: [pose(1)] },
+    { k: 'fin', f: 'fauxfaux', s: 1e99 }, { k: 'fin', f: 'fauxfaux', s: 'beaucoup' }, { k: 'e', f: 'fauxfaux', i: 99 }, { k: 'pong', t: 'x', r: null }, { k: 'go', rd: { at: 'x', seed: -1, H: 99 } }, { k: 'go' }, { k: 'no', why: 'inconnu' }, { k: 'nom', id: 'fauxfaux', p: '<script>' }]) R.dis(m);
+  const f0 = await page.evaluate(() => window.__dockTest().fN); await page.waitForTimeout(2500);
+  const e = await page.evaluate(() => { const t = window.__dockTest(); return { ok: !!t && t.duo && !t.done, f: t && t.fN, fini: t && [t.x, t.z, t.v, t.score].every(Number.isFinite), xss: window.__xss, img: document.querySelectorAll('.duop img, .duot img, #toast img').length }; });
+  assert(e.ok && e.f > f0 && e.fini && !e.xss && !e.img, 'partie abîmée : ' + JSON.stringify(e));
+  await done(ctx, page);
+});
+
+test('à plusieurs, triple clic impatient : un seul départ', async () => {
+  const ctx = await newCtx('triple-clic', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.evaluate(() => { const b = document.getElementById('duob'); b.click(); b.click(); b.click(); }); await enVol(page, true); await page.waitForTimeout(1500);
+  assert(R.departs === 1 && R.liaisons === 1, R.departs + ' départ(s), ' + R.liaisons + ' liaison(s)');
+  await done(ctx, page);
+});
+
+test('à plusieurs, téléphone debout puis couché : la partie est jouable', async () => {
+  const ctx = await newCtx('debout-couche', { width: 390, height: 844 }, false, true), page = await ctx.newPage(); await dejaVu(ctx); await relais(ctx);
+  /* comme sur iPhone : pas de plein écran (et Chromium refuse de changer la taille d'une fenêtre en plein écran) */
+  await ctx.addInitScript(() => { Element.prototype.requestFullscreen = undefined; });
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.evaluate(() => document.getElementById('duob').click()); await page.waitForFunction(() => window.__DUO && window.__DUO.code, null, { timeout: 20000 });
+  await page.setViewportSize({ width: 844, height: 390 }); await enVol(page, true);
+  await page.waitForFunction(() => document.getElementById('rot').classList.contains('hide'), null, { timeout: 15000 });
+  await play(page, 21000); await done(ctx, page);
+});
+
+test('module multijoueur introuvable : départ en solo quand même', async () => {
+  const ctx = await newCtx('module-absent', { width: 900, height: 600 }), page = await ctx.newPage(); ctx.panneVoulue = /dock-duo\.js/; await dejaVu(ctx);
+  await ctx.route(/dock-duo\.js/, r => r.abort()); await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, false);
+  assert(await page.evaluate(() => !!window.__dockTest().defi), 'le solo de secours doit être le défi du jour'); await done(ctx, page);
+});
+
+test('classement en panne : la partie se joue et la carte de fin s\'affiche avec un message', async () => {
+  const ctx = await newCtx('classement-panne', { width: 900, height: 600 }), page = await ctx.newPage(); ctx.panneVoulue = new RegExp(LB); await dejaVu(ctx); await relais(ctx);
+  await ctx.addInitScript(() => localStorage.setItem('dock-lb-pseudo', 'sans.classement')); await ctx.route(LB + '/**', r => r.abort());
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true);
+  await page.evaluate(() => { const t = window.__dockTest(); window.__dockFly(t.x || 0, (t.z || 0) - 12, 0.4); Object.assign(t, { manual: true, mt0: t.fN - 121000, score: 22000 }); });
+  await page.waitForSelector('#endc:not(.hide)', { timeout: 30000 }); await page.waitForFunction(() => ((document.querySelector('#elb .lbo') || {}).textContent || '').length > 5, null, { timeout: 20000 });
+  await clickable(page, ['#eshare', '#eagain', '#emenu'], 'carte de fin sans classement', 3); await done(ctx, page);
+});
+
+test('navigateur sans 3D : un message clair au lieu d\'un chargement sans fin', async () => {
+  const ctx = await newCtx('sans-3d', { width: 800, height: 500 }), page = await ctx.newPage(); ctx.panneVoulue = /webgl/i;
+  await ctx.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; });
+  for (const [l, mot] of [['fr', /afficher la 3D/], ['en', /cannot display 3D/], ['de', /kein 3D/]]) { await page.goto(url({ lang: l, mode: 'carve' })); await page.waitForSelector('#bootko', { timeout: 30000 }); assert(mot.test(await page.locator('#bootko').innerText()), 'message absent en ' + l); }
+  ctx.errors = ctx.errors.filter(e => !/webgl/i.test(e)); await done(ctx, page);
+});
+
+test('stockage du navigateur interdit (navigation privée) : le jeu se charge et se joue', async () => {
+  const ctx = await newCtx('stockage-interdit', { width: 900, height: 600 }), page = await ctx.newPage(); await relais(ctx);
+  await ctx.addInitScript(() => { for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, { get() { throw new DOMException('interdit', 'SecurityError'); } }); });
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await page.waitForFunction(() => window.__DUO && window.__DUO.code, null, { timeout: 20000 });
+  await page.locator('.duop .m').click(); await enVol(page, true); await done(ctx, page);
+});
+
+test('garage : 60 ailes à la suite, aucun « undefined » ni « NaN » affiché', async () => {
+  const ctx = await newCtx('ailes-suite', { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' });
+  const r = await page.evaluate(async () => { const vus = new Set(), bad = []; for (let i = 0; i < 60; i++) { const n = document.getElementById('next'); n.click(); await new Promise(z => setTimeout(z, 30)); const t = document.body.innerText; vus.add((document.getElementById('name') || document.body).innerText); const m = /[^\n]*(undefined|NaN|\[object)[^\n]*/.exec(t); if (m) bad.push(m[0].slice(0, 120)); } return { vus: vus.size, bad: [...new Set(bad)] }; });
+  assert(!r.bad.length, 'texte cassé : ' + r.bad.slice(0, 5).join(' | ')); assert(r.vus >= 5, 'les ailes ne changent pas (' + r.vus + ')'); await done(ctx, page);
+});
+
+test('score final : les objectifs validés à la fin comptent (carte, partie et classement identiques)', async () => {
+  const ctx = await newCtx('score-final', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); await relais(ctx); let envoi = null;
+  await ctx.addInitScript(() => localStorage.setItem('dock-lb-pseudo', 'score.final')); page.on('request', r => { if (r.method() === 'POST' && r.url() === LB + '/score') envoi = JSON.parse(r.postData()); });
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); await page.waitForFunction(() => window.__dockTest().lb.tk);
+  /* aucune chute et peu de pumps : au moins 2 objectifs de fin à 2 000 points */
+  await page.evaluate(() => { const t = window.__dockTest(); window.__dockFly(t.x || 0, (t.z || 0) - 12, 0.4); Object.assign(t, { manual: true, mt0: t.fN - 121000, score: 30000, pumps: 50, falls: 0, cols: 0, airT: 98 }); });
+  await waitLbo(page, /Score envoyé/, 30000);
+  const v = await page.evaluate(() => ({ carte: +document.getElementById('escore').textContent.replace(/\D/g, ''), partie: Math.round(window.__dockTest().score), payes: window.__dockTest().objPaid || [] }));
+  assert(['nofall', 'lowpump'].every(i => v.payes.includes(i)), 'objectifs de fin non validés : ' + JSON.stringify(v));
+  assert(v.carte === v.partie && v.carte >= 34000 && envoi && envoi.score === v.carte, 'scores différents : ' + JSON.stringify({ ...v, envoye: envoi && envoi.score }));
+  await done(ctx, page);
+});
+
+test('à plusieurs, serveur muet : départ en solo tout seul, score publié', async () => {
+  const ctx = await newCtx('panne-muet', { width: 900, height: 600 }), page = await ctx.newPage();
+  await ctx.addInitScript(() => { localStorage.setItem('dock-duo-vu', '1'); localStorage.setItem('dock-lb-pseudo', 'panne.muet'); });
+  await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, () => {});
+  await open(page, { lang: 'fr', mode: 'carve', duosrv: 'ws://localhost:9' });
+  await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && !t.duo && t.defi; }, null, { timeout: 25000 });
+  await play(page, 42000); await waitLbo(page, /Score envoyé/, 15000);
+  await done(ctx, page);
+});
+
 test('ordinateur : défi lancé depuis l\'accueil, retour au garage sans la Prof par-dessus', async () => {
   const ctx = await newCtx('ordi-retour', { width: 1600, height: 860 }), page = await ctx.newPage();
   await open(page, { lang: 'fr' });
@@ -335,7 +549,7 @@ test('ordinateur : défi lancé depuis l\'accueil, retour au garage sans la Prof
   await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.defi; }, null, { timeout: 15000 });
   assert(await page.evaluate(() => ['dlg', 'big'].every(i => document.getElementById(i).classList.contains('hide'))), 'la Prof de l\'accueil reste ouverte pendant la partie');
   await page.locator('#tback').click();
-  await clickable(page, ['#test', '#back', '#setb'], 'garage au retour du défi', 3);
+  await clickable(page, ['#duob', '#gmoreb', '#lbb'], 'garage au retour du défi', 3);
   assert(await page.evaluate(() => document.body.classList.contains('indock')), 'le garage n\'est pas remis en place');
   await done(ctx, page);
 });
@@ -356,7 +570,7 @@ test('garage : grille de toutes les marques, choix en un clic, Échap ferme', as
   await done(ctx, page);
 });
 
-test('ordinateur : pas de flèches en double, objectif fait effacé au bout de 10 s', async () => {
+test('ordinateur : pas de flèches en double, objectif fait affiché 4 s', async () => {
   const ctx = await newCtx('ordi-touches', { width: 1600, height: 860 }), page = await ctx.newPage();
   await open(page, { lang: 'fr', mode: 'carve' });
   assert(await page.locator('.sel .circ:visible').count() === 2, 'une seule paire de flèches attendue au garage');
@@ -364,10 +578,11 @@ test('ordinateur : pas de flèches en double, objectif fait effacé au bout de 1
   await page.waitForFunction(() => window.__dockTest(), null, { timeout: 15000 });
   assert(await page.locator('#tkeys kbd').count() === 0, 'touches répétées en haut au départ');
   assert(/␣/.test(await page.locator('#tp').textContent()), 'la barre d\'espace doit être indiquée sur le bouton du bas');
-  await page.evaluate(() => { const t = window.__dockTest(); window.__dockFly(t.x || 0, (t.z || 0) - 12, 0.4); Object.assign(t, { manual: true, mt0: performance.now(), score: 5200 }); });
-  await page.waitForSelector('#ofeed div', { timeout: 15000 }); await page.waitForTimeout(7000);
-  assert(await page.locator('#ofeed div:not(.gone)').count() > 0, 'objectif effacé trop tôt');
-  await page.waitForFunction(() => ![...document.querySelectorAll('#ofeed div')].some(d => /5.000/.test(d.textContent)), null, { timeout: 12000 });
+  /* durée mesurée dans la page, de l'apparition au retrait */
+  await page.evaluate(() => { window.__of = []; const vu = new Map(); new MutationObserver(l => l.forEach(m => { m.addedNodes.forEach(n => vu.set(n, performance.now())); m.removedNodes.forEach(n => vu.has(n) && window.__of.push(Math.round(performance.now() - vu.get(n)))); })).observe(document.getElementById('ofeed'), { childList: true });
+    const t = window.__dockTest(); window.__dockFly(t.x || 0, (t.z || 0) - 12, 0.4); Object.assign(t, { manual: true, mt0: performance.now(), score: 5200 }); });
+  await page.waitForFunction(() => window.__of.length, null, { timeout: 45000 }); const ms = await page.evaluate(() => window.__of[0]);
+  assert(ms >= 3500 && ms < 9000, 'objectif fait affiché ' + ms + ' ms au lieu de 4 s environ');
   await done(ctx, page);
 });
 
@@ -378,8 +593,11 @@ async function done(ctx, page) {
   await ctx.tracing.stop().catch(() => {}); await ctx.close();
   assert(!errs.length, 'erreurs dans la console :\n  ' + errs.join('\n  '));
 }
+const units = [...new Set(tests.map(t => t.name.startsWith('défi') ? 'défi' : t.name))], inLot = t => !LOT || units.indexOf(t.name.startsWith('défi') ? 'défi' : t.name) % LOT[1] === LOT[0] - 1;
+if (ARGS.includes('--list')) { for (const t of tests.filter(inLot)) console.log(t.name); process.exit(0); }
 let fails = 0;
 for (const t of tests) {
+  if (!inLot(t)) continue;
   if (ONLY && !new RegExp(ONLY).test(t.name)) continue;
   const t1 = Date.now();
   try { await t.fn(); console.log('OK    ' + t.name + '  (' + ((Date.now() - t1) / 1000).toFixed(1) + ' s)'); }
@@ -395,6 +613,6 @@ if (shared && shared.page && !shared.page.isClosed()) await shared.close().catch
 await browser.close();
 if (prodHits.length) { fails++; console.log('ÉCHEC garde prod : requêtes vers la prod bloquées\n      ' + prodHits.join('\n      ')); }
 else console.log('OK    garde prod : aucune requête vers workers.dev ni simulator.foil-house.com');
-console.log(`\n${tests.filter(t => !ONLY || new RegExp(ONLY).test(t.name)).length - fails + (prodHits.length ? 1 : 0)} scénario(s) OK, ${fails} échec(s), ${sec()}. Captures : _tests/out/`);
+console.log(`\n${tests.filter(t => inLot(t) && (!ONLY || new RegExp(ONLY).test(t.name))).length - fails + (prodHits.length ? 1 : 0)} scénario(s) OK, ${fails} échec(s), ${sec()}. Captures : _tests/out/`);
 site.close(); await mock.close();
 process.exit(fails ? 1 : 0);
