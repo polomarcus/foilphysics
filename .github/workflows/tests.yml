@@ -22,7 +22,7 @@ concurrency:
 jobs:
   tests:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -60,8 +60,9 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ matrix.nav }}-${{ runner.os }}-${{ hashFiles('_tests/package-lock.json') }}
+      # Firefox sans écran n'a pas la 3D sur ces machines : écran virtuel
       - name: E2E
-        run: npm run e2e -- --browser ${{ matrix.nav }} --lot ${{ matrix.lot }}/4
+        run: ${{ matrix.nav == 'firefox' && 'xvfb-run -a' || '' }} npm run e2e -- ${{ matrix.nav == 'firefox' && '--headed' || '' }} --browser ${{ matrix.nav }} --lot ${{ matrix.lot }}/4
       - name: Captures et traces en cas d'échec
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

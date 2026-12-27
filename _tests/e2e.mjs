@@ -46,6 +46,9 @@ await waitUp(SITE + '/dock.html'); await waitUp(LB + '/top');
 /* prodLike : page servie sous un nom d'hôte non local (dock-prod.example, résolu vers 127.0.0.1) pour vérifier ce que voit le vrai site */
 const PROD_HOST = 'dock-prod.example';
 const browser = NAV === 'webkit' ? await webkit.launch({ headless: !ARGS.includes('--headed') }) : NAV === 'firefox' ? await firefox.launch({ headless: !ARGS.includes('--headed'), firefoxUserPrefs: { 'webgl.force-enabled': true, 'media.autoplay.default': 0 } }) : await chromium.launch({ headless: !ARGS.includes('--headed'), ...(GPU ? { channel: 'chromium' } : {}), args: ['--host-resolver-rules=MAP ' + PROD_HOST + ' 127.0.0.1', ...(GPU ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+/* sans 3D, aucun scénario ne peut passer : on le dit tout de suite au lieu d'attendre chaque délai */
+{ const p = await browser.newPage(), g = await p.evaluate(() => { const x = document.createElement('canvas').getContext('webgl2'), e = x && x.getExtension('WEBGL_debug_renderer_info'); return x ? String(x.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : x.RENDERER)) : ''; }); await p.close();
+  if (!ARGS.includes('--list')) console.log(NAV + ' ' + browser.version() + ' · 3D : ' + (g || 'ABSENTE')); if (!g) { console.log('ÉCHEC ce navigateur n\'a pas la 3D (WebGL2) sur cette machine'); process.exit(1); } }
 const prodHits = [];
 async function newCtx(name, viewport = { width: 1280, height: 800 }, prodLike = false, touch = false) {
   const ctx = await browser.newContext({ viewport, acceptDownloads: true, locale: 'fr-FR', ...(touch ? { hasTouch: true, ...(NAV === 'firefox' ? {} : { isMobile: true }) } : {}) });
@@ -61,6 +64,8 @@ async function newCtx(name, viewport = { width: 1280, height: 800 }, prodLike = 
   await ctx.route(/goatcounter|gc\.zgo\.at/, r => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
   /* partage natif absent (comme sur un ordinateur) : l'image de story part en téléchargement, qu'on intercepte */
   await ctx.addInitScript(() => { try { Object.defineProperty(Navigator.prototype, 'canShare', { value: undefined, configurable: true }); } catch (e) {} });
+  /* plein écran : le Firefox de test prend alors la taille d'un écran d'ordinateur, pas celle du téléphone simulé (Chromium garde le plein écran) */
+  if (touch && !CHROME) await ctx.addInitScript(() => { Element.prototype.requestFullscreen = undefined; });
   ctx.errors = []; ctx.name = name;
   ctx.on('page', p => watch(ctx, p));
   return ctx;
@@ -469,6 +474,8 @@ test('à plusieurs, triple clic impatient : un seul départ', async () => {
 
 test('à plusieurs, téléphone debout puis couché : la partie est jouable', async () => {
   const ctx = await newCtx('debout-couche', { width: 390, height: 844 }, false, true), page = await ctx.newPage(); await dejaVu(ctx); await relais(ctx);
+  /* comme sur iPhone : pas de plein écran (et Chromium refuse de changer la taille d'une fenêtre en plein écran) */
+  await ctx.addInitScript(() => { Element.prototype.requestFullscreen = undefined; });
   await open(page, { lang: 'fr', ...DUO_Q }); await page.evaluate(() => document.getElementById('duob').click()); await page.waitForFunction(() => window.__DUO && window.__DUO.code, null, { timeout: 20000 });
   await page.setViewportSize({ width: 844, height: 390 }); await enVol(page, true);
   await page.waitForFunction(() => document.getElementById('rot').classList.contains('hide'), null, { timeout: 15000 });
@@ -490,6 +497,13 @@ test('classement en panne : la partie se joue et la carte de fin s\'affiche avec
   await clickable(page, ['#eshare', '#eagain', '#emenu'], 'carte de fin sans classement', 3); await done(ctx, page);
 });
 
+test('navigateur sans 3D : un message clair au lieu d\'un chargement sans fin', async () => {
+  const ctx = await newCtx('sans-3d', { width: 800, height: 500 }), page = await ctx.newPage(); ctx.panneVoulue = /webgl/i;
+  await ctx.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; });
+  for (const [l, mot] of [['fr', /afficher la 3D/], ['en', /cannot display 3D/], ['de', /kein 3D/]]) { await page.goto(url({ lang: l, mode: 'carve' })); await page.waitForSelector('#bootko', { timeout: 30000 }); assert(mot.test(await page.locator('#bootko').innerText()), 'message absent en ' + l); }
+  ctx.errors = ctx.errors.filter(e => !/webgl/i.test(e)); await done(ctx, page);
+});
+
 test('stockage du navigateur interdit (navigation privée) : le jeu se charge et se joue', async () => {
   const ctx = await newCtx('stockage-interdit', { width: 900, height: 600 }), page = await ctx.newPage(); await relais(ctx);
   await ctx.addInitScript(() => { for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, { get() { throw new DOMException('interdit', 'SecurityError'); } }); });
@@ -501,6 +515,19 @@ test('garage : 60 ailes à la suite, aucun « undefined » ni « NaN » affiché
   const ctx = await newCtx('ailes-suite', { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' });
   const r = await page.evaluate(async () => { const vus = new Set(), bad = []; for (let i = 0; i < 60; i++) { const n = document.getElementById('next'); n.click(); await new Promise(z => setTimeout(z, 30)); const t = document.body.innerText; vus.add((document.getElementById('name') || document.body).innerText); const m = /[^\n]*(undefined|NaN|\[object)[^\n]*/.exec(t); if (m) bad.push(m[0].slice(0, 120)); } return { vus: vus.size, bad: [...new Set(bad)] }; });
   assert(!r.bad.length, 'texte cassé : ' + r.bad.slice(0, 5).join(' | ')); assert(r.vus >= 5, 'les ailes ne changent pas (' + r.vus + ')'); await done(ctx, page);
+});
+
+test('score final : les objectifs validés à la fin comptent (carte, partie et classement identiques)', async () => {
+  const ctx = await newCtx('score-final', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); await relais(ctx); let envoi = null;
+  await ctx.addInitScript(() => localStorage.setItem('dock-lb-pseudo', 'score.final')); page.on('request', r => { if (r.method() === 'POST' && r.url() === LB + '/score') envoi = JSON.parse(r.postData()); });
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); await page.waitForFunction(() => window.__dockTest().lb.tk);
+  /* aucune chute et peu de pumps : au moins 2 objectifs de fin à 2 000 points */
+  await page.evaluate(() => { const t = window.__dockTest(); window.__dockFly(t.x || 0, (t.z || 0) - 12, 0.4); Object.assign(t, { manual: true, mt0: t.fN - 121000, score: 30000, pumps: 50, falls: 0, cols: 0, airT: 98 }); });
+  await waitLbo(page, /Score envoyé/, 30000);
+  const v = await page.evaluate(() => ({ carte: +document.getElementById('escore').textContent.replace(/\D/g, ''), partie: Math.round(window.__dockTest().score), payes: window.__dockTest().objPaid || [] }));
+  assert(['nofall', 'lowpump'].every(i => v.payes.includes(i)), 'objectifs de fin non validés : ' + JSON.stringify(v));
+  assert(v.carte === v.partie && v.carte >= 34000 && envoi && envoi.score === v.carte, 'scores différents : ' + JSON.stringify({ ...v, envoye: envoi && envoi.score }));
+  await done(ctx, page);
 });
 
 test('à plusieurs, serveur muet : départ en solo tout seul, score publié', async () => {
@@ -542,7 +569,7 @@ test('garage : grille de toutes les marques, choix en un clic, Échap ferme', as
   await done(ctx, page);
 });
 
-test('ordinateur : pas de flèches en double, objectif fait effacé au bout de 10 s', async () => {
+test('ordinateur : pas de flèches en double, objectif fait affiché 4 s', async () => {
   const ctx = await newCtx('ordi-touches', { width: 1600, height: 860 }), page = await ctx.newPage();
   await open(page, { lang: 'fr', mode: 'carve' });
   assert(await page.locator('.sel .circ:visible').count() === 2, 'une seule paire de flèches attendue au garage');
@@ -550,10 +577,11 @@ test('ordinateur : pas de flèches en double, objectif fait effacé au bout de 1
   await page.waitForFunction(() => window.__dockTest(), null, { timeout: 15000 });
   assert(await page.locator('#tkeys kbd').count() === 0, 'touches répétées en haut au départ');
   assert(/␣/.test(await page.locator('#tp').textContent()), 'la barre d\'espace doit être indiquée sur le bouton du bas');
-  await page.evaluate(() => { const t = window.__dockTest(); window.__dockFly(t.x || 0, (t.z || 0) - 12, 0.4); Object.assign(t, { manual: true, mt0: performance.now(), score: 5200 }); });
-  await page.waitForSelector('#ofeed div', { timeout: 15000 }); await page.waitForTimeout(7000);
-  assert(await page.locator('#ofeed div:not(.gone)').count() > 0, 'objectif effacé trop tôt');
-  await page.waitForFunction(() => ![...document.querySelectorAll('#ofeed div')].some(d => /5.000/.test(d.textContent)), null, { timeout: 12000 });
+  /* durée mesurée dans la page, de l'apparition au retrait */
+  await page.evaluate(() => { window.__of = []; const vu = new Map(); new MutationObserver(l => l.forEach(m => { m.addedNodes.forEach(n => vu.set(n, performance.now())); m.removedNodes.forEach(n => vu.has(n) && window.__of.push(Math.round(performance.now() - vu.get(n)))); })).observe(document.getElementById('ofeed'), { childList: true });
+    const t = window.__dockTest(); window.__dockFly(t.x || 0, (t.z || 0) - 12, 0.4); Object.assign(t, { manual: true, mt0: performance.now(), score: 5200 }); });
+  await page.waitForFunction(() => window.__of.length, null, { timeout: 45000 }); const ms = await page.evaluate(() => window.__of[0]);
+  assert(ms >= 3500 && ms < 9000, 'objectif fait affiché ' + ms + ' ms au lieu de 4 s environ');
   await done(ctx, page);
 });
 

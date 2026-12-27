@@ -613,7 +613,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .loupe:not(.on){width:min(260px, 24vw); height:104px;} @media (max-width:899px), (max-height:539px){ .loupe:not(.on){width:160px; height:80px;} }
   @media (min-width:900px) and (min-height:540px){ body.indock.statsup .statsbar{right:auto; width:min(560px, 44vw); background:rgba(11,18,34,.42);} body.indock.statsup .st .lab{display:flex; justify-content:space-between; font-size:.82rem !important;} body.indock.statsup .st .lab span{display:inline;} }
   /* objectif réussi : la carte suit le rider, à côté du maillot (retour Paul : « on a pas le temps de lire ») */
-  .ofeed.near{top:0 !important; bottom:auto !important; left:0 !important; max-width:min(300px, 38vw) !important; will-change:transform;} .ofeed.near div{font-size:1.02rem; padding:9px 13px; animation:ofin .4s ease-out, ofsoft .8s ease-out 5s forwards !important;} .ofeed.near div:nth-child(n+3){display:none;} @keyframes ofsoft{to{opacity:.6;}}
+  .ofeed.near{top:0 !important; bottom:auto !important; left:0 !important; max-width:min(300px, 38vw) !important; will-change:transform;} .ofeed.near div{font-size:1.02rem; padding:9px 13px; animation:ofin .4s ease-out, ofsoft .8s ease-out 2.7s forwards !important;} .ofeed.near div:nth-child(n+3){display:none;} @keyframes ofsoft{to{opacity:.6;}}
   body.touch .ofeed.near div{font-size:.82rem; padding:6px 10px;} body.touch .ofeed.near div:nth-child(n+2){display:none;} .ofeed.near div.gone{animation:none !important;}
 </style>
 <script>/* ?debug=1 (crochets __dock* des tests et des vidéos) : seulement en local (localhost, 127.0.0.1, [::1], *.localhost, *.test), jamais sur le vrai site */
@@ -644,7 +644,9 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
   var T = {fr: ['Chargement de la mer…', 'On gonfle la houle…', 'La Prof cherche son foil…', 'On cire l\'échelle Piouz…', 'Les dauphins arrivent…'], en: ['Loading the sea…', 'Pumping up the swell…', 'The Prof is looking for her foil…', 'Waxing the Piouz ladder…', 'Dolphins incoming…'], es: ['Cargando el mar…', 'Inflando el oleaje…', 'La Profe busca su foil…', 'Encerando la escalera Piouz…', 'Llegan los delfines…'], it: ['Carico il mare…', 'Gonfio l\'onda…', 'La Prof cerca il suo foil…', 'Incero la scala Piouz…', 'Arrivano i delfini…'], de: ['Das Meer lädt…', 'Die Dünung wird aufgepumpt…', 'Die Prof sucht ihr Foil…', 'Die Piouz-Leiter wird gewachst…', 'Delfine im Anmarsch…']}[L] || null;
   if(!T) T = ['Loading the sea…', 'Pumping up the swell…', 'The Prof is looking for her foil…', 'Waxing the Piouz ladder…', 'Dolphins incoming…'];
-  var t = document.getElementById('boottip'), i = 0; t.textContent = T[0]; var iv = setInterval(function(){ if(!document.getElementById('boot')) return clearInterval(iv); i = (i + 1) % T.length; t.textContent = T[i]; }, 1400); })();</script>
+  var t = document.getElementById('boottip'), i = 0; t.textContent = T[0]; var iv = setInterval(function(){ if(!document.getElementById('boot')) return clearInterval(iv); i = (i + 1) % T.length; t.textContent = T[i]; }, 1400);
+  addEventListener('error', function(e){ if(!document.getElementById('boot') || !/webgl/i.test(e.message || '')) return; clearInterval(iv); b.querySelector('.bwave').style.display = b.querySelector('.bbar').style.display = 'none'; t.id = 'bootko'; t.style.cssText = 'max-width:30em;margin:14px auto;padding:0 16px;line-height:1.5;';
+    t.textContent = {fr: "Ton navigateur n'arrive pas à afficher la 3D. Mets-le à jour, active l'accélération matérielle dans ses réglages, ou essaie sur ton téléphone.", es: 'Tu navegador no puede mostrar el 3D. Actualízalo, activa la aceleración por hardware en sus ajustes o prueba con tu móvil.', it: "Il tuo browser non riesce a mostrare il 3D. Aggiornalo, attiva l'accelerazione hardware nelle impostazioni o prova con il telefono.", de: 'Dein Browser kann kein 3D anzeigen. Aktualisiere ihn, schalte die Hardwarebeschleunigung in den Einstellungen ein oder versuch es mit dem Handy.'}[L] || 'Your browser cannot display 3D. Update it, turn on hardware acceleration in its settings, or try on your phone.'; }); })();</script>
 <canvas id="scene"></canvas>
 <div class="hud top"><b>⚓ Le Dock</b><span>Carve · choisis ton aile comme dans un jeu de course</span></div>
 
@@ -2238,7 +2240,7 @@ function ofFollow(){ const F = $('ofeed'); if(VID || !test || test.done || !F.fi
     const w = F.offsetWidth, h = F.offsetHeight, x = Math.max(8, Math.min(innerWidth - w - 8, (OF_V.x + 1)/2*innerWidth)), y = Math.max(innerHeight*0.2, Math.min(innerHeight*0.62, (1 - OF_V.y)/2*innerHeight - h/2)); if(ofOn){ ofX += (x - ofX)*0.18; ofY += (y - ofY)*0.18; } else { ofX = x; ofY = y; } }
   else if(!ofOn){ ofX = innerWidth*0.56; ofY = innerHeight*0.35; }
   ofOn = true; F.classList.add('near'); F.style.transform = 'translate(' + ofX.toFixed(1) + 'px,' + ofY.toFixed(1) + 'px)'; }
-const objFeed = txt => { if(!VID && !ofOn) requestAnimationFrame(ofFollow); const d = document.createElement('div'); d.textContent = txt; $('ofeed').prepend(d); if(!VID) setTimeout(() => { d.classList.add('gone'); setTimeout(() => d.remove(), 600); }, 10000); };
+const objFeed = txt => { if(!VID && !ofOn) requestAnimationFrame(ofFollow); const d = document.createElement('div'); d.textContent = txt; $('ofeed').prepend(d); if(!VID) setTimeout(() => { d.classList.add('gone'); setTimeout(() => d.remove(), 500); }, 3500); };
 function objDone(id){ if(!test || (VID && !VID.obj) || !test.objList || !test.objList.includes(id)) return; gc('objectif/' + id); const saved = OBJ_SAVE[test.objKey] || (OBJ_SAVE[test.objKey] = []);
   const paid = test.objPaid || (test.objPaid = []), bonus = paid.includes(id) || /^s\d$/.test(id) ? 0 : id === 'pump' ? 20000 : id === 'foil' ? 10000 : ['surfer', 't360', 'secret', 'gate', 'rase', 'dolph', 'fished', 'paddle', 'lostb'].includes(id) ? 5000 : 2000;   // 💰 objectif (hors paliers de score) = points, une fois par session
   if(bonus){ paid.push(id); test.score += bonus; }
@@ -3184,13 +3186,15 @@ function sessionTick(now, el){
   const [n] = current(), sec = Math.round(air);
   $('tcap').textContent = '🏁 ' + fill(T.res3 || '{s} s · {t} · {vmax} km/h · {p}', {s: Math.round(test.airT || 0), t: test.turns, vmax: Math.round(test.vmax*3.6), p: test.pumps}) + ' · 💦 ' + test.falls;
   // carte de fin façon jeu de course : score, médaille, record par aile (mémorisé)
+  const rd = test.surf ? readScore() : 0; if(test.surf && rd >= 70 && air >= 60) objDone('read70');
+  if(!test.falls) objDone('nofall'); if(test.surf && test.pumps < 100) objDone('lowpump'); if(test.surf && !test.cols) objDone('nocol'); if(test.flat && (test.hr || 110) < 130) objDone('zen');
+  if(test.surf) OBJ.score.forEach((s, i) => { if(test.score >= s) objDone('s' + (i + 1)); });
   const sc = Math.round(test.score), key = BR[bi].n + ' ' + n, old = BEST[key] || 0, rec = sc > old;
   if(rec){ BEST[key] = sc; try{ localStorage.setItem('dock-best', JSON.stringify(BEST)); }catch(e){} }
   $('escore').textContent = sc.toLocaleString(LANG); $('emedal').textContent = MEDALS.find(([k]) => sc >= k)[1]; $('esl').textContent = T.pScore || 'SCORE';
   $('erec').textContent = rec ? (T.newBest || 'NEW BEST!') : fill(T.best || 'best {b}', {b: old.toLocaleString(LANG)}); $('erec').className = 'rec' + (rec ? '' : ' old');
-  const rd = test.surf ? readScore() : 0; if(test.surf && rd >= 70 && air >= 60) objDone('read70');
   $('eread').innerHTML = test.surf ? '🌊 ' + (T.readLbl || 'Lecture de houle') + ' ' + rd + '/100 <em>· ' + readWord(rd) + '</em>' : '';
-  if(!test.falls) objDone('nofall'); if(test.surf && test.pumps < 100) objDone('lowpump'); if(test.surf && !test.cols) objDone('nocol'); if(test.flat && (test.hr || 110) < 130) objDone('zen'); objEnd();
+  objEnd();
   { const sv = test.objList ? (OBJ_SAVE[test.objKey] || []) : [], dist = Math.round(test.dist || 0);
     test.share = {medal: $('emedal').textContent, label: test.flat ? (T.shDist || 'DISTANCE') : (T.pScore || 'SCORE'), value: test.flat ? dist.toLocaleString(LANG) + ' m' : sc.toLocaleString(LANG),
       rec: rec ? '🏆 ' + (T.newBest || 'NEW BEST!') : '', obj: test.objList ? '🎯 ' + test.objList.filter(id => sv.includes(id)).length + '/' + test.objList.length : '', read: test.surf ? '🌊 ' + (T.readShort || 'Houle') + ' ' + rd + '/100' : (test.flat ? '⭐ ' + sc.toLocaleString(LANG) + ' ' + (T.pts || 'pts') : '')}; }
