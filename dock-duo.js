@@ -67,11 +67,11 @@ body.duo.playing:not(.duofin) .duoe,body.duo.playing:not(.duofin) .duos{display:
     D.busy = true; H.start({t0: performance.now() + rd.at - shared(), H: rd.H, seed: rd.seed, tod: TODS[rd.seed % 3], dx}); D.busy = false; D.live = true; document.body.classList.remove('duofin'); document.body.classList.add('duo'); ui(); H.toast(H.touch ? T.go : T.go + ' · ' + T.keys); }
   const okRd = q => q && num(q.at, 1e14) && Math.abs(q.at - shared()) < 864e5 && Number.isInteger(q.seed) && WAVES.includes(q.H);
   /* ---------- liaison ---------- */
-  function join(code){ D.on = true; D.code = null; D.err = null; D.inv = false; D.rtt = 1e9; const L = D.link = makeNet(dsrv, code, 'id=' + KEY + '&nm=' + MY + (LOCAL && qs.get('cc') ? '&cc=' + qs.get('cc') : '')); L.on = recv;
+  function join(code){ D.on = true; document.body.classList.add('duoon'); D.code = null; D.err = null; D.inv = false; D.rtt = 1e9; const L = D.link = makeNet(dsrv, code, 'id=' + KEY + '&nm=' + MY + (LOCAL && qs.get('cc') ? '&cc=' + qs.get('cc') : '')); L.on = recv;
     L.down = (end, c) => { clearPs(); if(end && !D.err) D.err = c === 4002 ? 'idle' : 'off'; ui(); }; L.open(); D.iv = setInterval(tick1, 1000); ui(); }
   function tick1(){ if(D.live && !(++D.pi % 20)) ping(); }
   const ping = () => send({k: 'ping', t: mine()}); D.pi = 0;
-  function leave(){ if(!D.on) return; clearInterval(D.iv); D.link.close(); D.on = false; D.link = D.code = D.err = null; D.best = 0; clearPs(); if(bar){ bar.remove(); bar = null; } hide(); }
+  function leave(){ if(!D.on) return; clearInterval(D.iv); D.link.close(); D.on = false; document.body.classList.remove('duoon'); D.link = D.code = D.err = null; D.best = 0; clearPs(); if(bar){ bar.remove(); bar = null; } hide(); }
   addEventListener('pagehide', () => { if(D.on) D.link.close(); }); addEventListener('pageshow', e => { if(e.persisted && D.on){ if(D.live) $('tback').click(); const c = D.code; leave(); join(c); } });
   const gearOk = d => d && typeof d.b === 'string' && typeof d.w === 'string' ? {b: d.b, w: d.w} : null;
   function addP(q){ if(!q || !isId(q.id) || q.id === D.me || D.ps.size > 15) return null; const o = D.ps.get(q.id); if(o) drop(o); const p = {id: q.id, nm: Number.isInteger(q.nm) && q.nm >= 0 && q.nm < 256 ? q.nm : 0, cc: okCc(q.cc), p: okP(q.p), d: gearOk(q.d), best: num(q.best, 1e6) ? q.best : 0}; D.ps.set(p.id, p); reset(p); return p; }

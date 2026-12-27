@@ -256,17 +256,17 @@ for (const vp of [[1920, 910], [1280, 800], [1024, 768]]) test('réglages ' + vp
   await open(page, { lang: 'fr' });
   await noGhost(page, 'accueil');
   await page.evaluate(() => document.querySelector('#tabs [data-k=carve]').click());
-  await page.waitForSelector('#lbside:not(.hide)', { timeout: 15000 });
+  await page.waitForSelector('#lbb', { state: 'visible', timeout: 15000 });
   await toastTrace(page);
   /* la bulle de la Prof apparaît en fondu : on attend la fin de l'animation d'entrée */
   await page.waitForTimeout(2500);
   await noGhost(page, 'garage');
-  await clickable(page, ['#prev', '#next', '#setb', '#lbb', '#test', '#lbside button'], 'garage', 4);
-  await page.click('#setb');
-  await page.waitForSelector('#lbside.hide', { state: 'attached', timeout: 3000 });
+  await clickable(page, ['#prev', '#next', '#gmoreb', '#lbb', '#duob', '#test'], 'garage', 6);
+  await page.click('#gmoreb'); await clickable(page, ['#gmenu > *'], 'menu ⋯', 4);
+  await page.click('#setb'); assert(await page.evaluate(() => document.getElementById('gmenu').classList.contains('hide') && document.body.classList.contains('showset')), 'le menu ⋯ ne se ferme pas ou les réglages ne s\'ouvrent pas');
   await clickable(page, ['.set button', '.set input', '.set select'], 'panneau de réglages ouvert', 6);
-  await page.click('#setb');
-  await page.waitForSelector('#lbside:not(.hide)', { timeout: 3000 });
+  await page.click('#gmoreb'); await page.click('#setb');
+  assert(await page.evaluate(() => !document.body.classList.contains('showset')), 'réglages pas refermés');
   await done(ctx, page);
 });
 
@@ -356,7 +356,7 @@ test('ordinateur : défi lancé depuis l\'accueil, retour au garage sans la Prof
   await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.defi; }, null, { timeout: 15000 });
   assert(await page.evaluate(() => ['dlg', 'big'].every(i => document.getElementById(i).classList.contains('hide'))), 'la Prof de l\'accueil reste ouverte pendant la partie');
   await page.locator('#tback').click();
-  await clickable(page, ['#test', '#back', '#setb'], 'garage au retour du défi', 3);
+  await clickable(page, ['#test', '#gmoreb', '#lbb'], 'garage au retour du défi', 3);
   assert(await page.evaluate(() => document.body.classList.contains('indock')), 'le garage n\'est pas remis en place');
   await done(ctx, page);
 });
