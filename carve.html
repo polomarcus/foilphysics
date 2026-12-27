@@ -73,7 +73,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     font-size:.82rem; font-weight:700; text-decoration:none; display:flex; align-items:center; gap:7px; white-space:nowrap;}
   .tb-menu a:hover{background:var(--panel-2); color:var(--sky); border:none;}
   @media(max-width:680px){ .tb-menu{right:auto; left:50%; transform:translateX(-50%);} }
-  @media(max-width:680px){ .topbar{position:static; justify-content:center; background:none; border:none;} .tb-nav{flex-wrap:wrap; justify-content:center;} }
+  @media(max-width:680px), (max-height:500px){ .topbar{position:static; justify-content:center; background:none; border:none;} body main{padding-top:0;} .tb-nav{flex-wrap:wrap; justify-content:center;} }
 
   main{max-width:960px; margin:0 auto; padding:64px 16px 40px;}
   header{text-align:center; padding:24px 0 8px;}
@@ -3415,7 +3415,9 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
 
   // langue de départ : ?lang=fr|en|es|it > choix mémorisé > français
   let startLang = XL.fromUrl();
-  if(!startLang){ startLang = 'fr'; try{ const sv = localStorage.getItem('lcw-lang'); if(['en', 'es', 'it'].includes(sv)) startLang = sv; }catch(e){} }
+  if(!startLang){ startLang = 'fr'; try{ const sv = localStorage.getItem('lcw-lang'); if(['en', 'es', 'it'].includes(sv)) startLang = sv;
+    // 1re visite : la langue du navigateur, comme les autres pages (sauf pour les robots des moteurs de recherche)
+    else if(!sv && navigator.language && !/^fr/i.test(navigator.language) && !/bot|crawl|spider|slurp|lighthouse/i.test(navigator.userAgent)) startLang = /^es/i.test(navigator.language) ? 'es' : /^it/i.test(navigator.language) ? 'it' : 'en'; }catch(e){} }
   if(startLang !== 'fr') applyLang(startLang); else render();
 })();
 </script>
