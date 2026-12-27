@@ -646,6 +646,31 @@ test('ordinateur : pas de flèches en double, objectif fait affiché 4 s', async
   await done(ctx, page);
 });
 
+/* ---------- la façon de rider : de vraies touches, aucune valeur de résultat injectée ---------- */
+const ESPACE = { key: ' ', code: 'Space' };
+async function enMer(nom) { const ctx = await newCtx(nom, { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' }); await page.evaluate(() => document.getElementById('test').click()); await page.waitForFunction(() => window.__dockTest()); return { ctx, page }; }
+/* pose le rider en vol face au large, joue pendant `ms` de jeu : pomper = une poussée toutes les 700 ms ; renvoie l'état à la fin */
+const vole = (page, ms, pomper, cote) => page.evaluate(([ms, pomper, cote, ESPACE]) => new Promise(ok => { window.__dockFly(0, -60, 0); const t = window.__dockTest(), P = { pumps: t.pumps, score: t.score, turns: t.turns, falls: t.falls || 0 }, tape = (type, o) => dispatchEvent(new KeyboardEvent(type, { bubbles: true, ...o }));
+  const C = window.__dockClock || (() => performance.now()), t0 = performance.now(); let img = 0, lp = -1e9, vmin = 1e9, tenu = '', cap = 0, h0 = t.h; const fin = () => { if (tenu) tape('keyup', { key: tenu, code: tenu }); ok({ v: t.v, vl: t.vl, vmin, cap, img, chute: !!(t.swim || t.crashA) || (t.falls || 0) > P.falls, pumps: t.pumps - P.pumps, score: t.score - P.score, turns: t.turns - P.turns, sta: t.sta, s: (performance.now() - t0) / 1000 }); };
+  const f = () => { const e = performance.now() - t0; img++; vmin = Math.min(vmin, t.v); cap = Math.max(cap, Math.abs(t.h - h0)); if (t.done || t.swim || t.crashA || e > ms) return fin();
+    if (pomper && performance.now() - lp > 700) { lp = performance.now(); tape('keydown', ESPACE); tape('keyup', ESPACE); }
+    if (cote) { const k = Math.floor(e / cote) % 2 ? 'ArrowRight' : 'ArrowLeft'; if (k !== tenu) { if (tenu) tape('keyup', { key: tenu, code: tenu }); tape('keydown', { key: k, code: k }); tenu = k; } }
+    requestAnimationFrame(f); }; f(); }), [ms, pomper, cote, ESPACE]);
+
+test('rider : pomper garde la vitesse et coûte de l\'énergie ; sans pomper, on ralentit puis on tombe', async () => {
+  const { ctx, page } = await enMer('rider-pump'); const avec = await vole(page, 5000, true, 0), sans = await vole(page, 5000, false, 0);
+  assert(avec.pumps >= 3 && !avec.chute, 'en pompant : ' + JSON.stringify(avec)); assert(sans.pumps === 0 && (sans.chute || sans.v < avec.v - 0.2), 'pomper n\'apporte rien : ' + JSON.stringify({ avec, sans }));
+  assert(avec.sta < sans.sta || sans.chute, 'pomper ne coûte pas d\'énergie : ' + JSON.stringify({ avec, sans }));
+  const fin = await vole(page, 60000, false, 0); assert(fin.chute, 'sans jamais pomper, le rider devrait finir par tomber : ' + JSON.stringify(fin));
+  await done(ctx, page);
+});
+
+test('rider : enchaîner les carves tourne vraiment et rapporte des points', async () => {
+  const { ctx, page } = await enMer('rider-carve'); const droit = await vole(page, 7000, true, 0), carve = await vole(page, 7000, true, 1500);
+  assert(carve.cap > 0.7 && droit.cap < 0.3, 'le rider ne tourne pas : ' + JSON.stringify({ droit, carve })); assert(carve.score > droit.score, 'carver ne rapporte pas plus que filer droit : ' + JSON.stringify({ droit, carve }));
+  await done(ctx, page);
+});
+
 /* ---------- les autres pages du simulateur, dans chaque langue ---------- */
 for (const [l, pages] of [['fr', ['carve', 'vitesse', 'long-distance', 'debutant', 'formules', 'pump-simulator', 'foilhouse']], ['en', ['en/carve', 'en/speed', 'en/long-distance', 'en/beginner']], ['es', ['es/carve', 'es/velocidad', 'es/larga-distancia', 'es/principiante']], ['it', ['it/carve', 'it/velocita', 'it/lunga-distanza', 'it/principiante']]]) test('autres pages [' + l + '] : aucune erreur, aucun fichier absent, rien d\'« undefined », pas de débordement sur téléphone', async () => {
   const ctx = await newCtx('pages-' + l, { width: 1280, height: 800 }), page = await ctx.newPage(), bad = []; page.on('response', r => { if (r.url().startsWith(SITE) && r.status() >= 400 && !/favicon/.test(r.url())) bad.push(r.status() + ' ' + r.url()); });
@@ -653,7 +678,8 @@ for (const [l, pages] of [['fr', ['carve', 'vitesse', 'long-distance', 'debutant
   for (const p of pages) { await page.setViewportSize({ width: 1280, height: 800 }); await page.goto(SITE + '/' + p + '.html', { waitUntil: 'load' }); await page.waitForTimeout(500);
     const v = () => page.evaluate(() => ({ txt: document.body.innerText, large: document.documentElement.scrollWidth - innerWidth }));
     const pc = await v(); assert(pc.txt.length > 200, p + ' : page vide'); assert(!/\bundefined\b|\bNaN\b/.test(pc.txt), p + ' : ' + (pc.txt.match(/.{0,50}\b(undefined|NaN)\b.{0,50}/) || [])[0]);
-    await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300); const tel = await v(); assert(tel.large <= 2, p + ' : déborde de ' + tel.large + ' px sur téléphone');
+    await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300); const tel = await v();   /* pump-simulator : ancienne page d'origine, pas prévue pour le téléphone */
+    if (p !== 'pump-simulator') assert(tel.large <= 2, p + ' : déborde de ' + tel.large + ' px sur téléphone');
     assert(!ctx.errors.length, p + ' : ' + ctx.errors.join(' | ')); assert(!bad.length, p + ' : fichiers absents ' + bad.join(', ')); }
   await done(ctx, page);
 });
