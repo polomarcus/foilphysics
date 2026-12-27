@@ -78,9 +78,9 @@ function watch(ctx, page) {
   page.on('console', m => { const u = m.location().url || ''; if (m.type() !== 'error' || /favicon\.ico/.test(m.text() + u) || (u.startsWith(LB) && /status of 4\d\d/.test(m.text())) || (ctx.prodCalls && /workers\.dev/.test(u)) || (ctx.panneVoulue && ctx.panneVoulue.test(m.text() + ' ' + u))) return; ctx.errors.push('console: ' + m.text().slice(0, 300) + (u ? '  [' + u + ']' : '')); });
 }
 const url = (q = {}) => SITE + '/' + PAGE + '?' + new URLSearchParams({ mute: '1', debug: '1', lb: LB, ...q }).toString();
-async function open(page, q) {
+async function open(page, q, quand = 'load') {
   const u = url(q); if (!u.includes('lb=http%3A%2F%2Flocalhost%3A' + P0)) throw new Error('adresse sans mock : ' + u);
-  await page.goto(u, { waitUntil: 'load' });
+  await page.goto(u, { waitUntil: quand });
   /* une seule relance si le chargement reste bloqué (machine très lente) ; signalée dans le journal */
   try { await page.waitForSelector('#boot', { state: 'detached', timeout: 45000 }); }
   catch (e) { console.log('      (relance du chargement : bloqué après 45 s ; en cours : ' + [...(page.pending || [])].slice(0, 6).join(', ') + ')');
@@ -558,6 +558,65 @@ test('à plusieurs, triple clic impatient : un seul départ', async () => {
   const ctx = await newCtx('triple-clic', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
   await open(page, { lang: 'fr', ...DUO_Q }); await page.evaluate(() => { const b = document.getElementById('duob'); b.click(); b.click(); b.click(); }); await enVol(page, true); await page.waitForTimeout(1500);
   assert(R.departs === 1 && R.liaisons === 1, R.departs + ' départ(s), ' + R.liaisons + ' liaison(s)');
+  await done(ctx, page);
+});
+
+/* lien d'invitation sur un téléphone lent : un clic pendant le chargement du module ouvrait deux connexions, dont une chez des inconnus ; « Réessayer » partait aussi ailleurs */
+test('à plusieurs, lien d\'invitation : un clic pendant le chargement, puis « Réessayer » après une panne, mènent chez le pote', async () => {
+  const ctx = await newCtx('invitation', { width: 900, height: 600 }), page = await ctx.newPage(), vers = []; let sock = null, suite = null; const pret = new Promise(r => { suite = r; }); await dejaVu(ctx);
+  await ctx.route(/dock-duo\.js/, async r => { await pret; await r.continue(); });
+  await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { sock = ws; const say = o => ws.send(JSON.stringify(o)); vers.push(new URL(ws.url()).pathname);
+    say({ k: 'room', room: 'chezpote', me: 'moimoi22', slot: 1, cc: 'FR', now: Date.now(), rd: null, ps: [{ id: 'fauxfaux', nm: 3, cc: 'IT', best: 0 }] });
+    ws.onMessage(msg => { const m = JSON.parse(msg); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'play') say({ k: 'go', rd: { at: Date.now() + 200, seed: 7, H: 1 } }); }); });
+  await open(page, { lang: 'fr', ...DUO_Q, duo: 'chezpote' }, 'domcontentloaded'); /* Safari attend ce module pour « load » */
+  await page.locator('#duob').click(); suite(); await enVol(page, true); await page.waitForTimeout(1000);
+  assert(vers.join() === '/d/chezpote', 'connexions : ' + vers);
+  await page.locator('#tback').click(); await page.waitForFunction(() => !window.__dockTest(), null, { timeout: 15000 });
+  await sock.close({ code: 4002 }); await page.locator('.duop .m', { hasText: 'Réessayer' }).click({ timeout: 15000 }); await enVol(page, true);
+  assert(vers.join() === '/d/chezpote,/d/chezpote', 'après « Réessayer » : ' + vers);
+  await done(ctx, page);
+});
+
+/* un autre joueur qui lance des parties sans arrêt ne doit pas refaire le panneau : le clic en cours serait perdu */
+test('à plusieurs, panneau d\'attente : un joueur agité ne fait pas perdre le clic sur « À l\'eau »', async () => {
+  const ctx = await newCtx('panneau', { width: 900, height: 600 }), page = await ctx.newPage(); let say = null;
+  await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { say = o => ws.send(JSON.stringify(o)); say({ k: 'room', room: 'testeau2', me: 'moimoi22', slot: 1, cc: 'FR', now: Date.now(), rd: null, ps: [{ id: 'fauxfaux', nm: 3, cc: 'IT', best: 0 }] });
+    ws.onMessage(msg => { const m = JSON.parse(msg); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); }); });
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await page.locator('.duop .m').waitFor({ timeout: 20000 });
+  await page.evaluate(() => { window.__m = document.querySelector('.duop .m'); });
+  for (let i = 0; i < 5; i++) { say({ k: 'play', f: 'fauxfaux', d: { b: 'Alpine Foil', w: 'DW 1180' } }); say({ k: 'quit', f: 'fauxfaux' }); }
+  say({ k: 'play', f: 'fauxfaux', d: { b: 'Alpine Foil', w: 'DW 1180' } }); await page.waitForFunction(() => { const q = window.__DUO.ps.get('fauxfaux'); return q && q.d; }, null, { timeout: 15000 });
+  assert(await page.evaluate(() => window.__m.isConnected), 'le bouton a été remplacé');
+  await done(ctx, page);
+});
+
+/* réseau faible : un seul fichier manquant laissait l'écran de chargement tourner sans fin */
+for (const [quoi, fichier] of [['script du jeu', /dock-foil\.js/], ['petit fichier de three.js', /CopyShader\.js/], ['liste des ailes', /ailes\.js/]]) test('chargement raté (' + quoi + ') : le jeu le dit et propose de recharger', async () => {
+  const ctx = await newCtx('charge-' + fichier.source.slice(0, 5), { width: 844, height: 390 }), page = await ctx.newPage(); ctx.panneVoulue = /dock-foil|CopyShader|ailes|FOIL_WINGS|Failed to load|module|Load failed|import/i; let coupe = true;
+  await ctx.route(fichier, r => coupe ? r.abort() : r.continue());
+  await page.goto(url({ lang: 'en', mode: 'carve' }), { waitUntil: 'domcontentloaded' }); await page.locator('#bootre').waitFor({ timeout: 40000 });
+  assert(/connection is weak/.test(await page.locator('#boot').innerText()), 'texte : ' + await page.locator('#boot').innerText());
+  await page.screenshot({ path: path.join(OUT, 'chargement-rate.png') });
+  coupe = false; await page.locator('#bootre').click(); await page.waitForSelector('#boot', { state: 'detached', timeout: 60000 });
+  ctx.errors.length = 0; await done(ctx, page);
+});
+
+test('« Les détails : page … » : les 4 buts mènent à une page qui existe, dans la langue du jeu', async () => {
+  const ctx = await newCtx('liens-langue', { width: 900, height: 600 }), page = await ctx.newPage();
+  for (const [l, dir] of [['fr', ''], ['en', 'en/'], ['es', 'es/'], ['it', 'it/'], ['de', 'en/']]) { await open(page, { lang: l, mode: 'carve' });
+    const u = await page.evaluate(() => [...document.querySelectorAll('#tabs button')].map(b => { b.click(); return document.getElementById('cont').href; }));
+    assert(u.length === 4 && new Set(u).size === 4, l + ' : ' + u);
+    for (const x of u) { const q = new URL(x); assert(q.pathname.startsWith('/' + dir) && (dir || !/^\/(en|es|it)\//.test(q.pathname)), l + ' mène à ' + q.pathname); assert((await fetch(x)).status === 200, 'page absente : ' + x); } }
+  await done(ctx, page);
+});
+
+test('défi en solo, minuit UTC : « Retenter » passe au défi du nouveau jour', async () => {
+  const ctx = await newCtx('minuit', { width: 900, height: 600 }), page = await ctx.newPage();
+  await open(page, { lang: 'fr', mode: 'carve' }); await page.evaluate(() => { window.__dockDefiDay('2027-03-01'); window.__dockDefiStart(); });
+  await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.defi === '2027-03-01'; }, null, { timeout: 20000 });
+  await page.evaluate(() => { window.__dockDefiDay('2027-03-02'); document.getElementById('treplay').click(); });
+  await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.defi === '2027-03-02'; }, null, { timeout: 20000 });
+  assert(await page.evaluate(() => { const D = window.__dockDEFI(), O = window.__dockDefiOf('2027-03-02'); return D.day === '2027-03-02' && D.seed === O.seed && D.wave === O.wave; }), 'la mer du nouveau jour n\'est pas appliquée');
   await done(ctx, page);
 });
 
