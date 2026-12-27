@@ -1,6 +1,6 @@
 # 🤙 Foil House simulator: pump foil physics, made friendly
 
-**👉 [simulator.foil-house.com](https://simulator.foil-house.com/)** · [English](https://simulator.foil-house.com/en/) · [Español](https://simulator.foil-house.com/es/) · [Italiano](https://simulator.foil-house.com/it/)
+**👉 [simulator.foil-house.com](https://simulator.foil-house.com/)** · [English](https://simulator.foil-house.com/en/) · [Español](https://simulator.foil-house.com/es/dock.html) · [Italiano](https://simulator.foil-house.com/it/dock.html) · [Deutsch](https://simulator.foil-house.com/de/dock.html)
 
 ![Foil House simulator](og.png)
 
