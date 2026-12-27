@@ -43,9 +43,9 @@ jobs:
         run: npm ci --no-audit --no-fund --ignore-scripts
       - name: Contrôles statiques
         run: npm test
-      # vrai affichage dans un écran virtuel : Firefox n'a pas la 3D sans écran, et Chrome y dessine avec Mesa, plus rapide que son moteur logiciel
+      # Chrome et Firefox dans un écran virtuel : Firefox n'a pas la 3D sans écran, et Chrome y dessine avec Mesa, plus rapide que son moteur logiciel. Safari reste sans fenêtre (deux fois plus rapide)
       - name: E2E
-        run: xvfb-run -a npm run e2e -- --headed --mesa --browser ${{ matrix.nav }} --lot ${{ matrix.lot }}/4
+        run: xvfb-run -a npm run e2e -- ${{ matrix.nav != 'webkit' && '--headed --mesa' || '' }} --browser ${{ matrix.nav }} --lot ${{ matrix.lot }}/4
         env:
           HOME: /root
       - name: Captures et traces en cas d'échec
