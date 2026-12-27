@@ -2498,7 +2498,7 @@ function startTest(){ if(!VID && MODE === 'carve' && !DEFI) defiSetup(); else if
   plate.visible = ring.visible = pole.visible = false;
   $('nfswave').style.display = test.flat ? 'none' : ''; $('prhy').style.display = 'none'; $('plane').classList.add('hide'); test.beat0 = 0; $('prz').style.left = (100*(test.I - 0.14)/2.5) + '%'; $('prz').style.width = (100*0.28/2.5) + '%';
   if(DEFI && !VID && !DEFI.duo) defiBanner();
-  if(DEFI && !VID){ DEFI.rng = mulb(DEFI.seed); test.defi = DEFI.day; test.manual = true; if(DEFI.duo){ test.duo = true; test.didDemo = true; } else lbArm(test); clock.elapsedTime = 1000; } else test.defi = null;   // défi : même phase de houle au départ pour tout le monde
+  if(DEFI && !VID){ DEFI.rng = mulb(DEFI.seed); test.defi = DEFI.day; test.manual = true; if(DEFI.duo){ test.duo = true; test.didDemo = true; } lbArm(test); clock.elapsedTime = 1000; } else test.defi = null;   // défi : même phase de houle au départ pour tout le monde
   objStart(); if(!VID) beginTakeoff(); document.body.classList.add('playing');
   document.querySelectorAll('.sel,.right,.statsbar,.tabs,.go').forEach(e => e.classList.add('hide')); $('tip').classList.add('hide');
   $('tcap').textContent = fill(T.testCap, {n, k: T.turnKinds[m >= 55 ? 0 : m >= 35 ? 1 : 2]}) + (MODE === 'carve' ? ' · 🌊 ' + (((T.waveCards || [])[[0.5, 1, 1.75, 2.5].indexOf(ST.H)] || {}).n || '') + ' ' + (T.swells[[0.5, 1, 1.75, 2.5].indexOf(ST.H)] || '') : ''); setKeys('step'); $('pad').classList.remove('hide'); $('tenl').textContent = T.energy || '💪'; $('tstall').textContent = fill(T.stall || '< {v}', {v: Math.round(vs*3.6)}); $('tbar').classList.remove('hide');
@@ -2805,7 +2805,7 @@ $('lbb').onclick = () => { lbTab = 'day'; lbOpen(false); };
 $('lbx').onclick = () => $('lbm').classList.add('hide');
 $('lbm').addEventListener('click', e => { if(e.target === $('lbm')) $('lbm').classList.add('hide'); });
 $('lbtd').onclick = () => { lbTab = 'day'; lbList(); }; $('lbtw').onclick = () => { lbTab = 'week'; lbList(); }; $('lbta').onclick = () => { lbTab = 'all'; lbList(); };
-$('lbplay').onclick = () => defiStart();
+$('lbplay').onclick = () => { defiStart(null, true); if($('duob')) $('duob').click(); else playTest(); };   /* tout le monde joue en multijoueur */
 /* encart classement sur l'accueil (sous les 4 modes) et dans le garage Carve (sous la bulle de la Prof, à droite) :
    un seul GET /top par minute au plus (cache), rien si l'encart n'est pas affiché ou l'onglet caché, masqué hors ligne */
 /* n : échecs de suite. Un échec (réseau, téléphone lent) est retenté après 3, 6, 12… s, 60 s au plus ; un succès est gardé 60 s */
@@ -2862,7 +2862,7 @@ goSplit(); new MutationObserver(goSplit).observe(document.querySelector('.go'), 
 setInterval(lbSide, 1000); setInterval(lbChip, 1500);
 /* menu ⋯ : la Prof, réglages, comparer, toutes les ailes, page détaillée */
 { const go = document.querySelector('.go'), w = document.createElement('div'), b = document.createElement('button'), m = document.createElement('div'); w.className = 'gmore'; b.className = 'alt'; b.id = 'gmoreb'; b.type = 'button'; b.textContent = '⋯'; b.setAttribute('aria-expanded', 'false'); b.title = {fr: 'Plus d\'options', es: 'Más opciones', it: 'Altre opzioni', de: 'Mehr Optionen'}[LANG] || 'More options'; b.setAttribute('aria-label', b.title);
-  m.className = 'gmenu hide'; m.id = 'gmenu'; ['mine', 'fitall', 'setb', 'back', 'cont'].forEach(i => { $(i).classList.remove('alt'); m.appendChild($(i)); }); { const g = document.createElement('button'); g.type = 'button'; g.id = 'gsolo'; g.textContent = {fr: '🏆 Défi du jour, en solo', es: '🏆 Reto del día, solo', it: '🏆 Sfida del giorno, da solo', de: '🏆 Tages-Challenge, allein'}[LANG] || '🏆 Daily challenge, solo'; g.onclick = () => playTest(); m.prepend(g); } w.append(b, m); go.prepend(w); document.querySelector('.selbar').insertBefore($('q'), document.querySelector('.selbar .cat').nextSibling);
+  m.className = 'gmenu hide'; m.id = 'gmenu'; ['mine', 'fitall', 'setb', 'back', 'cont'].forEach(i => { $(i).classList.remove('alt'); m.appendChild($(i)); }); w.append(b, m); go.prepend(w); document.querySelector('.selbar').insertBefore($('q'), document.querySelector('.selbar .cat').nextSibling);
   const set = on => { m.classList.toggle('hide', !on); b.setAttribute('aria-expanded', on ? 'true' : 'false'); }; b.onclick = () => { if(document.body.classList.contains('showset')){ $('setb').click(); b.blur(); return; } set(m.classList.contains('hide')); b.blur(); }; m.addEventListener('click', () => set(false));
   addEventListener('pointerdown', e => { if(!w.contains(e.target)) set(false); }); addEventListener('keydown', e => { if(e.key === 'Escape' && !m.classList.contains('hide')){ set(false); b.focus(); } }); } document.addEventListener('visibilitychange', lbSide); addEventListener('resize', () => { LBS.key = ''; lbSide(); });
 addEventListener('keydown', e => { if(e.key === 'Escape' && !$('lbm').classList.contains('hide')) $('lbm').classList.add('hide'); });
@@ -2890,6 +2890,13 @@ if(DOCK_DBG) window.__SUBM = SUBM;
 // 🌊 la houle change pendant le run (retour Paul) : la vague choisie est celle du départ, puis toutes les 25 à 37 s elle forcit ou se calme
 // d'un cran (au plus un cran autour du choix), en douceur (0,25 m/s). Seule la hauteur varie : la vitesse des vagues reste (sinon elles « sauteraient »).
 const SWELL_LV = [0.5, 1, 1.75, 2.5];
+/* 👥 multijoueur : la houle du défi du jour, la même pour tout le plan d'eau. Elle suit un cycle de 2 min tiré du jour : quel que soit le moment du départ, une session voit le cycle entier, donc les scores se comparent */
+function duoSwell(){ const C = 120, K = DEFI.sw || (DEFI.sw = (() => { const r = mulb((DEFI.seed ^ 0x51ed270b) >>> 0), i = Math.max(0, SWELL_LV.indexOf(DEFI.wave)); let l = i, i0 = i, t = 25 + 8*r(), up = false;
+    if(DEFI.mod === 'huile'){ l = Math.max(0, i - 1); if(l === i) i0 = Math.min(SWELL_LV.length - 1, i + 1); t = 30; up = true; } if(DEFI.mod === 'serie'){ t = 60; up = true; }
+    const K = [[0, l]]; while(t < C - 8){ const o = up ? [Math.min(SWELL_LV.length - 1, l + 1)] : [l - 1, l + 1].filter(j => j >= 0 && j < SWELL_LV.length && Math.abs(j - i0) <= 1); up = false; const j = o[Math.floor(r()*o.length)]; if(j !== undefined && j !== l){ l = j; K.push([t, l]); } t += 25 + 12*r(); } return K; })());
+  const T1 = Math.max(0, test.fT - 1000), n = Math.floor(T1/C), c = T1 - n*C; let k = K.length - 1; while(k && K[k][0] > c) k--; const to = SWELL_LV[K[k][1]], from = k ? SWELL_LV[K[k - 1][1]] : n ? SWELL_LV[K[K.length - 1][1]] : to, id = n*100 + k;
+  const h = from + Math.sign(to - from)*Math.min(Math.abs(to - from), 0.25*(c - K[k][0])); seaU.H.value = 2*h; test.swM = swGain(h);
+  if(test.swId !== undefined && id !== test.swId && to !== from && !test.takeoff && !test.done){ const up = to > from; popUp(fill(up ? (T.swellUp || '🌊 La houle forcit : {h}') : (T.swellDown || '🌊 La houle se calme : {h}'), {h: T.swells[K[k][1]]})); beep(up ? 392 : 523, 0.25, 'sine', 0.12); } test.swId = id; }
 function swellTick(dt){ if(test.duo) return; const S = test.sw || (test.sw = defiSwell({h: ST.H, to: ST.H, next: 25 + 8*rnd(), i0: Math.max(0, SWELL_LV.indexOf(ST.H))}));
   S.next -= dt;
   if(S.next <= 0){ S.next = 25 + 12*rnd(); const i = SWELL_LV.indexOf(S.to), opts = S.up ? [Math.min(SWELL_LV.length - 1, i + 1)] : [i - 1, i + 1].filter(j => j >= 0 && j < SWELL_LV.length && Math.abs(j - S.i0) <= 1); S.up = false; if(opts[0] === i) opts.length = 0;
@@ -2920,6 +2927,7 @@ function testFrame(now){
   if(test.done){ if(test.swim) swimFrame(now); return; }
   if(test.crashA){ crashFrame(now); if(test.slalom && test.slalom.t0 && !test.done) slalomFrame(now, clock.elapsedTime); return; }
   if(test.swim){ swimFrame(now); if(test.slalom && test.slalom.t0 && slalomFrame(now, clock.elapsedTime)) return; if(!test.slalom && sessionTick(now, (now - test.t0)/1000)) return; if(now > test.respawnAt){ test.swim = null; swimmer.visible = false; beginTakeoff(); } return; }
+  if(test.duo) duoSwell();
   if(test.duo && test.takeoff && sessionTick(now, 0)) return;
   if(test.takeoff){ const dt0 = Math.max(0, Math.min(VID ? 0.2 : 0.05, (now - test.last)/1000)); test.last = now; takeoffFrame(now, dt0, clock.elapsedTime); if(test.slalom && test.slalom.t0) slalomFrame(now, clock.elapsedTime); return; }
   const dt = Math.max(0, Math.min(VID ? 0.2 : 0.05, (now - test.last)/1000)), el = (now - test.t0)/1000, t = clock.elapsedTime, {Rmin, tau} = test.L; test.last = Math.max(test.last, now);
@@ -3176,7 +3184,7 @@ function sessionTick(now, el){
   const [n] = current(), sec = Math.round(air);
   $('tcap').textContent = '🏁 ' + fill(T.res3 || '{s} s · {t} · {vmax} km/h · {p}', {s: Math.round(test.airT || 0), t: test.turns, vmax: Math.round(test.vmax*3.6), p: test.pumps}) + ' · 💦 ' + test.falls;
   // carte de fin façon jeu de course : score, médaille, record par aile (mémorisé)
-  const sc = Math.round(test.score), key = BR[bi].n + ' ' + n, old = BEST[key] || 0, rec = !test.duo && sc > old;
+  const sc = Math.round(test.score), key = BR[bi].n + ' ' + n, old = BEST[key] || 0, rec = sc > old;
   if(rec){ BEST[key] = sc; try{ localStorage.setItem('dock-best', JSON.stringify(BEST)); }catch(e){} }
   $('escore').textContent = sc.toLocaleString(LANG); $('emedal').textContent = MEDALS.find(([k]) => sc >= k)[1]; $('esl').textContent = T.pScore || 'SCORE';
   $('erec').textContent = rec ? (T.newBest || 'NEW BEST!') : fill(T.best || 'best {b}', {b: old.toLocaleString(LANG)}); $('erec').className = 'rec' + (rec ? '' : ' old');
@@ -3187,7 +3195,7 @@ function sessionTick(now, el){
     test.share = {medal: $('emedal').textContent, label: test.flat ? (T.shDist || 'DISTANCE') : (T.pScore || 'SCORE'), value: test.flat ? dist.toLocaleString(LANG) + ' m' : sc.toLocaleString(LANG),
       rec: rec ? '🏆 ' + (T.newBest || 'NEW BEST!') : '', obj: test.objList ? '🎯 ' + test.objList.filter(id => sv.includes(id)).length + '/' + test.objList.length : '', read: test.surf ? '🌊 ' + (T.readShort || 'Houle') + ' ' + rd + '/100' : (test.flat ? '⭐ ' + sc.toLocaleString(LANG) + ' ' + (T.pts || 'pts') : '')}; }
   $('eshare').textContent = T.shareBtn || '📲 Partager ma session'; $('eshare').style.display = VID ? 'none' : ''; endBtns();
-  endCard(T.endSession || '⏱ Fin de la session : 2 min de vol'); if(test.duo){ $('endc').classList.remove('defi'); $('elb').innerHTML = ''; DUO.end(sc); } else if(test.defi) lbEnd(sc, air); else { $('endc').classList.remove('defi'); $('eagain').classList.remove('main'); }
+  endCard(T.endSession || '⏱ Fin de la session : 2 min de vol'); if(test.defi){ lbEnd(sc, air); if(test.duo) DUO.end(sc); } else { $('endc').classList.remove('defi'); $('eagain').classList.remove('main'); }
   $('treplay').textContent = T.replay; $('treplay').classList.remove('hide2'); return true;
 }
 
@@ -3312,11 +3320,12 @@ const EGG = VID ? null : makeEgg({scene, cam, foil, rider, RID, piouz, makeHuman
 const EGG_GO = DOCK_DBG && (/[?&]egg=([1dg])\b/.exec(location.search) || [])[1], EGG_AN = {d: 1, g: -1}[EGG_GO] || 0.13; if(DOCK_DBG) window.__dockEGG = EGG;
 /* 👥 à plusieurs (dock-duo.js) : chargé seulement si on clique sur le bouton ou si on arrive par un lien ?duo= */
 function duoStart(c){ if(test) endTest(true); if(!$('dlg').classList.contains('hide') || MODE !== 'carve') enter('carve');
-  const D = Object.assign(defiOf('duo-' + c.seed), {wave: c.H, tod: c.tod, mod: 'aucun', period: 26}), prev = {H: ST.H, tod: TOD.k, period: SET.period, b: SRC.b.slice(), lost: SRC.lost.slice(), padz: SRC.pad.z, dur: SRC.dur, dolph: [DOLPH.cx, DOLPH.cz]};
-  DEFI = Object.assign({day: 'duo', duo: true, t0: c.t0, prev, rng: null}, D); defiApply(D); RUN_X = -0.9 + c.dx; piouz.position.x = c.dx; startTest(); gc('plusieurs'); }
-/* en Carve, on joue en ligne par défaut ; le défi du jour en solo reste derrière 🏆 et ⋯ (et prend le relais si le serveur ne répond pas) */
-function duoBtn(){ const b = $('duob'); if(!b) return; const on = MODE === 'carve'; b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; if($('gsolo')) $('gsolo').style.display = on ? '' : 'none'; }
-const duoLoad = () => duoLoad.p || (duoLoad.p = import('./dock-duo.js?v=20261227j').then(m => { DUO = m.makeDuo({scene, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, makeHuman, touch: TOUCH, who: () => ({p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}), prep: () => { audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
+  /* même mer que le défi du jour (houle, heure, bouées, dauphins) : le score va au classement comme avant */
+  const day = DEFI_DAY || c.day, D = defiOf(day), prev = DEFI ? DEFI.prev : {H: ST.H, tod: TOD.k, period: SET.period, b: SRC.b.slice(), lost: SRC.lost.slice(), padz: SRC.pad.z, dur: SRC.dur, dolph: [DOLPH.cx, DOLPH.cz]};
+  DEFI = Object.assign({day, duo: true, t0: c.t0, prev, rng: null, brand: BR[bi].n, wing: current()[0]}, D); defiApply(D); RUN_X = -0.9 + c.dx; piouz.position.x = c.dx; startTest(); gc('plusieurs'); }
+/* en Carve, on joue en ligne par défaut ; le solo ne sert que de secours (serveur plein ou qui ne répond pas) */
+function duoBtn(){ const b = $('duob'); if(!b) return; const on = MODE === 'carve'; b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; }
+const duoLoad = () => duoLoad.p || (duoLoad.p = import('./dock-duo.js?v=20261227l').then(m => { DUO = m.makeDuo({scene, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], shirt0: piouzFit(0).top, touch: TOUCH, who: () => ({p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}), prep: () => { audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
   actor: () => rider.visible ? RID : runner.visible ? RUN : swimmer.visible ? SWM : null, test: () => test, mode: () => MODE, wing: () => ({brand: BR[bi].n, w: current()}), wave: () => ST.H, brand: n => BR.find(b => b.n === n), start: duoStart, solo: () => playTest(), pump: () => pump(), beat: s => beatHit(s)}); if(DOCK_DBG) window.__DUO = DUO; return DUO; }).catch(e => { duoLoad.p = null; throw e; }));
 if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); duoLoad().then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 gl.setAnimationLoop(now => {

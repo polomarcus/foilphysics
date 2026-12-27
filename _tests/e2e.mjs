@@ -344,6 +344,7 @@ test('à plusieurs : même mer, l\'autre rider est affiché, chrono personnel, d
   await page.waitForFunction(() => [...window.__DUO.ps.values()].some(q => q.opp && q.V.foil.visible), null, { timeout: 30000 });
   sock.send(JSON.stringify({ k: 'out', id: 'fauxfaux' })); await page.waitForFunction(() => window.__DUO.ps.size === 0, null, { timeout: 15000 });
   assert(got.includes('s'), 'aucune position envoyée');
+  assert(await page.evaluate(() => { const D = window.__dockDEFI(), t = window.__dockTest(), O = window.__dockDefiOf(new Date().toISOString().slice(0, 10)); return D.duo && D.seed === O.seed && D.wave === O.wave && t.defi === D.day && !!t.lb; }), 'la partie multijoueur doit être le défi du jour, comptée au classement');
   await page.locator('#tback').click(); await page.waitForFunction(() => !window.__dockTest(), null, { timeout: 15000 });
   await done(ctx, page);
 });
@@ -355,7 +356,7 @@ test('à plusieurs : départ en un clic dès la 2e fois, et en solo si le serveu
   await open(page, { lang: 'fr', mode: 'carve', duosrv: 'ws://localhost:9' });
   assert(/Multijoueur/.test(await page.locator('#duob').innerText()) && !(await page.locator('#test').isVisible()), 'Multijoueur doit être le seul gros bouton en Carve');
   await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && !t.duo; }, null, { timeout: 20000 });
-  assert(await page.evaluate(() => !!window.__dockDEFI() && window.__dockDEFI().day !== 'duo'), 'le solo de secours doit être le défi du jour');
+  assert(await page.evaluate(() => !!window.__dockDEFI() && !window.__dockDEFI().duo), 'le solo de secours doit être le défi du jour');
   await done(ctx, page);
 });
 
