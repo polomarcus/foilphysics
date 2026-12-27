@@ -1,20 +1,37 @@
-# ⚡ Le Choc des Watts — pump foil physics, made friendly
+# 🤙 Foil House simulator: pump foil physics, made friendly
 
-**👉 [simulator.foil-house.com](https://simulator.foil-house.com/)** · [English version](https://simulator.foil-house.com/?lang=en)
+**👉 [simulator.foil-house.com](https://simulator.foil-house.com/)** · [English](https://simulator.foil-house.com/en/) · [Español](https://simulator.foil-house.com/es/dock.html) · [Italiano](https://simulator.foil-house.com/it/dock.html) · [Deutsch](https://simulator.foil-house.com/de/dock.html)
 
-![Le Choc des Watts](og.png)
+![Foil House simulator](og.png)
 
-Four educational, single-file pages that answer the questions every pump foiler asks —
-each one interactive, bilingual FR/EN, and honest about its numbers.
+A free browser game and a set of interactive pages that answer the questions every pump foiler
+asks. No account, no install, and honest about its numbers.
 
-## The three pages
+## 🎮 The Dock, the game
+
+**[Play it](https://simulator.foil-house.com/dock.html)** ([English](https://simulator.foil-house.com/en/dock.html)), on a phone or a computer.
+
+- **Pick your gear**: 385 real wings from 18 brands, drawn with their own boards and masts for the main ones. Lift, glide and
+  turning come from the same physics as the comparison pages.
+- **Dock start in rhythm, then pump**: head out to sea, turn around and link carves on the swell.
+- **Multiplayer by default**: one click and you share the water, the swell and the day's challenge
+  with whoever is there, up to 8 riders per spot. Each rider has a name, a flag and a jersey colour.
+  You send emojis, not text, and riders never collide. Alone on the water? Prof. Foil rides along as a ghost.
+  If the server is full or unreachable, the game carries on solo.
+- **Daily challenge**: same sea for everyone, one leaderboard, reset every day.
+- **Things to find**: a boost buoy, a lost board, dolphins, jellyfish, and what happens when you
+  go too far out (left, right or straight ahead).
+- In French, English, Spanish, Italian and German.
+
+## 📐 The pages
 
 | Page | Question | What you get |
 |---|---|---|
-| **[⚡ Le Choc des Watts](https://simulator.foil-house.com/)** (home) | *How do I fly **far**?* | Compare two real wings (~30 presets) — watts, **Wh/km**, power-vs-speed chart, drag breakdown, sensitivity analysis. The secret: wide span + light weight. |
-| **[🚀 La Course aux km/h](https://simulator.foil-house.com/vitesse.html)** | *How do I fly **fast**?* | Top-speed simulator (wing, profile, stab, mast, straps, your sprint watts), calibrated on real race speeds (30-38 km/h) and real race blades (AR ~10, ~11% thickness). Spoiler: the stab matters, and straps are the game changer. |
-| **[🎓 Bien débuter](https://simulator.foil-house.com/debutant.html)** | *How do I **learn**?* | Safety first, dock start explained with honest expectations (5-15 sessions), and a weight-based setup recommender calibrated on school-range size charts — big thick wing, big stab, short mast: the setup that forgives. |
-| **[🌊 Le Carve](https://simulator.foil-house.com/carve.html)** | *How do I **turn tight**?* | Maneuverability in the waves: roll inertia ∝ span², so a short span flips rail-to-rail fast. Compare wings (Axis Surge, Alpine RSX Carve…) on agility, drive and pivot. The price: short span kills glide. |
+| **[Long distance](https://simulator.foil-house.com/long-distance.html)** | *How do I fly **far**?* | Compare two real wings: watts, **Wh/km**, power-vs-speed chart, drag breakdown. The secret: wide span and light weight. |
+| **[Speed](https://simulator.foil-house.com/vitesse.html)** | *How do I fly **fast**?* | Top-speed simulator (wing, profile, stab, mast, straps, your sprint watts), calibrated on real race speeds (30-38 km/h), and a map of every wing. |
+| **[Carve](https://simulator.foil-house.com/carve.html)** | *How do I **turn tight**?* | Maneuverability in the waves: roll inertia grows with span², so a short span flips rail to rail fast. The price: less glide. |
+| **[Getting started](https://simulator.foil-house.com/debutant.html)** | *How do I **learn**?* | Safety first, the dock start explained with honest expectations, and a setup recommender based on your weight. |
+| **[Formulas](https://simulator.foil-house.com/formules.html)** | *Where do the numbers come from?* | Every formula, in plain words or for physicists, and what the model does not know. |
 
 ## The physics model (honesty first)
 
@@ -28,7 +45,7 @@ Steady flight (lift = weight), based on the
 - friction drag `D_fric = ½·ρ·v² · (area·C_D0 + mast + fuselage + stab)`;
 - rider power `P = (D_ind + D_fric) · v / η_pump`, with an **estimated** pumping efficiency
   that grows with aspect ratio (and straps: pulling on the upstroke ≈ +20%);
-- each page documents its own constants in its footer: the home page uses conservative
+- each page documents its own constants in its footer: the long distance page uses conservative
   cruise-context values, the speed page uses race-calibrated ones (rider air drag included,
   mast partly out of the water at Vmax), the beginner page adds a technique penalty
   (~30% wasted watts at first — the #1 lever, and it only costs time).
@@ -123,13 +140,44 @@ wave to a speed and a duration. The numbers are for **comparing wings**, not for
 
 ## Under the hood
 
-Single HTML files, zero dependencies. Bilingual FR/EN with a shared language preference,
-shareable anchor links, colorblind-validated palettes, RGAA accessibility groundwork
-(landmarks, labels, visible focus, `prefers-reduced-motion`).
+**The pages** are plain HTML files with no build step and no framework. Wings live in one shared
+file, `ailes.js`. The language copies in `en/`, `es/`, `it/` and `de/` are **generated**: edit the
+French page at the root, never the copies (a check fails if they drift apart).
 
-A native `node:test` regression suite (22 tests) extracts the physics engines **from the
-deployed HTML itself** and pins every displayed number — calibration anchors included —
-so the model and the copy can't silently drift apart.
+**The game** uses [three.js](https://threejs.org/), served from this repository (`assets/three`), so it calls no CDN.
+
+| File | Role |
+|---|---|
+| `dock.html` | The game: sea, physics, scoring, garage, daily challenge |
+| `dock-corps.js` | Rider and dolphin bodies, water textures |
+| `dock-foil.js` | Boards, masts and wings, drawn per brand |
+| `dock-duo.js` | Multiplayer: the other riders, labels, emojis, reconnection, ghost |
+| `dock-egg.js` | What happens far out at sea |
+| `dock-i18n.js` | Game texts |
+| `prof3d.js` | Prof. Foil |
+
+The daily challenge runs its physics at a fixed 1/60 s step, so the same inputs give the same
+score at 30, 60 or 120 fps. Positions of other riders arrive in small batches and are smoothed between updates.
+
+### Run it locally
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open [localhost:8000/dock.html](http://localhost:8000/dock.html). Pages load ES modules, so opening the file directly does not work.
+
+### Tests
+
+Every pull request that touches the game runs static checks, then end-to-end tests in **Chrome,
+Safari (WebKit) and Firefox**: riding with real key presses, scoring, end card, five languages,
+phone layouts, multiplayer with server failures, and the other pages. They use a local fake
+leaderboard and never call production. See [`_tests/README.md`](_tests/README.md).
+
+### Contributing
+
+Open a pull request against `main`. Merging publishes the site, so tests must be green first.
+Wing data comes from the brands' own spec sheets: please link your source when you add or fix one.
 
 ## Credits
 
