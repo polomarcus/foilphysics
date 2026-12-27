@@ -762,6 +762,13 @@ test('rider : enchaîner les carves tourne vraiment et rapporte des points', asy
 });
 
 /* ---------- les autres pages du simulateur, dans chaque langue ---------- */
+test('autres pages : langue du navigateur à la 1re visite, menu qui ne cache pas le titre sur téléphone couché, sections au clavier', async () => {
+  for (const [locale, att] of [['fr-FR', 'fr'], ['en-GB', 'en'], ['es-ES', 'es'], ['it-IT', 'it'], ['de-DE', 'en']]) { const c = await browser.newContext({ locale, viewport: { width: 812, height: 375 } }); await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort());
+    for (const f of ['carve', 'vitesse']) { const p = await c.newPage(); await p.goto(SITE + '/' + f + '.html'); await p.waitForFunction(l => document.documentElement.lang === l, att, { timeout: 10000 }).catch(() => { throw new Error(f + ' en ' + locale + ' : langue inattendue'); });
+      const m = await p.evaluate(() => [document.querySelector('.topbar').getBoundingClientRect().bottom, document.querySelector('h1').getBoundingClientRect().top]); assert(m[0] <= m[1], f + ' : menu ' + m[0] + ', titre ' + m[1]);
+      if (f === 'vitesse' && att === 'fr') { const t = p.locator('.fold > h3, .fold > h2').first(); await t.focus(); await p.keyboard.press('Enter'); assert((await t.getAttribute('aria-expanded')) === 'true' && await p.evaluate(() => !!document.querySelector('.fold.open')), 'Entrée n\'ouvre pas la section'); }
+      await p.close(); } await c.close(); }
+});
 for (const [l, pages] of [['fr', ['carve', 'vitesse', 'long-distance', 'debutant', 'formules', 'pump-simulator', 'foilhouse']], ['en', ['en/carve', 'en/speed', 'en/long-distance', 'en/beginner']], ['es', ['es/carve', 'es/velocidad', 'es/larga-distancia', 'es/principiante']], ['it', ['it/carve', 'it/velocita', 'it/lunga-distanza', 'it/principiante']]]) test('autres pages [' + l + '] : aucune erreur, aucun fichier absent, rien d\'« undefined », pas de débordement sur téléphone', async () => {
   const ctx = await newCtx('pages-' + l, { width: 1280, height: 800 }), page = await ctx.newPage(), bad = []; page.on('response', r => { if (r.url().startsWith(SITE) && r.status() >= 400 && !/favicon/.test(r.url())) bad.push(r.status() + ' ' + r.url()); });
   await ctx.route(u => !/^(localhost|127\.0\.0\.1)$/.test(new URL(u).hostname), r => r.fulfill({ status: 200, body: '' }));   /* rien d'extérieur pendant ce test */
