@@ -441,6 +441,30 @@ for (const l of ['en', 'es', 'it', 'de']) test('à plusieurs, page /' + l + '/ :
   await done(ctx, page);
 });
 
+test('à plusieurs, seul à l\'eau : la Prof. Foil fantôme arrive, s\'efface devant un vrai joueur, ne compte nulle part', async () => {
+  const ctx = await newCtx('fantome', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true);
+  const la = v => page.waitForFunction(v => { const g = window.__DUO.gh, on = !!(g.V && g.V.foil.visible && g.V.h.g.visible); return v ? on && g.a === 1 : !on && g.a === 0; }, v, { timeout: 30000 });
+  await la(false); R.dis({ k: 'out', id: 'fauxfaux' }); await la(true); R.recus.length = 0;   /* un joueur est là, puis il part */
+  const v = await page.evaluate(() => ({ nom: window.__DUO.gh.V.tag.textContent, scores: document.querySelector('.duos').innerText, joueurs: window.__DUO.ps.size, opaque: Math.max(...[...window.__DUO.gh.V.mats].map(m => m.opacity)), d: window.__DUO.gh.d }));
+  assert(/Prof\. Foil/.test(v.nom) && !/Prof/.test(v.scores) && v.joueurs === 0 && v.opaque < 0.8 && v.d < 60, 'fantôme mal affiché : ' + JSON.stringify(v));
+  await page.waitForTimeout(2000); assert(!R.recus.includes('s'), 'seul avec la Prof, aucune position ne doit partir au serveur');
+  R.dis({ k: 'in', p: { id: 'vraivrai', nm: 5, cc: 'FR', d: null, best: 0 } }); await page.waitForTimeout(1500); await la(true);   /* connecté mais pas encore à l'eau */
+  R.dis({ k: 'play', f: 'vraivrai', d: { b: 'Inconnue', w: 'X' } }); await la(false); await la(true);   /* il part : elle s'efface ; plus de nouvelles depuis 8 s : elle revient */
+  await page.locator('#tback').click(); await la(false);
+  await done(ctx, page);
+});
+
+test('à plusieurs, Prof. Foil fantôme en panne : elle disparaît, la partie continue', async () => {
+  const ctx = await newCtx('fantome-panne', { width: 900, height: 600 }), page = await ctx.newPage(); ctx.panneVoulue = /fantôme/; await dejaVu(ctx); const R = await relais(ctx);
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); R.dis({ k: 'out', id: 'fauxfaux' });
+  await page.waitForFunction(() => window.__DUO.gh.a > 0, null, { timeout: 30000 }); await page.evaluate(() => { window.__DUO.gh.V.mats = null; });
+  await page.waitForFunction(() => window.__DUO.gh.ko === 1 && !window.__DUO.gh.V.foil.visible, null, { timeout: 15000 });
+  const n = await page.evaluate(() => window.__dockTest().fN); await page.waitForFunction(n => window.__dockTest().fN > n + 1000, n, { timeout: 20000 });
+  assert(await page.evaluate(() => window.__DUO.live && !window.__dockTest().done), 'la partie s\'est arrêtée'); ctx.errors = ctx.errors.filter(e => !/fantôme/.test(e));
+  await done(ctx, page);
+});
+
 test('à plusieurs, réseau coupé quelques secondes : la même partie reprend en multijoueur', async () => {
   const ctx = await newCtx('coupure-breve', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
   await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true);
