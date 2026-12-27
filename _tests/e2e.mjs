@@ -261,11 +261,11 @@ for (const vp of [[1920, 910], [1280, 800], [1024, 768]]) test('réglages ' + vp
   /* la bulle de la Prof apparaît en fondu : on attend la fin de l'animation d'entrée */
   await page.waitForTimeout(2500);
   await noGhost(page, 'garage');
-  await clickable(page, ['#prev', '#next', '#gmoreb', '#lbb', '#duob', '#test'], 'garage', 6);
+  await clickable(page, ['#prev', '#next', '#gmoreb', '#lbb', '#duob'], 'garage', 5);
   await page.click('#gmoreb'); await clickable(page, ['#gmenu > *'], 'menu ⋯', 4);
   await page.click('#setb'); assert(await page.evaluate(() => document.getElementById('gmenu').classList.contains('hide') && document.body.classList.contains('showset')), 'le menu ⋯ ne se ferme pas ou les réglages ne s\'ouvrent pas');
   await clickable(page, ['.set button', '.set input', '.set select'], 'panneau de réglages ouvert', 6);
-  await page.click('#gmoreb'); await page.click('#setb');
+  await page.click('#gmoreb');
   assert(await page.evaluate(() => !document.body.classList.contains('showset')), 'réglages pas refermés');
   await done(ctx, page);
 });
@@ -348,6 +348,17 @@ test('à plusieurs : même mer, l\'autre rider est affiché, chrono personnel, d
   await done(ctx, page);
 });
 
+test('à plusieurs : départ en un clic dès la 2e fois, et en solo si le serveur est plein', async () => {
+  const ctx = await newCtx('plusieurs-plein', { width: 900, height: 600 }), page = await ctx.newPage();
+  await ctx.addInitScript(() => localStorage.setItem('dock-duo-vu', '1'));
+  await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => ws.send(JSON.stringify({ k: 'no', why: 'busy' })));
+  await open(page, { lang: 'fr', mode: 'carve', duosrv: 'ws://localhost:9' });
+  assert(/Multijoueur/.test(await page.locator('#duob').innerText()) && !(await page.locator('#test').isVisible()), 'Multijoueur doit être le seul gros bouton en Carve');
+  await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && !t.duo; }, null, { timeout: 20000 });
+  assert(await page.evaluate(() => !!window.__dockDEFI() && window.__dockDEFI().day !== 'duo'), 'le solo de secours doit être le défi du jour');
+  await done(ctx, page);
+});
+
 test('ordinateur : défi lancé depuis l\'accueil, retour au garage sans la Prof par-dessus', async () => {
   const ctx = await newCtx('ordi-retour', { width: 1600, height: 860 }), page = await ctx.newPage();
   await open(page, { lang: 'fr' });
@@ -356,7 +367,7 @@ test('ordinateur : défi lancé depuis l\'accueil, retour au garage sans la Prof
   await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.defi; }, null, { timeout: 15000 });
   assert(await page.evaluate(() => ['dlg', 'big'].every(i => document.getElementById(i).classList.contains('hide'))), 'la Prof de l\'accueil reste ouverte pendant la partie');
   await page.locator('#tback').click();
-  await clickable(page, ['#test', '#gmoreb', '#lbb'], 'garage au retour du défi', 3);
+  await clickable(page, ['#duob', '#gmoreb', '#lbb'], 'garage au retour du défi', 3);
   assert(await page.evaluate(() => document.body.classList.contains('indock')), 'le garage n\'est pas remis en place');
   await done(ctx, page);
 });

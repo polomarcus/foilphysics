@@ -555,6 +555,33 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   body:not(.touch) #bprev, body:not(.touch) #bnext{display:none;}
   .ofeed div{transition:opacity .5s, transform .5s;} .ofeed div.gone{opacity:0; transform:translateX(-14px);}
   .keys:empty{display:none;}
+  /* 👍 gauche et droite faciles à toucher au pouce (retour Paul, 27/12 : « les boutons sont tout petits sur mobile ») ; ::after = zone de toucher 8 px plus large que le dessin */
+  body.touch #tl::after, body.touch #tr::after{content:''; position:absolute; inset:-8px;}
+  body.touch #tl, body.touch #tr{width:100px; height:100px; font-size:2.1rem;} body.touch #tr{left:calc(130px + env(safe-area-inset-left));}
+  @media (max-height:500px){
+    body.touch #tl, body.touch #tr{width:96px; height:96px; font-size:2rem;} body.touch #tr{left:calc(120px + env(safe-area-inset-left));}
+    body.touch .objc{bottom:calc(116px + env(safe-area-inset-bottom));}
+    body.touch .objp{left:calc(226px + env(safe-area-inset-left)); right:calc(100px + env(safe-area-inset-right)); max-width:none; transform:none;} body.touch .objp.off{transform:translateY(10px);} body.touch .pad{z-index:8;}
+    body.touch.playing:not(:has(#endc:not(.hide))) .toast{max-width:calc(100vw - 2*(226px + max(env(safe-area-inset-left), env(safe-area-inset-right))));}
+  }
+  @media (max-width:760px) and (orientation:portrait){   /* ↓ ↑ côte à côte au-dessus du gros bouton : ils mordaient sur ➡️ */
+    body.touch #td, body.touch #tu{bottom:calc(132px + env(safe-area-inset-bottom));} body.touch #tu{right:calc(14px + env(safe-area-inset-right));} body.touch #td{right:calc(92px + env(safe-area-inset-right));} body.touch #tl, body.touch #tr{width:96px; height:96px;} body.touch #tr{left:calc(126px + env(safe-area-inset-left));}
+    body.touch .ofeed{bottom:auto;} body.touch .plane{bottom:calc(210px + env(safe-area-inset-bottom));}
+  }
+  /* même manette quand le téléphone ne se déclare pas tactile (stylet, souris, version ordinateur du site) : rangée « ⬅️ ␣ TAPE ➡️ » en bas */
+  @media (max-height:520px), (max-width:760px), (any-pointer:coarse){
+    body:not(.touch):has(#beat:not(.hide)) .objp{opacity:0;}   /* la liste des objectifs ne cache plus les boutons ni le départ */
+    body:not(.touch) .pad{z-index:8; bottom:calc(14px + env(safe-area-inset-bottom)); gap:18px; align-items:center;}
+    body:not(.touch) .pad button{position:relative; white-space:nowrap; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
+    body:not(.touch) #tl, body:not(.touch) #tr{flex:none; width:96px; height:88px; padding:0; font-size:2rem;} body:not(.touch) #tl::after, body:not(.touch) #tr::after{content:''; position:absolute; inset:-8px;}
+    body:not(.touch) #tp{height:72px; padding:0 24px;} body:not(.touch) #td, body:not(.touch) #tu{height:64px; padding:0 18px;}
+  }
+  @media (max-height:520px){ body:not(.touch) .objp{bottom:calc(112px + env(safe-area-inset-bottom));} body:not(.touch) .objc{bottom:calc(124px + env(safe-area-inset-bottom));} body:not(.touch) .ofeed{bottom:calc(164px + env(safe-area-inset-bottom));} }
+  @media (max-width:760px) and (orientation:portrait){   /* écran étroit : ↓ ↑ passent au-dessus de TAPE, rien ne sort de l'écran */
+    body:not(.touch) .pad{display:grid; grid-template-columns:96px auto auto 96px; gap:10px 14px; justify-items:center;} body:not(.touch) .pad.hide{display:none;}
+    body:not(.touch) #tl{grid-area:2/1;} body:not(.touch) #tp{grid-area:2/2/3/4; padding:0 14px;} body:not(.touch) #tr{grid-area:2/4;} body:not(.touch) #td{grid-area:1/2;} body:not(.touch) #tu{grid-area:1/3;} body:not(.touch) .pad[data-k="wave"] #td{grid-area:1/2/2/4;}
+    body:not(.touch) .objc, body:not(.touch) .objp{bottom:calc(176px + env(safe-area-inset-bottom));} body.playing:not(.touch) .toast{bottom:calc(218px + env(safe-area-inset-bottom));} body:not(.touch) .ofeed{bottom:calc(290px + env(safe-area-inset-bottom));}
+  }
   /* GARAGE-PETIT : barre du bas toujours sur une ligne (icônes seules sous 1440 px, sauf les deux façons de jouer), vignette de l'aile sous le bandeau, rien ne se chevauche */
   body.indock .go button, body.indock .go .cont{white-space:nowrap; flex:none;} body.indock .go i{font-style:normal;}
   body.indock .bnrow{flex-wrap:wrap; row-gap:6px;} body.indock .bnrow #q{flex:1 1 150px; min-width:0; max-width:260px;} body.indock .bn{min-width:0;}
@@ -571,6 +598,9 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   @media (max-width:899px), (max-height:539px){ body.indock.duoon:not(.playing) .statsbar{visibility:hidden;} body.indock.duoon .tip{display:none;} }
   /* GARAGE-EPURE : autour du foil, seulement choisir l'aile et jouer ; le reste est dans le menu ⋯ */
   body.indock .go > .alt i{margin-right:.35em;} @media (max-width:699px), (max-height:500px){ body.indock .go > .lbb i{margin-right:0;} }
+  body.showset #gmoreb{font-size:0 !important;} body.showset #gmoreb::after{content:'✕'; font-size:1.15rem;}   /* réglages ouverts : le même bouton les ferme */
+  /* petit téléphone : le message se cale entre les gros boutons ⬅️ ➡️ et TAPE */
+  @media (max-height:500px) and (max-width:700px){ body.touch.playing:not(:has(#endc:not(.hide))) .toast{left:calc(50% + 62px); max-width:calc(100vw - 336px);} }
   .gmore{position:relative; flex:none;} body.indock .go .gmore > .alt{padding:0; width:46px; height:46px; font-size:1.3rem; line-height:1;}
   .gmenu{position:absolute; left:0; bottom:calc(100% + 10px); z-index:8; display:flex; flex-direction:column; gap:4px; min-width:230px; max-width:calc(100vw - 24px); max-height:calc(100vh - 80px); overflow:auto; padding:8px; border-radius:16px; background:rgba(11,18,34,.95); border:1px solid rgba(255,255,255,.2); box-shadow:0 10px 30px rgba(0,0,0,.45);} .gmenu.hide{display:none;}
   body.indock .go .gmenu > *{all:unset; box-sizing:border-box; display:block; width:100%; padding:11px 14px; border-radius:10px; color:#f1f5f9; font:700 .95rem/1.25 system-ui, -apple-system, sans-serif; cursor:pointer; white-space:nowrap;}
@@ -2620,7 +2650,7 @@ const lbErr = e => { const X = T.lbEExpired, I = T.lbEImpl, O = T.lbEOff || T.lb
 function lbPrivacyEl(){ const w = document.createElement('div'), a = document.createElement('button'), t = document.createElement('small'); w.className = 'lbprv'; a.type = 'button'; a.className = 'lk'; a.textContent = T.lbPrivLink || 'Confidentialité'; a.setAttribute('aria-expanded', 'false');
   t.textContent = T.lbPriv || ''; t.hidden = true; a.onclick = () => { t.hidden = !t.hidden; a.setAttribute('aria-expanded', String(!t.hidden)); }; w.append(a, t); return w; }
 const waveName = h => { const i = WAVES.findIndex(w => Math.abs(w.h - h) < 0.01), c = (T.waveCards || [])[i] || {}; return (c.n ? c.n + ' ' : '') + ((T.swells || [])[i] || h + ' m'); };
-function lbChip(){ const b = $('lbb'); if(!b || typeof LB_URL === 'undefined') return; const top = LBS.r && LBS.r.rows && LBS.r.rows[0], tx = (T.lbBtn || '🏆 Défi du jour') + (top ? '|' + top.score : ''); if(b.dataset.t !== tx){ b.dataset.t = tx; b.textContent = T.lbBtn || '🏆 Défi du jour'; goSplit(); if(top){ const m = document.createElement('small'); m.textContent = '1. ' + Math.round(top.score).toLocaleString(LANG); b.appendChild(m); b.title = '1. @' + top.pseudo; } } b.style.display = LB_URL && MODE === 'carve' && !VID ? '' : 'none'; }
+function lbChip(){ const b = $('lbb'); if(!b || typeof LB_URL === 'undefined') return; const top = LBS.r && LBS.r.rows && LBS.r.rows[0], tx = (T.lbBtn || '🏆 Défi du jour') + (top ? '|' + top.score : ''); if(b.dataset.t !== tx){ b.dataset.t = tx; b.textContent = T.lbBtn || '🏆 Défi du jour'; goSplit(); if(top){ const m = document.createElement('small'); m.textContent = '1. ' + Math.round(top.score).toLocaleString(LANG); b.appendChild(m); b.title = '1. @' + top.pseudo; } } duoBtn(); b.style.display = LB_URL && MODE === 'carve' && !VID ? '' : 'none'; }
 function setSwellH(h){ ST.H = h; $('swell').querySelectorAll('button').forEach(x => { const on = +x.dataset.v === h; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
 /* lancé depuis l'accueil (« Voir le classement » puis « Jouer ») : on passe d'abord au garage Carve, sinon la Prof restait ouverte et le garage revenait par-dessus à la fin ; l'aile déjà choisie est gardée */
 function defiStart(replayLog, noPlay){ if(!$('dlg').classList.contains('hide')){ const keep = enter.seen && MODE === 'carve' ? [bi, wi, showAll] : null; enter('carve'); if(keep){ [bi, wi, showAll] = keep; render(false, true); } }
@@ -2832,8 +2862,8 @@ goSplit(); new MutationObserver(goSplit).observe(document.querySelector('.go'), 
 setInterval(lbSide, 1000); setInterval(lbChip, 1500);
 /* menu ⋯ : la Prof, réglages, comparer, toutes les ailes, page détaillée */
 { const go = document.querySelector('.go'), w = document.createElement('div'), b = document.createElement('button'), m = document.createElement('div'); w.className = 'gmore'; b.className = 'alt'; b.id = 'gmoreb'; b.type = 'button'; b.textContent = '⋯'; b.setAttribute('aria-expanded', 'false'); b.title = {fr: 'Plus d\'options', es: 'Más opciones', it: 'Altre opzioni', de: 'Mehr Optionen'}[LANG] || 'More options'; b.setAttribute('aria-label', b.title);
-  m.className = 'gmenu hide'; m.id = 'gmenu'; ['mine', 'fitall', 'setb', 'back', 'cont'].forEach(i => { $(i).classList.remove('alt'); m.appendChild($(i)); }); w.append(b, m); go.prepend(w); document.querySelector('.selbar').insertBefore($('q'), document.querySelector('.selbar .cat').nextSibling);
-  const set = on => { m.classList.toggle('hide', !on); b.setAttribute('aria-expanded', on ? 'true' : 'false'); }; b.onclick = () => { set(m.classList.contains('hide')); b.blur(); }; m.addEventListener('click', () => set(false));
+  m.className = 'gmenu hide'; m.id = 'gmenu'; ['mine', 'fitall', 'setb', 'back', 'cont'].forEach(i => { $(i).classList.remove('alt'); m.appendChild($(i)); }); { const g = document.createElement('button'); g.type = 'button'; g.id = 'gsolo'; g.textContent = {fr: '🏆 Défi du jour, en solo', es: '🏆 Reto del día, solo', it: '🏆 Sfida del giorno, da solo', de: '🏆 Tages-Challenge, allein'}[LANG] || '🏆 Daily challenge, solo'; g.onclick = () => playTest(); m.prepend(g); } w.append(b, m); go.prepend(w); document.querySelector('.selbar').insertBefore($('q'), document.querySelector('.selbar .cat').nextSibling);
+  const set = on => { m.classList.toggle('hide', !on); b.setAttribute('aria-expanded', on ? 'true' : 'false'); }; b.onclick = () => { if(document.body.classList.contains('showset')){ $('setb').click(); b.blur(); return; } set(m.classList.contains('hide')); b.blur(); }; m.addEventListener('click', () => set(false));
   addEventListener('pointerdown', e => { if(!w.contains(e.target)) set(false); }); addEventListener('keydown', e => { if(e.key === 'Escape' && !m.classList.contains('hide')){ set(false); b.focus(); } }); } document.addEventListener('visibilitychange', lbSide); addEventListener('resize', () => { LBS.key = ''; lbSide(); });
 addEventListener('keydown', e => { if(e.key === 'Escape' && !$('lbm').classList.contains('hide')) $('lbm').classList.add('hide'); });
 /* ?debug=1 : __dockLbDemo() remplit le classement du mock (tools/leaderboard/mock_server.py) avec des données fictives, pour la démo et la future vidéo explicative */
@@ -3284,9 +3314,11 @@ const EGG_GO = DOCK_DBG && (/[?&]egg=([1dg])\b/.exec(location.search) || [])[1],
 function duoStart(c){ if(test) endTest(true); if(!$('dlg').classList.contains('hide') || MODE !== 'carve') enter('carve');
   const D = Object.assign(defiOf('duo-' + c.seed), {wave: c.H, tod: c.tod, mod: 'aucun', period: 26}), prev = {H: ST.H, tod: TOD.k, period: SET.period, b: SRC.b.slice(), lost: SRC.lost.slice(), padz: SRC.pad.z, dur: SRC.dur, dolph: [DOLPH.cx, DOLPH.cz]};
   DEFI = Object.assign({day: 'duo', duo: true, t0: c.t0, prev, rng: null}, D); defiApply(D); RUN_X = -0.9 + c.dx; piouz.position.x = c.dx; startTest(); gc('plusieurs'); }
-const duoLoad = () => duoLoad.p || (duoLoad.p = import('./dock-duo.js?v=20261227g').then(m => { DUO = m.makeDuo({scene, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, makeHuman, touch: TOUCH, who: () => ({p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}), prep: () => { audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
-  actor: () => rider.visible ? RID : runner.visible ? RUN : swimmer.visible ? SWM : null, test: () => test, mode: () => MODE, wing: () => ({brand: BR[bi].n, w: current()}), wave: () => ST.H, brand: n => BR.find(b => b.n === n), start: duoStart, pump: () => pump(), beat: s => beatHit(s)}); if(DOCK_DBG) window.__DUO = DUO; return DUO; }).catch(e => { duoLoad.p = null; throw e; }));
-if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'alt'; b.id = 'duob'; b.textContent = {fr: '👥 À plusieurs', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); duoLoad().then(d => d.open()).catch(() => {}); }; $('test').before(b); setInterval(() => { b.style.display = MODE === 'carve' && !(DUO && DUO.on) ? '' : 'none'; }, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
+/* en Carve, on joue en ligne par défaut ; le défi du jour en solo reste derrière 🏆 et ⋯ (et prend le relais si le serveur ne répond pas) */
+function duoBtn(){ const b = $('duob'); if(!b) return; const on = MODE === 'carve'; b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; if($('gsolo')) $('gsolo').style.display = on ? '' : 'none'; }
+const duoLoad = () => duoLoad.p || (duoLoad.p = import('./dock-duo.js?v=20261227i').then(m => { DUO = m.makeDuo({scene, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, makeHuman, touch: TOUCH, who: () => ({p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}), prep: () => { audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
+  actor: () => rider.visible ? RID : runner.visible ? RUN : swimmer.visible ? SWM : null, test: () => test, mode: () => MODE, wing: () => ({brand: BR[bi].n, w: current()}), wave: () => ST.H, brand: n => BR.find(b => b.n === n), start: duoStart, solo: () => playTest(), pump: () => pump(), beat: s => beatHit(s)}); if(DOCK_DBG) window.__DUO = DUO; return DUO; }).catch(e => { duoLoad.p = null; throw e; }));
+if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); duoLoad().then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 gl.setAnimationLoop(now => {
   const dt = clock.getDelta(); if(DBG_HOLD) clock.elapsedTime -= dt; if(VID && VID.warp) clock.elapsedTime += dt*(VID.warp - 1);   // vidéo « défi » : accéléré   // en pause debug la houle est figée elle aussi (sinon la mer continue de bouger sous des objets figés)
   const t = clock.elapsedTime; seaU.t.value = t; sky.material.uniforms.t.value = t; seaU.cam.value.copy(cam.position);
