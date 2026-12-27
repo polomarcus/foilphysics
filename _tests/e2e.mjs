@@ -14,7 +14,7 @@ import { createMock } from './mock_lb.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..'), OUT = path.join(HERE, 'out', process.env.DOCK_LOT || '');
 const ARGS = process.argv.slice(2), P0 = +(process.env.DOCK_PORT || 8791), SITE = 'http://localhost:' + (P0 + 1), LB = 'http://localhost:' + P0;
-const PAGE = process.env.DOCK_PAGE || 'dock.html', GPU = ARGS.includes('--gpu');
+const PAGE = process.env.DOCK_PAGE || 'dock.html', GPU = ARGS.includes('--gpu'), MESA = ARGS.includes('--mesa');   /* --mesa : Chrome dessine avec l'OpenGL du système (CI Linux, avec un écran virtuel et --headed) */
 const ONLY = ARGS.includes('--only') ? ARGS[ARGS.indexOf('--only') + 1] : '';
 /* --lot 2/3 : un tiers des scénarios (CI en parallèle) ; ensemble, les lots les contiennent tous. Les « défi » partagent une partie : même lot. */
 const LOT = ARGS.includes('--lot') ? ARGS[ARGS.indexOf('--lot') + 1].split('/').map(Number) : null;
@@ -45,7 +45,7 @@ await waitUp(SITE + '/dock.html'); await waitUp(LB + '/top');
 /* ---------- navigateur ---------- */
 /* prodLike : page servie sous un nom d'hôte non local (dock-prod.example, résolu vers 127.0.0.1) pour vérifier ce que voit le vrai site */
 const PROD_HOST = 'dock-prod.example';
-const browser = NAV === 'webkit' ? await webkit.launch({ headless: !ARGS.includes('--headed') }) : NAV === 'firefox' ? await firefox.launch({ headless: !ARGS.includes('--headed'), firefoxUserPrefs: { 'webgl.force-enabled': true, 'media.autoplay.default': 0 } }) : await chromium.launch({ headless: !ARGS.includes('--headed'), ...(GPU ? { channel: 'chromium' } : {}), args: ['--host-resolver-rules=MAP ' + PROD_HOST + ' 127.0.0.1', ...(GPU ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const browser = NAV === 'webkit' ? await webkit.launch({ headless: !ARGS.includes('--headed') }) : NAV === 'firefox' ? await firefox.launch({ headless: !ARGS.includes('--headed'), firefoxUserPrefs: { 'webgl.force-enabled': true, 'media.autoplay.default': 0 } }) : await chromium.launch({ headless: !ARGS.includes('--headed'), ...(GPU ? { channel: 'chromium' } : {}), args: ['--host-resolver-rules=MAP ' + PROD_HOST + ' 127.0.0.1', ...(GPU ? ['--use-angle=metal', '--enable-gpu'] : MESA ? ['--use-angle=gl', '--enable-gpu', '--no-sandbox'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 /* sans 3D, aucun scénario ne peut passer : on le dit tout de suite au lieu d'attendre chaque délai */
 { const p = await browser.newPage(), g = await p.evaluate(() => { const x = document.createElement('canvas').getContext('webgl2'), e = x && x.getExtension('WEBGL_debug_renderer_info'); return x ? String(x.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : x.RENDERER)) : ''; }); await p.close();
   if (!ARGS.includes('--list')) console.log(NAV + ' ' + browser.version() + ' · 3D : ' + (g || 'ABSENTE')); if (!g) { console.log('ÉCHEC ce navigateur n\'a pas la 3D (WebGL2) sur cette machine'); process.exit(1); } }
@@ -268,9 +268,9 @@ test('défi : score invraisemblable refusé avec un message clair', async () => 
 });
 
 /* retour de joueur : « l'encart du défi est au-dessus des réglages de la houle et du stab, on ne peut pas les modifier » */
-for (const vp of [[1920, 910], [1280, 800], [1024, 768]]) test('réglages ' + vp.join('x') + ' : panneau houle/stab/poids entièrement cliquable, encart du défi masqué', async () => {
+test('réglages 1920x910, 1280x800, 1024x768 : panneau houle/stab/poids entièrement cliquable, encart du défi masqué', async () => {
   await fetch(LB + '/demo', { method: 'POST' });
-  const ctx = await newCtx('reglages-' + vp[0], { width: vp[0], height: vp[1] }), page = await ctx.newPage();
+  const ctx = await newCtx('reglages', { width: 1920, height: 910 }), page = await ctx.newPage();
   await open(page, { lang: 'fr' });
   await noGhost(page, 'accueil');
   await page.evaluate(() => document.querySelector('#tabs [data-k=carve]').click());
@@ -278,13 +278,17 @@ for (const vp of [[1920, 910], [1280, 800], [1024, 768]]) test('réglages ' + vp
   await toastTrace(page);
   /* la bulle de la Prof apparaît en fondu : on attend la fin de l'animation d'entrée */
   await page.waitForTimeout(2500);
-  await noGhost(page, 'garage');
+  for (const [w, h] of [[1920, 910], [1280, 800], [1024, 768]]) {   /* même page, trois tailles d'écran : un seul chargement de la 3D */
+  await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(400);
+  await noGhost(page, 'garage ' + w);
   await clickable(page, ['#prev', '#next', '#gmoreb', '#lbb', '#duob'], 'garage', 5);
   await page.click('#gmoreb'); await clickable(page, ['#gmenu > *'], 'menu ⋯', 4);
   await page.click('#setb'); assert(await page.evaluate(() => document.getElementById('gmenu').classList.contains('hide') && document.body.classList.contains('showset')), 'le menu ⋯ ne se ferme pas ou les réglages ne s\'ouvrent pas');
   await clickable(page, ['.set button', '.set input', '.set select'], 'panneau de réglages ouvert', 6);
   await page.click('#gmoreb');
   assert(await page.evaluate(() => !document.body.classList.contains('showset')), 'réglages pas refermés');
+  await page.screenshot({ path: path.join(OUT, 'reglages-' + w + '.png') });
+  }
   await done(ctx, page);
 });
 
@@ -639,6 +643,18 @@ test('ordinateur : pas de flèches en double, objectif fait affiché 4 s', async
     const t = window.__dockTest(); window.__dockFly(t.x || 0, (t.z || 0) - 12, 0.4); Object.assign(t, { manual: true, mt0: performance.now(), score: 5200 }); });
   await page.waitForFunction(() => window.__of.length, null, { timeout: 45000 }); const ms = await page.evaluate(() => window.__of[0]);
   assert(ms >= 3500 && ms < 9000, 'objectif fait affiché ' + ms + ' ms au lieu de 4 s environ');
+  await done(ctx, page);
+});
+
+/* ---------- les autres pages du simulateur, dans chaque langue ---------- */
+for (const [l, pages] of [['fr', ['carve', 'vitesse', 'long-distance', 'debutant', 'formules', 'pump-simulator', 'foilhouse']], ['en', ['en/carve', 'en/speed', 'en/long-distance', 'en/beginner']], ['es', ['es/carve', 'es/velocidad', 'es/larga-distancia', 'es/principiante']], ['it', ['it/carve', 'it/velocita', 'it/lunga-distanza', 'it/principiante']]]) test('autres pages [' + l + '] : aucune erreur, aucun fichier absent, rien d\'« undefined », pas de débordement sur téléphone', async () => {
+  const ctx = await newCtx('pages-' + l, { width: 1280, height: 800 }), page = await ctx.newPage(), bad = []; page.on('response', r => { if (r.url().startsWith(SITE) && r.status() >= 400 && !/favicon/.test(r.url())) bad.push(r.status() + ' ' + r.url()); });
+  await ctx.route(u => !/^(localhost|127\.0\.0\.1)$/.test(new URL(u).hostname), r => r.fulfill({ status: 200, body: '' }));   /* rien d'extérieur pendant ce test */
+  for (const p of pages) { await page.setViewportSize({ width: 1280, height: 800 }); await page.goto(SITE + '/' + p + '.html', { waitUntil: 'load' }); await page.waitForTimeout(500);
+    const v = () => page.evaluate(() => ({ txt: document.body.innerText, large: document.documentElement.scrollWidth - innerWidth }));
+    const pc = await v(); assert(pc.txt.length > 200, p + ' : page vide'); assert(!/\bundefined\b|\bNaN\b/.test(pc.txt), p + ' : ' + (pc.txt.match(/.{0,50}\b(undefined|NaN)\b.{0,50}/) || [])[0]);
+    await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300); const tel = await v(); assert(tel.large <= 2, p + ' : déborde de ' + tel.large + ' px sur téléphone');
+    assert(!ctx.errors.length, p + ' : ' + ctx.errors.join(' | ')); assert(!bad.length, p + ' : fichiers absents ' + bad.join(', ')); }
   await done(ctx, page);
 });
 
