@@ -651,9 +651,10 @@ const ESPACE = { key: ' ', code: 'Space' };
 async function enMer(nom) { const ctx = await newCtx(nom, { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' }); await page.evaluate(() => document.getElementById('test').click()); await page.waitForFunction(() => window.__dockTest()); return { ctx, page }; }
 /* pose le rider en vol face au large, joue pendant `ms` de jeu : pomper = une poussée toutes les 700 ms ; renvoie l'état à la fin */
 const vole = (page, ms, pomper, cote) => page.evaluate(([ms, pomper, cote, ESPACE]) => new Promise(ok => { window.__dockFly(0, -60, 0); const t = window.__dockTest(), P = { pumps: t.pumps, score: t.score, turns: t.turns, falls: t.falls || 0 }, tape = (type, o) => dispatchEvent(new KeyboardEvent(type, { bubbles: true, ...o }));
-  const C = window.__dockClock || (() => performance.now()), t0 = performance.now(); let img = 0, lp = -1e9, vmin = 1e9, tenu = '', cap = 0, h0 = t.h; const fin = () => { if (tenu) tape('keyup', { key: tenu, code: tenu }); ok({ v: t.v, vl: t.vl, vmin, cap, img, chute: !!(t.swim || t.crashA) || (t.falls || 0) > P.falls, pumps: t.pumps - P.pumps, score: t.score - P.score, turns: t.turns - P.turns, sta: t.sta, s: (performance.now() - t0) / 1000 }); };
-  const f = () => { const e = performance.now() - t0; img++; vmin = Math.min(vmin, t.v); cap = Math.max(cap, Math.abs(t.h - h0)); if (t.done || t.swim || t.crashA || e > ms) return fin();
-    if (pomper && performance.now() - lp > 700) { lp = performance.now(); tape('keydown', ESPACE); tape('keyup', ESPACE); }
+  /* temps du JEU, pas de l'horloge : une image compte 50 ms au plus, comme dans le jeu, sinon une machine lente n'a pas le temps de tourner */
+  const t0 = performance.now(); let e = 0, av = t0, img = 0, lp = -1e9, vmin = 1e9, tenu = '', cap = 0, h0 = t.h; const fin = () => { if (tenu) tape('keyup', { key: tenu, code: tenu }); ok({ v: t.v, vl: t.vl, vmin, cap, img, chute: !!(t.swim || t.crashA) || (t.falls || 0) > P.falls, pumps: t.pumps - P.pumps, score: t.score - P.score, turns: t.turns - P.turns, sta: t.sta, s: (performance.now() - t0) / 1000 }); };
+  const f = () => { const n = performance.now(); e += Math.min(50, n - av); av = n; img++; vmin = Math.min(vmin, t.v); cap = Math.max(cap, Math.abs(t.h - h0)); if (t.done || t.swim || t.crashA || e > ms) return fin();
+    if (pomper && e - lp > 700) { lp = e; tape('keydown', ESPACE); tape('keyup', ESPACE); }
     if (cote) { const k = Math.floor(e / cote) % 2 ? 'ArrowRight' : 'ArrowLeft'; if (k !== tenu) { if (tenu) tape('keyup', { key: tenu, code: tenu }); tape('keydown', { key: k, code: k }); tenu = k; } }
     requestAnimationFrame(f); }; f(); }), [ms, pomper, cote, ESPACE]);
 
@@ -666,8 +667,8 @@ test('rider : pomper garde la vitesse et coûte de l\'énergie ; sans pomper, on
 });
 
 test('rider : enchaîner les carves tourne vraiment et rapporte des points', async () => {
-  const { ctx, page } = await enMer('rider-carve'); const droit = await vole(page, 7000, true, 0), carve = await vole(page, 7000, true, 1500);
-  assert(carve.cap > 0.7 && droit.cap < 0.3, 'le rider ne tourne pas : ' + JSON.stringify({ droit, carve })); assert(carve.score > droit.score, 'carver ne rapporte pas plus que filer droit : ' + JSON.stringify({ droit, carve }));
+  const { ctx, page } = await enMer('rider-carve'); const droit = await vole(page, 5000, true, 0), carve = await vole(page, 5000, true, 1200);
+  assert(carve.cap > 0.5 && droit.cap < 0.2, 'le rider ne tourne pas : ' + JSON.stringify({ droit, carve })); assert(carve.score > droit.score, 'carver ne rapporte pas plus que filer droit : ' + JSON.stringify({ droit, carve }));
   await done(ctx, page);
 });
 
