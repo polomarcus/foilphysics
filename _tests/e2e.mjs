@@ -394,8 +394,7 @@ for (const [panne, tag, casse] of [
   await open(page, { lang: 'fr', mode: 'carve', duosrv: 'ws://localhost:9' });
   await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.duo && t.fN !== undefined && t.lb && t.lb.tk; }, null, { timeout: 20000 });
   mort = true; casse(sock, o => sock.send(JSON.stringify(o)));
-  const f0 = await page.evaluate(() => window.__dockTest().fN); await page.waitForTimeout(1500);
-  assert(await page.evaluate(f => { const t = window.__dockTest(); return t && !t.done && t.fN > f + 500; }, f0), 'la partie s\'arrête avec le serveur');
+  const f0 = await page.evaluate(() => window.__dockTest().fN); await avance(page, f0, 500);
   await play(page, 43000); await waitLbo(page, /Score envoyé/, 15000);
   const top = await (await fetch(LB + '/top?n=50')).json(); assert(top.rows.some(r => r.pseudo === nom && r.score >= 43000), 'score absent du classement : ' + JSON.stringify(top.rows.map(r => r.pseudo)));
   /* serveur toujours en panne : « Encore » repart quand même, en solo */
@@ -428,6 +427,8 @@ async function relais(ctx) {
 }
 const dejaVu = ctx => ctx.addInitScript(() => { try { localStorage.setItem('dock-duo-vu', '1'); } catch (e) {} });
 const enVol = (page, duo, ms = 25000) => page.waitForFunction(d => { const t = window.__dockTest(); return t && !t.done && t.fN !== undefined && !!t.duo === d; }, duo, { timeout: ms });
+/* la partie avance encore : on attend le temps DU JEU, car une machine très lente le ralentit (échoue si la partie est finie ou figée 20 s) */
+const avance = (page, f0, ms) => page.waitForFunction(([f, m]) => { const t = window.__dockTest(); return t && !t.done && t.fN > f + m; }, [f0, ms], { timeout: 20000 });
 const DUO_Q = { mode: 'carve', duosrv: 'ws://localhost:9' };
 
 /* Safari ignore <base> pour import() : dans /en/, le module multijoueur était introuvable et tout le monde jouait en solo */
@@ -445,12 +446,14 @@ test('à plusieurs, seul à l\'eau : la Prof. Foil fantôme arrive, s\'efface de
   const ctx = await newCtx('fantome', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
   await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true);
   const la = v => page.waitForFunction(v => { const g = window.__DUO.gh, on = !!(g.V && g.V.foil.visible && g.V.h.g.visible); return v ? on && g.a === 1 : !on && g.a === 0; }, v, { timeout: 30000 });
-  await la(false); R.dis({ k: 'out', id: 'fauxfaux' }); await la(true); R.recus.length = 0;   /* un joueur est là, puis il part */
+  /* un vrai joueur actif (il donne des nouvelles sans arrêt, même si la machine est très lente) : pas de fantôme */
+  const actif = f => { const go = () => { try { R.dis({ k: 'play', f, d: { b: 'Inconnue', w: 'X' } }); } catch (e) {} }; go(); const h = setInterval(go, 1500); h.unref(); return () => clearInterval(h); };
+  let stop = actif('fauxfaux'); await la(false); stop(); R.dis({ k: 'out', id: 'fauxfaux' }); await la(true); R.recus.length = 0;   /* un joueur est là, puis il part */
   const v = await page.evaluate(() => ({ nom: window.__DUO.gh.V.tag.textContent, scores: document.querySelector('.duos').innerText, joueurs: window.__DUO.ps.size, opaque: Math.max(...[...window.__DUO.gh.V.mats].map(m => m.opacity)), d: window.__DUO.gh.d }));
   assert(/Prof\. Foil/.test(v.nom) && !/Prof/.test(v.scores) && v.joueurs === 0 && v.opaque < 0.8 && v.d < 60, 'fantôme mal affiché : ' + JSON.stringify(v));
   await page.waitForTimeout(2000); assert(!R.recus.includes('s'), 'seul avec la Prof, aucune position ne doit partir au serveur');
   R.dis({ k: 'in', p: { id: 'vraivrai', nm: 5, cc: 'FR', d: null, best: 0 } }); await page.waitForTimeout(1500); await la(true);   /* connecté mais pas encore à l'eau */
-  R.dis({ k: 'play', f: 'vraivrai', d: { b: 'Inconnue', w: 'X' } }); await la(false); await la(true);   /* il part : elle s'efface ; plus de nouvelles depuis 8 s : elle revient */
+  stop = actif('vraivrai'); await la(false); stop(); await la(true);   /* il part : elle s'efface ; plus de nouvelles depuis 8 s : elle revient */
   await page.locator('#tback').click(); await la(false);
   await done(ctx, page);
 });
