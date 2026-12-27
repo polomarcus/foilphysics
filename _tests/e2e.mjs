@@ -648,12 +648,14 @@ test('ordinateur : pas de flèches en double, objectif fait affiché 4 s', async
 
 /* ---------- la façon de rider : de vraies touches, aucune valeur de résultat injectée ---------- */
 const ESPACE = { key: ' ', code: 'Space' };
-async function enMer(nom) { const ctx = await newCtx(nom, { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' }); await page.evaluate(() => document.getElementById('test').click()); await page.waitForFunction(() => window.__dockTest()); return { ctx, page }; }
+/* partie du défi en solo (relais « plein ») : physique à pas fixe, donc le même résultat sur une machine lente ou rapide */
+async function enMer(nom) { const ctx = await newCtx(nom, { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { ws.send(JSON.stringify({ k: 'no', why: 'full' })); ws.close({ code: 4001 }); });
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, false); return { ctx, page }; }
 /* pose le rider en vol face au large, joue pendant `ms` de jeu : pomper = une poussée toutes les 700 ms ; renvoie l'état à la fin */
 const vole = (page, ms, pomper, cote) => page.evaluate(([ms, pomper, cote, ESPACE]) => new Promise(ok => { window.__dockFly(0, -60, 0); const t = window.__dockTest(), P = { pumps: t.pumps, score: t.score, turns: t.turns, falls: t.falls || 0 }, tape = (type, o) => dispatchEvent(new KeyboardEvent(type, { bubbles: true, ...o }));
-  /* temps du JEU, pas de l'horloge : une image compte 50 ms au plus, comme dans le jeu, sinon une machine lente n'a pas le temps de tourner */
-  const t0 = performance.now(); let e = 0, av = t0, img = 0, lp = -1e9, vmin = 1e9, tenu = '', cap = 0, h0 = t.h; const fin = () => { if (tenu) tape('keyup', { key: tenu, code: tenu }); ok({ v: t.v, vl: t.vl, vmin, cap, img, chute: !!(t.swim || t.crashA) || (t.falls || 0) > P.falls, pumps: t.pumps - P.pumps, score: t.score - P.score, turns: t.turns - P.turns, sta: t.sta, s: (performance.now() - t0) / 1000 }); };
-  const f = () => { const n = performance.now(); e += Math.min(50, n - av); av = n; img++; vmin = Math.min(vmin, t.v); cap = Math.max(cap, Math.abs(t.h - h0)); if (t.done || t.swim || t.crashA || e > ms) return fin();
+  /* temps du JEU (pas fixe), pas celui de l'horloge */
+  const t0 = performance.now(), f0 = t.fN; let e = 0, img = 0, lp = -1e9, vmin = 1e9, tenu = '', cap = 0, h0 = t.h; const fin = () => { if (tenu) tape('keyup', { key: tenu, code: tenu }); ok({ v: t.v, vl: t.vl, vmin, cap, img, chute: !!(t.swim || t.crashA) || (t.falls || 0) > P.falls, pumps: t.pumps - P.pumps, score: t.score - P.score, turns: t.turns - P.turns, sta: t.sta, s: (performance.now() - t0) / 1000 }); };
+  const f = () => { e = t.fN - f0; img++; vmin = Math.min(vmin, t.v); cap = Math.max(cap, Math.abs(t.h - h0)); if (t.done || t.swim || t.crashA || e > ms) return fin();
     if (pomper && e - lp > 700) { lp = e; tape('keydown', ESPACE); tape('keyup', ESPACE); }
     if (cote) { const k = Math.floor(e / cote) % 2 ? 'ArrowRight' : 'ArrowLeft'; if (k !== tenu) { if (tenu) tape('keyup', { key: tenu, code: tenu }); tape('keydown', { key: k, code: k }); tenu = k; } }
     requestAnimationFrame(f); }; f(); }), [ms, pomper, cote, ESPACE]);
