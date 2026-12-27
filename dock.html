@@ -563,7 +563,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <link rel="modulepreload" href="assets/three/three.module.min.js">
 <link rel="modulepreload" href="dock-corps.js?v=20261226a">
 <link rel="modulepreload" href="dock-egg.js?v=20261226a">
-<link rel="modulepreload" href="dock-foil.js?v=20261226e">
+<link rel="modulepreload" href="dock-foil.js?v=20261227a">
 <link rel="modulepreload" href="assets/three/jsm/controls/OrbitControls.js">
 <link rel="modulepreload" href="assets/three/jsm/loaders/RGBELoader.js">
 <link rel="modulepreload" href="assets/three/jsm/loaders/GLTFLoader.js">
@@ -675,7 +675,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, {passive: false}); })();
 </script>
 <script src="dock-i18n.js?v=20261226b"></script>
-<script src="ailes.js?v=20261122"></script>
+<script src="ailes.js?v=20261227"></script>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -684,7 +684,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {attachSkin, dolphinGeo, dolphinMat, setLow, waterTex} from './dock-corps.js?v=20261226a';
 import {makeEgg} from './dock-egg.js?v=20261226a';
-import {makeGear, makeLoupe} from './dock-foil.js?v=20261226e';
+import {makeGear, makeLoupe} from './dock-foil.js?v=20261227a';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -854,7 +854,7 @@ const setEnv = (x, z, t) => { if(!SET.on) return 0; const c = WAVE.w/WAVE.k, L =
 const IRR = {on: 0};
 const irrEnv = (x, z, t) => { if(!IRR.on) return 1; const s = WAVE.dx*x + WAVE.dz*z, c = -WAVE.dz*x + WAVE.dx*z; return Math.max(0.15, 1 + IRR.on*(0.55*Math.sin(0.16*c + 0.07*s - 0.35*t) + 0.35*Math.sin(0.09*c - 0.11*s + 0.5*t + 1.3))); };
 const gEnv = (x, z, t) => (1 + SET.on*setEnv(x, z, t))*irrEnv(x, z, t);
-const seaU = {wt: {value: WTEX}, shB: {value: new THREE.Vector4(0, 0, 0, 1)}, shK: {value: new THREE.Vector4(0, 0, 0, 0)}, seaD: {value: new THREE.Vector3(0.050, 0.150, 0.205)}, seaM: {value: new THREE.Vector3(0.115, 0.320, 0.365)}, seaT: {value: new THREE.Vector3(0.42, 0.52, 0.42)}, t: {value: 0}, sun: {value: new THREE.Vector3(-0.62, 0.07, 0.78).normalize()}, cam: {value: new THREE.Vector3()}, H: {value: 0.4}, WK: {value: new THREE.Vector3()}, WA: {value: WAVE.amp}, WS: {value: new THREE.Vector3(100, 45, 0)}, IR: {value: 0}, envTex: {value: (() => { const d = new THREE.DataTexture(new Uint8Array([200, 170, 150, 255]), 1, 1); d.needsUpdate = true; return d; })()}, envRot: {value: 0}, envOn: {value: 0}, fxq: {value: 1}, skyLo: {value: new THREE.Vector3(1.0, 0.72, 0.46)}, skyHi: {value: new THREE.Vector3(0.80, 0.60, 0.60)}, fogC: {value: new THREE.Vector3(0.72, 0.66, 0.66)}, sunGw: {value: new THREE.Vector3(1.0, 0.58, 0.25)}};
+const seaU = {wt: {value: WTEX}, botK: {value: 1}, shB: {value: new THREE.Vector4(0, 0, 0, 1)}, shK: {value: new THREE.Vector4(0, 0, 0, 0)}, seaD: {value: new THREE.Vector3(0.050, 0.150, 0.205)}, seaM: {value: new THREE.Vector3(0.115, 0.320, 0.365)}, seaT: {value: new THREE.Vector3(0.42, 0.52, 0.42)}, t: {value: 0}, sun: {value: new THREE.Vector3(-0.62, 0.07, 0.78).normalize()}, cam: {value: new THREE.Vector3()}, H: {value: 0.4}, WK: {value: new THREE.Vector3()}, WA: {value: WAVE.amp}, WS: {value: new THREE.Vector3(100, 45, 0)}, IR: {value: 0}, envTex: {value: (() => { const d = new THREE.DataTexture(new Uint8Array([200, 170, 150, 255]), 1, 1); d.needsUpdate = true; return d; })()}, envRot: {value: 0}, envOn: {value: 0}, fxq: {value: 1}, skyLo: {value: new THREE.Vector3(1.0, 0.72, 0.46)}, skyHi: {value: new THREE.Vector3(0.80, 0.60, 0.60)}, fogC: {value: new THREE.Vector3(0.72, 0.66, 0.66)}, sunGw: {value: new THREE.Vector3(1.0, 0.58, 0.25)}};
 const waveSync = () => { seaU.WK.value.set(-WAVE.k*WAVE.dx, -WAVE.k*WAVE.dz, WAVE.w); seaU.WA.value = WAVE.amp; seaU.WS.value.set(WAVE.w/WAVE.k*SET.period, SET.len, SET.on); seaU.IR.value = IRR.on; }; waveSync();   // à rappeler si WAVE change
 // même fonction de hauteur dans les deux shaders (mer, shore break) et dans seaH (JS) : p = position MONDE (x, z)
 const SEA_GLSL = `uniform float t; uniform float H; uniform vec3 WK; uniform float WA; uniform vec3 WS; uniform float IR;
@@ -870,7 +870,7 @@ const sea = new THREE.Mesh(new THREE.PlaneGeometry(600, 600, MOB ? 200 : 300, MO
       vH = y/max(H*WA*1.6, 0.05); w.y += y; vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
   // 🌊 rendu v3 (chantier graphismes) : clapot, écume et risées lus dans une texture (4 échelles qui glissent), teinte selon la hauteur de la vague, crêtes translucides à contre-jour,
   // reflet du ciel sans plaques, paillettes de soleil, écume en dentelle, ombre du rider posée sur l'eau
-  fragmentShader: `uniform vec3 sun; uniform vec3 cam; uniform float t; uniform sampler2D envTex, wt; uniform float envRot; uniform float envOn; uniform float H; uniform float WA; uniform float fxq; uniform vec3 skyLo; uniform vec3 skyHi; uniform vec3 fogC; uniform vec3 sunGw; uniform vec3 seaD, seaM, seaT; uniform vec4 shB, shK; varying vec3 vW; varying vec3 vN; varying float vH;
+  fragmentShader: `uniform vec3 sun; uniform vec3 cam; uniform float t; uniform sampler2D envTex, wt; uniform float envRot; uniform float envOn; uniform float H; uniform float WA; uniform float fxq; uniform vec3 skyLo; uniform vec3 skyHi; uniform vec3 fogC; uniform vec3 sunGw; uniform vec3 seaD, seaM, seaT; uniform float botK; uniform vec4 shB, shK; varying vec3 vW; varying vec3 vN; varying float vH;
     float seg(vec2 p, vec2 a, vec2 b){ vec2 d = b - a; return length(p - a - d*clamp(dot(p - a, d)/max(dot(d, d), 1e-4), 0.0, 1.0)); }
     void main(){ vec3 V = cam - vW; float dist = length(V); V /= dist; float fade = exp(-dist/60.0); vec2 p = vW.xz;
       /* quatre échelles de clapot : 37, 13, 5,3 et 1,9 m ; axe du vent en travers de la houle, chacune glisse à sa vitesse */
@@ -898,6 +898,15 @@ const sea = new THREE.Mesh(new THREE.PlaneGeometry(600, 600, MOB ? 200 : 300, MO
       if(sandV > 0.001){ deep = mix(deep, vec3(0.56,0.80,0.68), sandV*0.62*fxq);
         /* caustiques sur le fond : deux dentelles croisées */
         float c1 = texture2D(wt, p/7.5 + g*0.10 + t*0.012).b, c2 = texture2D(wt, p.yx/9.0 - g*0.10 - t*0.010).b; deep += vec3(0.62,0.78,0.66)*smoothstep(0.30, 0.95, c1*c2*2.2)*sandV*0.34*fxq*(1.0 - smoothstep(35.0, 100.0, dist)); }
+      /* 🐚 fond marin */
+      float fond = botK*(1.0 - smoothstep(45.0, 120.0, dist))*(1.0 - 0.55*smoothstep(55.0, 125.0, dSh));   /* plus discret au large : la houle reste facile à lire */
+      if(fond > 0.01){ float prof = clamp(1.5 + 0.045*dSh, 1.3, 6.0); vec3 T = refract(-V, normalize(vec3(vN.x*0.7 + g.x*0.32, 1.0, vN.z*0.7 + g.y*0.32)), 0.75);
+        float L = prof/max(-T.y, 0.3); vec2 b = p + T.xz*L; float near = exp(-dist/32.0);
+        float n1 = texture2D(wt, b/61.0 + 0.37).a, n2 = texture2D(wt, b.yx/17.0).a, n3 = texture2D(wt, b/4.3).a, herbe = smoothstep(0.53, 0.66, 0.62*n1 + 0.38*n2 + 0.16*(n3 - 0.5));
+        float ride = 0.5 + 0.5*sin(b.y*9.0 + 5.0*n2 + 3.0*n3), ca = fxq > 0.7 ? pow(1.0 - smoothstep(0.0, 0.20, abs(texture2D(wt, b/9.0 + t*0.010).a - texture2D(wt, b.yx/11.0 - t*0.009).a)), 2.5) : 0.0;
+        vec3 sol = mix(vec3(0.86,0.80,0.60)*(0.80 + 0.28*n3 + 0.10*ride*near), vec3(0.055,0.17,0.12)*(0.55 + 0.9*n3), herbe*0.92)*(0.72 + 0.42*seaT.g) + vec3(0.62,0.72,0.55)*ca*(1.0 - 0.65*herbe)*(0.25 + 0.75*near)*0.55;
+        vec3 att = exp(-L*vec3(0.34, 0.095, 0.105)); deep = mix(deep, sol*att + deep*(1.0 - att)*0.95, fond*(1.0 - 0.6*tr)); }
+      /* fin fond marin */
       vec3 c = mix(deep, skyC, fr);
       /* soleil : éclats nets de près, chemin de lumière scintillant au loin */
       float rs = max(dot(R, sun), 0.0); c += vec3(1.0,0.92,0.8)*(pow(rs, 500.0)*2.4 + pow(rs, 60.0)*0.07);
