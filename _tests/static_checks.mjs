@@ -20,6 +20,8 @@ const tmp = mkdtempSync(path.join(tmpdir(), 'dock-ci-'));
 const syntax = (file, code) => { const f = path.join(tmp, file); writeFileSync(f, code); try { execFileSync(process.execPath, ['--check', f], { stdio: 'pipe' }); return ''; } catch (e) { return String(e.stderr || e.message); } };
 check('dock.html : le module principal (' + Math.round(main.length / 1024) + ' Ko) est du JavaScript valide', main.length > 100000 && !syntax('dock-main.mjs', main), syntax('dock-main.mjs', main));
 for (const [i, m] of mods.entries()) if (m !== main) { const e = syntax('dock-mod' + i + '.mjs', m); check('dock.html : module secondaire n°' + i + ' valide', !e, e); }
+/* tous les scripts du site : une marque de conflit ou une faute de frappe y passait sans être vue */
+for (const f of [...readdirSync(ROOT), ...readdirSync(path.join(ROOT, 'lang')).map(x => 'lang/' + x)].filter(x => x.endsWith('.js') && x !== 'dock-i18n.js')) { const code = read(f), e = syntax(f.replace('/', '-').replace(/\.js$/, /^\s*(import|export)\b/m.test(code) ? '.mjs' : '.js'), code); check(f + ' : JavaScript valide', !e, e); }
 const e18 = syntax('dock-i18n.js', i18n); check('dock-i18n.js : JavaScript valide', !e18, e18);
 
 /* 2. traductions : chaque clé du français existe dans les 4 autres langues (objets imbriqués compris, listes de même longueur) */

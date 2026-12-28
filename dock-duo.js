@@ -67,7 +67,9 @@ body.duo.playing:not(.duofin) .duoe,body.duo.playing:not(.duofin) .duos{display:
   const seen = v => { try{ if(v) localStorage.setItem('dock-duo-vu', '1'); return !!localStorage.getItem('dock-duo-vu'); }catch(e){ return false; } };
   function solo(){ leave(); H.solo(); }
   function quickFail(){ if(!D.q) return; D.q = 0; const m = D.err && D.err !== 'off' ? T[D.err] : S ? T.car : T.alt; solo(); setTimeout(() => H.toast(m), 600); }
-  function play(re){ if(!D.on || !D.code ) return; seen(1); if(!re) H.prep(); const w = H.wing(); D.want = !re; send({k: 'play', d: D.gear && re ? D.gear : D.gear = {b: w.brand, w: w.w[0]}, H: WAVES.includes(H.wave()) ? H.wave() : 1, seed: re && D.rd ? D.rd.seed : undefined}); }
+  /* nom du classement : donné à la connexion, et redit au départ suivant pour qui vient de publier son premier score (sinon il garderait son nom inventé jusqu'au rechargement) */
+  function moi(){ const w = H.who(); if(w && w.p && w.t && w.p !== D.dit){ D.dit = w.p; send({k: 'me', p: w.p, t: w.t}); } }
+  function play(re){ if(!D.on || !D.code ) return; seen(1); moi(); if(!re) H.prep(); const w = H.wing(); D.want = !re; send({k: 'play', d: D.gear && re ? D.gear : D.gear = {b: w.brand, w: w.w[0]}, H: WAVES.includes(H.wave()) ? H.wave() : 1, seed: re && D.rd ? D.rd.seed : undefined}); }
   function go(rd){ if(!D.want) return; D.rd = rd; D.want = false; D.my = null; D.pk = []; D.dk = null; D.ln = 0; hud(); const dx = ((S && H.slots()) || SLOT_X)[D.slot] || 0;
     D.busy = true; H.start({t0: performance.now() + rd.at - shared(), day: new Date(shared()).toISOString().slice(0, 10), dx}); D.busy = false; D.live = true; warm(3); H.mine.forEach(h => shirt(h, tint(MY))); document.body.classList.remove('duofin'); document.body.classList.add('duo'); ui(); H.toast(H.touch ? T.go : T.go + ' · ' + T.keys); }
   const okRd = q => q && num(q.at, 1e14) && Math.abs(q.at - shared()) < 864e5 && Number.isInteger(q.seed) && WAVES.includes(q.H);
@@ -89,7 +91,7 @@ body.duo.playing:not(.duofin) .duoe,body.duo.playing:not(.duofin) .duos{display:
   function clearPs(){ [...D.ps.values()].forEach(drop); }
   function recv(m){ if(!D.on) return; const p = D.ps.get(m.f);
     if(m.k === 'room'){ if(!/^[a-z0-9]{8}$/.test(m.room) || !num(m.now, 1e14)) return; if(!isId(m.me)) return; if((m.spot || '') !== S){ D.err = 'off'; D.link.close(); if(D.q) return quickFail(); ui(); return; } D.me = m.me; D.code = D.link.code = m.room; D.cc = okCc(m.cc); D.slot = Number.isInteger(m.slot) ? m.slot & 7 : 0; D.rtt = 1e9; D.off = m.now - mine(); clearPs(); if(Array.isArray(m.ps)) m.ps.slice(0, 15).forEach(addP);
-      const t = H.test(), back = D.live && t && !t.done && D.rd; if(!back) D.rd = okRd(m.rd) ? m.rd : null; for(let i = 0; i < 5; i++) setTimeout(ping, i*110); if(back) play(true); { const w = H.who(); if(w && w.p && w.t) send({k: 'me', p: w.p, t: w.t}); } ui(); if(D.q){ D.q = 0; if(!back && D.go1) play(); } if(ROBOT && !back) setTimeout(play, 900); }
+      const t = H.test(), back = D.live && t && !t.done && D.rd; if(!back) D.rd = okRd(m.rd) ? m.rd : null; for(let i = 0; i < 5; i++) setTimeout(ping, i*110); if(back) play(true); D.dit = ''; moi(); ui(); if(D.q){ D.q = 0; if(!back && D.go1) play(); } if(ROBOT && !back) setTimeout(play, 900); }
     else if(m.k === 'in'){ const q = addP(m.p); if(q){ if(H.test()) H.toast(F('here', who(q))); H.beep(880, 0.12, 'sine', 0.1); ui(); } }
     else if(m.k === 'nom'){ const q = D.ps.get(m.id); if(m.id === D.me) D.p = okP(m.p); else if(q) q.p = okP(m.p); ui(); }
     else if(m.k === 'out'){ const q = D.ps.get(m.id); if(q){ if(D.live) H.toast(F('gone', who(q))); drop(q); ui(); } }

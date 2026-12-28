@@ -398,6 +398,19 @@ test('à plusieurs : départ en un clic dès la 2e fois, et en solo si le serveu
   await done(ctx, page);
 });
 
+/* un premier score vient d'être publié : au départ suivant, les autres voient le vrai nom, sans recharger la page */
+test('à plusieurs : le nom du classement est donné à la connexion, et dès le départ qui suit le premier score publié', async () => {
+  for (const connu of [true, false]) { const ctx = await newCtx('nom-' + connu, { width: 900, height: 600 }), page = await ctx.newPage(), dits = []; let faits = 0;
+    await ctx.addInitScript(c => { localStorage.setItem('dock-duo-vu', '1'); if (c) { localStorage.setItem('dock-lb-pseudo', 'vrai.nom'); localStorage.setItem('dock-lb-tok', 'jetondetestjetondetest01'); } }, connu);
+    await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { const say = o => ws.send(JSON.stringify(o)); say({ k: 'room', room: 'testeau2', me: 'moimoi22', slot: 0, cc: 'FR', now: Date.now(), rd: null, ps: [] });
+      ws.onMessage(msg => { const m = JSON.parse(msg); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'me') { dits.push(m.p); say({ k: 'nom', id: 'moimoi22', p: m.p }); } else if (m.k === 'play') { faits++; say({ k: 'go', rd: { at: Date.now() + 200, seed: 7, H: 1 } }); } }); });
+    await open(page, { lang: 'fr', mode: 'carve', duosrv: 'ws://localhost:9' }); await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.duo && t.fN !== undefined && t.lb && t.lb.tk; }, null, { timeout: 20000 });
+    assert(dits.join() === (connu ? 'vrai.nom' : ''), 'nom donné à la connexion : « ' + dits.join() + ' » (connu : ' + connu + ')');
+    if (!connu) await page.evaluate(() => { localStorage.setItem('dock-lb-pseudo', 'tout.neuf'); localStorage.setItem('dock-lb-tok', 'jetondetestjetondetest02'); });
+    await play(page, 43000); await page.locator('#eagain').click(); for (let i = 0; i < 60 && faits < 2; i++) await page.waitForTimeout(100);
+    assert(faits === 2 && dits.join() === (connu ? 'vrai.nom' : 'tout.neuf'), 'au départ suivant : « ' + dits.join() + ' », départs : ' + faits); await done(ctx, page); }
+});
+
 /* pannes du serveur multijoueur : la partie en cours continue et son score est publié au classement du jour (faux relais et faux classement) */
 for (const [panne, tag, casse] of [
   ['serveur qui tombe', 'coupure', (ws, say) => ws.close({ code: 1011 })],
@@ -840,6 +853,15 @@ test('rider : sur un écran à 120 Hz, aucune image répétée (rider et caméra
 /* ---------- Carnon, deuxième spot (dock-carnon.js) ---------- */
 const auCarnon = page => page.waitForFunction(() => window.__spot(), null, { timeout: 30000 });
 const choisirCarnon = async page => { await page.locator('#spotb').click(); await page.locator('#spcar').click(); await auCarnon(page); };
+test('Carnon : « Changer de spot » est aussi sur la carte de fin d\'une partie multijoueur, et ramène au choix du spot', async () => {
+  for (const [w, h] of [[900, 600], [390, 780]]) { const ctx = await newCtx('carnon-multi-' + w, { width: w, height: h }), page = await ctx.newPage(); await ctx.addInitScript(() => localStorage.setItem('dock-duo-vu', '1'));
+    await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { const say = o => ws.send(JSON.stringify(o)); say({ k: 'room', room: 'testeau2', me: 'moimoi22', slot: 0, cc: 'FR', now: Date.now(), rd: null, ps: [] });
+      ws.onMessage(msg => { const m = JSON.parse(msg); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'play') say({ k: 'go', rd: { at: Date.now() + 200, seed: 7, H: 1 } }); }); });
+    await open(page, { lang: 'fr', mode: 'carve', duosrv: 'ws://localhost:9' }); await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.duo && t.fN !== undefined && t.lb && t.lb.tk; }, null, { timeout: 20000 });
+    await play(page, 43000); await page.locator('#espot').scrollIntoViewIfNeeded(); await clickable(page, ['#espot'], 'carte de fin en multijoueur, bouton du spot', 1);
+    await page.locator('#espot').click(); await page.waitForSelector('#spick:not(.hide)'); await clickable(page, ['#spmag', '#spcar', '#spx'], 'choix du spot', 3); assert(!await page.evaluate(() => window.__dockTest()), 'la partie continue derrière le choix du spot'); await done(ctx, page); }
+});
+
 test('Carnon verrouillé au départ, ouvert par une seule partie terminée (sans rien publier)', async () => {
   const ctx = await newCtx('carnon-ferme', { width: 844, height: 390 }, false, true), page = await ctx.newPage(), vus = []; page.on('request', r => { if (/dock-carnon/.test(r.url())) vus.push(r.url()); });
   await open(page, { lang: 'fr', mode: 'carve' }); await page.waitForTimeout(700);
@@ -948,6 +970,14 @@ test('atlas : dans la vue superposée, chaque aile a son nom, et son numéro est
       const B = [...document.querySelectorAll('.sup-v b')].map(b => { const k = b.getBoundingClientRect(), x = k.left + k.width / 2, y = k.top + k.height / 2, d = P.map(p => [p.dataset.i, q(p, x, y)]).sort((m, n) => m[1] - n[1]); return { i: b.dataset.i, pres: d[0], x, y }; });
       return { noms: L.map(e => e.querySelector('strong').textContent), memes: L.every((e, i) => c(e.querySelector('b')) === c(document.querySelector('.sup-v b[data-i="' + i + '"]')) && c(e.querySelector('b')) === getComputedStyle(document.querySelectorAll('.pin-tbl thead th')[i]).borderTopColor), B, ecart: Math.min(...B.flatMap((m, i) => B.slice(i + 1).map(n => Math.hypot(m.x - n.x, m.y - n.y)))), large: document.querySelector('.sup').scrollWidth - document.querySelector('.sup').clientWidth }; });
     assert(r.noms.join() === 'F-One Eagle 1290,F-One Jam 1400,F-One Sushi 1020', w + ' : noms absents de la légende : ' + r.noms); assert(r.memes, w + ' : la couleur change entre la légende, le dessin et le tableau'); assert(r.B.every(b => b.i === b.pres[0] && b.pres[1] < 4), w + ' : un numéro n\'est pas sur son contour : ' + JSON.stringify(r.B)); assert(r.ecart > 20, w + ' : deux numéros se chevauchent : ' + r.ecart); assert(r.large <= 0, w + ' : la vue déborde'); await done(ctx, page); }
+});
+
+test('après le décollage : le message dit que les pumps ne fatiguent pas, c\'est vrai, et il tient sur un téléphone', async () => {
+  const MOT = { fr: /fatigue pas/, en: /no energy/, es: /no cansa/, it: /non stanca/, de: /keine Kraft/ };
+  for (const lang of Object.keys(MOT)) { const ctx = await newCtx('energie-' + lang, { width: 390, height: 780 }), page = await ctx.newPage(); await open(page, { lang, mode: 'carve' });
+    await page.evaluate(() => document.getElementById('test').click()); await page.waitForFunction(() => window.__dockTest(), null, { timeout: 20000 });
+    const r = await page.evaluate(() => { const t = window.__dockTest(); window.__dockFly(0, -60, 0.4); Object.assign(t, { manual: true, pumpUp: null, sta: 60, speedUp: { target: 99, el: 0 } }); return new Promise(ok => { let n = 0; const f = () => { if (++n < 4) return requestAnimationFrame(f); const e = document.getElementById('pcue'), b = e.getBoundingClientRect(); document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true })); ok({ txt: e.textContent, on: e.classList.contains('on'), g: b.left, d: innerWidth - b.right, sta: t.sta, pumps: t.pumps }); }; requestAnimationFrame(f); }); });
+    assert(r.on && MOT[lang].test(r.txt) && /km\/h/.test(r.txt), lang + ' : message absent ou pas clair : ' + JSON.stringify(r)); assert(r.g >= 0 && r.d >= 0, lang + ' : le message déborde : ' + JSON.stringify(r)); assert(r.pumps > 0 && r.sta >= 60, lang + ' : le pump a coûté de l\'énergie : ' + JSON.stringify(r)); await done(ctx, page); }
 });
 
 /* ---------- les autres pages du simulateur, dans chaque langue ---------- */
