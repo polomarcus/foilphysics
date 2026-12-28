@@ -714,6 +714,21 @@ test('ordinateur : défi lancé depuis l\'accueil, retour au garage sans la Prof
   await done(ctx, page);
 });
 
+/* signalé par Paul le 28/12 : la RSX 1400 G2 n'avait pas la bonne forme. Les contours viennent maintenant des vues de dessus des fabricants */
+test('ailes : envergure, surface et contour de chacune, et formes relevées sur les vraies', async () => {
+  const ctx = await newCtx('formes'), page = await ctx.newPage(); await page.goto(SITE + '/index.html', { waitUntil: 'load' }); await page.waitForFunction(() => window.FOIL_WINGS);
+  const r = await page.evaluate(async () => { const { wingShape } = await import('/' + [...performance.getEntriesByType('resource')].map(e => e.name).find(n => /dock-foil\.js/.test(n)).split('/').pop()), bad = [], F = {}; let n = 0;
+    for (const br of FOIL_WINGS) for (const [nm, b, S] of br.w) { n++; const g = wingShape(br, nm, b, S), P = g.attributes.position.array, pl = g.userData, N = 400; let a = 0, x = 0, ok = true;
+      for (let i = 0; i < P.length; i++) { if (!Number.isFinite(P[i])) ok = false; if (i % 3 === 0) x = Math.max(x, Math.abs(P[i])); } for (let i = 0; i < N; i++) { const c = pl.c(-1 + (2*i + 1)/N); if (!(c > 0)) ok = false; a += c*b/100/N; }
+      if (!ok || Math.abs(2*x - b/100) > 0.002 || Math.abs(a*1e4/S - 1) > 0.01) bad.push(br.n + ' ' + nm);
+      F[nm] = { c0: pl.c(0)*1000, te: e => (pl.le(e) + pl.c(e) - pl.le(0) - pl.c(0))/pl.c(0), le: e => (pl.le(e) - pl.le(0))/pl.c(0), tip: pl.c(0.95)/pl.c(0) }; g.dispose(); }
+    const v = (n, k, e) => +(e === undefined ? F[n][k] : F[n][k](e)).toFixed(2);
+    return { n, bad, g2: [v('RSX 1400 G2', 'c0'), v('RSX 1400 G2', 'te', 0.5), v('RSX 1400 G2', 'te', 0.9)], dk: [v('DK 1240', 'te', 0.9), v('DK 1240', 'tip')], rage: v('Rage 105', 'le', 0.6), flare: v('Flare 1050', 'te', 0.8) }; });
+  assert(r.n > 380 && !r.bad.length, r.n + ' ailes, envergure ou surface fausse : ' + r.bad.join(', '));
+  assert(r.g2[0] > 150 && r.g2[0] < 162 && r.g2[1] < -0.1 && r.g2[2] < -0.35, 'RSX 1400 G2 : corde de 15 à 16 cm et ventre au centre du bord de fuite attendus ' + r.g2);
+  assert(Math.abs(r.dk[0]) < 0.15 && r.dk[1] > 0.3, 'DK 1240 : bord de fuite presque droit et bouts coupés ' + r.dk);
+  assert(r.rage < 0.12 && r.flare > 0, 'Rage : bord d\'attaque presque droit ; Flare : bouts rejetés en arrière ' + r.rage + ' ' + r.flare); await ctx.close(); });
+
 test('garage : grille de toutes les marques, choix en un clic, Échap ferme', async () => {
   const ctx = await newCtx('grille-marques'), page = await ctx.newPage();
   await open(page, { lang: 'fr', mode: 'carve' });
