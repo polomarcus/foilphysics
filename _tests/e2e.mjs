@@ -77,7 +77,7 @@ function watch(ctx, page) {
   /* refus attendus du faux classement (400, 403, 409, 429 : réponses voulues par les scénarios de refus) : pas des erreurs du jeu */
   page.on('console', m => { const u = m.location().url || ''; if (m.type() !== 'error' || /favicon\.ico/.test(m.text() + u) || (u.startsWith(LB) && /status of 4\d\d/.test(m.text())) || (ctx.prodCalls && /workers\.dev/.test(u)) || (ctx.panneVoulue && ctx.panneVoulue.test(m.text() + ' ' + u))) return; ctx.errors.push('console: ' + m.text().slice(0, 300) + (u ? '  [' + u + ']' : '')); });
 }
-const url = (q = {}) => SITE + '/' + PAGE + '?' + new URLSearchParams({ mute: '1', debug: '1', lb: LB, ...q }).toString();
+const url = (q = {}) => SITE + '/' + PAGE + '?' + new URLSearchParams({ mute: '1', debug: '1', alea: '0', lb: LB, ...q }).toString();
 async function open(page, q, quand = 'load') {
   const u = url(q); if (!u.includes('lb=http%3A%2F%2Flocalhost%3A' + P0)) throw new Error('adresse sans mock : ' + u);
   await page.goto(u, { waitUntil: quand });
@@ -757,6 +757,24 @@ const vole = (page, ms, pomper, cote) => page.evaluate(([ms, pomper, cote, ESPAC
     if (cote) { const k = Math.floor(e / cote) % 2 ? 'ArrowRight' : 'ArrowLeft'; if (k !== tenu) { if (tenu) tape('keyup', { key: tenu, code: tenu }); tape('keydown', { key: k, code: k }); tenu = k; } }
     requestAnimationFrame(f); }; f(); }), [ms, pomper, cote, ESPACE]);
 
+test('ordinateur, fenêtres étroites : au départ, les notes ne se chevauchent pas et rien ne passe sur le panneau de rythme', async () => {
+  const ctx = await newCtx('rythme', { width: 1000, height: 700 }), page = await ctx.newPage(); await open(page, { lang: 'en', mode: 'carve' }); await page.evaluate(() => document.getElementById('test').click()); await page.waitForSelector('#beat:not(.hide)', { state: 'attached', timeout: 20000 });
+  for (const [w, h] of [[1440, 900], [1200, 760], [1000, 700], [800, 600], [750, 620], [560, 700], [900, 450]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(150);
+    const r = await page.evaluate(() => { const R = e => e.getBoundingClientRect(), $ = i => document.getElementById(i), B = R($('beat')), N = [...document.querySelectorAll('#beat .note')].map(R).sort((a, b) => a.left - b.left), vu = e => e && R(e).width > 0 && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.05 && getComputedStyle(e).display !== 'none', hit = a => a.left < B.right && B.left < a.right && a.top < B.bottom && B.top < a.bottom;
+      return { fini: document.getElementById('beat').classList.contains('hide'), ecart: Math.min(...N.slice(1).map((n, i) => n.left - N[i].right)), note: N[0].height, dedans: B.left >= 0 && B.right <= innerWidth && B.bottom <= innerHeight, dessus: ['tl', 'tp', 'tr', 'objc', 'tbar', 'dban'].filter(i => vu($(i)) && hit(R($(i)))) }; });
+    assert(!r.fini, 'départ déjà fini, mesure impossible en ' + w + 'x' + h); assert(r.ecart >= 0 && r.note >= 18 && r.dedans && !r.dessus.length, w + 'x' + h + ' : ' + JSON.stringify(r)); }
+  await done(ctx, page);
+});
+test('garage carve : aile de départ tirée au hasard parmi celles qui carvent bien ; un lien direct ou un choix du joueur garde son aile', async () => {
+  const ctx = await newCtx('hasard', { width: 1200, height: 760 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve', alea: '1' });
+  const nom = () => page.evaluate(() => document.getElementById('wb').textContent + ' ' + document.getElementById('wn').textContent);
+  const r = await page.evaluate(() => { const f = window.__wingRnd, L = f.liste(), S = document.getElementById('brand'), ok = new Set(L.flatMap(x => x[1].map(w => S.options[x[0]].textContent + ' ' + w[0]))), lu = () => document.getElementById('wb').textContent + ' ' + document.getElementById('wn').textContent, carve = document.querySelector('#tabs button[data-k="carve"]'), vus = [], vrai = Math.random, premiere = lu();
+    for (let i = 0; i < 12; i++) { f.fait = false; window.__dockGoW('Alpine Foil DW 1180'); Math.random = () => (i + 0.5) / 12; carve.click(); Math.random = vrai; vus.push(lu()); }
+    const avant = lu(); carve.click(); return { marques: L.length, ailes: ok.size, petites: L.flatMap(x => x[1]).filter(w => w[2] < 1000).map(w => w[0]), hors: [premiere, ...vus].filter(n => !ok.has(n)), vus: new Set(vus).size, avant, apres: lu(), fait: f.fait }; });
+  assert(r.marques >= 15 && r.ailes >= 20 && !r.petites.length && !r.hors.length && r.vus >= 10 && r.fait, 'tirage de l\'aile : ' + JSON.stringify(r));
+  await open(page, { lang: 'fr', mode: 'carve', alea: '1', wing: 'Alpine Foil DW 1180' }); assert(await nom() === 'Alpine Foil DW 1180', 'le lien direct ne garde pas son aile : ' + await nom());
+  await done(ctx, page);
+});
 test('rider : pomper garde la vitesse et coûte de l\'énergie ; sans pomper, on ralentit puis on tombe', async () => {
   const { ctx, page } = await enMer('rider-pump'); const avec = await vole(page, 5000, true, 0), sans = await vole(page, 5000, false, 0);
   assert(avec.pumps >= 3 && !avec.chute, 'en pompant : ' + JSON.stringify(avec)); assert(sans.pumps === 0 && (sans.chute || sans.v < avec.v - 0.2), 'pomper n\'apporte rien : ' + JSON.stringify({ avec, sans }));
