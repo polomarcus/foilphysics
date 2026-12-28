@@ -782,6 +782,12 @@ test('accueil, première diapo : le titre tient sur un téléphone dans les 5 la
     for (const l of ['', 'en/', 'es/', 'it/', 'de/']) { await page.goto(SITE + '/' + l + '?diapo' + (l ? '' : '&lang=fr'), { waitUntil: 'domcontentloaded' }); const r = await page.evaluate(() => { const e = document.getElementById('dt'), q = document.createRange(); q.selectNodeContents(e); return [e.textContent, Math.round(q.getBoundingClientRect().right), innerWidth]; }); assert(r[1] <= r[2] - 8, 'titre coupé à ' + w + ' px : ' + r.join(' ')); }
     await ctx.close(); } });
 
+/* retour de Paul le 28/12 : au saut de l'échelle, le rider était à quatre pattes, une jambe dans le plateau */
+test('départ de l\'échelle : buste relevé pendant tout le saut, mains lâchées de la planche, pied arrière au-dessus du plateau', async () => {
+  const ctx = await newCtx('saut'), page = await ctx.newPage(); await open(page, { mode: 'carve', lang: 'fr' });
+  const r = await page.evaluate(() => { const p = window.__dockH_.RUN.p, o = { buste: 9, mains: 9, pied: 9, bassin: 9 }; for (let i = 0; i <= 40; i++) { const k = i/40, ph = 3*k**1.45, d = Math.min(1, k/0.42), by = 0.95 - 1.2*d; window.__runPose('jump', k, ph, -0.38*(1 - d), by, -0.15*(1 - k)); o.buste = Math.min(o.buste, (p.neck.y - p.pel.y)/p.neck.distanceTo(p.pel)); if (k > 0.35) o.mains = Math.min(o.mains, p.hL.y - by, p.hR.y - by); if (k < 0.45) o.pied = Math.min(o.pied, p.fR.y); o.bassin = Math.min(o.bassin, p.pel.y - by); } window.__runPose('run', 0, 0); return o; });
+  assert(r.buste > 0.8 && r.mains > 0.4 && r.pied > 0.05, 'saut à quatre pattes ou pied dans le plateau ' + JSON.stringify(r)); await ctx.close(); });
+
 /* signalé par Paul le 28/12 : la RSX 1400 G2 n'avait pas la bonne forme. Les contours viennent maintenant des vues de dessus des fabricants */
 test('ailes : envergure, surface et contour de chacune, et formes relevées sur les vraies', async () => {
   const ctx = await newCtx('formes'), page = await ctx.newPage(); await page.goto(SITE + '/index.html', { waitUntil: 'load' }); await page.waitForFunction(() => window.FOIL_WINGS);
@@ -1033,6 +1039,28 @@ test('à plusieurs : 3 messages de position par seconde au plus, 4 relevés chac
   await page.waitForTimeout(600); const n0 = R.corps.length, t0 = Date.now(); await page.waitForTimeout(4000); const L = R.corps.slice(n0).filter(m => m.k === 's'), s = (Date.now() - t0) / 1000; console.log('      ' + (L.length / s).toFixed(2) + ' messages par seconde');
   assert(L.length > 0 && L.length / s < 3.6, L.length + ' messages en ' + s + ' s'); assert(L.every(m => m.a.length === 4 || m.a.length === 1), 'relevés par message (4 au plus, limite du serveur et des anciennes versions) : ' + L.map(m => m.a.length)); await done(ctx, page);
 });
+test('échelle Piouz : trois supports, comme la vraie (avant, milieu, arrière), et les montants arrière dépassent du plateau', async () => {
+  const ctx = await newCtx('echelle', { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' });
+  /* coupe de profil : à deux hauteurs sous le plateau, on compte les montants d'un côté (paquets de points séparés le long de z) */
+  const r = await page.evaluate(() => { const g = window.__scene.children.find(o => o.name === 'piouz'), V = []; g.updateWorldMatrix(true, true); g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position, I = o.geometry.index; for (let i = 0; i < I.count; i += 3) { const T = [0, 1, 2].map(k => { const n = I.getX(i + k); return [p.getX(n) + 0.9, p.getY(n), p.getZ(n)]; }); V.push(T); } });
+    const coupe = y => { const Z = []; for (const T of V) { if (T.some(q => q[0] < 0.24 || q[0] > 0.37)) continue; for (let k = 0; k < 3; k++) { const a = T[k], b = T[(k + 1) % 3]; if ((a[1] - y) * (b[1] - y) < 0) Z.push(a[2] + (b[2] - a[2]) * (y - a[1]) / (b[1] - a[1])); } } Z.sort((a, b) => a - b); return Z.filter((z, i) => !i || z - Z[i - 1] > 0.12).length; }; return { bas: coupe(-0.7), haut: coupe(0.5) }; });
+  assert(r.bas === 3 && r.haut === 1, 'supports sous le plateau, montants au-dessus : ' + JSON.stringify(r)); await done(ctx, page);
+});
+test('fluidité : en vol stable « PUMP ! » ne clignote pas, les chiffres changent 12 fois par seconde au plus, rien ne bouge la mise en page', async () => {
+  const ctx = await newCtx('fluide-hud', { width: 844, height: 390 }, false, true), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' });
+  await page.evaluate(() => window.__dockDefiStart()); await page.waitForFunction(() => window.__dockTest() && window.__dockTest().fN !== undefined, null, { timeout: 20000 });
+  const r = await page.evaluate(async () => { const $ = id => document.getElementById(id), N = {}, t = window.__dockTest(); window.__dockFly(0, -70, 0); const tenir = setInterval(() => { if (t.z < -160 || Math.abs(t.x) > 60) { t.x = 0; t.z = -70; } t.v = t.vl * 1.5; }, 8); await new Promise(k => setTimeout(k, 600));
+    const mo = new MutationObserver(L => L.forEach(m => { const e = m.target.id ? m.target : m.target.parentElement, k = (e && e.id) + ' ' + (m.attributeName || 'texte'); N[k] = (N[k] || 0) + 1; })); ['tp', 'pcue', 'nscore', 'nmult', 'ntrend', 'nspd', 'tspd', 'ntime'].forEach(id => mo.observe($(id), { attributes: true, childList: true, characterData: true, subtree: true }));
+    const s0 = t.fN; await new Promise(k => { const f = () => t.fN - s0 > 2000 ? k() : requestAnimationFrame(f); f(); }); clearInterval(tenir); mo.disconnect();
+    return { N, s: (t.fN - s0) / 1000, need: $('tp').classList.contains('need'), bas: $('mboard').style.bottom, tf: $('mboard').style.transform }; });
+  assert(!r.need && (r.N['tp class'] || 0) <= 2 && (r.N['pcue class'] || 0) <= 2, '« PUMP ! » clignote : ' + JSON.stringify(r)); for (const k of ['nscore', 'nspd', 'tspd', 'ntrend']) assert((r.N[k + ' texte'] || 0) <= 12 * r.s + 3, k + ' écrit trop souvent : ' + JSON.stringify(r)); assert(!r.bas && /translateY/.test(r.tf), 'jauge du mât : ' + JSON.stringify(r)); await done(ctx, page);
+});
+test('fluidité : le premier départ ne fabrique aucun programme graphique (tout est prêt derrière l\'écran de chargement)', async () => {
+  const ctx = await newCtx('fluide-depart', { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' }); await page.waitForTimeout(800);
+  const lire = () => page.evaluate(() => ({ p: window.__gl.info.programs.length, g: window.__gl.info.memory.geometries, nage: window.__scene.children.filter(o => o.visible).length })), a = await lire(); await page.evaluate(() => window.__dockDefiStart());
+  await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.fN !== undefined && t.takeoff && t.fN - t.takeoff.t0 > 1500; }, null, { timeout: 30000 }); const b = await lire(); console.log('      programmes ' + a.p + ' -> ' + b.p + ', formes ' + a.g + ' -> ' + b.g);
+  assert(b.p === a.p, 'programmes fabriqués au départ : ' + a.p + ' -> ' + b.p); assert(b.g - a.g <= 15, 'formes envoyées au départ : ' + a.g + ' -> ' + b.g); await done(ctx, page);
+});
 test('Carnon avec un serveur multijoueur qui ne le connaît pas : solo', async () => {
   const ctx = await newCtx('carnon-vieux', { width: 900, height: 600 }), page = await ctx.newPage(), moi = 'vieux.serveur'; ctx.panneVoulue = /WebSocket|establish a connection to the server at ws:/;   /* le site local répond 404 à /c, comme l'ancien serveur (Firefox le dit avec sa propre phrase) */
   await ctx.addInitScript(p => { try { localStorage.setItem('dock-lb-pseudo', p); localStorage.setItem('dock-duo-vu', '1'); } catch (e) {} }, moi);
@@ -1069,12 +1097,12 @@ test('rider : le pump ne se fige jamais (flexion, extension, les genoux replient
   assert(r.devant > 0.2 && r.derriere < 0, 'pas de balancier des bras : ' + JSON.stringify(r)); assert(r.piedAvant < 0.08, 'le pied avant décolle de la planche : ' + JSON.stringify(r));
   await done(ctx, page);
 });
-test('rider : départ de l\'échelle Piouz accroupi, mains sur la planche, puis il se relève', async () => {
+test('rider : départ de l\'échelle Piouz accroupi à la réception, mains lâchées, puis il se relève', async () => {
   const ctx = await newCtx('rider-depart', { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' });
   await page.evaluate(() => document.getElementById('test').click()); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.takeoff; }, null, { timeout: 20000 }); await page.evaluate(PAS30);
   const r = await page.evaluate(() => new Promise((ok, ko) => { const t = window.__dockTest(), p = window.__RID.p, L = []; t.takeoff.phase = 'run'; t.takeoff.step = 2; t.takeoff.hits = [1, 1, 1, 1]; let n = 0;
     const f = () => { if (!t.takeoff) { const R = window.__RID, w = o => R.g.worldToLocal(o.getWorldPosition(o.position.clone())); R.g.updateMatrixWorld(true); L.push([p.neck.y, Math.max(p.hL.y, p.hR.y), Math.min(...[R.lL, R.lR].map(j => { const h = w(j.a), g = w(j.b), f = w(j.e); return g.x - (h.x + f.x) / 2; }))]); } if (++n > 400) return ko(new Error('pas de décollage')); if (L.length < 30) return requestAnimationFrame(f); ok({ cou0: L[1][0], mains0: L[1][1], cou1: L[29][0], mains1: L[29][1], genou: Math.min(...L.map(q => q[2])), v: t.v }); }; requestAnimationFrame(f); }));
-  assert(r.cou0 < 0.95 && r.mains0 < 0.23, 'il devrait être accroupi, mains sur la planche : ' + JSON.stringify(r)); assert(r.genou > 0, 'un genou plie du mauvais côté pendant le relevé : ' + JSON.stringify(r)); assert(r.cou1 > 1.25 && r.mains1 > 0.5 && r.v > 0, 'il devrait se relever : ' + JSON.stringify(r));
+  assert(r.cou0 < 0.95 && r.mains0 > 0.4, 'il devrait être accroupi, mains lâchées de la planche : ' + JSON.stringify(r)); assert(r.genou > 0, 'un genou plie du mauvais côté pendant le relevé : ' + JSON.stringify(r)); assert(r.cou1 > 1.25 && r.mains1 > 0.5 && r.v > 0, 'il devrait se relever : ' + JSON.stringify(r));
   await done(ctx, page);
 });
 
