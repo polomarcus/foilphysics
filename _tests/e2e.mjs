@@ -789,7 +789,10 @@ test('Carnon débloqué : partie en solo hors classement, choc sur la digue, pui
   assert(!await page.locator('#elb .emini, #elb .eform').count() && !envois.length, 'un score de Carnon part au classement : ' + envois); const rec = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('dock-best') || '{}'))); assert(rec.length === 1 && / @carnon$/.test(rec[0]), 'le record de Carnon écrase celui de Maguelone : ' + rec);
   await page.locator('#emenu').click(); await page.locator('#spotb').click(); await page.locator('#spmag').click(); await page.waitForFunction(() => !window.__spot());
   const apres = await page.evaluate(() => { const s = window.__scene.children.length, F = window.__FISH; return JSON.stringify([s, F.bx, F.bz, F.hx, F.hz]); }); assert(apres === avant, 'Maguelone n\'est pas remis comme avant : ' + avant + ' puis ' + apres);
-  await page.evaluate(() => window.__dockDefiStart()); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.defi; }, null, { timeout: 20000 }); await done(ctx, page);
+  await page.evaluate(() => window.__dockDefiStart()); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.defi; }, null, { timeout: 20000 });
+  /* défi quitté tout de suite, puis Carnon : le bandeau « Défi du jour » ne doit pas suivre */
+  await page.waitForSelector('#dban:not(.off)', { state: 'attached', timeout: 10000 }); await page.evaluate(() => document.getElementById('tback').click()); await page.waitForFunction(() => !window.__dockTest()); await page.evaluate(() => window.__spotSet('carnon')); await page.waitForFunction(() => window.__spot(), null, { timeout: 30000 });
+  assert(await page.evaluate(() => document.getElementById('dban').classList.contains('off')), 'le bandeau du défi reste affiché à Carnon'); await done(ctx, page);
 });
 
 /* ---------- les autres pages du simulateur, dans chaque langue ---------- */
