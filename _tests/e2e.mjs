@@ -782,6 +782,12 @@ test('accueil, première diapo : le titre tient sur un téléphone dans les 5 la
     for (const l of ['', 'en/', 'es/', 'it/', 'de/']) { await page.goto(SITE + '/' + l + '?diapo' + (l ? '' : '&lang=fr'), { waitUntil: 'domcontentloaded' }); const r = await page.evaluate(() => { const e = document.getElementById('dt'), q = document.createRange(); q.selectNodeContents(e); return [e.textContent, Math.round(q.getBoundingClientRect().right), innerWidth]; }); assert(r[1] <= r[2] - 8, 'titre coupé à ' + w + ' px : ' + r.join(' ')); }
     await ctx.close(); } });
 
+/* retour de Paul le 28/12 : au saut de l'échelle, le rider était à quatre pattes, une jambe dans le plateau */
+test('départ de l\'échelle : buste relevé pendant tout le saut, mains lâchées de la planche, pied arrière au-dessus du plateau', async () => {
+  const ctx = await newCtx('saut'), page = await ctx.newPage(); await open(page, { mode: 'carve', lang: 'fr' });
+  const r = await page.evaluate(() => { const p = window.__dockH_.RUN.p, o = { buste: 9, mains: 9, pied: 9, bassin: 9 }; for (let i = 0; i <= 40; i++) { const k = i/40, ph = 3*k**1.45, d = Math.min(1, k/0.42), by = 0.95 - 1.2*d; window.__runPose('jump', k, ph, -0.38*(1 - d), by, -0.15*(1 - k)); o.buste = Math.min(o.buste, (p.neck.y - p.pel.y)/p.neck.distanceTo(p.pel)); if (k > 0.35) o.mains = Math.min(o.mains, p.hL.y - by, p.hR.y - by); if (k < 0.45) o.pied = Math.min(o.pied, p.fR.y); o.bassin = Math.min(o.bassin, p.pel.y - by); } window.__runPose('run', 0, 0); return o; });
+  assert(r.buste > 0.8 && r.mains > 0.4 && r.pied > 0.05, 'saut à quatre pattes ou pied dans le plateau ' + JSON.stringify(r)); await ctx.close(); });
+
 /* signalé par Paul le 28/12 : la RSX 1400 G2 n'avait pas la bonne forme. Les contours viennent maintenant des vues de dessus des fabricants */
 test('ailes : envergure, surface et contour de chacune, et formes relevées sur les vraies', async () => {
   const ctx = await newCtx('formes'), page = await ctx.newPage(); await page.goto(SITE + '/index.html', { waitUntil: 'load' }); await page.waitForFunction(() => window.FOIL_WINGS);
@@ -1014,6 +1020,13 @@ test('à plusieurs : pseudo changé puis oublié, les autres le savent tout de s
   await page.evaluate(() => document.getElementById('lbb').click()); await page.locator('#lbr .lbwho .lk').first().click(); await page.locator('#lbr .lbwho input').fill('@apres.x'); await page.locator('#lbr .lbwho button').click(); await page.waitForTimeout(200); assert(/avant\.x,apres\.x$/.test(dits()), 'changement pas annoncé : ' + dits());
   await page.locator('#lbr .lbwho .lk').nth(1).click(); await page.waitForTimeout(200); assert(/apres\.x,$/.test(dits()), 'oubli pas annoncé : ' + dits()); await done(ctx, page);
 });
+test('échelle Piouz : trois supports, comme la vraie (avant, milieu, arrière), et les montants arrière dépassent du plateau', async () => {
+  const ctx = await newCtx('echelle', { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' });
+  /* coupe de profil : à deux hauteurs sous le plateau, on compte les montants d'un côté (paquets de points séparés le long de z) */
+  const r = await page.evaluate(() => { const g = window.__scene.children.find(o => o.name === 'piouz'), V = []; g.updateWorldMatrix(true, true); g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position, I = o.geometry.index; for (let i = 0; i < I.count; i += 3) { const T = [0, 1, 2].map(k => { const n = I.getX(i + k); return [p.getX(n) + 0.9, p.getY(n), p.getZ(n)]; }); V.push(T); } });
+    const coupe = y => { const Z = []; for (const T of V) { if (T.some(q => q[0] < 0.24 || q[0] > 0.37)) continue; for (let k = 0; k < 3; k++) { const a = T[k], b = T[(k + 1) % 3]; if ((a[1] - y) * (b[1] - y) < 0) Z.push(a[2] + (b[2] - a[2]) * (y - a[1]) / (b[1] - a[1])); } } Z.sort((a, b) => a - b); return Z.filter((z, i) => !i || z - Z[i - 1] > 0.12).length; }; return { bas: coupe(-0.7), haut: coupe(0.5) }; });
+  assert(r.bas === 3 && r.haut === 1, 'supports sous le plateau, montants au-dessus : ' + JSON.stringify(r)); await done(ctx, page);
+});
 test('Carnon avec un serveur multijoueur qui ne le connaît pas : solo', async () => {
   const ctx = await newCtx('carnon-vieux', { width: 900, height: 600 }), page = await ctx.newPage(), moi = 'vieux.serveur'; ctx.panneVoulue = /WebSocket|establish a connection to the server at ws:/;   /* le site local répond 404 à /c, comme l'ancien serveur (Firefox le dit avec sa propre phrase) */
   await ctx.addInitScript(p => { try { localStorage.setItem('dock-lb-pseudo', p); localStorage.setItem('dock-duo-vu', '1'); } catch (e) {} }, moi);
@@ -1050,12 +1063,12 @@ test('rider : le pump ne se fige jamais (flexion, extension, les genoux replient
   assert(r.devant > 0.2 && r.derriere < 0, 'pas de balancier des bras : ' + JSON.stringify(r)); assert(r.piedAvant < 0.08, 'le pied avant décolle de la planche : ' + JSON.stringify(r));
   await done(ctx, page);
 });
-test('rider : départ de l\'échelle Piouz accroupi, mains sur la planche, puis il se relève', async () => {
+test('rider : départ de l\'échelle Piouz accroupi à la réception, mains lâchées, puis il se relève', async () => {
   const ctx = await newCtx('rider-depart', { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' });
   await page.evaluate(() => document.getElementById('test').click()); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.takeoff; }, null, { timeout: 20000 }); await page.evaluate(PAS30);
   const r = await page.evaluate(() => new Promise((ok, ko) => { const t = window.__dockTest(), p = window.__RID.p, L = []; t.takeoff.phase = 'run'; t.takeoff.step = 2; t.takeoff.hits = [1, 1, 1, 1]; let n = 0;
     const f = () => { if (!t.takeoff) { const R = window.__RID, w = o => R.g.worldToLocal(o.getWorldPosition(o.position.clone())); R.g.updateMatrixWorld(true); L.push([p.neck.y, Math.max(p.hL.y, p.hR.y), Math.min(...[R.lL, R.lR].map(j => { const h = w(j.a), g = w(j.b), f = w(j.e); return g.x - (h.x + f.x) / 2; }))]); } if (++n > 400) return ko(new Error('pas de décollage')); if (L.length < 30) return requestAnimationFrame(f); ok({ cou0: L[1][0], mains0: L[1][1], cou1: L[29][0], mains1: L[29][1], genou: Math.min(...L.map(q => q[2])), v: t.v }); }; requestAnimationFrame(f); }));
-  assert(r.cou0 < 0.95 && r.mains0 < 0.23, 'il devrait être accroupi, mains sur la planche : ' + JSON.stringify(r)); assert(r.genou > 0, 'un genou plie du mauvais côté pendant le relevé : ' + JSON.stringify(r)); assert(r.cou1 > 1.25 && r.mains1 > 0.5 && r.v > 0, 'il devrait se relever : ' + JSON.stringify(r));
+  assert(r.cou0 < 0.95 && r.mains0 > 0.4, 'il devrait être accroupi, mains lâchées de la planche : ' + JSON.stringify(r)); assert(r.genou > 0, 'un genou plie du mauvais côté pendant le relevé : ' + JSON.stringify(r)); assert(r.cou1 > 1.25 && r.mains1 > 0.5 && r.v > 0, 'il devrait se relever : ' + JSON.stringify(r));
   await done(ctx, page);
 });
 

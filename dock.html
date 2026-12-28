@@ -1455,14 +1455,14 @@ const deckL = 30;
   const cleatM = new THREE.MeshStandardMaterial({color: '#aab3c0', roughness: 0.35, metalness: 0.8}), cleatG = new THREE.CapsuleGeometry(0.022, 0.2, 3, 8).rotateX(Math.PI/2).translate(0, 0.06, 0);
   const cleats = new THREE.InstancedMesh(cleatG, cleatM, 4); [[-1.2, 0.2], [1.2, 0.2], [-1.2, 9.3], [1.2, 9.3]].forEach(([x, z], i) => cleats.setMatrixAt(i, M4.makeTranslation(x, 0.27, z))); dock.add(cleats); }
 // 🪜 échelle Piouz (demande Paul : à la place du long ponton), redessinée d'après ses photos : contreplaqué percé sur deux longerons alu, silhouettes de riders et « PIOUZ » sur les flancs,
-// plaque alu rivetée à l'arrière, deux échelles croisées pour pieds. Même place et même longueur que l'élan de départ (x = −0,9, de z = −1,2 à +2,6). Le long ponton est caché.
+// plaque alu rivetée à l'arrière, trois échelles pour pieds. Même place et même longueur que l'élan de départ (x = −0,9, de z = −1,2 à +2,6). Le long ponton est caché.
 // Tout est fondu en 2 maillages (alu, mat) qui partagent une seule texture peinte ici : 25 maillages avant.
 dock.visible = false;
-const piouz = new THREE.Group(); scene.add(piouz);
+const piouz = new THREE.Group(); piouz.name = 'piouz'; scene.add(piouz);
 const DECK_UP = 0.02;   /* pente du plateau : il monte de 2 cm par mètre vers le large, 0,27 m sous les pieds au départ */
 { const cv = document.createElement('canvas'); cv.width = cv.height = 1024; const c = cv.getContext('2d'); let sd = 11; const rnd = () => (sd = (sd*16807) % 2147483647)/2147483647;
   const L = 3.8, W = 0.55, X = -0.9, Z0 = -1.2, PL = 2.24, HP = 0.125, PITCH = 0.56, H1 = 0.07;   /* PL : début de la plaque rivetée, en m depuis le bout ; un barreau tous les 0,56 m */
-  const R = {top: [0, 0, 1024, 300], a: [0, 300, 1024, 114], b: [0, 528, 1024, 114], plate: [0, 756, 1024, 108], rail: [0, 866, 1024, 50], alu: [0, 924, 100, 100], black: [100, 924, 100, 100], edge: [200, 924, 100, 100], dark: [300, 924, 100, 100], hub: [400, 924, 100, 100]};
+  const R = {top: [0, 0, 1024, 300], a: [0, 300, 1024, 114], b: [0, 528, 1024, 114], plate: [0, 756, 1024, 108], rail: [0, 866, 1024, 50], alu: [0, 924, 100, 100], black: [100, 924, 100, 100], edge: [200, 924, 100, 100], dark: [300, 924, 100, 100], hub: [400, 924, 100, 100], strap: [500, 924, 100, 100]};
   const fill = (r, col) => { c.fillStyle = col; c.fillRect(...r); }, brushed = r => { fill(r, '#c3c9d1'); for(let i = 0; i < r[2]*r[3]/420; i++){ c.fillStyle = 'rgba(' + (rnd() < 0.5 ? '255,255,255' : '90,100,115') + ',' + (0.05 + 0.12*rnd()).toFixed(2) + ')'; c.fillRect(r[0] + r[2]*rnd(), r[1] + r[3]*rnd(), Math.min(60 + 160*rnd(), r[2]), 1); } };
   /* bout de barreau : tube carré vu de face, bord clair, creux sombre */
   const hole = (x, y, w) => { c.fillStyle = '#f2f5f8'; c.beginPath(); c.roundRect(x - w/2, y - w/2, w, w, w*0.16); c.fill(); c.lineWidth = Math.max(1, w*0.05); c.strokeStyle = '#7d8792'; c.stroke(); c.fillStyle = '#1b222b'; c.beginPath(); c.roundRect(x - w*0.36, y - w*0.36, w*0.72, w*0.72, w*0.1); c.fill(); c.fillStyle = '#5b6672'; c.fillRect(x - w*0.36, y + w*0.2, w*0.72, w*0.15); };
@@ -1496,7 +1496,7 @@ const DECK_UP = 0.02;   /* pente du plateau : il monte de 2 cm par mètre vers l
     for(let i = 0; i < 18; i++) for(const v of [10, 98]){ const x = 18 + i*58; c.fillStyle = '#3f4854'; c.beginPath(); c.arc(x, y + v + 1, 6, 0, 7); c.fill(); c.fillStyle = '#f4f7fa'; c.beginPath(); c.arc(x, y + v - 0.5, 4.8, 0, 7); c.fill(); } }
   /* montant d'échelle : bandes rouges et noires, bouts de barreaux */
   brushed(R.rail); for(let i = 0; i < 8; i++){ const x = 64 + i*128; hole(x, R.rail[1] + 25, 26); c.fillStyle = '#df3226'; for(let j = 0; j < 4; j++) c.fillRect(x + 22 + j*13, R.rail[1] + 15, 10, 20); c.fillStyle = '#171a1f'; c.beginPath(); c.moveTo(x + 78, R.rail[1] + 35); c.lineTo(x + 86, R.rail[1] + 15); c.lineTo(x + 108, R.rail[1] + 15); c.lineTo(x + 100, R.rail[1] + 35); c.fill(); }
-  brushed(R.alu); fill(R.black, '#14161a'); fill(R.edge, '#2a1a15'); fill(R.dark, '#7c5a4b'); fill(R.hub, '#4a5058');
+  brushed(R.alu); fill(R.black, '#14161a'); fill(R.edge, '#2a1a15'); fill(R.dark, '#7c5a4b'); fill(R.hub, '#4a5058'); fill(R.strap, '#e6cf1c');
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   /* géométrie : chaque pièce prend ses couleurs dans la texture ; les faces sans dessin visent le milieu d'un aplat */
   const metal = [], matte = [], M = new THREE.Matrix4(), tilt = new THREE.Matrix4().makeTranslation(X, 0.27, 2.2).multiply(new THREE.Matrix4().makeRotationX(Math.atan(DECK_UP))), uvAt = (r, u, v) => [(r[0] + 1 + (r[2] - 2)*u)/1024, 1 - (r[1] + 1 + (r[3] - 2)*(1 - v))/1024];
@@ -1510,15 +1510,18 @@ const DECK_UP = 0.02;   /* pente du plateau : il monte de 2 cm par mètre vers l
     box(metal, 0.009, 0.165, L - PL + 0.02, R.alu, on(sx*0.2695, -0.012 - 0.0825, (L + PL)/2 - 0.01), {[f]: [R.plate, sx > 0 ? 0 : 1, sx > 0 ? 1 : 0]});
     for(const d of [-0.006, L + 0.006]) box(matte, 0.038, HP + 0.006, 0.018, R.black, on(sx*0.25, y, d)); }
   for(let i = 0; i < 7; i++) box(metal, 0.47, 0.034, 0.034, R.alu, on(0, -0.08, H1 + i*PITCH));
-  /* deux échelles croisées sous l'arrière du plateau : [z au croisement, pente, demi-largeur, haut, écart entre barreaux] ; les montants de l'échelle arrière dépassent du plateau */
-  const yX = 0.06, zX = 2.45, yB = -1.35;
-  for(const [k, hw, yT] of [[0.5, 0.305, 0.66], [-0.62, 0.345, 0.3]]){ const len = Math.hypot(1, k)*(yT - yB), zT = zX - k*(yT - yX), zB = zX - k*(yB - yX), rot = new THREE.Matrix4().makeRotationX(-Math.atan(k)), put = (x, s) => new THREE.Matrix4().makeTranslation(X + x, yB + (yT - yB)*s, zB + (zT - zB)*s).multiply(rot);
+  /* trois échelles pour pieds, angles relevés sur la photo de profil : [haut z, haut y, bas z, bas y, demi-largeur].
+     Arrière : charnière au bout du plateau, montants qui dépassent, roues. Milieu : du dessous de la plaque au pied de l'arrière. Avant : de la charnière vers le large, elle croise celle du milieu */
+  const PIEDS = {arriere: [2.44, 0.66, 3.24, -1.35, 0.305], milieu: [2, 0.09, 3.07, -1.14, 0.265], avant: [2.62, 0.22, 0.86, -1.35, 0.345]};
+  for(const n in PIEDS){ const [zT, yT, zB, yB, hw] = PIEDS[n], k = (zB - zT)/(yT - yB), len = Math.hypot(1, k)*(yT - yB), nb = Math.round(len/0.27), rot = new THREE.Matrix4().makeRotationX(-Math.atan(k)), put = (x, s) => new THREE.Matrix4().makeTranslation(X + x, yB + (yT - yB)*s, zB + (zT - zB)*s).multiply(rot);
     for(const sx of [-1, 1]){ const g = flat(new THREE.BoxGeometry(0.026, len, 0.072), R.alu), a = g.attributes.uv, P = g.attributes.position, N = g.attributes.normal; for(let i = 0; i < a.count; i++) if(N.getX(i)*sx > 0.5) a.setXY(i, ...uvAt(R.rail, P.getY(i)/len + 0.5, P.getZ(i)/0.072 + 0.5)); metal.push(g.applyMatrix4(put(sx*hw, 0.5))); box(matte, 0.036, 0.05, 0.084, R.black, put(sx*hw, 1)); }
-    for(let i = 0; i < 8; i++){ const s = (i + 0.5)/8; if(yB + (yT - yB)*s < 0.08) box(metal, hw*2, 0.03, 0.036, R.alu, put(0, s)); }
-    box(metal, hw*2 + 0.5, 0.06, 0.05, R.alu, new THREE.Matrix4().makeTranslation(X, yB, zB)); for(const sx of [-1, 1]) box(matte, 0.09, 0.08, 0.075, R.black, new THREE.Matrix4().makeTranslation(X + sx*(hw + 0.27), yB, zB));
-    if(k > 0){ const s = 0.3, tyre = [[0.07, -0.045], [0.125, -0.045], [0.148, -0.03], [0.155, 0], [0.148, 0.03], [0.125, 0.045], [0.07, 0.045]].map(([x, y]) => new THREE.Vector2(x, y));   /* les deux roues, côté plage */
+    for(let i = 0; i < nb; i++){ const s = (i + 0.5)/nb; if(yB + (yT - yB)*s < 0.08) box(metal, hw*2, 0.03, 0.036, R.alu, put(0, s)); }
+    if(n !== 'milieu'){ box(metal, hw*2 + 0.5, 0.06, 0.05, R.alu, new THREE.Matrix4().makeTranslation(X, yB, zB)); for(const sx of [-1, 1]) box(matte, 0.09, 0.08, 0.075, R.black, new THREE.Matrix4().makeTranslation(X + sx*(hw + 0.27), yB, zB)); }
+    if(n === 'arriere'){ const s = 0.3, tyre = [[0.07, -0.045], [0.125, -0.045], [0.148, -0.03], [0.155, 0], [0.148, 0.03], [0.125, 0.045], [0.07, 0.045]].map(([x, y]) => new THREE.Vector2(x, y));   /* les deux roues, côté plage */
       for(const sx of [-1, 1]){ const m = put(sx*(hw + 0.085), s).multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.09)).multiply(new THREE.Matrix4().makeRotationZ(Math.PI/2)); matte.push(flat(new THREE.LatheGeometry(tyre, 20), R.black).applyMatrix4(m), flat(new THREE.CylinderGeometry(0.075, 0.075, 0.06, 14), R.hub).applyMatrix4(m)); }
       box(metal, hw*2 + 0.16, 0.022, 0.022, R.alu, put(0, s).multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.09))); } }
+  /* la sangle jaune, tendue à mi-hauteur entre l'avant et le milieu */
+  { const y = -0.52, z = q => q[0] + (q[2] - q[0])*(q[1] - y)/(q[1] - q[3]), a = z(PIEDS.avant), b = z(PIEDS.milieu); for(const sx of [-1, 1]) box(matte, 0.006, 0.036, b - a, R.strap, new THREE.Matrix4().makeTranslation(X + sx*0.305, y, (a + b)/2)); }
   for(const [list, o] of [[metal, {roughness: 0.38, metalness: 0.55}], [matte, {roughness: 0.85, metalness: 0}]]){ const m = new THREE.Mesh(mergeGeometries(list), new THREE.MeshStandardMaterial({map: tex, ...o})); m.castShadow = m.receiveShadow = true; piouz.add(m); } }
 // 🖼️ cadrage du garage (retour Paul : la planche passait sous le bandeau de l'aile) : le foil est recentré et, si besoin, dézoomé
 // pour tenir dans l'espace libre entre le bandeau du haut (.banner) et la barre des stats (.statsbar). Asservissement doux, image par image.
@@ -1619,7 +1622,7 @@ const GESTE = {dt: 560, sq: [[0, 0.5], [0.2, 0.95], [0.54, -0.5], [0.6, -0.5], [
   /* temps entre deux pumps du joueur : le geste prend son rythme */
   pump(gap){ if(gap < 1100) this.dt += (Math.max(400, Math.min(820, gap)) - this.dt)*0.6; else this.dt = 560; }};
 /* départ de l'échelle Piouz : accroupi, mains sur les bords de la planche (1), puis il se relève (0) */
-let SOL_S = 0; const SOL = {pel: [-0.26, 0.45, -0.1], neck: [0.12, 0.6, -0.36], hL: [0.2, 0.11, -0.55], hR: [0.2, 0.1, -0.12], eL: [0.3, 0.2, -1], eR: [0.6, 0.1, 0.8], look: [0.3, -0.35, -1], kL: [1, 0.1, -0.7], kR: [1, 0.1, 0.1]};
+let SOL_S = 0; const SOL = {pel: [-0.2, 0.46, -0.13], neck: [0.03, 0.89, -0.27], hL: [0.3, 0.62, -0.66], hR: [0.12, 0.72, 0.36], eL: [0.5, -0.6, -0.4], eR: [0.3, -0.7, 0.5], look: [0.25, -0.12, -1], kL: [1, 0.1, -0.7], kR: [1, 0.1, 0.1]};
 function solPose(p, k, x, y, z){ for(const n in SOL){ const o = n === 'pel' || n === 'neck' || n === 'hL' || n === 'hR', a = SOL[n]; p[n].lerp(HU.set(a[0] + (o ? x : 0), a[1] + (o ? y : 0), a[2] + (o ? z : 0)), k); } }
 /* 💪 bras nets, juste avant l'affichage. Coude : il plie seulement vers l'avant du corps, quelle que soit la direction du bras (jamais à l'envers quand le bras part derrière). Main et avant-bras : poussés hors des cuisses, des genoux, des tibias et du ventre */
 const BRV = Array.from({length: 20}, () => new THREE.Vector3()), BRQ = new THREE.Quaternion(), BRB = new THREE.Vector3(0, -1, 0);
@@ -1886,14 +1889,15 @@ function runnerPose(mode, k, ph, bx, by, bz){ const p = RUN.p; k = k || 0; ph = 
     p.pel.set(-0.02, 0.9 - 0.05*mv + 0.035*mv*Math.abs(sL), 0); p.neck.set(-0.07, p.pel.y + 0.5, -0.1 - 0.14*mv); p.face.set(-0.35, 0, -1); p.look.set(-0.1, -0.08, -1);
     p.fL.set(-0.1, 0.075 + lift*Math.max(0, cL), -S*sL); p.fR.set(0.1, 0.075 + lift*Math.max(0, -cL), S*sL); p.toeL.set(0, -0.5*mv*Math.max(0, cL), -1); p.toeR.set(0, -0.5*mv*Math.max(0, -cL), -1); p.kL.set(0, 0, -1); p.kR.set(0, 0, -1);
     p.gk = 1; const bb = RB.y + 0.012*mv*Math.sin(ph*2); p.hL.set(RB.x + GRIP.xL, bb + GRIP.yL + 0.006*mv*sL, RB.z + GRIP.zL); p.hR.set(RB.x + GRIP.r(), bb + GRIP.yR + 0.004*mv*sL, RB.z + GRIP.zR); p.eL.set(-0.6, -0.4, 1); p.eR.set(0.7, -0.5, 0.5); }
-  /* départ de l'échelle Piouz (vidéo de référence) : il pose la planche à l'eau devant lui en gardant les mains sur les bords, monte le pied avant, pousse sur l'échelle avec le pied arrière, et finit accroupi. ph : recul du bord de l'échelle */
-  else if(mode === 'jump'){ const b = sstep(k/0.4), fa = sstep((k - 0.06)/0.36), ra = sstep((k - 0.46)/0.48), dz = Math.min(0.62, ph + 0.12), L = 1 - b;
-    p.pel.set(-0.02, 0.86, 0); p.neck.set(-0.07, 1.34, -0.24); p.face.set(lerp(-0.35, 1, b), 0, lerp(-1, -0.8, b)); p.look.set(0, -0.2, -1); p.kL.set(b, 0, -1); p.kR.set(b, 0, -1);
-    p.hL.set(bx + GRIP.xL, by + GRIP.yL, bz + GRIP.zL); p.hR.set(bx + GRIP.r(), by + GRIP.yR, bz + GRIP.zR); p.eL.set(-0.6, -0.4, 1); p.eR.set(0.7, -0.5, 0.5); solPose(p, b, bx, by, bz);
-    p.pel.y += 0.16*b*(1 - ra); p.pel.z += 0.2*b*(1 - ra); p.neck.y += 0.08*b*(1 - ra);
-    p.fL.set(lerp(-0.1, bx, fa), lerp(0.075, by + 0.111, fa) + 0.2*Math.sin(Math.PI*fa), lerp(Math.min(0.3, ph - 0.05), bz + FOOT_F, fa));
-    p.fR.set(lerp(0.1, bx, ra), lerp(0.075, by + 0.111, ra) + 0.16*Math.sin(Math.PI*ra), lerp(dz, bz + FOOT_B, ra));
-    p.toeL.set(fa, -0.3*L, -1 + 0.4*fa); p.toeR.set(ra, -0.7*b*(1 - ra), -1 + 1.08*ra); p.gk = L; }
+  /* départ de l'échelle Piouz (retour Paul : « on dirait Gollum ») : il lâche la planche sur l'eau, pousse sur le plateau avec le pied arrière, saute buste relevé, genoux groupés, et se reçoit accroupi, bras écartés.
+     ph : recul du point d'appel ; le pied arrière reste sur le plateau tant qu'il pousse, puis passe par-dessus le bord */
+  else if(mode === 'jump'){ const dy = runner.visible ? deckY(runner.position.z + ph) - runner.position.y : 0, l = sstep(k/0.26), b = sstep((k - 0.2)/0.72), fa = sstep((k - 0.08)/0.56), ra = sstep((k - 0.24)/0.5), vol = Math.sin(Math.PI*sstep((k - 0.1)/0.8));
+    p.pel.set(-0.02, 0.86 - 0.1*Math.sin(Math.PI*sstep(k/0.2)), 0.1*l); p.neck.set(-0.07, p.pel.y + 0.485, -0.17 + 0.05*l); p.face.set(lerp(-0.35, 1, b), 0, lerp(-1, -0.8, b)); p.look.set(-0.05, -0.32, -1); p.kL.set(b, 0.15, -1); p.kR.set(b, 0.1, -1);
+    p.hL.set(lerp(bx + GRIP.xL, -0.5, l), lerp(by + GRIP.yL, 0.98, l), lerp(bz + GRIP.zL, -0.3, l)); p.hR.set(lerp(bx + GRIP.r(), 0.42, l), lerp(by + GRIP.yR, 1.02, l), lerp(bz + GRIP.zR, 0.02, l)); p.eL.set(-0.6, -0.4, 1); p.eR.set(0.7, -0.5, 0.5); solPose(p, b, bx, by, bz);
+    p.pel.y += 0.1*vol; p.neck.y += 0.1*vol; p.hL.y += 0.16*vol; p.hR.y += 0.2*vol;
+    p.fL.set(lerp(-0.1, bx, fa), lerp(0.075 + dy, by + 0.111, fa) + 0.24*Math.sin(Math.PI*fa), lerp(ph - 0.05, bz + FOOT_F, fa));
+    p.fR.set(lerp(0.1, bx, ra), lerp(0.075 + dy, by + 0.111, ra) + 0.3*Math.sin(Math.PI*ra), lerp(Math.min(0.5, ph + 0.06), bz + FOOT_B, ra));
+    p.toeL.set(fa, 0, -1 + 0.4*fa); p.toeR.set(ra, -0.75*sstep(k/0.24)*(1 - ra), -1 + 1.08*ra); p.gk = 1 - sstep(k/0.14); }
   else if(mode === 'plouf'){ const a = ph*3;
     p.pel.set(0, 0.9, 0); p.neck.set(0.04*Math.sin(a), 1.4, 0.06); p.face.set(0, 0, -1); p.look.set(0, 0.3, -1);
     p.fL.set(-0.14, 0.2 + 0.18*Math.sin(a), -0.25*Math.cos(a)); p.fR.set(0.14, 0.2 - 0.18*Math.sin(a), 0.25*Math.cos(a)); p.toeL.set(0, -0.4, -1); p.toeR.set(0, -0.4, -1); p.kL.set(0, 0, -1); p.kR.set(0, 0, -1);
