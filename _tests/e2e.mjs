@@ -783,7 +783,8 @@ test('ordinateur : pas de flèches en double, objectif fait affiché 4 s', async
   assert(await page.locator('#tkeys kbd').count() === 0, 'touches répétées en haut au départ');
   assert(/␣/.test(await page.locator('#tp').textContent()), 'la barre d\'espace doit être indiquée sur le bouton du bas');
   /* durée mesurée dans la page, de l'apparition au retrait */
-  await page.evaluate(() => { window.__of = []; const vu = new Map(); new MutationObserver(l => l.forEach(m => { m.addedNodes.forEach(n => vu.set(n, performance.now())); m.removedNodes.forEach(n => vu.has(n) && window.__of.push(Math.round(performance.now() - vu.get(n)))); })).observe(document.getElementById('ofeed'), { childList: true });
+  await page.evaluate(() => { window.__of = []; const vu = new Map(), F = document.getElementById('ofeed'), pose = F.prepend; F.prepend = function (n) { vu.set(n, performance.now()); return pose.call(this, n); };   /* l'instant exact de l'affichage : l'observateur n'est prévenu qu'après l'image en cours, jusqu'à 0,5 s plus tard sur une machine lente */
+    new MutationObserver(l => l.forEach(m => { m.removedNodes.forEach(n => vu.has(n) && window.__of.push(Math.round(performance.now() - vu.get(n)))); })).observe(document.getElementById('ofeed'), { childList: true });
     const t = window.__dockTest(); window.__dockFly(t.x || 0, (t.z || 0) - 12, 0.4); Object.assign(t, { manual: true, mt0: performance.now(), score: 5200 }); });
   await page.waitForFunction(() => window.__of.length, null, { timeout: 45000 }); const ms = await page.evaluate(() => window.__of[0]);
   assert(ms >= 3500 && ms < 9000, 'objectif fait affiché ' + ms + ' ms au lieu de 4 s environ');
