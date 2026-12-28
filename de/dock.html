@@ -621,6 +621,16 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   /* objectif réussi : la carte suit le rider, à côté du maillot (retour Paul : « on a pas le temps de lire ») */
   .ofeed.near{top:0 !important; bottom:auto !important; left:0 !important; max-width:min(300px, 38vw) !important; will-change:transform;} .ofeed.near div{font-size:1.02rem; padding:9px 13px; animation:ofin .4s ease-out, ofsoft .8s ease-out 2.7s forwards !important;} .ofeed.near div:nth-child(n+3){display:none;} @keyframes ofsoft{to{opacity:.6;}}
   body.touch .ofeed.near div{font-size:.82rem; padding:6px 10px;} body.touch .ofeed.near div:nth-child(n+2){display:none;} .ofeed.near div.gone{animation:none !important;}
+  /* panneau de rythme : fenêtre étroite sur ordinateur, il prend la largeur et la Prof rapetisse ; les notes suivent la largeur de la piste, elles ne se chevauchent jamais */
+  @media (max-width:1360px) and (min-height:521px){ body:not(.touch) .beat{left:50%; width:min(760px, calc(100vw - 48px)); grid-template-columns:104px 1fr; padding:10px 22px 12px 14px;} body:not(.touch) .bface{width:104px; height:104px;} }
+  @media (max-width:680px) and (min-height:521px){ body:not(.touch) .beat{grid-template-columns:56px 1fr; column-gap:12px;} body:not(.touch) .bface{width:56px; height:56px; border-width:2px; border-radius:10px;} }
+  @media (max-width:760px) and (min-height:521px){ body.playing:not(.touch):has(#beat:not(.hide)) .dban{top:calc(206px + env(safe-area-inset-top));} }
+  /* panneau en bas : boutons et pastille d'objectifs s'effacent pendant le départ (on tape Espace ou n'importe où) ; écran tactile : le panneau passe au-dessus des boutons */
+  @media (min-width:761px) and (min-height:521px){ body:not(.touch):has(#beat:not(.hide)) .objc{visibility:hidden;} }
+  @media (min-width:761px) and (min-height:521px) and (not (any-pointer:coarse)){ body:not(.touch):has(#beat:not(.hide)) .pad{visibility:hidden;} }
+  @media (min-width:761px) and (min-height:521px) and (any-pointer:coarse){ body:not(.touch) .beat{bottom:calc(124px + env(safe-area-inset-bottom));} }
+  @supports (width:1cqw){ #beat .lane{container-type:inline-size;} #beat .note{--n:min(36px, 6.8cqw, 100cqh); width:var(--n); height:var(--n); margin-left:calc(var(--n)/-2); top:calc(50% - var(--n)/2); box-sizing:border-box;}
+    #beat .note.hop{--w:min(58px, 10.8cqw); width:var(--w); margin-left:calc(var(--w)/-2);} #beat .note.hop::after{font-size:min(.8rem, 3.6cqw);} }
 </style>
 <script>/* ?debug=1 (crochets __dock* des tests et des vidéos) : seulement en local (localhost, 127.0.0.1, [::1], *.localhost, *.test), jamais sur le vrai site */
 var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /\.(localhost|test)$/.test(location.hostname));</script>
@@ -3316,11 +3326,17 @@ function start(k){ $('tabs').classList.remove('pulse'); if(k !== 'intro'){ enter
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
   if(!$('dlg').classList.contains('hide')) start(b.dataset.k); else enter(b.dataset.k); });
+/* 🎲 première arrivée en Carve : une aile au hasard, parmi celles qui carvent vraiment (décollage facile et virage serré), marque d'abord pour que chacune ait la même chance. ?alea=0 : toujours la même (tests, vidéos) */
+function wingRnd(){ wingRnd.fait = true; if(VID || /[?&](alea=0|wing=)/.test(location.search) || BR[bi].k !== 'alp') return false; const L = wingRnd.liste(); if(!L.length) return false;
+  const [i, ok] = L[Math.floor(Math.random()*L.length)], w = ok[Math.floor(Math.random()*ok.length)]; bi = i; showAll = false; $('brand').value = i; wi = Math.max(0, listW(BR[i]).findIndex(x => x[0] === w[0])); return true; }
+wingRnd.liste = () => BR.map((B, i) => { const ok = sortW(B).filter(w => w[2] >= EASY_S && carveGrade(w[1], w[2]) === 2).sort((a, b) => manOf(b[1], b[2]) - manOf(a[1], a[2])), top = ok.filter(w => manOf(w[1], w[2]) >= 75); return [i, top.length ? top : ok.slice(0, 1)]; }).filter(x => x[1].length);   /* pas d'aile à 75 : la meilleure de la marque */
+if(DOCK_DBG) window.__wingRnd = wingRnd;
 function enter(k){ enter.seen = true; MODE = k; gc('mode/' + k); try{ waveChip(); }catch(e){} $('dlg').classList.add('hide'); $('big').classList.add('hide'); hud(true); $('mode').textContent = T.tabs[MODE];
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.k === k));
   $('more').href = GO[MODE]; $('more').textContent = fill(T.detail, {p: T.pages[MODE]}); $('cont').href = GO[MODE]; $('cont').textContent = fill(T.detail, {p: T.pages[MODE]}); $('more').style.display = 'none';
   document.body.classList.toggle('learn', learning()); $('test').textContent = MODE === 'apprendre' || MODE === 'loin' ? (T.testFlat || T.test) : T.test;
-  if(!learning()){ showAll = false; if(!brandHasFit(BR[bi])) stepBrand(1); wi = bestIn(BR[bi]); }   // on arrive sur l'aile de la marque la plus adaptée au mode
+  const au = k === 'carve' && !wingRnd.fait && wingRnd();
+  if(!learning() && !au){ showAll = false; if(!brandHasFit(BR[bi])) stepBrand(1); wi = bestIn(BR[bi]); }   // on arrive sur l'aile de la marque la plus adaptée au mode
   render(false); comment(); }
 $('dlg').addEventListener('click', advance);
 addEventListener('keydown', e => { if(!$('dlg').classList.contains('hide') && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); advance(); } });
