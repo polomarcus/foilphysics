@@ -101,6 +101,11 @@ check('décor, ciel et logo : ' + new Set(files).size + ' fichiers présents', d
 const bodyOf = h => h.slice(h.indexOf('</head>')), late = ['en', 'es', 'it', 'de'].filter(l => !existsSync(path.join(ROOT, l, 'dock.html')) || bodyOf(read(l + '/dock.html')) !== bodyOf(html));
 check('copies /en/, /es/, /it/, /de/dock.html à jour', !late.length, 'à refaire avec tools/i18n-pages.py : ' + late.join(', '));
 
+/* 6 quater. multijoueur : de chaque échelle, les 60 premiers mètres tout droit restent à plus de 10 m de la ligne du pêcheur (et à plus de 3 m du surfeur) */
+{ const nums = (re, src) => (src.match(re) || []).slice(1).map(Number), slots = JSON.parse(read('dock-duo.js').match(/SLOT_X = (\[[^\]]+\])/)[1]), [bx, hx, far] = nums(/const bx = (-?\d+), bz = shoreZ\(-?\d+\) \+ 3, hx = (-?\d+), hz = shoreZ\(-?\d+\) - (\d+)/, html), [sx] = nums(/const SURF = \{x: (-?\d+)/, html);
+  const near = slots.filter(x => { for (let k = 0; k <= 1; k += 0.05) if (Math.abs(x - (bx + (hx - bx)*k)) < 10) return true; return Math.abs(x - sx) < 3; });
+  check('multijoueur : ' + slots.length + ' échelles loin de la ligne du pêcheur et du surfeur', slots.length === 8 && new Set(slots).size === 8 && far > 0 && !near.length, 'trop près : x = ' + near.join(', ')); }
+
 /* 7. la trace derrière le foil a été retirée (retour de Paul) */
 check('pas de « trail.visible = true »', !/trail\.visible\s*=\s*true/.test(html));
 
