@@ -645,6 +645,16 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   body:not(.touch) .tmid{min-width:0;} body:not(.touch) .tmid > b{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%;} body:not(.touch) .thud{min-width:0;} body:not(.touch) .tst{flex:0 1 300px; width:auto; min-width:50px;} body:not(.touch) .tlab{white-space:nowrap;} .tbar button{flex:none;}
   @media (max-width:1000px){ body:not(.touch) #tstall{display:none;} }
   @media (max-width:760px){ body:not(.touch) #tenl{display:none;} body:not(.touch) .thud b{min-width:0;} }
+  /* garage-ux : un mot sous chaque onglet, chiffres entiers et zones de pouce sur téléphone couché */
+  .tabs button small{display:none;} body.indock .tabs button small{display:block; margin-top:3px; font-size:11px; line-height:1; font-weight:800; letter-spacing:0;} body.indock .tabs button i{line-height:1;}
+  .st .lab s{text-decoration:none;}
+  @media (max-width:900px), (max-height:500px){ body.indock .tabs button{width:58px; padding:6px 0 5px;}
+    body.indock .banner .circ, body.indock .cat .circ, body.indock .bn .wl{position:relative;} body.indock .banner .circ::after{content:""; position:absolute; inset:-8px -5px;} body.indock .cat .circ::after{content:""; position:absolute; inset:-6px -2px;} body.indock .bn .wl::after{content:""; position:absolute; inset:-9px 0;} }
+  @media (max-height:430px){ body.indock .sel{left:calc(74px + env(safe-area-inset-left));} body.indock .statsbar{left:calc(78px + env(safe-area-inset-left)); bottom:58px;}
+    body.indock .st .lab{font-size:11.2px !important;} body.indock .st .lab span{font-size:11.2px;} body.indock .bn .chips span{font-size:11px;} body.indock .banner #objg, body.indock .bn .objg{font-size:11px;}
+    body.indock .go .alt#duob, body.indock .go .main{min-height:44px; padding:6px 18px; font-size:.95rem;} }
+  @media (max-height:430px) and (max-width:799px){ body.indock #stats{grid-template-columns:1fr 1fr;} }
+  @media (max-height:430px) and (min-width:800px){ body.indock #stats{grid-template-columns:repeat(4, minmax(max-content, 1fr));} body.indock .st.vs .val s, body.indock .st.vs .dl s{display:none;} }
 </style>
 <script>/* ?debug=1 (crochets __dock* des tests et des vidéos) : seulement en local (localhost, 127.0.0.1, [::1], *.localhost, *.test), jamais sur le vrai site */
 var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /\.(localhost|test)$/.test(location.hostname));</script>
@@ -804,7 +814,10 @@ document.body.classList.toggle('touch', TOUCH); if(TOUCH){ const nt = document.g
 const buzz = ms => { if(TOUCH && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) try{ navigator.vibrate(ms); }catch(e){} };   // P2 : vibration (Android ; iPhone l'ignore)
 const VFULL = /[?&]video=1\b/.test(location.search) && /[?&]scene=turbo\b/.test(location.search);   /* 🎬 scène vidéo « turbo » : seule scène où boost Source, pump de crête, sortie de carve, coût selon l'envergure et houle longue sont actifs */
 let VID = null;   // 🎬 mode vidéo Instagram (?video=1), défini en fin de script
-const fill = (str, o) => str.replace(/\{(\w+)\}/g, (_, k) => o[k] !== undefined ? o[k] : '{' + k + '}');
+/* garage-ux : le mot sous chaque onglet, et l'article devant une aile qui commence par une voyelle (« l'Atlas ») */
+const TABS_MOT = {fr: {carve: 'Carve', vite: 'Vitesse', loin: 'Balade', apprendre: 'Pump'}, en: {carve: 'Carve', vite: 'Speed', loin: 'Cruise', apprendre: 'Pump'}, es: {carve: 'Carve', vite: 'Rápido', loin: 'Paseo', apprendre: 'Pump'}, it: {carve: 'Carve', vite: 'Veloce', loin: 'Giro', apprendre: 'Pump'}, de: {carve: 'Carven', vite: 'Tempo', loin: 'Tour', apprendre: 'Pump'}};
+const elide = (s, n) => !/^[aeiouyéè]/i.test(n || '') ? s : LANG === 'fr' ? s.replace(/\b([Ll])a \{n\}/g, "$1'{n}") : LANG === 'it' ? s.replace(/\b([Ll]|[Dd]ell|[Aa]ll|[Nn]ell|[Ss]ull|[Dd]all)a \{n\}/g, "$1'{n}") : s;
+const fill = (str, o) => elide(str, o.n).replace(/\{(\w+)\}/g, (_, k) => o[k] !== undefined ? o[k] : '{' + k + '}');
 document.documentElement.lang = LANG;
 
 /* ---------- modèle : copie fidèle des formules de carve.html (rider « confirmé ») ---------- */
@@ -846,7 +859,7 @@ function waveSession(b_cm, S_cm2, WKG, H){
 function applyUI(){
   $('ttl').textContent = T.title; $('lang').value = LANG;
   $('bprev').setAttribute('aria-label', T.brandPrev); $('bnext').setAttribute('aria-label', T.brandNext); $('bal').setAttribute('aria-label', T.brandAll || 'All brands'); $('bal').title = T.brandAll || 'All brands'; $('bal').querySelector('span').textContent = fill(T.brandAllShort || '{n} brands', {n: BR.length}); $('prev').setAttribute('aria-label', T.wingPrev); $('next').setAttribute('aria-label', T.wingNext);
-  document.querySelectorAll('#tabs button').forEach(b => { const L = T.tabs[b.dataset.k], i = L.indexOf(' '); b.innerHTML = '<i>' + L.slice(0, i) + '</i><span>' + L.slice(i + 1) + '</span>'; b.title = L.slice(i + 1); }); $('tabs').setAttribute('aria-label', T.tabsAria); try{ waveChip(); }catch(e){}
+  document.querySelectorAll('#tabs button').forEach(b => { const L = T.tabs[b.dataset.k], i = L.indexOf(' '); b.innerHTML = '<i>' + L.slice(0, i) + '</i><span>' + L.slice(i + 1) + '</span><small aria-hidden="true">' + (TABS_MOT[LANG] || TABS_MOT.en)[b.dataset.k] + '</small>'; b.setAttribute('aria-label', L.slice(i + 1)); b.title = L.slice(i + 1); }); $('tabs').setAttribute('aria-label', T.tabsAria); try{ waveChip(); }catch(e){}
   const ks = document.querySelectorAll('.set .k'); ks[0].textContent = T.stab; ks[1].firstChild.textContent = T.weight + ' · '; ks[2].textContent = T.swell;
   $('swell').querySelectorAll('button').forEach((b, i) => b.textContent = T.swells[i]); document.querySelector('.set .sub').textContent = T.note;
   [['tl', 'aLeft'], ['tr', 'aRight'], ['tu', 'aUnw'], ['tp', 'aPump']].forEach(([id, k]) => { if(T[k]) $(id).setAttribute('aria-label', T[k]); }); if(T.aSearch) $('q').setAttribute('aria-label', T.aSearch);
@@ -887,7 +900,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) { vec3 c = ACESFilmicToneMapping0( colo
 // brouillard exponentiel : l'air s'épaissit doucement avec la distance, couleur du bas du ciel au couchant
 const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2('#eab38e', 0.0045);
 const cam = new THREE.PerspectiveCamera(38, 1, 0.1, 600); cam.position.set(2.4, 1.45, 5.3);
-const ctl = new OrbitControls(cam, cv); ctl.target.set(0, 1.2, 0); ctl.enableDamping = true; ctl.minDistance = 3; ctl.maxDistance = 11; ctl.maxPolarAngle = Math.PI*0.49; ctl.enablePan = false;
+const ctl = new OrbitControls(cam, cv); ctl.target.set(0, 1.2, 0); ctl.enableDamping = true; ctl.minDistance = 3; ctl.maxDistance = 7.2; ctl.minPolarAngle = Math.PI*0.38; ctl.maxPolarAngle = Math.PI*0.49; ctl.enablePan = false;
 /* PC sans accélération graphique (tout est dessiné par le processeur) : qualité basse dès le départ */
 const SOFT = (() => { try { const x = gl.getContext(), e = x.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|softpipe|basic render/i.test(String(x.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : x.RENDERER))); } catch(e){ return false; } })();
 performance.mark('dock-eau0'); const WTEX = waterTex(256, SOFT ? 1 : MOB ? 2 : 4); performance.mark('dock-eau1');   // clapot, écume et bruit : une texture générée (remplace le calcul par pixel, plus fin et moins cher)
@@ -2076,12 +2089,12 @@ function render(anim = true, wingChanged = false){
   // barres dans l'ordre du mode ; écart dans l'unité affichée (km/h et min : vraies valeurs ; tourner et glisse : points)
   const order = MODES[MODE].order;
   document.querySelectorAll('#stats .st').forEach((el, slot) => { const i = order[slot], s = sc[i], r = RF && RF.sc[i];
-    el.querySelector('.lab b').textContent = s.k; el.querySelector('.val').textContent = s.t;
+    el.querySelector('.lab b').textContent = s.k; el.querySelector('.val').innerHTML = String(s.t).replace('/100', '<s>/100</s>');
     let d = '', good = true;
     if(RF){ if(i === 1){ const dv = R.vl - RF.vl; if(dv){ d = (dv > 0 ? '+' : '') + dv + ' km/h'; good = dv < 0; } }
       else if(i === 3){ if(!(R.ses >= 60 && RF.ses >= 60)){ const dm = Math.round(Math.min(R.ses, 60) - Math.min(RF.ses, 60)); if(dm){ d = (dm > 0 ? '+' : '') + dm + ' min'; good = dm > 0; } } }
       else { const dp = s.v - r.v; if(dp){ d = (dp > 0 ? '+' : '') + dp + ' ' + T.pts; good = dp > 0; } } }
-    const dl = el.querySelector('.dl'); dl.textContent = d; dl.style.color = good ? 'var(--ok)' : '#fca5a5';
+    const dl = el.querySelector('.dl'); dl.innerHTML = d.replace(/ (\S+)$/, '<s> $1</s>'); el.classList.toggle('vs', !!d); dl.style.color = good ? 'var(--ok)' : '#fca5a5';
     const bar = el.querySelector('.bar'); bar.querySelector('i').style.width = s.v + '%'; bar.querySelector('i').style.background = s.c; bar.querySelector('b').style.left = s.v + '%';
     const u = bar.querySelector('u'); u.style.display = RF ? '' : 'none'; if(RF) u.style.left = r.v + '%'; });
   $('cmp').textContent = ref ? fill(ref.mine ? T.vsMine : T.vsPrev, {n: ref.n}) : '';

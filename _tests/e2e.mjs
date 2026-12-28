@@ -1127,6 +1127,29 @@ test('après le décollage : le message dit que les pumps ne fatiguent pas, c\'e
     assert(r.on && MOT[lang].test(r.txt) && /km\/h/.test(r.txt), lang + ' : message absent ou pas clair : ' + JSON.stringify(r)); assert(r.g >= 0 && r.d >= 0, lang + ' : le message déborde : ' + JSON.stringify(r)); assert(r.pumps > 0 && r.sta >= 60, lang + ' : le pump a coûté de l\'énergie : ' + JSON.stringify(r)); await done(ctx, page); }
 });
 
+test('garage : la vue ne bascule plus au-dessus de l\'échelle et ne s\'éloigne plus, même après un changement d\'aile', async () => {
+  const ctx = await newCtx('garage-camera', { width: 1300, height: 760 }), page = await ctx.newPage(); await open(page, { mode: 'carve' }); await page.waitForTimeout(600);
+  const cam = () => page.evaluate(() => { const c = window.__cam.position, d = Math.hypot(c.x, c.y - 1.2, c.z); return { d, a: Math.acos((c.y - 1.2) / d) * 57.3 }; });
+  await page.mouse.move(640, 420); await page.mouse.down(); await page.mouse.move(640, 755, { steps: 10 }); await page.mouse.up(); for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 400); await page.waitForTimeout(700);
+  const v = await cam(); assert(v.a > 66 && v.a < 75, 'on devrait pouvoir regarder d\'en haut, mais pas à la verticale : ' + JSON.stringify(v)); assert(v.d > 6 && v.d < 7.3, 'le foil devient trop petit : ' + JSON.stringify(v));
+  await page.evaluate(() => document.getElementById('next').click()); await page.waitForTimeout(500); const w = await cam(); assert(w.a > 66 && w.d < 7.3, 'après un changement d\'aile : ' + JSON.stringify(w)); await done(ctx, page);
+});
+test('garage, téléphone couché : libellés entiers après un changement d\'aile, un mot sous chaque onglet, boutons à la taille du pouce (5 langues)', async () => {
+  for (const [lang, w, h] of [['fr', 844, 390], ['en', 740, 360], ['es', 844, 390], ['it', 932, 430], ['de', 667, 331]]) { const ctx = await newCtx('garage-tel-' + lang, { width: w, height: h }, false, true), page = await ctx.newPage(); await open(page, { lang, mode: 'carve' }); await page.waitForTimeout(400);
+    for (let i = 0; i < 4; i++) { await page.evaluate(() => document.getElementById('next').click()); await page.waitForTimeout(120);
+      const r = await page.evaluate(() => { const q = e => e.getBoundingClientRect(), bar = q(document.querySelector('.statsbar')); return { coupes: [...document.querySelectorAll('#stats .lab b')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent), sort: [...document.querySelectorAll('#stats .st')].filter(e => q(e).right > bar.right + 1 || q(e.querySelector('.lab span')).right > bar.right + 1).length, touche: Math.min(...[...document.querySelectorAll('.go > *')].map(q).filter(b => b.height).map(b => b.top)) - bar.bottom }; });
+      assert(!r.coupes.length && !r.sort, lang + ' : libellé coupé ' + JSON.stringify(r)); assert(r.touche >= 0, lang + ' : les boutons du bas touchent les chiffres ' + r.touche); }
+    const r = await page.evaluate(() => { const q = e => e.getBoundingClientRect(), pris = (id, dy) => { const b = q(document.getElementById(id)), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2 + dy); return !!t && t.id === id; }; const go = [...document.querySelectorAll('.go .main, #duob')].map(q).filter(b => b.height), T = [...document.querySelectorAll('#tabs button')];
+      return { go: Math.min(...go.map(b => b.height)), mots: T.map(b => b.querySelector('small')).map(e => [e.textContent, parseFloat(getComputedStyle(e).fontSize), q(e).width > 5 && e.scrollWidth <= e.parentElement.clientWidth]), noms: T.map(b => b.getAttribute('aria-label')), bas: q(T[3]).bottom, fleches: ['prev', 'next'].map(i => pris(i, 20) && pris(i, -20)) }; });
+    assert(r.go >= 44, lang + ' : bouton de départ trop petit ' + r.go); assert(r.mots.every(m => m[0] && m[1] >= 11 && m[2]) && r.noms.every(Boolean) && r.bas <= h, lang + ' : onglets ' + JSON.stringify(r)); assert(r.fleches.every(Boolean), lang + ' : flèches difficiles à toucher ' + r.fleches); await done(ctx, page); }
+});
+test('garage : « l\'Atlas » et non « la Atlas » en français et en italien', async () => {
+  for (const [lang, bon, faux] of [['fr', /l'Atlas/, /\bla Atlas/i], ['it', /l'Atlas/, /[lL]a Atlas/]]) { const ctx = await newCtx('elision-' + lang, { width: 1300, height: 760 }), page = await ctx.newPage(); await open(page, { lang, mode: 'carve' });
+    await page.evaluate(() => { const q = document.getElementById('q'), o = [...document.querySelectorAll('#wlist option')].map(e => e.value).filter(v => /^KT Foiling Atlas/.test(v)); q.value = o[0]; q.dispatchEvent(new Event('change')); }); await page.waitForTimeout(200); let vu = '';
+    for (let i = 0; i < 6; i++) { await page.evaluate(i => document.getElementById(i % 2 ? 'prev' : 'next').click(), i); await page.waitForTimeout(120); vu += ' | ' + await page.evaluate(() => document.getElementById('cmp').textContent + ' ' + document.getElementById('bub').textContent); }
+    assert(bon.test(vu) && !faux.test(vu), lang + ' : ' + vu); await done(ctx, page); }
+});
+
 /* ---------- les autres pages du simulateur, dans chaque langue ---------- */
 test('rider : au pump et en virage, les mains ne traversent ni les jambes ni le ventre, et le coude ne plie jamais à l\'envers', async () => {
   const ctx = await newCtx('bras', { width: 900, height: 600 }), page = await ctx.newPage(); await page.goto(SITE + '/index.html', { waitUntil: 'load' });
