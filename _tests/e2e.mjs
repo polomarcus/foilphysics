@@ -900,6 +900,19 @@ test('rider : départ de l\'échelle Piouz accroupi, mains sur la planche, puis 
 });
 
 /* ---------- les autres pages du simulateur, dans chaque langue ---------- */
+test('rider : au pump et en virage, les mains ne traversent ni les jambes ni le ventre, et le coude ne plie jamais à l\'envers', async () => {
+  const ctx = await newCtx('bras', { width: 900, height: 600 }), page = await ctx.newPage(); await page.goto(SITE + '/index.html', { waitUntil: 'load' });
+  const r = await page.evaluate(async () => { const T = await import('three'), { makeRider } = await import('/rider3d.js?bras'), R = makeRider(), [torse, , aL, aR, lL, lR] = R.g.children, V = () => new T.Vector3(), w = o => o.getWorldPosition(V());
+    const dist = (q, a, b, ra, rb) => { const d = b.clone().sub(a), t = Math.max(0, Math.min(1, q.clone().sub(a).dot(d) / d.lengthSq())); return q.distanceTo(a.clone().addScaledVector(d, t)) - ra - (rb - ra) * t; }, o = { jambe: 1, ventre: 1, coude: 0, saut: 0 };
+    for (const gite of [t => 0, t => 0.9 * Math.sin(t * 1.25)]) { let avant = null; for (let i = 0; i < 300; i++) { R.move(i / 60, gite(i / 60)); R.g.updateMatrixWorld(true); const X = V(), Y = V(), Z = V(), mains = []; torse.matrixWorld.extractBasis(X, Y, Z);
+      for (const A of [aL, aR]) { const sh = w(A), c = A.children.find(e => e.isGroup), el = w(c), m = c.children.find(e => e.isGroup), ha = w(m), bout = m.localToWorld(V().set(0, -0.085, 0)); mains.push(ha);
+        for (const [q, rq] of [[el.clone().lerp(ha, 0.5), 0.034], [ha, 0.028], [bout, 0.018]]) { for (const L of [lL, lR]) { const g = L.children.find(e => e.isGroup), k = w(g), f = w(g.children.find(e => e.isGroup)); o.jambe = Math.min(o.jambe, dist(q, w(L), k, 0.088, 0.062) - rq, dist(q, k, f, 0.054, 0.038) - rq); }
+          const p = q.clone().sub(w(torse)), y = p.dot(Y); if (y > -0.05 && y < 0.42) o.ventre = Math.min(o.ventre, (Math.hypot(p.dot(X) / 0.148, p.dot(Z) / 0.102) - 1) * 0.12 - rq); }
+        const u = el.clone().sub(sh).normalize(), v = ha.clone().sub(el).normalize(), pli = Math.acos(Math.min(1, u.dot(v))) * 57.3, dev = v.clone().addScaledVector(u, -u.dot(v)).normalize(), av = Z.clone().negate().applyQuaternion(new T.Quaternion().setFromUnitVectors(Y.clone().negate(), u)); if (Math.acos(Math.max(-1, Math.min(1, dev.dot(av)))) * 57.3 > 105) o.coude = Math.max(o.coude, pli); }
+      if (avant && i > 5) mains.forEach((m, k) => o.saut = Math.max(o.saut, m.distanceTo(avant[k]))); avant = mains; } } return o; });
+  assert(r.jambe > -0.004 && r.ventre > -0.004, 'main ou avant-bras dans le corps (m) : ' + JSON.stringify(r)); assert(r.coude < 12, 'coude à l\'envers (degrés) : ' + JSON.stringify(r)); assert(r.saut < 0.12, 'main qui saute d\'une image à l\'autre : ' + JSON.stringify(r));
+  await done(ctx, page);
+});
 test('autres pages, Vitesse : le texte sur l\'allongement dit la même chose que le calcul (4 langues)', async () => {
   for (const [f, locale] of [['vitesse', 'fr-FR'], ['en/speed', 'en-GB'], ['es/velocidad', 'es-ES'], ['it/velocita', 'it-IT']]) { const c = await browser.newContext({ locale }); await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort()); const p = await c.newPage(); await p.goto(SITE + '/' + f + '.html'); await p.waitForFunction(() => !!window.vPower, null, { timeout: 15000 });
     const r = await p.evaluate(() => { const V = (b, S, P) => { const w = window.vPower(b, S, 75, 0.02, 1); let a = 3, c = 18; for (let i = 0; i < 40; i++) { const v = (a + c) / 2; w(v) < P ? a = v : c = v; } return a * 3.6; }, AR = (n, S, P) => V(Math.sqrt(n * S), S, P);
