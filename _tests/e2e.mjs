@@ -765,6 +765,19 @@ test('ordinateur, fenêtres étroites : au départ, les notes ne se chevauchent 
     assert(!r.fini, 'départ déjà fini, mesure impossible en ' + w + 'x' + h); assert(r.ecart >= 0 && r.note >= 18 && r.dedans && !r.dessus.length, w + 'x' + h + ' : ' + JSON.stringify(r)); }
   await done(ctx, page);
 });
+test('ordinateur, fenêtres moyennes : message du garage lisible sous le bandeau, barre d\'énergie jamais sous le bouton son, croix du panneau multijoueur dans le coin', async () => {
+  const ctx = await newCtx('fenetres', { width: 900, height: 560 }), page = await ctx.newPage(); await dejaVu(ctx); await relais(ctx); await open(page, { lang: 'fr', ...DUO_Q });
+  for (const [w, h] of [[1280, 800], [900, 560], [700, 600]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(300);
+    const r = await page.evaluate(() => { const t = document.querySelector('.toast'); t.textContent = 'Un message du garage assez long pour prendre deux lignes dans une petite fenêtre.'; t.classList.add('on'); t.style.opacity = 1; const R = e => e.getBoundingClientRect(), a = R(t), b = R(document.querySelector('.banner')); return { sous: a.top - b.bottom, gauche: a.left, droite: innerWidth - a.right }; });
+    assert(r.sous >= 0 && r.gauche >= 0 && r.droite >= 0, 'message du garage caché ou coupé en ' + w + 'x' + h + ' : ' + JSON.stringify(r)); }
+  await page.setViewportSize({ width: 900, height: 560 }); await page.locator('#duob').click(); await enVol(page, true);
+  await page.evaluate(() => { document.getElementById('thud').classList.remove('hide2'); });
+  for (const w of [1280, 1000, 900, 800, 700]) { await page.setViewportSize({ width: w, height: 600 }); await page.waitForTimeout(250);
+    const r = await page.evaluate(() => { const R = e => e.getBoundingClientRect(), j = R(document.querySelector('.tst')), s = R(document.getElementById('tsnd')), k = R(document.getElementById('tback')); return { ecart: (s.width ? s.left : k.left) - j.right, jauge: j.width }; }); assert(r.ecart >= 0 && r.jauge >= 40, 'jauge d\'énergie sous un bouton en ' + w + ' : ' + JSON.stringify(r)); }
+  await page.setViewportSize({ width: 900, height: 560 }); await page.locator('#tback').click(); await page.waitForFunction(() => !window.__dockTest()); await page.waitForSelector('.duop button.x', { timeout: 10000 });
+  const c = await page.evaluate(() => { const R = e => e.getBoundingClientRect(), x = R(document.querySelector('.duop button.x')), p = R(document.querySelector('.duop')); return { haut: x.top - p.top, droite: p.right - x.right, dessus: [...document.querySelectorAll('.duop button:not(.x), .duop span')].filter(e => { const b = R(e); return b.width && b.left < x.right && x.left < b.right && b.top < x.bottom && x.top < b.bottom; }).length }; });
+  assert(c.haut < 14 && c.droite < 14, 'croix du panneau mal placée : ' + JSON.stringify(c)); await done(ctx, page);
+});
 test('garage carve : aile de départ tirée au hasard parmi celles qui carvent bien ; un lien direct ou un choix du joueur garde son aile', async () => {
   const ctx = await newCtx('hasard', { width: 1200, height: 760 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve', alea: '1' });
   const nom = () => page.evaluate(() => document.getElementById('wb').textContent + ' ' + document.getElementById('wn').textContent);
@@ -805,20 +818,22 @@ const auCarnon = page => page.waitForFunction(() => window.__spot(), null, { tim
 const choisirCarnon = async page => { await page.locator('#spotb').click(); await page.locator('#spcar').click(); await auCarnon(page); };
 test('Carnon verrouillé au départ, ouvert par une seule partie terminée (sans rien publier)', async () => {
   const ctx = await newCtx('carnon-ferme', { width: 844, height: 390 }, false, true), page = await ctx.newPage(), vus = []; page.on('request', r => { if (/dock-carnon/.test(r.url())) vus.push(r.url()); });
-  await open(page, { lang: 'fr', mode: 'carve' }); await page.locator('#spotb').click(); await page.waitForSelector('#spick:not(.hide)');
-  assert(await page.locator('#spcar').getAttribute('aria-disabled') === 'true' && /Termine une partie/.test(await page.locator('#spcar').textContent()), 'le cadenas n\'explique pas comment ouvrir le spot');
-  await page.locator('#spcar').click({ force: true }); await page.waitForTimeout(600); assert(!await page.evaluate(() => !!window.__spot()) && !vus.length, 'le spot s\'ouvre ou se charge alors qu\'il est verrouillé : ' + vus);
-  await clickable(page, ['#spmag', '#spx'], 'choix du spot', 2); await page.keyboard.press('Escape'); assert(await page.evaluate(() => document.getElementById('spick').classList.contains('hide')), 'Échap ne ferme pas le choix du spot');
+  await open(page, { lang: 'fr', mode: 'carve' }); await page.waitForTimeout(700);
+  assert(!await page.locator('#spotb').isVisible() && !vus.length, 'le bouton « Changer de spot » ne doit pas apparaître avant la première partie');
   await page.locator('#duob').click(); await play(page, 21000); assert(!await page.evaluate(() => localStorage.getItem('dock-lb-pseudo')), 'aucun score ne devait être publié');
-  await page.locator('#emenu').click(); await page.waitForFunction(() => !window.__dockTest()); await choisirCarnon(page);
+  /* carte de fin : « Changer de spot » ouvre le choix, au garage */
+  await clickable(page, ['#espot'], 'carte de fin, bouton du spot', 1); assert(/Changer de spot/.test(await page.locator('#espot').textContent()) && await page.locator('#espot').evaluate(e => e.classList.contains('main')), 'bouton « Changer de spot » absent ou pas mis en avant : ' + await page.evaluate(() => document.getElementById('espot').outerHTML + localStorage.getItem('dock-carnon')));
+  await page.locator('#espot').click(); await page.waitForSelector('#spick:not(.hide)'); assert(!await page.evaluate(() => window.__dockTest()), 'la partie continue derrière le choix du spot');
+  await clickable(page, ['#spmag', '#spcar', '#spx'], 'choix du spot', 3); await page.keyboard.press('Escape'); assert(await page.evaluate(() => document.getElementById('spick').classList.contains('hide')), 'Échap ne ferme pas le choix du spot');
+  await clickable(page, ['#spotb'], 'garage, bouton du spot', 1); await choisirCarnon(page);
   await done(ctx, page);
 });
 /* parties d'avant cette version : chaque trace laissée par une partie finie suffit, une simple visite non */
 test('Carnon : une partie finie avant cette version ouvre le spot', async () => {
   const ctx = await newCtx('carnon-avant'), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' });
   for (const [k, v, ok] of [['dock-best', '{"Axis Surge 1010":1200}', true], ['dock-chrono', '{"x":61.2}', true], ['dock-lb-pseudo', 'ancien.rider', true], ['dock-lb-streak', '{"last":"2026-12-20","n":3}', true], ['dock-best', '{}', false], ['dock-snd', '0', false]]) {
-    await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v); }, [k, v]); await page.reload({ waitUntil: 'load' }); await page.waitForSelector('#boot', { state: 'detached', timeout: 60000 }); await page.locator('#spotb').click();
-    assert((await page.locator('#spcar').getAttribute('aria-disabled') === 'false') === ok, k + ' = ' + v + ' : ' + (ok ? 'devrait ouvrir' : 'ne devrait pas ouvrir') + ' Carnon'); }
+    await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v); }, [k, v]); await page.reload({ waitUntil: 'load' }); await page.waitForSelector('#boot', { state: 'detached', timeout: 60000 }); await page.waitForTimeout(700);
+    assert(await page.locator('#spotb').isVisible() === ok, k + ' = ' + v + ' : ' + (ok ? 'devrait ouvrir' : 'ne devrait pas ouvrir') + ' Carnon'); }
   await done(ctx, page);
 });
 test('Carnon en solo : houle calme derrière les digues, choc sur la digue, score au classement de Carnon seulement, retour à Maguelone', async () => {
@@ -826,20 +841,24 @@ test('Carnon en solo : houle calme derrière les digues, choc sur la digue, scor
   await open(page, { lang: 'fr', mode: 'carve' }); const avant = await page.evaluate(() => { const s = window.__scene.children.length, F = window.__FISH; return JSON.stringify([s, F.bx, F.bz, F.hx, F.hz]); });
   await choisirCarnon(page); await page.waitForFunction(() => /Carnon/.test(document.getElementById('lbb').textContent) && getComputedStyle(document.getElementById('lbb')).display !== 'none', null, { timeout: 15000 });
   /* vague mesurée de crête à creux : entière au large et dans l'ouverture, plus basse au fond, presque plate derrière une digue, sans marche */
-  const v = await page.evaluate(() => { window.__dockH(1); const h = (x, z) => { let a = 9, b = -9; for (let t = 1000; t < 1080; t += 0.1) { const y = window.__seaH(x, z, t); a = Math.min(a, y); b = Math.max(b, y); } return b - a; }, S = window.__spot(); let saut = 0; for (let x = -200; x < 200; x += 2) for (let z = -120; z < 40; z += 2) if (S.rock(x, z) > 0) saut = Math.max(saut, Math.abs(S.calm(x + 1, z) - S.calm(x, z)), Math.abs(S.calm(x, z + 1) - S.calm(x, z)));
-    return { large: h(0, -140), ouverture: h(0, -70), echelle: h(0, -6), fond: h(0, 20), abri: h(110, -40), saut }; });
-  assert(v.ouverture > 0.93 * v.large && v.echelle < 0.9 * v.large && v.fond < v.echelle && v.abri < 0.45 * v.large && v.saut < 0.15, 'houle mal répartie : ' + JSON.stringify(v));
+  const v = await page.evaluate(() => { window.__dockH(1); const h = (x, z) => { let a = 9, b = -9; for (let t = 1000; t < 1080; t += 0.1) { const y = window.__seaH(x, z, t); a = Math.min(a, y); b = Math.max(b, y); } return b - a; }, S = window.__spot(); let saut = 0; for (let x = -200; x < 200; x += 2) for (let z = -120; z < 60; z += 2) if (S.rock(x, z) > 0) saut = Math.max(saut, Math.abs(S.calm(x + 1, z) - S.calm(x, z)), Math.abs(S.calm(x, z + 1) - S.calm(x, z)));
+    return { large: h(0, -140), ouverture: h(0, -70), echelle: h(87, -4), baie: h(0, -6), fond: h(0, 30), abri: h(110, -18), saut }; });
+  assert(v.ouverture > 0.93 * v.large && v.echelle < 0.45 * v.large && v.baie < 0.95 * v.large && v.fond < v.baie && v.abri < 0.45 * v.large && v.saut < 0.15, 'houle mal répartie : ' + JSON.stringify(v));
   /* départ, échelles à plusieurs, objets et passage vers le large : jamais à portée des rochers ni de la ligne du pêcheur */
   const pres = await page.evaluate(() => { const S = window.__spot(), F = window.__FISH, bad = []; const lg = (x, z) => { const ux = F.hx - F.bx, uz = F.hz - F.bz, k = Math.max(0, Math.min(1, ((x - F.bx) * ux + (z - F.bz) * uz) / (ux * ux + uz * uz))); return Math.hypot(x - F.bx - ux * k, z - F.bz - uz * k); };
-    for (const x of [-40, ...S.slots.map(x => x - 0.9), 40]) { for (let z = 3; z > -180; z -= 3) if (S.rock(x, z) < 12 || lg(x, z) < 12) bad.push([x, z]); if (S.d(x, 2.6) < 25 || S.rock(x, -10) < 25 || lg(x, -10) < 25) bad.push('échelle ' + x); }
+    for (const x of S.slots.map(x => x - 0.9)) { if (S.d(x, 2.6) < 18 || S.rock(x, -4) < 35 || lg(x, -4) < 25) bad.push('échelle ' + x); for (let k = 0; k <= 1; k += 0.02) { const a = x + (12 - x) * k, z = -4 - 80 * k; if (S.rock(a, z) < 8) bad.push(['sortie', x, a, z]); } }
     if (new Set(S.slots).size !== 8 || S.slots.some(x => x % 8)) bad.push('échelles mal espacées'); for (let d = 0; d < 200; d++) { const D = window.__dockDefiOf('carnon-' + new Date(Date.now() + d * 864e5).toISOString().slice(0, 10)); for (const [x, z] of [D.buoy, D.lost, [-24, D.padz], [24, D.padz]]) if (S.rock(x, z) < 8 || S.d(x, z) < 12 || lg(x, z) < 6) bad.push([d, x, z]); } return bad; });
   assert(!pres.length, 'obstacle à portée du départ ou de la sortie : ' + JSON.stringify(pres.slice(0, 6)));
   mock.vus.length = 0; await page.locator('#duob').click(); await page.waitForFunction(() => window.__dockTest() && window.__dockTest().takeoff, null, { timeout: 20000 });
   assert(await page.evaluate(() => { const D = window.__dockDEFI(), j = new Date().toISOString().slice(0, 10), C = window.__dockDefiOf('carnon-' + j), M = window.__dockDefiOf(j); return D.lieu === 'carnon' && D.seed === C.seed && D.seed !== M.seed && D.wave === C.wave && !window.__dockTest().duo; }), 'la partie doit avoir la mer du jour de Carnon, pas celle de Maguelone');
-  const sortie = await page.evaluate(() => { const t = window.__dockTest(); t.lastFall = ''; for (let z = -6; z > -150; z -= 6) { window.__dockFly(-0.9, z, 0); window.__dockStep(1, 17); if (t.lastFall) return t.lastFall + ' à z = ' + z; } return ''; }); assert(!sortie, 'chute en sortant tout droit entre les digues : ' + sortie);
+  assert(await page.evaluate(() => Math.abs(window.__spot().slots[0] - 0.9 - window.__dockTest().x) < 0.5), 'l\'échelle n\'est pas à l\'abri derrière la digue');
+  const sortie = await page.evaluate(() => { const t = window.__dockTest(), P = [[87, -4], [62, -24], [38, -32], [12, -70], [0, -150]]; t.lastFall = ''; for (let i = 0; i + 1 < P.length; i++) for (let k = 0; k < 1; k += 0.1) { const [a, b] = [P[i], P[i + 1]], x = a[0] + (b[0] - a[0]) * k, z = a[1] + (b[1] - a[1]) * k; window.__dockFly(x, z, Math.atan2(a[0] - b[0], a[1] - b[1])); window.__dockStep(1, 17); if (t.lastFall) return t.lastFall + ' en ' + [x, z]; } return ''; }); assert(!sortie, 'chute en sortant par l\'ouverture : ' + sortie);
   /* tout droit dans chaque digue, depuis le large puis depuis la baie */
-  for (const [x, z, h] of [[-110, -84, Math.PI], [130, -84, Math.PI], [100, -56, 0]]) { const c = await page.evaluate(([x, z, h]) => { const t = window.__dockTest(); t.swim = t.crashA = null; t.lastFall = ''; const n = t.falls; window.__dockFly(x, z, h); for (let i = 0; i < 240 && !t.lastFall; i++) { t.v = Math.max(t.v, t.vl * 1.4); t.h = h; window.__dockStep(1, 17); } return [t.lastFall, t.falls - n, +window.__spot().rock(t.x, t.z).toFixed(1)]; }, [x, z, h]);
-    assert(c[0] === 'rock' && c[1] === 1, 'pas de chute contre la digue en ' + [x, z] + ' : ' + JSON.stringify(c)); }
+  for (const [x, z, h] of [[-110, -62, Math.PI], [130, -62, Math.PI], [100, -34, 0]]) { const c = await page.evaluate(([x, z, h]) => { const t = window.__dockTest(); t.swim = t.crashA = null; t.lastFall = ''; const n = t.falls; window.__dockFly(x, z, h); for (let i = 0; i < 240 && !t.lastFall; i++) { t.v = Math.max(t.v, t.vl * 1.4); t.h = h; window.__dockStep(1, 17); } return [t.lastFall, t.falls - n, +window.__spot().rock(t.x, t.z).toFixed(1)]; }, [x, z, h]);
+    assert(c[0] === 'rock' && c[1] === 1, 'pas de chute contre la digue en ' + [x, z] + ' : ' + JSON.stringify(c));
+    /* la digue renvoie le rider et sa planche dans l'eau, et la caméra n'entre pas dans les rochers */
+    await page.waitForFunction(() => { const k = window.__dockTest().crashA; return !k || k.land; }, null, { timeout: 15000 }); await page.waitForTimeout(500); const q = await page.evaluate(() => { const S = window.__spot(), t = window.__dockTest(), k = t.crashA || t.swim, f = window.__dockFoil().position, C = window.__cam.position; return k ? { corps: S.rock(k.x, k.z), planche: S.rock(f.x, f.z), cam: S.rock(C.x, C.z), haut: C.y } : null; });
+    assert(q && q.corps > 1.4 && q.planche > 1.4 && (q.cam > 1 || q.haut > 3), 'rider, planche ou caméra dans les rochers : ' + JSON.stringify(q)); }
   await page.evaluate(() => { const t = window.__dockTest(); t.swim = t.crashA = null; }); await play(page, 41000); await waitLbo(page, /Score envoyé/);
   assert(!await page.locator('#elb .emini .prof').count() && !await page.evaluate(() => localStorage.getItem('dock-lb-streak')), 'la Prof Foil ou la série du défi se mêlent au classement de Carnon');
   assert(mock.vus.some(x => x === 'POST /carnon/score') && !mock.vus.some(x => /^POST \/(start|score)$/.test(x)), 'mauvaise adresse : ' + mock.vus);
