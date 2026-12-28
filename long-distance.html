@@ -23,8 +23,8 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
 <meta property="og:title" content="Le Choc des Watts · The Watts Showdown — foil wing comparator">
 <meta property="og:description" content="Classique vs longue distance : où partent tes watts ? · Classic vs long-distance: where do your watts go? AR, traînée/drag, Wh/km. FR/EN.">
 <meta property="og:site_name" content="Le Choc des Watts">
-<meta property="og:image" content="https://simulator.foil-house.com/og.png">
-<meta property="og:image:type" content="image/png">
+<meta property="og:image" content="https://simulator.foil-house.com/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Le Choc des Watts — comparateur d'ailes de foil">
@@ -34,7 +34,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Le Choc des Watts · The Watts Showdown">
 <meta name="twitter:description" content="Classique vs longue distance : où partent tes watts ? · Classic vs long-distance: where do your watts go?">
-<meta name="twitter:image" content="https://simulator.foil-house.com/og.png">
+<meta name="twitter:image" content="https://simulator.foil-house.com/og.jpg">
 <style>
   :root{
     --bg:#03123f; --panel:#071d5c; --panel-2:#0a2468; --line:#2a4ba6;
@@ -867,6 +867,8 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   html[lang=es] body.noexp #sources:not(.open) footer::after{content:"⚙️ Fórmulas ▾";}
   html[lang=it] body.noexp #sources:not(.open) footer::after{content:"⚙️ Formule ▾";}
 </style>
+<link rel="preload" href="assets/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css?v=20261228a">
 <link rel="stylesheet" href="pages.css?v=20261228a">
 <script type="importmap">{"imports":{"three":"/assets/three/three.module.min.js","three/addons/":"/assets/three/jsm/"}}</script>
@@ -3709,7 +3711,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     // noms de zones (pastille) : la case de la zone la plus éloignée des autres zones et des points
     const boxes = pts.map(p => [p.x - 6, p.y - 6, 12, 12]), zBoxes = [];
     c.font = (narrow ? '900 11.5px' : '900 12px')+' system-ui, sans-serif'; c.textAlign = 'center';
-    Object.keys(LD_CAT).forEach(k => { const cells = catCells[k]; if(!cells || cells.length < 6) return;
+    Object.keys(LD_CAT).sort((a, b) => (catCells[a] || []).length - (catCells[b] || []).length).forEach(k => { const cells = catCells[k]; if(!cells || cells.length < 6) return;
       const txt = t(LD_CAT[k].fr, LD_CAT[k].en), tw = c.measureText(txt).width; let best = null, bs = -1e9;
       const zAt = (x, y) => { const i = Math.round(((x - X0)/(X1 - X0)*(LA.B1 - LA.B0))/LA.DB), j = Math.round(((Y1 - y)/(Y1 - Y0)*(LA.S1 - LA.S0))/LA.DS);
         if(i < 0 || i >= nI || j < 0 || j >= nJ) return null; const bb = LA.B0 + i*LA.DB, ss = LA.S0 + j*LA.DS, ar = bb*bb/ss; return ar < LA.AR0 || ar > LA.AR1 ? null : ZK[j*nI + i]; };
@@ -3720,6 +3722,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
         if(inside < 4) continue;
         let d = 40 + inside*100; pts.forEach(p => { const dx = Math.max(0, Math.abs(p.x - x) - tw/2 - 6), dy = Math.max(0, Math.abs(p.y - y) - 9); d = Math.min(d, Math.hypot(dx, dy)); });
         boxes.forEach(r => { if(x - tw/2 - 5 < r[0] + r[2] && x + tw/2 + 5 > r[0] && y - 8 < r[1] + r[3] && y + 8 > r[1]) d -= 60; });
+        if(zBoxes.some(r => x - tw/2 - 9 < r[0] + r[2] && x + tw/2 + 9 > r[0] && y - 11 < r[1] + r[3] && y + 11 > r[1])) continue;
         if(d > bs){ bs = d; best = [x, y]; } }
       if(best){ boxes.push([best[0] - tw/2 - 5, best[1] - 8, tw + 10, 16]); zBoxes.push([best[0] - tw/2 - 5, best[1] - 8, tw + 10, 16]); zoneLab(c, txt, best[0], best[1], LD_CAT[k].c); } });
     // étiquettes Wh/km : le point le plus à droite de la ligne qui ne touche ni un nom de zone ni une autre étiquette

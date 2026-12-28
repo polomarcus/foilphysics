@@ -789,6 +789,17 @@ test('autres pages : ailes choisies gardées dans l\'adresse, carte à l\'écran
   for (const f of ['vitesse', 'long-distance', 'carve']) { const p = await m.newPage(); await p.goto(SITE + '/' + f + '.html#atlas-takoon'); await p.waitForFunction(() => { const r = document.querySelector('#atl-scroll').getBoundingClientRect(); return r.top > 0 && r.top < innerHeight*0.6; }, null, { timeout: 8000 }).catch(() => { throw new Error(f + ' : carte hors de l\'écran sur téléphone'); }); await p.close(); }
   await m.close();
 });
+test('autres pages : lisibles sans JavaScript dans leur langue, description entière sur Google, image de partage présente, rien ne bouge au chargement', async () => {
+  const P = [['vitesse', 'fr'], ['long-distance', 'fr'], ['en/speed', 'en'], ['es/principiante', 'es'], ['it/lunga-distanza', 'it'], ['it/carve', 'it']];
+  const sans = await browser.newContext({ javaScriptEnabled: false }), avec = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1440, height: 900 } }); for (const c of [sans, avec]) await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort());
+  await avec.addInitScript(() => { window.__CLS = 0; try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__CLS += e.value; }).observe({ type: 'layout-shift', buffered: true }); } catch (e) {} });
+  await Promise.all(P.map(async ([f, l]) => { const p = await sans.newPage(); await p.goto(SITE + '/' + f + '.html', { waitUntil: 'domcontentloaded' });
+    const r = { lang: await p.locator('html').getAttribute('lang'), menu: await p.locator('.tb-nav').first().textContent(), d: await p.locator('meta[name=description]').getAttribute('content'), img: await p.locator('meta[property="og:image"]').getAttribute('content') };
+    assert(r.lang === l && (l === 'fr' || !/Débuter|Longue distance|Vitesse/.test(r.menu)), f + ' : HTML pas dans sa langue : ' + JSON.stringify(r)); assert(r.d.length <= 160, f + ' : description trop longue (' + r.d.length + ')');
+    const g = await fetch(SITE + '/' + r.img.split('/').pop()); assert(g.ok && /jpeg/.test(g.headers.get('content-type')), f + ' : image de partage absente ' + r.img); await p.close(); }));
+  if (CHROME) for (const f of ['vitesse', 'debutant', 'long-distance']) { const p = await avec.newPage(); await p.goto(SITE + '/' + f + '.html'); await p.waitForTimeout(1500); const v = await p.evaluate(() => window.__CLS); assert(v < 0.05, f + ' : la page bouge au chargement (' + v.toFixed(3) + ')'); await p.close(); }
+  await sans.close(); await avec.close();
+});
 for (const [l, pages] of [['fr', ['carve', 'vitesse', 'long-distance', 'debutant', 'formules', 'pump-simulator', 'foilhouse']], ['en', ['en/carve', 'en/speed', 'en/long-distance', 'en/beginner']], ['es', ['es/carve', 'es/velocidad', 'es/larga-distancia', 'es/principiante']], ['it', ['it/carve', 'it/velocita', 'it/lunga-distanza', 'it/principiante']]]) test('autres pages [' + l + '] : aucune erreur, aucun fichier absent, rien d\'« undefined », pas de débordement sur téléphone', async () => {
   const ctx = await newCtx('pages-' + l, { width: 1280, height: 800 }), page = await ctx.newPage(), bad = []; page.on('response', r => { if (r.url().startsWith(SITE) && r.status() >= 400 && !/favicon/.test(r.url())) bad.push(r.status() + ' ' + r.url()); });
   await ctx.route(u => !/^(localhost|127\.0\.0\.1)$/.test(new URL(u).hostname), r => r.fulfill({ status: 200, body: '' }));   /* rien d'extérieur pendant ce test */
