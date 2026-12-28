@@ -411,6 +411,12 @@ test('à plusieurs : le nom du classement est donné à la connexion, et dès le
     assert(faits === 2 && dits.join() === (connu ? 'vrai.nom' : 'tout.neuf'), 'au départ suivant : « ' + dits.join() + ' », départs : ' + faits); await done(ctx, page); }
 });
 
+test('carte de fin sur une petite fenêtre d\'ordinateur : rien ne sort de l\'écran, les boutons se cliquent sans défiler', async () => {
+  for (const [w, h] of [[900, 600], [1280, 620], [500, 780]]) { const ctx = await newCtx('fin-petit-' + w, { width: w, height: h }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' }); await page.evaluate(() => document.getElementById('test').click()); await play(page, 43000); await page.waitForTimeout(700);
+    const r = await page.evaluate(() => { const c = document.getElementById('endc'), b = c.getBoundingClientRect(), vu = [...c.querySelectorAll('.erow button')].filter(e => e.offsetWidth).map(e => { const q = e.getBoundingClientRect(), t = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return e.id + ':' + (t && e.contains(t) ? 'ok' : 'caché'); }); c.scrollTop = 0; const t = document.getElementById('etitle').getBoundingClientRect(); return { haut: Math.round(b.top), bas: Math.round(innerHeight - b.bottom), titre: Math.round(t.top), vu }; });
+    assert(r.haut >= 0 && r.bas >= 0 && r.titre >= 0, w + '×' + h + ' : la carte dépasse : ' + JSON.stringify(r)); assert(r.vu.length >= 2 && r.vu.every(x => x.endsWith('ok')), w + '×' + h + ' : bouton inaccessible : ' + JSON.stringify(r)); await done(ctx, page); }
+});
+
 /* pannes du serveur multijoueur : la partie en cours continue et son score est publié au classement du jour (faux relais et faux classement) */
 for (const [panne, tag, casse] of [
   ['serveur qui tombe', 'coupure', (ws, say) => ws.close({ code: 1011 })],
