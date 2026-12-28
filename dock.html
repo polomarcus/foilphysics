@@ -617,7 +617,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .lbb small{margin-left:7px; color:#fbbf24; font-size:.82em; font-weight:800;} @media (max-width:1100px){ .lbb small{display:none;} }
   @media (min-width:700px) and (min-height:501px){ body.indock .go .alt.lbb span{display:inline !important;} body.indock .go .alt.lbb.lbb:not(#duob):not(.wchip){width:auto; padding:10px 16px; font-size:.88rem;} }
   /* 📍 choix du spot */
-  .spick .wp-box{width:min(620px, 100%);} .spick .wp-row{grid-template-columns:1fr 1fr;} .spick .wp-c{position:relative;} .spick .wp-c svg{height:auto; border-radius:10px;} .spick .wp-c span{display:block; margin-top:4px; color:#cbd5e1; font-size:.86rem; line-height:1.3;}
+  .spick .wp-box{width:min(620px, 100%);} .spick .wp-row{grid-template-columns:1fr 1fr;} .spick .wp-c{position:relative;} .spick .wp-c em{position:absolute; top:-13px; left:14px; padding:3px 9px; border-radius:999px; background:#fbbf24; color:#1a1300; font:800 .78rem/1.3 inherit; font-family:inherit; font-style:normal;} .spick .wp-c svg{height:auto; border-radius:10px;} .spick .wp-c span{display:block; margin-top:4px; color:#cbd5e1; font-size:.86rem; line-height:1.3;}
   @media (min-width:640px){ body.indock .go #spotb.alt:not(#duob):not(.wchip){width:auto; padding:0 16px; font-size:.88rem;} body.indock .go #spotb.alt:not(#duob) span{display:inline;} }
   #spotb.busy{opacity:.5;} @media (max-height:500px){ .spick .wp-c svg{height:96px; width:auto; max-width:100%; margin:0 auto;} .spick .wp-c span{font-size:.8rem;} }
   .loupe:not(.on){width:min(260px, 24vw); height:104px;} @media (max-width:899px), (max-height:539px){ .loupe:not(.on){width:160px; height:80px;} }
@@ -768,7 +768,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   var last = 0; document.addEventListener('touchend', function(e){ var n = Date.now(); if(n - last < 300 && !(e.target.closest && e.target.closest('button, a, input, select, [role=button]'))) e.preventDefault(); last = n; }, {passive: false});
   document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, {passive: false}); })();
 </script>
-<script src="dock-i18n.js?v=20261229f"></script>
+<script src="dock-i18n.js?v=20261229h"></script>
 <script src="ailes.js?v=20261229c"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -2684,25 +2684,32 @@ const DEFI_WAVES = [0.5, 1, 1, 1.75, 1.75, 2.5];
 const DEFI_MODS = ['longue', 'boost2', 'serie', 'huile', 'dauphins', 'brume', 'aucun'];
 const defiHash = s => { let h = 0x811c9dc5; for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; };
 const mulb = a => () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0)/4294967296; };
-function defiOf(day){ const h = defiHash('dock-defi-' + day), r = mulb(h ^ 0x5bd1e995), pick = l => l[Math.floor(r()*l.length)], rd = (a, b) => Math.round(a + (b - a)*r());
+/* spot du jour : un jour sur deux à Carnon, à partir de cette date ; les autres jours (et tous ceux d'avant) à Maguelone (''). Un seul classement par jour, celui du spot du jour */
+const CARNON0 = '2026-12-30', lieuOf = day => { const n = Math.round((Date.parse(day + 'T12:00:00Z') - Date.parse(CARNON0 + 'T12:00:00Z'))/864e5); return n >= 0 && n % 2 === 0 ? 'carnon' : ''; };
+/* lieu : le spot du jour, sauf si on demande l'autre (partie libre). Même calcul partout, tirage à part pour Carnon, toujours à midi */
+function defiOf(day, lieu = lieuOf(day)){ const h = defiHash('dock-defi-' + (lieu ? lieu + '-' : '') + day), r = mulb(h ^ 0x5bd1e995), pick = l => l[Math.floor(r()*l.length)], rd = (a, b) => Math.round(a + (b - a)*r());
   const wave = pick(DEFI_WAVES), tod = pick(['matin', 'midi', 'coucher']), mod = pick(DEFI_MODS), spot = Math.floor(r()*8), period = mod === 'longue' ? 36 : pick([20, 26, 30]);
   const buoy = [rd(-28, 12), rd(-66, -52)], lost = [rd(-45, 45), rd(-130, -100)], padz = rd(-70, -58), dolph = mod === 'dauphins' ? [rd(-15, 15), rd(-95, -80)] : [rd(-30, 30), rd(-170, -130)];
-  /* spot : tirage gardé pour ne pas décaler la suite (bouée, planche, dauphins des jours déjà joués), plus affiché. sea : type de mer du record, modificateur x houle petite (0,5-1 m) ou grosse (1,5-2,5 m), 100 et plus pour ne jamais se confondre avec les anciens index de spot */
-  const sea = 100 + DEFI_MODS.indexOf(mod)*2 + (wave >= 1.75 ? 1 : 0);
-  return {seed: h, wave, tod, mod, spot, sea, period, buoy, lost, padz, dolph}; }
+  /* spot : tirage gardé pour ne pas décaler la suite (bouée, planche, dauphins des jours déjà joués), plus affiché. sea : type de mer du record, modificateur x houle petite (0,5-1 m) ou grosse (1,5-2,5 m), 100 et plus pour ne jamais se confondre avec les anciens index de spot, 200 et plus à Carnon */
+  const sea = (lieu ? 200 : 100) + DEFI_MODS.indexOf(mod)*2 + (wave >= 1.75 ? 1 : 0);
+  return {seed: h, wave, tod: lieu ? 'midi' : tod, mod, spot, sea, period, buoy, lost, padz, dolph, lieu}; }
 /* score de la Prof Foil : référence à battre, non classée. Formule en entiers calée sur le robot du banc (tools/leaderboard/bench.js, moyenne de 3 ailes) selon la houle et le modificateur, plus un écart fixe du jour */
 const DEFI_PROF = {0.5: 54000, 1: 66000, 1.75: 64500, 2.5: 72000}, DEFI_PROF_MOD = {dauphins: 92, huile: 97, boost2: 102};
 const defiProf = D => { const x = DEFI_PROF[D.wave] * (DEFI_PROF_MOD[D.mod] || 100) / 100 + ((D.seed % 61) - 30) * 50; return Math.floor(x / 10) * 10; };
 /* DEFI-RULES-END */
-const spotD = day => SPOT ? Object.assign(defiOf(SPOT.name + '-' + day), {tod: 'midi'}) : defiOf(day);   // 🪨 conditions du jour du spot choisi
+/* spot du jour, et mer du jour du spot où on est. window.__LIEU : seulement en local, pour des tests qui ne dépendent pas de la date */
+const lieuDu = day => DOCK_LOCAL && typeof window.__LIEU === 'string' ? window.__LIEU : lieuOf(day), defiD = day => defiOf(day, lieuDu(day)), lieuIci = () => SPOT ? SPOT.name : '', spotD = day => defiOf(day, lieuIci()), lieuNom = l => l ? 'Carnon' : 'Maguelone';
 function rnd(){ return DEFI && DEFI.rng ? DEFI.rng() : Math.random(); }
 /* Anti-triche : au lancement du défi, jeton de partie signé par le serveur (POST /start, usage unique, valable si au moins 115 s réelles se sont écoulées).
    Pendant la partie : journal compact des entrées (pumps, gauche/droite, pied avant), en centièmes de seconde, vérifié par le serveur avec le score. */
 function lbArm(t){ t.lb = {log: {p: [], s: [], f: []}, t0: 0, pumps: 0, st: 0, fr: 0, tk: null}; if(DEFI && DEFI.replayLog){ t.rp0 = DEFI.replayLog; DEFI.replayLog = null; } t.rp = t.rp0 ? {log: t.rp0, i: {p: 0, s: 0, f: 0}} : null;
   /* « Jouer sans classement » : aucun ticket demandé (ni quota consommé, ni IP hachée) */
   if(lbGet('dock-lb-off') === '1') t.lb.noTk = true;
-  t.lb.pre = DEFI && DEFI.lieu ? '/' + DEFI.lieu : ''; if(t.lb.pre && SPOTS.lb === false) t.lb.tk = {err: 'not_found'};
-  else if(LB_URL && lbGet('dock-lb-off') !== '1') lbTurnstile().then(ts => lbFetch(t.lb.pre + '/start', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({v: 1, ts})})).then(r => { if(t.lb) t.lb.tk = r && r.ok ? r : {err: r ? r.err : 'offline'}; }); }
+  /* seul le spot du jour est classé : à l'autre spot, partie libre, aucun ticket demandé */
+  if(DEFI && (DEFI.lieu || '') !== lieuDu(DEFI.day)){ t.lb.libre = true; t.lb.tk = {err: 'libre'}; }
+  else if(LB_URL && lbGet('dock-lb-off') !== '1') lbTurnstile().then(ts => lbFetch('/start', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({v: 1, ts})})).then(r => { if(!t.lb) return; t.lb.tk = r && r.ok ? r : {err: r ? r.err : 'offline'};
+    /* ticket refusé (limite du jour sur ce réseau…) : on le dit dès le départ, pas après deux minutes de jeu */
+    if(t.lb.tk.err && !['offline', 'server', 'config'].includes(t.lb.tk.err)) setTimeout(() => { if(test === t && !t.done) toast(lbErr(t.lb.tk.err)); }, 3200); }); }
 /* rejeu d'un journal (banc d'essai ?debug=1 : __dockReplay(journal) avant de lancer le défi) : mêmes entrées aux mêmes pas de 1/60 s */
 function rpApply(R){ const L = test.lb; if(!L) return; const c = L.t0 ? Math.max(L.c || 0, Math.round((test.fN + 1000/60 - L.t0)/10)) : 0, g = R.log, i = R.i;
   while(i.s < g.s.length && g.s[i.s][0] <= c){ const d = g.s[i.s++][1]; keys.l = d === -1; keys.r = d === 1; }
@@ -2745,10 +2752,10 @@ function lbWho(){ const box = document.createElement('div'), me = lbGet('dock-lb
   const draw = () => { box.innerHTML = ''; const p = lbGet('dock-lb-pseudo'); if(!p){ box.textContent = T.lbForgot || 'Pseudo oublié : il te sera redemandé à la prochaine partie.'; return; }
     const ch = mk('button', 'lk', T.lbChange || 'changer'), fg = mk('button', 'lk', T.lbForget || 'oublier mon pseudo');
     box.append(fill(T.lbAs || 'Tu joues en tant que @{p}', {p}), ' · ', ch, ' · ', fg);
-    fg.onclick = () => { lbSet('dock-lb-pseudo', ''); lbSet('dock-lb-code', ''); draw(); };
+    fg.onclick = () => { lbSet('dock-lb-pseudo', ''); lbSet('dock-lb-code', ''); draw(); if(DUO) DUO.moi(); };
     ch.onclick = () => { box.innerHTML = ''; const i = document.createElement('input'), ok = mk('button', '', 'OK'); i.maxLength = 31; i.value = '@' + p; i.autocapitalize = 'off'; i.spellcheck = false; i.setAttribute('aria-label', T.lbPseudo || '@ton_pseudo_insta');
       i.addEventListener('keydown', e => { e.stopPropagation(); if(e.key === 'Enter') ok.click(); }); i.addEventListener('keyup', e => e.stopPropagation());
-      ok.onclick = () => { if(pseudoCheck(i.value, PRULES)){ i.setCustomValidity(T.lbBadPseudo || ''); i.reportValidity(); return; } lbSet('dock-lb-pseudo', pseudoClean(i.value)); if(!pseudoReserved(i.value, PRULES)) lbSet('dock-lb-code', ''); draw(); }; box.append(i, ok); i.focus(); }; };
+      ok.onclick = () => { if(pseudoCheck(i.value, PRULES)){ i.setCustomValidity(T.lbBadPseudo || ''); i.reportValidity(); return; } lbSet('dock-lb-pseudo', pseudoClean(i.value)); if(!pseudoReserved(i.value, PRULES)) lbSet('dock-lb-code', ''); draw(); if(DUO) DUO.moi(); }; box.append(i, ok); i.focus(); }; };
   draw(); return box; }
 function lbTok(){ let t = lbGet('dock-lb-tok'); if(!/^[a-z0-9]{16,40}$/.test(t)){ const a = new Uint8Array(24); crypto.getRandomValues(a); t = [...a].map(x => 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]).join(''); lbSet('dock-lb-tok', t); } return t; }
 async function lbFetch(path, opt){ const ac = new AbortController(), to = setTimeout(() => ac.abort(), 6000);
@@ -2763,7 +2770,7 @@ const lbErr = e => { const X = T.lbEExpired, I = T.lbEImpl, O = T.lbEOff || T.lb
 function lbPrivacyEl(){ const w = document.createElement('div'), a = document.createElement('button'), t = document.createElement('small'); w.className = 'lbprv'; a.type = 'button'; a.className = 'lk'; a.textContent = T.lbPrivLink || 'Confidentialité'; a.setAttribute('aria-expanded', 'false');
   t.textContent = T.lbPriv || ''; t.hidden = true; a.onclick = () => { t.hidden = !t.hidden; a.setAttribute('aria-expanded', String(!t.hidden)); }; w.append(a, t); return w; }
 const waveName = h => { const i = WAVES.findIndex(w => Math.abs(w.h - h) < 0.01), c = (T.waveCards || [])[i] || {}; return (c.n ? c.n + ' ' : '') + ((T.swells || [])[i] || h + ' m'); };
-function lbChip(){ const b = $('lbb'); if(!b || typeof LB_URL === 'undefined') return; const top = LBS.r && LBS.r.rows && LBS.r.rows[0], tx = SPOT ? '🏆 Carnon' : (T.lbBtn || '🏆 Défi du jour') + (top ? '|' + top.score : ''); if(b.dataset.t !== tx){ b.dataset.t = tx; b.textContent = SPOT ? tx : T.lbBtn || '🏆 Défi du jour'; if(SPOT) b.title = ''; goSplit(); if(top && !SPOT){ const m = document.createElement('small'); m.textContent = '1. ' + Math.round(top.score).toLocaleString(LANG); b.appendChild(m); b.title = '1. @' + top.pseudo; } } duoBtn(); b.style.display = LB_URL && MODE === 'carve' && !VID && !(SPOT && !SPOTS.lb) ? '' : 'none'; }
+function lbChip(){ const b = $('lbb'); if(!b || typeof LB_URL === 'undefined') return; const top = LBS.r && LBS.r.rows && LBS.r.rows[0], tx = (T.lbBtn || '🏆 Défi du jour') + (top ? '|' + top.score : ''); if(b.dataset.t !== tx){ b.dataset.t = tx; b.textContent = T.lbBtn || '🏆 Défi du jour'; goSplit(); if(top){ const m = document.createElement('small'); m.textContent = '1. ' + Math.round(top.score).toLocaleString(LANG); b.appendChild(m); b.title = '1. @' + top.pseudo; } } duoBtn(); b.style.display = LB_URL && MODE === 'carve' && !VID ? '' : 'none'; }
 function setSwellH(h){ ST.H = h; $('swell').querySelectorAll('button').forEach(x => { const on = +x.dataset.v === h; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
 /* lancé depuis l'accueil (« Voir le classement » puis « Jouer ») : on passe d'abord au garage Carve, sinon la Prof restait ouverte et le garage revenait par-dessus à la fin ; l'aile déjà choisie est gardée */
 function defiStart(replayLog, noPlay){ if(!$('dlg').classList.contains('hide')){ const keep = enter.seen && MODE === 'carve' ? [bi, wi, showAll] : null; enter('carve'); if(keep){ [bi, wi, showAll] = keep; render(false, true); } }
@@ -2772,11 +2779,11 @@ function defiStart(replayLog, noPlay){ if(!$('dlg').classList.contains('hide')){
 /* bandeau non bloquant au départ : « 🏆 Défi du jour · Samedi : mer d'huile puis ça rentre » (+ record de cette mer s'il est connu) */
 let defiRec = null;
 function defiBanner(){ let b = $('dban'); if(!b){ b = document.createElement('div'); b.id = 'dban'; b.className = 'dban'; document.body.appendChild(b); }
-  const D = DEFI;
-  const put = () => { b.textContent = (SPOT ? '🪨 Carnon' : T.lbBanner || '🏆 Défi du jour') + ' · ' + lbSpotOf(D.day)
-    + (!SPOT && defiRec && defiRec.day0 === D.day && defiRec.r ? ' · ' + fill(T.lbBannerRec || 'record {s}', {s: Math.round(defiRec.r.score).toLocaleString(LANG)}) : ''); };
+  const D = DEFI, libre = (D.lieu || '') !== lieuDu(D.day);
+  const put = () => { b.textContent = (libre ? '🏖️ ' + (T.lbLibre || 'Partie libre') : T.lbBanner || '🏆 Défi du jour') + ' · ' + (libre ? lieuNom(D.lieu) + ', ' + lbSeaName(D) : lbSpotOf(D.day))
+    + (!libre && defiRec && defiRec.day0 === D.day && defiRec.r ? ' · ' + fill(T.lbBannerRec || 'record {s}', {s: Math.round(defiRec.r.score).toLocaleString(LANG)}) : ''); };
   put(); b.classList.remove('off'); clearTimeout(defiBanner.h); defiBanner.h = setTimeout(() => b.classList.add('off'), 4500);
-  if(LB_URL && !SPOT && !(defiRec && defiRec.day0 === D.day)) lbFetch('/top?day=' + D.day + '&n=1').then(r => { if(r && r.rows){ defiRec = {day0: D.day, r: r.rec}; if(!b.classList.contains('off')) put(); } }); }
+  if(LB_URL && !libre && !(defiRec && defiRec.day0 === D.day)) lbFetch('/top?day=' + D.day + '&n=1').then(r => { if(r && r.rows){ defiRec = {day0: D.day, r: r.rec}; if(!b.classList.contains('off')) put(); } }); }
 /* « toute partie de carve fait partie du défi » : une partie Carve démarre toujours sur les conditions du jour (aile libre) */
 const defiSetup = () => defiStart(null, true);
 /* conditions du jour (bloc DEFI-RULES) : houle, période des séries, heure, bouée boost, planche perdue, paddleur, dauphins, modificateur */
@@ -2792,9 +2799,9 @@ function defiExit(){ if(!DEFI) return; const p = DEFI.prev; DEFI = null; RUN_X =
 const brandOf = n => BR.find(B => B.n === n);
 function brandChip(n){ const B = brandOf(n), sp = document.createElement('span'); sp.className = 'bc'; sp.textContent = initials(n || '?'); sp.title = n || ''; sp.style.background = B ? B.c : '#64748b'; return sp; }
 let lbTab = 'day';
-async function lbOpen(fromEnd){ if(SPOT && !$('dlg').classList.contains('hide')) spotSet('');   /* depuis l'accueil : toujours le défi du jour */
-  const day = dayUTC(), D = spotD(day), dt = new Date(day + 'T12:00:00Z'), w = current(), M = (T.lbMods || {})[D.mod] || [D.mod, ''];
-  $('lbt').textContent = (SPOT ? '🪨 Carnon ' : '') + fill(SPOT ? '{d}' : T.lbCond || '🏆 Défi du {d} : conditions', {d: dt.toLocaleDateString(LANG, {day: '2-digit', month: '2-digit', timeZone: 'UTC'})});
+async function lbOpen(fromEnd){
+  const day = dayUTC(), D = defiD(day), dt = new Date(day + 'T12:00:00Z'), w = current(), M = (T.lbMods || {})[D.mod] || [D.mod, ''];
+  $('lbt').textContent = fill(T.lbCond || '🏆 Défi du {d} : conditions', {d: dt.toLocaleDateString(LANG, {day: '2-digit', month: '2-digit', timeZone: 'UTC'})});
   const esc = x => String(x).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   $('lbr').innerHTML = '<div class="lbspot">' + esc(lbSpotOf(day)) + '</div><div class="lbcond">'
     + '<span>🌊 <b>' + esc(waveName(D.wave)) + '</b> · ' + esc(fill(T.lbSeries || 'séries toutes les {p} s', {p: D.period})) + '</span>'
@@ -2808,8 +2815,8 @@ async function lbOpen(fromEnd){ if(SPOT && !$('dlg').classList.contains('hide'))
   $('lbm').classList.remove('hide'); $('lbx').focus(); await lbList(); }
 /* la mer du jour en mots (modificateur, houle petite ou grosse, heure) : « mer d'huile puis ça rentre », « grosse série au large », « petite houle du matin » */
 const lbSeaName = D => { const v = ((T.lbSea || {})[D.mod] || [])[D.wave >= 1.75 ? 1 : 0] || ''; return fill(v, {t: (T.lbSeaT || {})[D.tod] || ''}).replace(/\s+/g, ' ').trim(); };
-/* « Samedi : mer d'huile puis ça rentre » : jour de la semaine et mer d'une date de défi (aussi le titre de la carte du défi dans la vidéo) */
-const lbSpotOf = (day, mag) => { const wd = new Date(day + 'T12:00:00Z').toLocaleDateString(LANG, {weekday: 'long', timeZone: 'UTC'}); return wd.charAt(0).toUpperCase() + wd.slice(1) + (LANG === 'fr' ? ' : ' : ': ') + lbSeaName(mag ? defiOf(day) : spotD(day)); };
+/* « Samedi : mer d'huile puis ça rentre », « Mercredi : Carnon, grosse série au large » : jour de la semaine et mer d'une date de défi (aussi le titre de la carte du défi dans la vidéo) */
+const lbSpotOf = day => { const D = defiD(day); const wd = new Date(day + 'T12:00:00Z').toLocaleDateString(LANG, {weekday: 'long', timeZone: 'UTC'}); return wd.charAt(0).toUpperCase() + wd.slice(1) + (LANG === 'fr' ? ' : ' : ': ') + (D.lieu ? lieuNom(D.lieu) + ', ' : '') + lbSeaName(D); };
 /* série de jours joués 🔥 (localStorage dock-lb-streak = {last, n}, rien n'est envoyé) : jours du défi (UTC, donc le même jour pour tous les fuseaux) consécutifs avec au moins une partie */
 const dayAdd = (d, k) => new Date(Date.parse(d + 'T12:00:00Z') + k*86400000).toISOString().slice(0, 10);
 const lbStreak = () => { try{ const s = JSON.parse(lbGet('dock-lb-streak') || 'null'); if(s && /^\d{4}-\d{2}-\d{2}$/.test(s.last) && s.n > 0) return s; }catch(e){} return null; };
@@ -2827,7 +2834,7 @@ function lbNextEl(){ const s = document.createElement('span'); s.className = 'lb
 /* « 👑 Hier : @x 88 120 · RSX Carve 960 » : champion de la veille (réponse /top), rien si personne */
 const lbYdayTxt = r => r && r.yday ? fill(T.lbYday || '👑 Hier : @{p} {s} · {w}', {p: r.yday.pseudo, s: Math.round(r.yday.score).toLocaleString(LANG), w: r.yday.wing}) : '';
 async function lbList(){ const L = $('lbl'), M = $('lbmsg'); ['d', 'w', 'a'].forEach(k => $('lbt' + k).classList.toggle('on', lbTab === {d: 'day', w: 'week', a: 'all'}[k])); M.className = 'lbmsg'; M.textContent = '…'; L.innerHTML = '';
-  const r = await lbFetch((SPOT ? '/' + SPOT.name : '') + (lbTab === 'week' ? '/top?period=week&n=20' : lbTab === 'all' ? '/top?period=all&n=20' : '/top?day=' + dayUTC() + '&n=20&fire=1')); if(!r.rows){ M.textContent = lbErr(r.err); return; }
+  const r = await lbFetch(lbTab === 'week' ? '/top?period=week&n=20' : lbTab === 'all' ? '/top?period=all&n=20' : '/top?day=' + dayUTC() + '&n=20&fire=1'); if(!r.rows){ M.textContent = lbErr(r.err); return; }
   /* jour : record du spot (au départ du défi) ; classement vide = « sois le premier » */
   if(lbTab === 'day' && $('lbmeta')){ const m = $('lbmeta'), y = lbYdayTxt(r); m.innerHTML = ''; if(y) m.append(Object.assign(document.createElement('span'), {textContent: y})); m.append(lbNextEl()); }
   if(lbTab === 'day' && $('lbrec')){ $('lbrec').textContent = r.rec ? fill(T.lbRecord || '🏅 Record de ce spot : {s} par @{p}', {s: Math.round(r.rec.score).toLocaleString(LANG), p: r.rec.pseudo}) : ''; }
@@ -2842,7 +2849,7 @@ async function lbList(){ const L = $('lbl'), M = $('lbmsg'); ['d', 'w', 'a'].for
     li.append(cell('rk', x.rank), cell('ps', '@' + x.pseudo)); if(x.streak >= 2 && lbTab === 'day'){ const f = cell('fire', '🔥' + x.streak); f.title = fill(T.lbStreak || "🔥 {n} jours d'affilée", {n: x.streak}); li.append(f); }
     li.append(brandChip(x.brand), wg, sc); L.appendChild(li); };
   /* score de la Prof Foil : ligne de référence non classée (jamais un joueur), placée à son rang de score, onglet du jour seulement */
-  const prof = lbTab === 'day' && !SPOT ? defiProf(defiOf(dayUTC())) : 0; let profDone = !prof;
+  const prof = lbTab === 'day' && !lieuDu(dayUTC()) ? defiProf(defiD(dayUTC())) : 0; let profDone = !prof;
   const profRow = () => { const li = document.createElement('li'); li.className = 'prof'; const c = (k, v) => { const sp = document.createElement('span'); sp.className = k; sp.textContent = v; return sp; };
     li.append(c('rk', '🎓'), c('ps', T.lbProf || 'Score de la Prof Foil'), c('sc', prof.toLocaleString(LANG))); li.title = T.lbProfTip || ''; L.appendChild(li); profDone = true; };
   r.rows.forEach(x => { if(!profDone && prof > x.score) profRow(); row(x); }); if(!profDone) profRow(); lbWings(lbTab === 'day' ? r.rows : []);
@@ -2857,11 +2864,12 @@ function lbWings(rows){ const E = $('lbwg'); E.innerHTML = ''; if(!rows.length) 
 /* carte de fin du DÉFI : envoi (automatique si le pseudo est déjà connu), mini-classement du jour et une phrase qui donne envie de faire mieux */
 function lbEnd(sc, air){ const E = $('elb'); E.innerHTML = ''; E.className = 'elb'; $('ewave').style.display = 'none';
   /* série 🔥 (même hors ligne) et compte à rebours sur une seule ligne discrète ; données de la carte de story du défi */
-  const pre = (test.lb && test.lb.pre) || ''; if(pre && test.lb.tk && test.lb.tk.err === 'not_found'){ $('endc').classList.remove('defi'); $('eagain').classList.remove('main'); return; }   /* 🪨 pas encore de classement pour ce spot : record local seulement */
-  const stk = pre ? null : lbStreakUp(test.defi), stl = document.createElement('div'); stl.className = 'estk'; if(stk) stl.append(Object.assign(document.createElement('span'), {textContent: lbStreakTxt(stk)})); stl.append(lbNextEl());
-  if(test.share && !pre) test.share.defi = {sea: lbSpotOf(test.defi), streak: stk.n, rank: 0, pseudo: ''};
+  const lieu = (DEFI && DEFI.lieu) || ''; if(test.lb && test.lb.libre){ $('endc').classList.remove('defi'); $('eagain').classList.remove('main');   /* autre spot que celui du jour : record local seulement, et où se joue le défi */
+    if(LB_URL){ const d = document.createElement('div'); d.className = 'estk'; d.append(Object.assign(document.createElement('span'), {textContent: fill(T.lbLibreFin || "🏖️ Partie libre : aujourd'hui, le défi est à {s}.", {s: lieuNom(lieuDu(test.defi))})})); E.appendChild(d); } return; }
+  const stk = lbStreakUp(test.defi), stl = document.createElement('div'); stl.className = 'estk'; stl.append(Object.assign(document.createElement('span'), {textContent: lbStreakTxt(stk)})); stl.append(lbNextEl());
+  if(test.share) test.share.defi = {sea: lbSpotOf(test.defi), streak: stk.n, rank: 0, pseudo: ''};
   if(!LB_URL){ E.appendChild(stl); return; }
-  E.classList.add('defi'); $('endc').classList.add('defi'); $('eagain').textContent = pre ? '🔁 Carnon' : T.lbRetry || '🔁 Retenter le défi'; $('eagain').classList.add('main');
+  E.classList.add('defi'); $('endc').classList.add('defi'); $('eagain').textContent = T.lbRetry || '🔁 Retenter le défi'; $('eagain').classList.add('main');
   const mk = (tag, cls, txt) => { const e = document.createElement(tag); if(cls) e.className = cls; if(txt !== undefined) e.textContent = txt; return e; };
   const board = mk('ol', 'emini'), cmp = mk('div', 'ecmp'), form = mk('div', 'eform'), out = mk('div', 'lbo'), see = mk('button', 'esee', T.lbSeeAll || '📋 Voir tout le classement');
   see.type = 'button'; see.onclick = () => { lbTab = 'day'; lbOpen(true); };
@@ -2876,34 +2884,34 @@ function lbEnd(sc, air){ const E = $('elb'); E.innerHTML = ''; E.className = 'el
   cd.addEventListener('keydown', e => { e.stopPropagation(); if(e.key === 'Enter') bt.click(); }); cd.addEventListener('keyup', e => e.stopPropagation());
   form.append(inp, cd, bt, sm, lbPrivacyEl(), no); E.append(board, cmp, stl, form, out, see);
   /* refus du pseudo : mémorisé (aucun envoi), réversible ici ou depuis le classement */
-  no.onclick = () => { lbSet('dock-lb-off', '1'); form.remove(); out.className = 'lbo'; out.textContent = T.lbOffNote || ''; E.insertBefore(on, see); };
+  no.onclick = () => { lbSet('dock-lb-off', '1'); if(DUO) DUO.moi(); form.remove(); out.className = 'lbo'; out.textContent = T.lbOffNote || ''; E.insertBefore(on, see); };
   on.onclick = () => { lbSet('dock-lb-off', ''); on.remove(); out.textContent = ''; E.insertBefore(form, out); form.style.display = ''; inp.focus(); };
-  const L = test.lb || {log: {p: [], s: [], f: []}}, S = Math.round(sc), day = test.defi, body = {mode: 'defi', day, brand: DEFI ? DEFI.brand : '', wing: DEFI ? DEFI.wing : '', wave: ST.H, score: S, dur: Math.min(TEST.dur, Math.round(air)), carves: test.turns || 0, pumps: L.log.p.length, log: L.log, v: 1}; if(pre) body.spot = pre.slice(1);
+  const L = test.lb || {log: {p: [], s: [], f: []}}, S = Math.round(sc), day = test.defi, body = {mode: 'defi', day, brand: DEFI ? DEFI.brand : '', wing: DEFI ? DEFI.wing : '', wave: ST.H, score: S, dur: Math.min(TEST.dur, Math.round(air)), carves: test.turns || 0, pumps: L.log.p.length, log: L.log, v: 1}; if(lieu) body.spot = lieu;
   const fmt = n => Math.round(n).toLocaleString(LANG), ord = n => LANG === 'fr' && n === 1 ? '1re' : fill(T.lbOrd || '{n}e', {n}), rk1 = t => LANG === 'fr' ? t.replace(/(^|\D)1e /, '$11er ') : t;
   /* top 5 + ma ligne ; avant l'envoi, ma ligne « toi » est placée à son rang probable, sans numéro */
   const draw = (r, me) => { board.innerHTML = ''; board.style.display = r && r.rows ? '' : 'none'; const rows = (r && r.rows) || [], my = me && me.pseudo ? lbNorm(me.pseudo) : '';
     /* la Prof Foil est une ligne repère (🎓, sans rang), jamais un joueur */
-    let list = rows.concat(pre ? [] : [{prof: true, score: defiProf(defiOf(day))}]); if(me && !me.sent) list.push({pseudo: '', score: me.score, you: true}); list.sort((a, b) => b.score - a.score);
+    let list = rows.concat(lieu ? [] : [{prof: true, score: defiProf(defiD(day))}]); if(me && !me.sent) list.push({pseudo: '', score: me.score, you: true}); list.sort((a, b) => b.score - a.score);
     const isMe = x => x.you || (my && x.pseudo && lbNorm(x.pseudo) === my), at = list.findIndex(isMe), show = list.slice(0, 5); if(at >= 5) show.push(list[at]);
     show.forEach(x => { const k = list.indexOf(x), li = mk('li', isMe(x) ? 'me' : x.prof ? 'prof' : '');
       const scc = mk('span', 'sc', fmt(x.score));
       li.append(mk('span', 'rk', x.you ? '→' : x.prof ? '🎓' : String(1 + list.slice(0, k).filter(y => !y.you && !y.prof).length)), mk('span', 'ps', x.you ? (T.lbYou || 'toi') : x.prof ? (T.lbProf || 'Score de la Prof Foil') : '@' + x.pseudo), scc); board.appendChild(li); });
     if(!rows.length && r && r.rows) board.appendChild(mk('li', 'first', T.lbFirst || "🏆 Sois le premier aujourd'hui !")); };
   /* phrase de comparaison : place au-dessus, la Prof Foil, le record du spot */
-  const compare = (r, rank, mine) => { const rows = (r && r.rows) || [], lines = [], prof = defiProf(defiOf(day));
+  const compare = (r, rank, mine) => { const rows = (r && r.rows) || [], lines = [], prof = defiProf(defiD(day));
     if(rank === 1 && rows.length) lines.push(T.lbFirstPlace || "1er aujourd'hui 👑");
     else if(rank > 1){ const above = rows.filter(x => x.score > mine).pop(); if(above) lines.push(fill(T.lbGap || 'Plus que {d} pts pour la {p} place 🔥', {d: fmt(above.score - mine + 1), p: ord(rank - 1)})); }
-    if(!pre) lines.push(mine > prof ? fill(T.lbBeatProf || 'Tu bats la Prof Foil de {d} !', {d: fmt(mine - prof)}) : fill(T.lbToProf || 'Plus que {d} pts pour battre la Prof Foil', {d: fmt(prof - mine + 1)}));
+    if(!lieu) lines.push(mine > prof ? fill(T.lbBeatProf || 'Tu bats la Prof Foil de {d} !', {d: fmt(mine - prof)}) : fill(T.lbToProf || 'Plus que {d} pts pour battre la Prof Foil', {d: fmt(prof - mine + 1)}));
     if(r && r.rec && r.rec.score > mine && rank === 1) lines.push(fill(T.lbToRec || 'Record du spot à {d} pts', {d: fmt(r.rec.score - mine + 1)}));
     else if(r && r.rec && mine >= r.rec.score) lines.push(T.lbRecBeat || '🏅 Record du spot !');
     cmp.textContent = lines.slice(0, 2).join(' · '); };
-  const top = () => lbFetch(pre + '/top?day=' + day + '&n=20');
+  const top = () => lbFetch('/top?day=' + day + '&n=20');
   const send = async () => { const p = pseudoClean(inp.value); if(pseudoCheck(inp.value, PRULES)){ out.className = 'lbo'; out.textContent = T.lbBadPseudo || ''; inp.focus(); return; }
     const fail = e => { form.style.display = ''; codeUp(); out.className = 'lbo'; out.textContent = lbErr(e); if(!board.children.length) preview(); };
     const house = false;
     const tk = L.tk; if(!tk || tk.err){ fail(tk ? tk.err : L.noTk ? 'no_ticket' : 'offline'); return; }
     bt.disabled = true; out.className = 'lbo'; out.textContent = '…';
-    const r = await lbFetch(pre + '/score', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(Object.assign({pseudo: p, tok: lbTok(), sid: tk.sid, sig: tk.sig, t0: tk.t0}, house ? {code: cd.value} : {}, body))});
+    const r = await lbFetch('/score', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(Object.assign({pseudo: p, tok: lbTok(), sid: tk.sid, sig: tk.sig, t0: tk.t0}, house ? {code: cd.value} : {}, body))});
     bt.disabled = false; if(!r.ok){ fail(r.err); if(r.err === 'bad_code'){ lbSet('dock-lb-code', ''); cd.value = ''; cd.focus(); } return; }
     /* pseudo (et code maison) mémorisés seulement quand le classement les a acceptés */
     lbSet('dock-lb-pseudo', p); if(house) lbSet('dock-lb-code', cd.value);
@@ -2921,7 +2929,7 @@ $('lbb').onclick = () => { lbTab = 'day'; lbOpen(false); };
 $('lbx').onclick = () => $('lbm').classList.add('hide');
 $('lbm').addEventListener('click', e => { if(e.target === $('lbm')) $('lbm').classList.add('hide'); });
 $('lbtd').onclick = () => { lbTab = 'day'; lbList(); }; $('lbtw').onclick = () => { lbTab = 'week'; lbList(); }; $('lbta').onclick = () => { lbTab = 'all'; lbList(); };
-$('lbplay').onclick = () => { if(test) endTest(true); defiStart(null, true); if($('duob')) $('duob').click(); else playTest(); };   /* tout le monde joue en multijoueur */
+$('lbplay').onclick = async () => { if(test) endTest(true); $('lbm').classList.add('hide'); duoCarve(); await spotJour(true); if(test) return; defiStart(null, true); if($('duob')) $('duob').click(); else playTest(); };   /* tout le monde joue en multijoueur */
 /* encart classement sur l'accueil (sous les 4 modes) et dans le garage Carve (sous la bulle de la Prof, à droite) :
    un seul GET /top par minute au plus (cache), rien si l'encart n'est pas affiché ou l'onglet caché, masqué hors ligne */
 /* n : échecs de suite. Un échec (réseau, téléphone lent) est retenté après 3, 6, 12… s, 60 s au plus ; un succès est gardé 60 s */
@@ -2937,11 +2945,11 @@ function lbSide(){ let E = $('lbside'); const where = lbSideWhere();
   const day = dayUTC(); if((day !== LBS.day || Date.now() - LBS.t > lbSideWait()) && !LBS.busy){ LBS.busy = true;
     lbFetch('/top?day=' + day + '&n=50').then(r => { LBS.busy = false; LBS.t = Date.now(); const ok = !!(r && r.rows); LBS.n = ok ? 0 : LBS.n + 1; if(ok) LBS.r = r; else if(LBS.day !== day) LBS.r = null; LBS.day = day; LBS.key = ''; lbSide(); }); }
   if(!LBS.r || LBS.day !== day){ E.classList.add('hide'); return; }
-  const w = current(), brand = BR[bi].n, short = innerHeight < 500 || innerWidth < 700, key = [where, w[0], brand, short, LANG, LBS.t, innerWidth, innerHeight].join('|');
+  const w = current(), brand = BR[bi].n, short = innerHeight < 500 || innerWidth < 700 || where === 'home' && $('tabs').getBoundingClientRect().bottom + 190 > innerHeight, key = [where, w[0], brand, short, LANG, LBS.t, innerWidth, innerHeight].join('|');
   /* garage sur petit écran (téléphone) : pas de place libre sans rogner le cadrage du foil (garageFit) ni les stats : rien, le bouton « 🏆 Classement » reste là */
   if(where === 'garage' && short){ E.classList.add('hide'); return; }
   lbSidePlace(E, where, short); if(key === LBS.key){ E.classList.remove('hide'); return; } LBS.key = key;
-  const D = defiOf(day), wd = new Date(day + 'T12:00:00Z').toLocaleDateString(LANG, {weekday: 'long', timeZone: 'UTC'}), rows = LBS.r.rows, fmt = n => Math.round(n).toLocaleString(LANG);
+  const D = defiD(day), wd = new Date(day + 'T12:00:00Z').toLocaleDateString(LANG, {weekday: 'long', timeZone: 'UTC'}), rows = LBS.r.rows, fmt = n => Math.round(n).toLocaleString(LANG);
   const mk = (tag, cls, txt) => { const e = document.createElement(tag); if(cls) e.className = cls; if(txt !== undefined) e.textContent = txt; return e; };
   const see = mk('button', 'lbsee', T.lbSee || 'Voir le classement'); see.type = 'button'; see.onclick = () => { lbTab = 'day'; lbOpen(); };
   E.innerHTML = ''; E.className = 'lbside ' + where + (short ? ' short' : '');
@@ -2950,10 +2958,10 @@ function lbSide(){ let E = $('lbside'); const where = lbSideWhere();
     const sk = lbStreak(), alive = sk && sk.n >= 2 && sk.last >= dayAdd(day, -1);
     const t = (rows[0] ? fill(T.lbSideOne || '🏆 1er @{p} {s}', {p: rows[0].pseudo, s: fmt(rows[0].score)}) : (T.lbFirstShort || '🏆 Sois le premier !')) + (alive ? ' · 🔥' + sk.n : '');
     E.append(mk('span', 'l1', t), see); see.textContent = T.lbSeeShort || 'voir'; E.classList.remove('hide'); return; }
-  E.appendChild(mk('b', 'lbst', fill(T.lbSideT || '🏆 Défi du jour : {d}', {d: lbSpotOf(day, true)})));
+  E.appendChild(mk('b', 'lbst', fill(T.lbSideT || '🏆 Défi du jour : {d}', {d: lbSpotOf(day)})));
   const ol = mk('ol', 'lbs3');
   rows.slice(0, 3).forEach((x, i) => { const li = mk('li'); li.append(mk('span', 'rk', String(i + 1)), mk('span', 'ps', '@' + x.pseudo), brandChip(x.brand), mk('span', 'wg', x.wing), mk('span', 'sc', fmt(x.score))); ol.appendChild(li); });
-  if(!rows.length){ ol.appendChild(mk('li', 'first', T.lbFirstShort || '🏆 Sois le premier !')); const li = mk('li', 'prof'); li.append(mk('span', 'rk', '🎓'), mk('span', 'ps', T.lbProf || 'Score de la Prof Foil'), mk('span', 'sc', fmt(defiProf(D)))); ol.appendChild(li); }
+  if(!rows.length){ ol.appendChild(mk('li', 'first', T.lbFirstShort || '🏆 Sois le premier !')); if(!D.lieu){ const li = mk('li', 'prof'); li.append(mk('span', 'rk', '🎓'), mk('span', 'ps', T.lbProf || 'Score de la Prof Foil'), mk('span', 'sc', fmt(defiProf(D)))); ol.appendChild(li); } }
   E.appendChild(ol);
   const yd = lbYdayTxt(LBS.r); if(yd) E.appendChild(mk('div', 'lbsl', yd));
   const stk = where === 'home' ? lbStreakHome() : ''; if(stk) E.appendChild(mk('div', 'lbsl w', stk));
@@ -3465,26 +3473,34 @@ function duoStart(c){ if(test) endTest(true); duoCarve();
   const day = DEFI_DAY || c.day, D = spotD(day), prev = DEFI ? DEFI.prev : {H: ST.H, tod: TOD.k, period: SET.period, b: SRC.b.slice(), lost: SRC.lost.slice(), padz: SRC.pad.z, dur: SRC.dur, dolph: [DOLPH.cx, DOLPH.cz]};
   DEFI = Object.assign({day, lieu: SPOT ? SPOT.name : '', duo: true, t0: c.t0, prev, rng: null, brand: BR[bi].n, wing: current()[0]}, D); defiApply(D); RUN_X = -0.9 + c.dx; piouz.position.x = c.dx; startTest(); gc('plusieurs'); }
 /* en Carve, on joue en ligne par défaut ; le solo ne sert que de secours (serveur plein ou qui ne répond pas) */
-function duoBtn(){ const b = $('duob'); if(!b) return; if(SPOT && MODE !== 'carve' && !test) spotSet(''); if($('spotb')) $('spotb').style.display = MODE === 'carve' && spotOpen() ? '' : 'none'; const on = MODE === 'carve'; b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; }
-const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261229h', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], shirt0: piouzFit(0).top, touch: TOUCH, who: () => lbGet('dock-lb-off') === '1' ? null : {p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}, prep: () => { if(!test) duoCarve(); audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
+function duoBtn(){ const b = $('duob'); if(!b) return; if(SPOT && MODE !== 'carve' && !test) spotSet(''); if(duoBtn.ok) spotJour(); if($('spotb')) $('spotb').style.display = MODE === 'carve' && spotOpen() ? '' : 'none'; const on = MODE === 'carve'; b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; }
+const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261229j', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], shirt0: piouzFit(0).top, touch: TOUCH, who: () => lbGet('dock-lb-off') === '1' ? null : {p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}, prep: () => { if(!test) duoCarve(); audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
   actor: () => rider.visible ? RID : runner.visible ? RUN : swimmer.visible ? SWM : null, test: () => test, mode: () => MODE, wing: () => ({brand: BR[bi].n, w: current()}), wave: () => ST.H, brand: n => BR.find(b => b.n === n), start: duoStart, spot: () => SPOT ? SPOT.name : '', slots: () => SPOT && SPOT.slots, rock: (x, z) => SPOT ? SPOT.rock(x, z) : 99, solo: () => { if(test) endTest(true); playTest(); }, pump: () => pump(), beat: s => beatHit(s)}); if(DOCK_DBG) window.__DUO = DUO; return DUO; }).catch(e => { duoLoad.p = null; throw e; }));
-if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); duoLoad().then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
+if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); spotJour().then(duoLoad).then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 /* 🪨 choix du spot : un bouton 📍 au garage, deux cartes. Carnon s'ouvre dès qu'une partie a été terminée dans ce navigateur ; une partie d'avant compte si elle a laissé une trace (record, chrono, nom ou série du classement).
    Simple encouragement, pas une protection. Un lien d'invitation (?duo=…&spot=carnon) ouvre le spot à l'invité ; en local, ?spot=carnon suffit. */
-const SPOTS = {v: '20261229b', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, lb: null};
+const SPOTS = {v: '20261229b', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
+if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search) || SPOTS.test) SPOTS.jour = dayUTC();   /* invité : on reste au spot de l'invitation */
 const spotOpen = () => SPOTS.test || ['dock-carnon', 'dock-lb-pseudo', 'dock-lb-tok', 'dock-lb-streak'].some(lbGet) || Object.keys(BEST).length > 0 || Object.keys(BESTT).length > 0;
 const spotLoad = () => SPOTS.p || (SPOTS.p = import(new URL('dock-carnon.js?v=' + SPOTS.v, document.baseURI).href).then(M => SPOTS.mod = M.makeCarnon({scene, gl, cam, sea, shoreMesh, seaU, sky, sun, WTEX, sandTex, MAG, FISH, fisher, JELLY, TOD, applyTod, MOB, ENV, S0: SAND.z0.toFixed(1), KS: Math.tan(SAND.a).toFixed(5)})).catch(e => { SPOTS.p = null; throw e; }));
 function spotSet(k){ const had = SPOT; if((had ? had.name : '') === (k || '')) return; if(DEFI) defiExit(); if(had){ SPOT = null; had.leave(); } if(k && SPOTS.mod){ SPOT = SPOTS.mod; SPOT.enter(); if($('dban')) $('dban').classList.add('off'); } srcFlags.forEach(f => { f.g.position.z = shoreZ(f.g.position.x) + 4; }); document.body.classList.toggle('carnon', !!SPOT); if(DUO) DUO.spot(); duoBtn(); lbChip(); }
-async function spotGo(k){ if(test || SPOTS.busy) return; if(k && !spotOpen()) return; $('spick').classList.add('hide'); if(!k){ spotSet(''); return; }
-  SPOTS.busy = true; $('spotb').classList.add('busy'); try{ await spotLoad(); if(!test && MODE === 'carve'){ if(!SPOTS.test) lbSet('dock-carnon', '1'); lbSet('dock-carnon-vu', '1'); spotSet(k); if(LB_URL) lbFetch('/' + k + '/top?n=1').then(r => { SPOTS.lb = !!(r && r.rows); lbChip(); }); gc('spot/' + k); if(gl.compileAsync) gl.compileAsync(scene, cam).catch(() => {}); toast(T.spotHi || '🪨 Carnon : sors entre les digues, les belles vagues sont au large.'); } }catch(e){ console.error(e); spotSet(''); toast(T.spotFail || 'Carnon ne se charge pas : réessaie dans un instant.'); } SPOTS.busy = false; $('spotb').classList.remove('busy'); }
+/* auto : spot du jour ouvert tout seul (même sans avoir débloqué le choix) ; sinon choix du joueur, gardé jusqu'au lendemain */
+const spotGo = (k, auto) => SPOTS.busy ? SPOTS.now : (SPOTS.now = spotVa(k, auto));
+async function spotVa(k, auto){ if(test) return; if(k && !auto && !spotOpen()) return; if(!auto){ SPOTS.veut = k; SPOTS.jour = dayUTC(); } $('spick').classList.add('hide'); if(!k){ spotSet(''); return; }
+  SPOTS.busy = true; $('spotb').classList.add('busy'); try{ await spotLoad(); if(!test && MODE === 'carve'){ if(!SPOTS.test && !auto) lbSet('dock-carnon', '1'); lbSet('dock-carnon-vu', '1'); spotSet(k); gc('spot/' + k); if(gl.compileAsync) gl.compileAsync(scene, cam).catch(() => {}); toast(auto ? T.spotJour || "📍 Aujourd'hui, le défi est à Carnon : sors entre les digues." : T.spotHi || '🪨 Carnon : sors entre les digues, les belles vagues sont au large.'); } }catch(e){ console.error(e); SPOTS.veut = ''; spotSet(''); toast(T.spotFail || 'Carnon ne se charge pas : réessaie dans un instant.'); } SPOTS.busy = false; $('spotb').classList.remove('busy'); }
+/* 📍 spot du jour : le garage Carve s'ouvre dessus une fois par jour, puis suit le choix du joueur. Jamais pendant une partie, ni quand on est à l'eau avec d'autres. force : « Jouer le défi » */
+function spotJour(force){ if(VID || test || MODE !== 'carve' || SPOTS.busy || (DUO && DUO.on && !force)) return SPOTS.now || Promise.resolve(); const d = dayUTC(); if(force || SPOTS.jour !== d){ SPOTS.jour = d; SPOTS.veut = lieuDu(d); }
+  return SPOTS.veut === lieuIci() ? Promise.resolve() : spotGo(SPOTS.veut, true); }
+duoBtn.ok = true; if(!VID && lieuDu(dayUTC())) setTimeout(() => import(new URL('dock-carnon.js?v=' + SPOTS.v, document.baseURI).href).catch(() => {}), 1500);   /* jour de Carnon : fichier téléchargé d'avance */
 { const MAP = {
     mag: '<svg viewBox="0 0 200 90" aria-hidden="true"><path d="M0 0H200V90H0Z" fill="#e08a55"/><path d="M0 34 100 22 200 34V90H0Z" fill="#1f6f78"/><path d="M0 34 100 22 200 34V41L100 29 0 41Z" fill="#fff" opacity=".7"/><path d="M0 0H200V32L100 20 0 32Z" fill="#f1d3a2"/><path d="M58 4h26v11H58zM62 1h7v14h-7z" fill="#a8845c"/><path d="M98 36h4v13h-4z" fill="#fff"/></svg>',
     car: '<svg viewBox="0 0 200 90" aria-hidden="true"><path d="M0 0H200V90H0Z" fill="#1f7f97"/><path d="M0 0H200V22Q186 10 170 24 160 34 158 49 150 48 149 40 140 9 102 9 62 9 54 40 53 48 46 49 43 32 32 22 16 10 0 24Z" fill="#f3dcb6" stroke="#fff" stroke-width="2.5" stroke-opacity=".75"/><g stroke="#8d7a6d" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 5"><path d="M32 55H68M134 55H182"/></g><g stroke="#b39a88" stroke-width="5" stroke-linecap="round"><path d="M31 54H69M133 54H183"/></g><path d="M99 22h3v11h-3z" fill="#fff"/><path d="M14 3h9v5h-9zM30 2h14v7H30zM60 1h9v5h-9zM84 1h16v5H84zM122 1h30v6h-30zM166 2h10v6h-10z" fill="#c8674a"/></svg>'};
   const b = document.createElement('button'); b.type = 'button'; b.className = 'alt'; b.id = 'spotb'; b.innerHTML = '<i>📍</i><span>' + (T.spotBtn || 'Changer de spot') + '</span>'; b.title = T.spotBtn || 'Changer de spot'; b.setAttribute('aria-haspopup', 'dialog'); $('lbb').before(b);
   const w = document.createElement('div'); w.className = 'wpick spick hide'; w.id = 'spick'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', 'spt');
-  w.innerHTML = '<div class="wp-box"><b class="wp-t" id="spt"></b><div class="wp-row"><button type="button" class="wp-c" id="spmag">' + MAP.mag + '<b>Maguelone</b><span></span></button><button type="button" class="wp-c" id="spcar">' + MAP.car + '<b>Carnon</b><span></span></button></div><button class="wp-x" type="button" id="spx">✕</button></div>'; document.body.appendChild(w);
-  const shut = () => { w.classList.add('hide'); b.focus(); }; $('spt').textContent = '📍 ' + (T.spotTitle || 'Choisis ton spot'); $('spx').setAttribute('aria-label', T.close || '✕'); $('spmag').lastChild.textContent = T.spotMag || 'Plage ouverte et défi du jour';
+  w.innerHTML = '<div class="wp-box"><b class="wp-t" id="spt"></b><div class="wp-row"><button type="button" class="wp-c" id="spmag">' + MAP.mag + '<em></em><b>Maguelone</b><span></span></button><button type="button" class="wp-c" id="spcar">' + MAP.car + '<em></em><b>Carnon</b><span></span></button></div><button class="wp-x" type="button" id="spx">✕</button></div>'; document.body.appendChild(w);
+  const shut = () => { w.classList.add('hide'); b.focus(); }; $('spt').textContent = '📍 ' + (T.spotTitle || 'Choisis ton spot'); $('spx').setAttribute('aria-label', T.close || '✕'); $('spmag').lastChild.textContent = T.spotMag || 'Plage ouverte, vagues dès le départ.';
   b.onclick = () => { if(!spotOpen()) return; const c = $('spcar'); c.lastChild.textContent = T.spotCar || 'Départ à l\'abri de la digue, grosses vagues au large.';
+    [['spmag', ''], ['spcar', 'carnon']].forEach(([i, l]) => { const e = $(i).querySelector('em'), j = lieuDu(dayUTC()) === l; e.textContent = j ? T.lbBanner || '🏆 Défi du jour' : ''; e.style.display = j ? '' : 'none'; });
     $('spmag').classList.toggle('on', !SPOT); c.classList.toggle('on', !!SPOT); w.classList.remove('hide'); (SPOT ? c : $('spmag')).focus(); };
   $('spmag').onclick = () => spotGo(''); $('spcar').onclick = () => spotGo('carnon');
   $('spx').onclick = shut; w.onclick = e => { if(e.target === w) shut(); }; addEventListener('keydown', e => { if(e.key === 'Escape' && !w.classList.contains('hide')) shut(); });
@@ -3492,7 +3508,7 @@ async function spotGo(k){ if(test || SPOTS.busy) return; if(k && !spotOpen()) re
   /* carte de fin : « Changer de spot » dès la première partie finie, en jaune tant que Carnon n'a jamais été essayé */
   $('espot').onclick = () => { $('tback').click(); if(!test && MODE === 'carve') b.click(); };
   /* lien d'invitation, ou essai en local : le garage s'ouvre directement sur le spot */
-  if(SPOTS.test && !VID){ const go = setInterval(() => { if(MODE === 'carve' && document.body.classList.contains('indock') && !test){ clearInterval(go); spotGo('carnon'); } }, 200); }
+  if(SPOTS.test && !VID){ SPOTS.veut = 'carnon'; const go = setInterval(() => { if(MODE === 'carve' && document.body.classList.contains('indock') && !test){ clearInterval(go); spotGo('carnon'); } }, 200); }
   if(DOCK_DBG){ window.__spot = () => SPOT; window.__spotSet = spotGo; window.__seaH = seaH; } }
 gl.setAnimationLoop(now => {
   const dt = clock.getDelta(); if(DBG_HOLD) clock.elapsedTime -= dt; if(VID && VID.warp) clock.elapsedTime += dt*(VID.warp - 1);   // vidéo « défi » : accéléré   // en pause debug la houle est figée elle aussi (sinon la mer continue de bouger sous des objets figés)

@@ -68,7 +68,9 @@ body.duo.playing:not(.duofin) .duoe,body.duo.playing:not(.duofin) .duos{display:
   function solo(){ leave(); H.solo(); }
   function quickFail(){ if(!D.q) return; D.q = 0; const m = D.err && D.err !== 'off' ? T[D.err] : S ? T.car : T.alt; solo(); setTimeout(() => H.toast(m), 600); }
   /* nom du classement : donné à la connexion, et redit au départ suivant pour qui vient de publier son premier score (sinon il garderait son nom inventé jusqu'au rechargement) */
-  function moi(){ const w = H.who(); if(w && w.p && w.t && w.p !== D.dit){ D.dit = w.p; send({k: 'me', p: w.p, t: w.t}); } }
+  /* pseudo changé : redit tout de suite, puis à chaque départ tant que le classement ne le connaît pas ; pseudo oublié ou « jouer sans classement » : effacé chez les autres */
+  function moi(){ if(!D.on || !D.code) return; const w = H.who(), p = (w && w.p && w.t && w.p) || ''; if(p ? p !== D.dit || performance.now() - D.ditT > 8000 && p.toLowerCase() !== (D.p || '').toLowerCase() : D.dit){ D.dit = p; D.ditT = performance.now(); send({k: 'me', p, t: p ? w.t : ''}); } }
+  D.moi = moi;
   function play(re){ if(!D.on || !D.code ) return; seen(1); moi(); if(!re) H.prep(); const w = H.wing(); D.want = !re; send({k: 'play', d: D.gear && re ? D.gear : D.gear = {b: w.brand, w: w.w[0]}, H: WAVES.includes(H.wave()) ? H.wave() : 1, seed: re && D.rd ? D.rd.seed : undefined});
     /* connexion figée sans se fermer : au bout de 5 s sans réponse, on part en solo au lieu de ne rien faire */
     if(!re){ const n = D.essai = (D.essai || 0) + 1; setTimeout(() => { if(D.on && D.want && D.essai === n){ D.want = false; solo(); setTimeout(() => H.toast(T.alt), 600); } }, 5000); } }
