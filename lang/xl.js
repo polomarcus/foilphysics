@@ -4,7 +4,7 @@
    Ce qui manque reste en anglais (jamais de trou). */
 (function(){
   var X = window.XL = {data: {}, s: {}, k: {}, tpl: [], cache: new Map(), lang: null, miss: new Set()};   // miss : textes anglais sans traduction (contrôle)
-  var V = '20261212a';
+  var V = '20261228a';
   X.def = function(lang, d){ X.data[lang] = d; };
   X.load = function(lang){
     if(X.data[lang]) return Promise.resolve();
@@ -33,7 +33,7 @@
   X.locale = function(l){ return {fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT'}[l] || 'fr-FR'; };
   // 🔗 Une adresse par langue : /vitesse.html (FR), /en/speed.html, /es/velocidad.html, /it/velocita.html… (copies faites par tools/i18n-pages.py,
   //    dont le <head> est déjà traduit → bon aperçu WhatsApp / réseaux, qui ne lisent pas le JavaScript).
-  //    Les autres pages (formules, dock…) gardent ?lang=…  ; l'accueil n'existe qu'en FR et /en/.
+  //    Les autres pages (formules, dock…) gardent ?lang=…  ; l'accueil existe aussi en /de/.
   // nom du fichier dans chaque langue (FR = nom d'origine). Lu aussi par tools/i18n-pages.py : garder ce JSON sur une ligne.
   X.SLUG = {"vitesse.html": {"en": "speed.html", "es": "velocidad.html", "it": "velocita.html"}, "long-distance.html": {"en": "long-distance.html", "es": "larga-distancia.html", "it": "lunga-distanza.html"}, "carve.html": {"en": "carve.html", "es": "carve.html", "it": "carve.html"}, "debutant.html": {"en": "beginner.html", "es": "principiante.html", "it": "principiante.html"}};
   X.LOC = Object.keys(X.SLUG);
@@ -47,11 +47,11 @@
   // adresse d'un lien du site dans la langue voulue (null = lien externe ou simple ancre : on n'y touche pas)
   X.ref = function(h, lang){
     if(!h || /^(https?:|mailto:|tel:|\/\/|data:|javascript:|blob:)/i.test(h)) return null;
-    var m = /^(\.\.\/)?(?:(?:en|es|it)\/)?([\w.-]+\.html|\.\/?|)(\?[^#]*)?(#.*)?$/.exec(h);
+    var m = /^(\.\.\/)?(?:(?:en|es|it|de)\/)?([\w.-]+\.html|\.\/?|)(\?[^#]*)?(#.*)?$/.exec(h);
     if(!m || (!m[1] && !m[2] && !m[3] && m[4] !== undefined && h.charAt(0) === '#')) return null;
     var pg = /^\.\/?$/.test(m[2]) ? '' : (m[2] === '' && !m[1] && h.charAt(0) === '?') ? X.page() : X.canon(m[2]), home = pg === '' || pg === 'index.html';
     var q = new URLSearchParams((m[3] || '').slice(1)); q.delete('lang');
-    var byPath = X.LOC.indexOf(pg) >= 0 || (home && (lang === 'fr' || lang === 'en'));
+    var byPath = X.LOC.indexOf(pg) >= 0 || home;
     if(!byPath && lang !== 'fr') q.set('lang', lang);
     var f = home ? '' : byPath ? X.file(pg, lang) : pg;
     var p = (byPath && lang !== 'fr' && lang === X.pathLang) ? f   // même dossier de langue : lien court

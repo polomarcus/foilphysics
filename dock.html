@@ -616,13 +616,28 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   /* objectif réussi : la carte suit le rider, à côté du maillot (retour Paul : « on a pas le temps de lire ») */
   .ofeed.near{top:0 !important; bottom:auto !important; left:0 !important; max-width:min(300px, 38vw) !important; will-change:transform;} .ofeed.near div{font-size:1.02rem; padding:9px 13px; animation:ofin .4s ease-out, ofsoft .8s ease-out 2.7s forwards !important;} .ofeed.near div:nth-child(n+3){display:none;} @keyframes ofsoft{to{opacity:.6;}}
   body.touch .ofeed.near div{font-size:.82rem; padding:6px 10px;} body.touch .ofeed.near div:nth-child(n+2){display:none;} .ofeed.near div.gone{animation:none !important;}
+  /* panneau de rythme : fenêtre étroite sur ordinateur, il prend la largeur et la Prof rapetisse ; les notes suivent la largeur de la piste, elles ne se chevauchent jamais */
+  @media (max-width:1360px) and (min-height:521px){ body:not(.touch) .beat{left:50%; width:min(760px, calc(100vw - 48px)); grid-template-columns:104px 1fr; padding:10px 22px 12px 14px;} body:not(.touch) .bface{width:104px; height:104px;} }
+  @media (max-width:680px) and (min-height:521px){ body:not(.touch) .beat{grid-template-columns:56px 1fr; column-gap:12px;} body:not(.touch) .bface{width:56px; height:56px; border-width:2px; border-radius:10px;} }
+  @media (max-width:760px) and (min-height:521px){ body.playing:not(.touch):has(#beat:not(.hide)) .dban{top:calc(206px + env(safe-area-inset-top));} }
+  /* panneau en bas : boutons et pastille d'objectifs s'effacent pendant le départ (on tape Espace ou n'importe où) ; écran tactile : le panneau passe au-dessus des boutons */
+  @media (min-width:761px) and (min-height:521px){ body:not(.touch):has(#beat:not(.hide)) .objc{visibility:hidden;} }
+  @media (min-width:761px) and (min-height:521px) and (not (any-pointer:coarse)){ body:not(.touch):has(#beat:not(.hide)) .pad{visibility:hidden;} }
+  @media (min-width:761px) and (min-height:521px) and (any-pointer:coarse){ body:not(.touch) .beat{bottom:calc(124px + env(safe-area-inset-bottom));} }
+  @supports (width:1cqw){ #beat .lane{container-type:inline-size;} #beat .note{--n:min(36px, 6.8cqw, 100cqh); width:var(--n); height:var(--n); margin-left:calc(var(--n)/-2); top:calc(50% - var(--n)/2); box-sizing:border-box;}
+    #beat .note.hop{--w:min(58px, 10.8cqw); width:var(--w); margin-left:calc(var(--w)/-2);} #beat .note.hop::after{font-size:min(.8rem, 3.6cqw);} }
+  /* FENETRES-MOYENNES : le message du garage passe sous le bandeau (il était caché derrière) ; la barre d'énergie rétrécit au lieu de glisser sous le bouton son */
+  body.indock:not(.playing) .toast{top:calc(var(--ban, 124px) + 14px); z-index:9; width:max-content; max-width:min(440px, 90vw); border-radius:16px; text-align:center;}
+  body:not(.touch) .tmid{min-width:0;} body:not(.touch) .tmid > b{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%;} body:not(.touch) .thud{min-width:0;} body:not(.touch) .tst{flex:0 1 300px; width:auto; min-width:50px;} body:not(.touch) .tlab{white-space:nowrap;} .tbar button{flex:none;}
+  @media (max-width:1000px){ body:not(.touch) #tstall{display:none;} }
+  @media (max-width:760px){ body:not(.touch) #tenl{display:none;} body:not(.touch) .thud b{min-width:0;} }
 </style>
 <script>/* ?debug=1 (crochets __dock* des tests et des vidéos) : seulement en local (localhost, 127.0.0.1, [::1], *.localhost, *.test), jamais sur le vrai site */
 var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /\.(localhost|test)$/.test(location.hostname));</script>
 <script type="importmap">{"imports":{"three":"./assets/three/three.module.min.js","three/addons/":"./assets/three/jsm/"}}</script>
 <!-- ⚡ modules demandés tout de suite et en parallèle ; mêmes adresses (?v= compris) que les imports, vérifié par _tests/static_checks.mjs -->
 <link rel="modulepreload" href="assets/three/three.module.min.js">
-<link rel="modulepreload" href="dock-corps.js?v=20261226a">
+<link rel="modulepreload" href="dock-corps.js?v=20261228t">
 <link rel="modulepreload" href="dock-egg.js?v=20261226a">
 <link rel="modulepreload" href="dock-foil.js?v=20261227a">
 <link rel="modulepreload" href="assets/three/jsm/controls/OrbitControls.js">
@@ -752,7 +767,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-import {attachSkin, dolphinGeo, dolphinMat, setLow, waterTex} from './dock-corps.js?v=20261226a';
+import {attachSkin, dolphinGeo, dolphinMat, setLow, waterTex} from './dock-corps.js?v=20261228t';
 import {makeEgg} from './dock-egg.js?v=20261226a';
 import {makeGear, makeLoupe} from './dock-foil.js?v=20261227a';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -1572,7 +1587,7 @@ const PIOUZ_TX = (() => { const c = document.createElement('canvas'); c.width = 
   x.font = '800 44px system-ui, -apple-system, Segoe UI, sans-serif'; x.fillStyle = '#7dd3fc'; x.fillText('piouz.org', 256, 200);
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; tx.premultiplyAlpha = false; return tx; })();
 /* back : angle du centre du lettrage autour du buste (0 = plein dos). Le rider se tient de biais sur sa planche : on décale vers la partie du dos que voit la caméra de jeu */
-const piouzFit = back => ({top: '#1d212b', leg: '#565e6b', acc: '#16aace', skin: '#dc9c72', shoe: '#e6e9ec', hat: '#f1f3f5', hair: '#a9803f', eye: '#5d8ea6', beard: 0.50, mane: true, helmet: true, back, backTex: PIOUZ_TX});
+const piouzFit = back => ({top: '#252d3b', leg: '#5b6472', acc: '#16aace', skin: '#dc9c72', shoe: '#39414e', hat: '#f1f3f5', hair: '#a9803f', eye: '#5d8ea6', beard: 0.20, mane: true, helmet: true, back, backTex: PIOUZ_TX});
 const rider = new THREE.Group(); rider.visible = false; const RID = makeHuman(piouzFit(0.4)); rider.add(RID.g);
 // sq : flexion (−0,6 délesté … 1 écrasé) · pb : rebond du pump (0…1) · bk : gîte (−1 virage à droite/pointes de pieds … +1 à gauche/talons) · press : pied avant chargé · t : temps
 // 📸 posture réelle (14 photos de Paul décomposées, 2026-11-27) :
@@ -1586,6 +1601,32 @@ let TURN_S = 0;  /* bascule d'un virage à l'autre, lissée : vitesse de changem
 let ARM_S = 0;   // balancier des bras lissé : +1 devant (mains jointes à la poitrine), −1 derrière le dos, 0 le long du corps
 const FOOT_B = 0.09, FOOT_F = -0.46;   // z des pieds sur la planche : arrière juste derrière le mât (z = 0,05), avant vers le nez
 const HU = new THREE.Vector3(), HF = new THREE.Vector3(), HT = new THREE.Vector3();
+/* geste mesuré image par image : flexion à 20 % du cycle, corps étiré à 60 %, puis les genoux replient tout de suite pour préparer l'appui suivant. Bras : un pump sur deux devant, l'autre derrière, ils pendent pendant la flexion */
+const GESTE = {dt: 560, sq: [[0, 0.5], [0.2, 0.95], [0.54, -0.5], [0.6, -0.5], [1, 0.5], [2, 0]], arm: [[0, 0.3], [0.17, 0], [0.54, 1], [0.62, 1], [1, 0.3], [1.9, 0]],
+  at(L, u){ if(u >= L[L.length - 1][0]) return 0; let i = 1; while(L[i][0] < u) i++; const a = L[i - 1], b = L[i]; return a[1] + (b[1] - a[1])*sstep((u - a[0])/(b[0] - a[0])); },
+  /* temps entre deux pumps du joueur : le geste prend son rythme */
+  pump(gap){ if(gap < 1100) this.dt += (Math.max(400, Math.min(820, gap)) - this.dt)*0.6; else this.dt = 560; }};
+/* départ de l'échelle Piouz : accroupi, mains sur les bords de la planche (1), puis il se relève (0) */
+let SOL_S = 0; const SOL = {pel: [-0.26, 0.45, -0.1], neck: [0.12, 0.6, -0.36], hL: [0.2, 0.11, -0.55], hR: [0.2, 0.1, -0.12], eL: [0.3, 0.2, -1], eR: [0.6, 0.1, 0.8], look: [0.3, -0.35, -1], kL: [1, 0.1, -0.7], kR: [1, 0.1, 0.1]};
+function solPose(p, k, x, y, z){ for(const n in SOL){ const o = n === 'pel' || n === 'neck' || n === 'hL' || n === 'hR', a = SOL[n]; p[n].lerp(HU.set(a[0] + (o ? x : 0), a[1] + (o ? y : 0), a[2] + (o ? z : 0)), k); } }
+/* 💪 bras nets, juste avant l'affichage. Coude : il plie seulement vers l'avant du corps, quelle que soit la direction du bras (jamais à l'envers quand le bras part derrière). Main et avant-bras : poussés hors des cuisses, des genoux, des tibias et du ventre */
+const BRV = Array.from({length: 20}, () => new THREE.Vector3()), BRQ = new THREE.Quaternion(), BRB = new THREE.Vector3(0, -1, 0);
+const genou = (h, f, pole, L1, L2, out) => { const d = BRV[0].copy(f).sub(h), D = Math.max(0.03, Math.min(L1 + L2 - 0.004, d.length())); d.normalize(); const n = BRV[1].copy(pole).addScaledVector(d, -pole.dot(d)).normalize(), c = (L1*L1 + D*D - L2*L2)/(2*L1*D), a = Math.acos(Math.max(-1, Math.min(1, c))); return out.copy(h).addScaledVector(d, L1*Math.cos(a)).addScaledVector(n, L1*Math.sin(a)); };
+function brasNets(p, sol){ const [,, up, fr, x, sh, el, d, an, q, ab, push, hipL, hipR, knL, knR, o] = BRV;
+  up.copy(p.neck).sub(p.pel).normalize(); fr.copy(p.face).addScaledVector(up, -p.face.dot(up)).normalize(); x.crossVectors(fr, up).normalize();
+  hipL.copy(p.pel).addScaledVector(x, -0.095); hipR.copy(p.pel).addScaledVector(x, 0.095); genou(hipL, p.fL, p.kL, 0.43, 0.42, knL); genou(hipR, p.fR, p.kR, 0.43, 0.42, knR);
+  for(let s = -1; s < 2; s += 2){ const H = s < 0 ? p.hL : p.hR, E = s < 0 ? p.eL : p.eR; sh.copy(p.pel).addScaledVector(up, 0.45).addScaledVector(x, 0.186*s);
+    const coude = () => { d.copy(H).sub(sh); const l = d.length(); d.divideScalar(l || 1); if(l > 0.516) H.copy(sh).addScaledVector(d, 0.516);
+      BRQ.setFromUnitVectors(o.copy(up).negate(), d); an.copy(fr).addScaledVector(x, -0.45*s).applyQuaternion(BRQ).negate();   /* vers où pointe le coude */
+      const haut = sstep(1.3*(1 + d.dot(up)))*sstep(0.5 + 1.6*d.dot(fr) + 0.9*Math.abs(d.dot(x))); an.addScaledVector(BRB, 0.9*haut).normalize();   /* bras levé devant ou sur le côté : le coude tombe */
+      if(sol > 0) an.lerp(o.copy(E).normalize(), sol); genou(sh, H, an, 0.27, 0.25, el); };
+    for(let k = 0; k < 6; k++){ coude(); push.set(0, 0, 0); let pire = 0;
+      const sort = (r, a, b, ra, rb, w) => { ab.copy(b).sub(a); const t = Math.max(0, Math.min(1, o.copy(q).sub(a).dot(ab)/ab.lengthSq())); o.copy(q).sub(a).addScaledVector(ab, -t); const l = o.length() || 1e-6, m = ra + (rb - ra)*t + r - l; if(m > 0){ push.addScaledVector(o, m*w/l); pire = Math.max(pire, m); } };
+      for(let i = 0; i < 5; i++){ const u = [0.35, 0.7, 1, 1.2, 1.33][i], r = [0.042, 0.038, 0.034, 0.034, 0.026][i], w = [0.5, 0.5, 0.4, 0.4, 0.4][i]; q.copy(el).lerp(H, u);
+        sort(r, hipL, knL, 0.098, 0.070, w); sort(r, hipR, knR, 0.098, 0.070, w); sort(r, knL, p.fL, 0.060, 0.044, w); sort(r, knR, p.fR, 0.060, 0.044, w);
+        o.copy(q).sub(p.pel); const y = o.dot(up), X = o.dot(x), Z = o.dot(fr); if(y > -0.06 && y < 0.42){ const e = Math.hypot(X/0.155, Z/0.108), m = (1 - e)*0.12 + r; if(m > 0){ push.addScaledVector(x, m*w*X/0.155/(e || 1)).addScaledVector(fr, m*w*Z/0.108/(e || 1)); pire = Math.max(pire, m); } } }
+      if(pire < 0.002) break; H.add(push); }
+    coude(); E.copy(an); } }
 function riderPose(sq, pb, bk, press, t){ const p = RID.p, c = Math.max(-0.6, Math.min(1, sq || 0)), toe = Math.min(1, Math.max(0, -bk)), heel = Math.min(1, Math.max(0, bk)), ext = sstep(Math.max(0, -c)/0.4)*(1 - 0.7*sstep(toe + heel)), g = sstep(toe + heel);
   // 🧍 retour Paul : au repos le rider est DROIT, jambes tendues (pas de flexion) ; les genoux ne plient QUE pendant le pump (flexion) et se tendent à l'extension
   /* 🦵 retour Paul 2026-12-22 : flexion du pump bien plus marquée (0,19 → 0,36), plafonnée quand elle s'ajoute au carve */
@@ -1599,7 +1640,7 @@ function riderPose(sq, pb, bk, press, t){ const p = RID.p, c = Math.max(-0.6, Ma
   p.neck.set(p.pel.x + 0.05 + 0.36*Math.max(0, c) + 0.1*heel - 0.22*toe, p.pel.y + 0.5 - 0.08*Math.max(0, c), p.pel.z + 0.05 - 0.05*press - 0.1*Math.max(0, c));
   p.face.set(1, 0, -0.8 - 0.45*heel + 0.15*toe - 0.3*TURN_S); p.look.set(0.35 - 0.75*heel + 0.45*toe - 0.3*TURN_S, -0.08 - 0.06*g, -1);
   /* 🏀 retour Paul 2026-12-22 : fin du pump = extension COMPLÈTE, comme un dunk. Le bassin passe de « bas et derrière » à « haut et devant ». Le pied avant reste TOUJOURS à plat : c'est la jambe avant tendue qui limite la hauteur du bassin. La jambe arrière se tend aussi, et seul son talon se lève */
-  { const zE = -0.285; p.neck.x += ext*(0.06 - p.neck.x); p.neck.y += ext*(1.5 - p.neck.y); p.neck.z += ext*(zE - 0.02 - p.neck.z); p.pel.x += ext*(0.01 - p.pel.x); p.pel.y += ext*(1 - p.pel.y); p.pel.z += ext*(zE - p.pel.z);
+  { const zE = -0.285; p.neck.x += ext*(0.12 - p.neck.x); p.neck.y += ext*(1.5 - p.neck.y); p.neck.z += ext*(zE - 0.02 - p.neck.z); p.pel.x += ext*(0.01 - p.pel.x); p.pel.y += ext*(1 - p.pel.y); p.pel.z += ext*(zE - p.pel.z);
     /* axe des hanches : même calcul que makeHuman (H.apply) */
     HU.copy(p.neck).sub(p.pel).normalize(); HF.copy(p.face).addScaledVector(HU, -p.face.dot(HU)).normalize().negate(); HT.crossVectors(HU, HF).normalize();
     const reach = (sd, F, L) => Math.sqrt(Math.max(0.01, L*L - Math.pow(p.pel.x + sd*0.095*HT.x - F.x, 2) - Math.pow(p.pel.z + sd*0.095*HT.z - F.z, 2)));
@@ -1616,7 +1657,7 @@ function riderPose(sq, pb, bk, press, t){ const p = RID.p, c = Math.max(-0.6, Ma
   const shx = p.neck.x, shy = p.neck.y - 0.05, shz = p.neck.z, lf = LIFT_S;
   p.hL.set(0.1, p.pel.y - 0.1 + 0.04*pb, p.pel.z - 0.25); p.hR.set(0, p.pel.y - 0.12 + 0.04*pb, p.pel.z + 0.23);
   const arm = (H, k, f, o, y) => { H.x += k*(shx + f*bx + o*sx - H.x); H.y += k*(shy + y - H.y); H.z += k*(shz + f*bz + o*sz - H.z); };
-  arm(p.hL, ab, -0.06, -0.40, -0.40 + 0.04*lf); arm(p.hR, ab, -0.38, 0.41, -0.37 + 0.15*lf);   /* bras arrière presque tendu et haut derrière, bras avant plus bas : vidéos @polofoil de juillet */
+  arm(p.hL, ab, -0.30, -0.35, -0.46 + 0.05*lf); arm(p.hR, ab, -0.35, 0.35, -0.46 + 0.07*lf);   /* bras derrière : presque tendus, mains à hauteur de hanche */
   arm(p.hL, af, 0.43, -0.12, -0.31 + 0.09*lf); arm(p.hR, af, 0.41, 0.12, -0.31 + 0.09*lf);
   /* virage : main = épaule + décalage (x vers les orteils, y vers le haut, z vers le tail). Talons : bras avant tendu à hauteur d'épaule, main arrière devant le ventre ; orteils : main avant basse vers l'eau, main arrière ouverte derrière */
   { const slx = shx - 0.186*sx, slz = shz - 0.186*sz, srx = shx + 0.186*sx, srz = shz + 0.186*sz, n = W/Math.max(1e-6, wh + wt + wT), h = wh*n, o = wt*n, T = wT*n, m = 1 - W;
@@ -1626,6 +1667,8 @@ function riderPose(sq, pb, bk, press, t){ const p = RID.p, c = Math.max(-0.6, Ma
     const lift = (H, x, z) => { const dy = H.y - shy, l = Math.hypot(H.x - x, dy, H.z - z) || 1; return sstep(1.25*(1 - Math.max(0, -dy)/l)); }, kL = lift(p.hL, slx, slz), kR = lift(p.hR, srx, srz);
     p.eL.set(-1 + 0.6*kL, -0.25 - 0.9*kL, 0.2 - 0.2*kL); p.eR.set(-1 + 0.6*kR, -0.25 - 0.9*kR, -0.2 + 0.2*kR);
 p.eL.lerp(HU.set(-0.35*sx - 0.3*bx, -1, -0.35*sz - 0.3*bz), af); p.eR.lerp(HU.set(0.35*sx - 0.3*bx, -1, 0.35*sz - 0.3*bz), af); }   /* bras devant : coudes vers le bas, à peine ouverts */
+  if(SOL_S > 0.001){ solPose(p, SOL_S, 0, 0, 0); const b = 4*SOL_S*(1 - SOL_S); p.hL.x += 0.20*b; p.hR.x += 0.24*b; p.hL.y += 0.06*b; p.hR.y += 0.06*b; }   /* en se relevant, les mains passent devant les genoux */
+  brasNets(p, SOL_S);
   RID.apply(); }   // coudes vers l'arrière du corps (bras qui pendent : un axe presque vertical rendait l'IK instable, bras levés)
 riderPose(0, 0, 0, 0, 0); rider.position.y = 0.036; foil.add(rider);
 
@@ -1831,13 +1874,14 @@ function runnerPose(mode, k, ph, bx, by, bz){ const p = RUN.p; k = k || 0; ph = 
     p.pel.set(-0.02, 0.9 - 0.05*mv + 0.035*mv*Math.abs(sL), 0); p.neck.set(-0.07, p.pel.y + 0.5, -0.1 - 0.14*mv); p.face.set(-0.35, 0, -1); p.look.set(-0.1, -0.08, -1);
     p.fL.set(-0.1, 0.075 + lift*Math.max(0, cL), -S*sL); p.fR.set(0.1, 0.075 + lift*Math.max(0, -cL), S*sL); p.toeL.set(0, -0.5*mv*Math.max(0, cL), -1); p.toeR.set(0, -0.5*mv*Math.max(0, -cL), -1); p.kL.set(0, 0, -1); p.kR.set(0, 0, -1);
     p.gk = 1; const bb = RB.y + 0.012*mv*Math.sin(ph*2); p.hL.set(RB.x + GRIP.xL, bb + GRIP.yL + 0.006*mv*sL, RB.z + GRIP.zL); p.hR.set(RB.x + GRIP.r(), bb + GRIP.yR + 0.004*mv*sL, RB.z + GRIP.zR); p.eL.set(-0.6, -0.4, 1); p.eR.set(0.7, -0.5, 0.5); }
-  else if(mode === 'jump'){ const w = sstep((k - 0.3)/0.55), tuck = Math.sin(Math.PI*Math.min(1, k*1.15)), hold = 1 - sstep((k - 0.25)/0.3);
-    p.pel.set(lerp(-0.02, bx + 0.05, w), 0.9 - 0.2*tuck*(1 - w) - 0.2*w + by*w, lerp(0, bz + FOOT_B - 0.21, w)); p.neck.set(p.pel.x + lerp(-0.05, 0.13, w), p.pel.y + 0.5, p.pel.z - lerp(0.2, 0.08, w));
-    p.face.set(lerp(-0.35, 1, w), 0, lerp(-1, -0.75, w)); p.look.set(0.1*w, -0.2*(1 - w), -1);
-    p.fL.set(lerp(-0.1, bx, w), lerp(0.075 + 0.3*tuck, by + 0.111, w), lerp(-0.25*(1 - k), bz + FOOT_F, w)); p.fR.set(lerp(0.1, bx, w), lerp(0.075 + 0.22*tuck, by + 0.111, w), lerp(0.2*(1 - k), bz + FOOT_B, w));
-    p.toeL.set(w, -0.4*tuck*(1 - w), -1 + 0.7*w); p.toeR.set(w, -0.4*tuck*(1 - w), -1 + 1.08*w); p.kL.set(w, 0, -1 + 0.55*w); p.kR.set(w, 0, -1 + 1.5*w);
-    p.gk = hold; p.hL.set(lerp(bx + 0.26, bx + GRIP.xL, hold), lerp(p.pel.y + 0.3 + 0.2*(1 - w), by + GRIP.yL, hold), lerp(bz - 0.5, bz + GRIP.zL, hold)); p.hR.set(lerp(bx + 0.2, bx + GRIP.r(), hold), lerp(p.pel.y + 0.24 + 0.2*(1 - w), by + GRIP.yR, hold), lerp(bz + 0.5, bz + GRIP.zR, hold));
-    p.eL.set(lerp(0.2, -0.6, hold), -1, lerp(0.3, 1, hold)); p.eR.set(lerp(0.2, 0.7, hold), lerp(-1, -0.5, hold), lerp(-0.3, 0.5, hold)); }
+  /* départ de l'échelle Piouz (vidéo de référence) : il pose la planche à l'eau devant lui en gardant les mains sur les bords, monte le pied avant, pousse sur l'échelle avec le pied arrière, et finit accroupi. ph : recul du bord de l'échelle */
+  else if(mode === 'jump'){ const b = sstep(k/0.4), fa = sstep((k - 0.06)/0.36), ra = sstep((k - 0.46)/0.48), dz = Math.min(0.62, ph + 0.12), L = 1 - b;
+    p.pel.set(-0.02, 0.86, 0); p.neck.set(-0.07, 1.34, -0.24); p.face.set(lerp(-0.35, 1, b), 0, lerp(-1, -0.8, b)); p.look.set(0, -0.2, -1); p.kL.set(b, 0, -1); p.kR.set(b, 0, -1);
+    p.hL.set(bx + GRIP.xL, by + GRIP.yL, bz + GRIP.zL); p.hR.set(bx + GRIP.r(), by + GRIP.yR, bz + GRIP.zR); p.eL.set(-0.6, -0.4, 1); p.eR.set(0.7, -0.5, 0.5); solPose(p, b, bx, by, bz);
+    p.pel.y += 0.16*b*(1 - ra); p.pel.z += 0.2*b*(1 - ra); p.neck.y += 0.08*b*(1 - ra);
+    p.fL.set(lerp(-0.1, bx, fa), lerp(0.075, by + 0.111, fa) + 0.2*Math.sin(Math.PI*fa), lerp(Math.min(0.3, ph - 0.05), bz + FOOT_F, fa));
+    p.fR.set(lerp(0.1, bx, ra), lerp(0.075, by + 0.111, ra) + 0.16*Math.sin(Math.PI*ra), lerp(dz, bz + FOOT_B, ra));
+    p.toeL.set(fa, -0.3*L, -1 + 0.4*fa); p.toeR.set(ra, -0.7*b*(1 - ra), -1 + 1.08*ra); p.gk = L; }
   else if(mode === 'plouf'){ const a = ph*3;
     p.pel.set(0, 0.9, 0); p.neck.set(0.04*Math.sin(a), 1.4, 0.06); p.face.set(0, 0, -1); p.look.set(0, 0.3, -1);
     p.fL.set(-0.14, 0.2 + 0.18*Math.sin(a), -0.25*Math.cos(a)); p.fR.set(0.14, 0.2 - 0.18*Math.sin(a), 0.25*Math.cos(a)); p.toeL.set(0, -0.4, -1); p.toeR.set(0, -0.4, -1); p.kL.set(0, 0, -1); p.kR.set(0, 0, -1);
@@ -2210,7 +2254,7 @@ const pump = () => { if(!test || test.done || test.swim || test.crashA) return; 
   let good = false; if(test.surf && !test.pumpUp && !empty && test.manual && (!VID || VFULL)){ const cr = test.crest || 0;
     if(cr > 0.15){ test.pushGain *= 1 + CREST.k*cr; good = true; test.cLift = 0; if(now - (test.crestT || 0) > CREST.cool){ test.crestT = now; test.crestN = (test.crestN || 0) + 1; award('pCrest', CREST.pts); bumpFlow(8); beep(784, 0.07); if(test.crestN >= 5) objDone('crest'); } }
     if(test.exitT && now - test.exitT < EXIT.win){ exitPump(); good = true; } }
-  test.lastPump = now; test.pushT = .3; test.squatT = 1; test.extAt = now + 200; test.armT = test.armT > 0 ? -1 : 1; test.sta = Math.max(0, test.sta - (test.speedUp ? 0 : test.pumpCost)); test.pumps++; if(!test.flat && test.onFace && !good) bumpFlow(-6);   // pumper pour relier les vagues n'est pas puni, seulement dans la pente   // 🙌 bras en balancier : 1er pump devant, 2e derrière (retour Paul)
+  GESTE.pump(now - (test.lastPump || 0)); if(test.sol) test.sol = Math.min(test.sol, now - 180); test.gest = 1; test.lastPump = now; test.pushT = .3; test.squatT = 0; test.armT = test.armT > 0 ? -1 : 1; test.sta = Math.max(0, test.sta - (test.speedUp ? 0 : test.pumpCost)); test.pumps++; if(!test.flat && test.onFace && !good) bumpFlow(-6);   // pumper pour relier les vagues n'est pas puni, seulement dans la pente   // 🙌 bras en balancier : 1er pump devant, 2e derrière (retour Paul)
   $('tp').classList.add('on'); setTimeout(() => $('tp').classList.remove('on'), 160); };
 // 🦶 pied avant (demande Paul) : seulement en vague, avec une aile ≥ 1300 cm², une fois en vol
 const footOn = () => test && test.ff && !test.takeoff && !test.pumpUp && !test.done;
@@ -2420,7 +2464,7 @@ function veil(){ const e = $('vig'), up0 = e.classList.contains('up'), W = inner
     x.putImageData(I, 0, 0); e.style.setProperty('--v' + u, 'url(' + c.toDataURL() + ')'); } e.classList.toggle('up', up0); }
 veil(); addEventListener('resize', () => { clearTimeout(veil.h); veil.h = setTimeout(veil, 200); });
 function camCut(px, py, pz, lx, ly, lz){ if(VID) return; cam.position.set(px, py, pz); cam.lookAt(lx, ly, lz); if(RM) return; const f = $('fade'); f.style.transition = 'none'; f.style.opacity = 1; void f.offsetWidth; f.style.transition = 'opacity .3s ease-out'; f.style.opacity = 0; }
-function beginTakeoff(){ if(test) test.sta = 100; setKeys('step'); swimHud(false); if(test.didDemo) camCut(RUN_X - 5.1, 2.3, RUN_Z0 + 2.8, RUN_X + 0.1, 0.5, RUN_Z0 - 2.2); const first = !test.didDemo; test.didDemo = true; const now = pnow();
+function beginTakeoff(){ SOL_S = 0; if(test){ test.sta = 100; test.sol = 0; } setKeys('step'); swimHud(false); if(test.didDemo) camCut(RUN_X - 5.1, 2.3, RUN_Z0 + 2.8, RUN_X + 0.1, 0.5, RUN_Z0 - 2.2); const first = !test.didDemo; test.didDemo = true; const now = pnow();
   const demo0 = first ? 1.3 : -9, you = first ? 1.3 + 1.02 + 0.9 : 0.4, P0 = VID ? 0.6 : you + 3*BEAT + 0.15;   // démo du Prof (1re fois), « à toi », décompte 3-2-1, puis tes 4 notes
   test.takeoff = {t0: now, demo0, you, P0, hits: [null, null, null, null], phase: 'show', step: -1, zt: RUN_Z0, beeped: {}};
   test.x = RUN_X; test.z = RUN_Z0; test.h = 0; test.v = 0; test.pumpUp = null; test.beat0 = 0; $('plane').classList.add('hide'); rider.visible = false; runner.visible = true; runner.rotation.set(0, 0, 0); runner.position.set(RUN_X, DECK, RUN_Z0); runnerPose('run', 0, 0);
@@ -2471,11 +2515,11 @@ function takeoffFrame(now, dt, t){ const tk = test.takeoff, s = (now - tk.t0)/10
     // planche portée à deux mains, à la hanche, nez devant, foil vers le bas
     foil.position.set(runner.position.x + RB.x, runner.position.y + RB.y + 0.012*tk.mv*Math.sin(ph*2), runner.position.z + RB.z); foil.rotation.set(0.03*tk.mv*Math.sin(ph), 0, 0); }
   // 3) le saut : il saute loin, pose la planche à plat sous ses pieds ; on atterrit sous la vitesse de vol
-  else if(tk.phase === 'jump'){ const k = Math.min(1, (now - tk.jt)/550), zl = DOCK_END - 2.6, z = tk.z0 + (zl - tk.z0)*k, wy = seaH(RUN_X - 0.3, zl, t) + 0.06;
+  else if(tk.phase === 'jump'){ const k = Math.min(1, (now - tk.jt)/550), zl = DOCK_END - 2.6, z = tk.z0 + (zl - tk.z0)*Math.pow(k, 1.45), wy = seaH(RUN_X - 0.3, zl, t) + 0.06;
     runner.position.set(RUN_X - 0.3*sstep(k), deckY(tk.z0) + (wy + 0.05 - deckY(tk.z0))*k + 0.7*Math.sin(Math.PI*k), z);
-    foil.position.set(RUN_X + RB.x*(1 - k) - 0.3*k, runner.position.y + RB.y*(1 - k)*(1 - k) + 0.02*k, z + RB.z*(1 - k)); foil.rotation.set(0.15*Math.sin(Math.PI*k), 0, 0);
-    runnerPose('jump', k, 0, foil.position.x - runner.position.x, foil.position.y - runner.position.y, foil.position.z - runner.position.z);
-    if(k >= 1){ splash(RUN_X - 0.3, wy, zl, 18, 2.4, 0, -1.4); ripple(RUN_X - 0.3, zl, 1.3); test.squat = 0.65; test.squatT = 0.65;
+    { const d = sstep(k/0.42), y0 = deckY(tk.z0); runner.position.y = y0 + (wy + 0.02 - y0)*sstep(k) + 0.1*Math.sin(Math.PI*k); foil.position.set(RUN_X + RB.x*(1 - d) - 0.3*d, y0 + RB.y + (wy - y0 - RB.y)*d, z + RB.z*(1 - k) - 0.2*Math.sin(Math.PI*k)); foil.rotation.set(0.1*Math.sin(Math.PI*d), 0, 0); if(d > 0.96 && !tk.spl){ tk.spl = 1; splash(foil.position.x, wy, foil.position.z, 8, 1.2, 0, -1); } }
+    runnerPose('jump', k, tk.z0 - z, foil.position.x - runner.position.x, foil.position.y - runner.position.y, foil.position.z - runner.position.z);
+    if(k >= 1){ splash(RUN_X - 0.3, wy, zl, 18, 2.4, 0, -1.4); ripple(RUN_X - 0.3, zl, 1.3); test.squat = 0.65; test.squatT = 0.65; test.gest = 0; test.sol = now; SOL_S = 1;
       test.takeoff = null; runner.visible = false; rider.visible = true; $('beat').classList.add('hide'); $('nfs').classList.remove('hide');
       test.x = RUN_X - 0.3; test.z = zl; test.h = 0; test.v = test.vl*(0.78 + 0.03*tk.q); test.pumpUp = {t0: now}; test.puStart = now; test.lastPump = 0; $('tp').textContent = T.pump || '💪 Pump';   // sous la vitesse de vol : PUMPE !
       test.manual = true; if(!test.mt0) test.mt0 = now; test.last = now; } }
@@ -3084,7 +3128,7 @@ function testFrame(now){
     if(h < floorOf(bank)){ h = floorOf(bank); if(tipOf(h, bank) > tipMax){ let lo = 0, hi = Math.abs(bank); for(let i = 0; i < 10; i++){ const m = (lo + hi)/2; if(tipOf(Math.max(h, floorOf(m)), m) > tipMax) hi = m; else lo = m; } bankV = Math.sign(bank)*lo; h = Math.max(floorOf(bankV), Math.min(h, foil.position.y - sv)); } }
     test.visDrop = (test.visDrop || 0) + ((foil.position.y - sv - h) - (test.visDrop || 0))*(1 - Math.exp(-dt*10)); foil.position.y -= test.visDrop; tipH = tipOf(foil.position.y - sv, bankV); }
   test.bankV = (test.bankV === undefined ? bankV : test.bankV) + (bankV - (test.bankV === undefined ? bankV : test.bankV))*(1 - Math.exp(-dt*12)); bankV = test.bankV;
-  foil.rotation.set(-0.04 + 0.12*pb + 0.1*upP + 0.05*cL - 0.16*dive - (keys.f && test.ff ? 0.05 : 0), test.h, bankV);
+  foil.rotation.set(-0.04 + 0.12*pb + 0.055*LIFT_S + 0.1*upP + 0.05*cL - 0.16*dive - (keys.f && test.ff ? 0.05 : 0), test.h, bankV);
   // 💦 le bout de l'aile qui perce : petite gerbe et ventilation au tip
   if(test.manual && !test.pumpUp && tipH > -0.03 && Math.abs(bankV) > 0.2){ test.tipT = (test.tipT || 0) + dt; if(test.tipT > 0.05){ test.tipT = 0; foil.updateMatrixWorld(); TIPV.set(Math.sign(bankV)*WING_HS*0.95, -0.79, -0.28).applyMatrix4(foil.matrixWorld);
       splash(TIPV.x, seaH(TIPV.x, TIPV.z, t), TIPV.z, 2, 0.9 + 1.5*Math.min(1, (tipH + 0.03)/0.08), -fx*v*0.25, -fz*v*0.25); } }
@@ -3095,10 +3139,11 @@ function testFrame(now){
   // 🌬️ souffle : plus fort avec la vitesse et quand la houle pousse
   windSnd(test.manual && !test.pumpUp ? Math.max(0, Math.min(1, 0.3*(v/test.vl - 0.85) + 0.25*Math.max(0, test.swS || 0))) : 0);
   // 🦵 le rider fléchit sur l'appui (↓) et se relève sur le délestage (↑)
-  if(test.extAt && now >= test.extAt){ test.extAt = 0; test.squatT = -1; }   // 🦵 le pump = flexion (écrase) PUIS extension complète, talon arrière levé (retour Paul)
-  if(test.armT && now - (test.lastPump || 0) > 750) test.armT = 0;   /* plus de pump : les bras retombent le long du corps (avant : figés devant) */
-  ARM_S += ((test.extAt ? 0 : test.armT || 0) - ARM_S)*(1 - Math.exp(-dt*10));   /* flexion : bras le long des cuisses ; ils partent AVEC l'extension des jambes */
-  test.squat = (test.squat || 0) + ((test.squatT || 0) - (test.squat || 0))*(1 - Math.exp(-dt*(test.squatT < 0 ? 8.5 : 18)));
+  // 🦵 le pump = flexion (écrase) PUIS extension complète, talon arrière levé (retour Paul), et les genoux replient aussitôt : le corps ne se fige jamais entre deux pumps
+  const gu = test.gest ? (now - (test.lastPump || 0))/GESTE.dt : 9; if(gu > 2){ test.gest = 0; test.armT = 0; }
+  ARM_S += ((test.armT || 0)*GESTE.at(GESTE.arm, gu) - ARM_S)*(1 - Math.exp(-dt*16));
+  test.squat = (test.squat || 0) + ((test.gest && Math.abs(test.squatT || 0) < 0.3 ? GESTE.at(GESTE.sq, gu) : test.squatT || 0) - (test.squat || 0))*(1 - Math.exp(-dt*(test.gest ? 24 : test.squatT < 0 ? 8.5 : 18)));
+  SOL_S = test.sol ? 1 - sstep((now - test.sol - 120)/460) : 0; if(test.sol && SOL_S < 0.001) test.sol = 0;
   LIFT_S += ((test.squat < -0.05 ? 1 : 0) - LIFT_S)*(1 - Math.exp(-dt*9));  test.squatT = (test.squatT || 0)*Math.exp(-dt*(test.squatT < 0 ? 3.2 : 5));   /* l'extension est tenue un instant */
   { const b9 = bankV/0.9, d = dt > 0.001 ? (b9 - (test.bk0 === undefined ? b9 : test.bk0))/dt : 0; test.bk0 = b9; TURN_S += (Math.max(-1, Math.min(1, d/1.8)) - TURN_S)*(1 - Math.exp(-dt*7)); }
   riderPose(test.squat, pb, bankV/0.9, test.ff && keys.f ? 1 : 0, t);
@@ -3300,11 +3345,17 @@ function start(k){ $('tabs').classList.remove('pulse'); if(k !== 'intro'){ enter
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
   if(!$('dlg').classList.contains('hide')) start(b.dataset.k); else enter(b.dataset.k); });
+/* 🎲 première arrivée en Carve : une aile au hasard, parmi celles qui carvent vraiment (décollage facile et virage serré), marque d'abord pour que chacune ait la même chance. ?alea=0 : toujours la même (tests, vidéos) */
+function wingRnd(){ wingRnd.fait = true; if(VID || /[?&](alea=0|wing=)/.test(location.search) || BR[bi].k !== 'alp') return false; const L = wingRnd.liste(); if(!L.length) return false;
+  const [i, ok] = L[Math.floor(Math.random()*L.length)], w = ok[Math.floor(Math.random()*ok.length)]; bi = i; showAll = false; $('brand').value = i; wi = Math.max(0, listW(BR[i]).findIndex(x => x[0] === w[0])); return true; }
+wingRnd.liste = () => BR.map((B, i) => { const ok = sortW(B).filter(w => w[2] >= EASY_S && carveGrade(w[1], w[2]) === 2).sort((a, b) => manOf(b[1], b[2]) - manOf(a[1], a[2])), top = ok.filter(w => manOf(w[1], w[2]) >= 75); return [i, top.length ? top : ok.slice(0, 1)]; }).filter(x => x[1].length);   /* pas d'aile à 75 : la meilleure de la marque */
+if(DOCK_DBG) window.__wingRnd = wingRnd;
 function enter(k){ enter.seen = true; MODE = k; gc('mode/' + k); try{ waveChip(); }catch(e){} $('dlg').classList.add('hide'); $('big').classList.add('hide'); hud(true); $('mode').textContent = T.tabs[MODE];
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.k === k));
   $('more').href = GO[MODE]; $('more').textContent = fill(T.detail, {p: T.pages[MODE]}); $('cont').href = GO[MODE]; $('cont').textContent = fill(T.detail, {p: T.pages[MODE]}); $('more').style.display = 'none';
   document.body.classList.toggle('learn', learning()); $('test').textContent = MODE === 'apprendre' || MODE === 'loin' ? (T.testFlat || T.test) : T.test;
-  if(!learning()){ showAll = false; if(!brandHasFit(BR[bi])) stepBrand(1); wi = bestIn(BR[bi]); }   // on arrive sur l'aile de la marque la plus adaptée au mode
+  const au = k === 'carve' && !wingRnd.fait && wingRnd();
+  if(!learning() && !au){ showAll = false; if(!brandHasFit(BR[bi])) stepBrand(1); wi = bestIn(BR[bi]); }   // on arrive sur l'aile de la marque la plus adaptée au mode
   render(false); comment(); }
 $('dlg').addEventListener('click', advance);
 addEventListener('keydown', e => { if(!$('dlg').classList.contains('hide') && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); advance(); } });
@@ -3387,7 +3438,7 @@ function duoStart(c){ if(test) endTest(true); if(!$('dlg').classList.contains('h
   DEFI = Object.assign({day, duo: true, t0: c.t0, prev, rng: null, brand: BR[bi].n, wing: current()[0]}, D); defiApply(D); RUN_X = -0.9 + c.dx; piouz.position.x = c.dx; startTest(); gc('plusieurs'); }
 /* en Carve, on joue en ligne par défaut ; le solo ne sert que de secours (serveur plein ou qui ne répond pas) */
 function duoBtn(){ const b = $('duob'); if(!b) return; const on = MODE === 'carve'; b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; }
-const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261228b', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], shirt0: piouzFit(0).top, touch: TOUCH, who: () => ({p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}), prep: () => { audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
+const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261228e', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], shirt0: piouzFit(0).top, touch: TOUCH, who: () => ({p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}), prep: () => { audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
   actor: () => rider.visible ? RID : runner.visible ? RUN : swimmer.visible ? SWM : null, test: () => test, mode: () => MODE, wing: () => ({brand: BR[bi].n, w: current()}), wave: () => ST.H, brand: n => BR.find(b => b.n === n), start: duoStart, solo: () => { if(test) endTest(true); playTest(); }, pump: () => pump(), beat: s => beatHit(s)}); if(DOCK_DBG) window.__DUO = DUO; return DUO; }).catch(e => { duoLoad.p = null; throw e; }));
 if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); duoLoad().then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 gl.setAnimationLoop(now => {

@@ -1,0 +1,30 @@
+/* Charte commune des pages : la diapo de bureau devenue mer. Un blanc de papier, un bleu qui va du trait de diapo au grand fond, un orange de bouée. */
+/* polices hébergées avec le site (licence libre OFL, dans assets/fonts) */
+@font-face{font-family:'Anybody'; font-weight:100 900; font-stretch:50% 150%; font-display:swap; src:url(assets/fonts/anybody.woff2) format('woff2');}
+@font-face{font-family:'Instrument Sans'; font-weight:400 700; font-display:swap; src:url(assets/fonts/instrument-sans.woff2) format('woff2');}
+/* polices de secours à la même largeur : la page ne bouge pas quand les vraies arrivent */
+@font-face{font-family:'Titre secours'; font-weight:100 900; src:local('Arial Bold'),local('Arial-BoldMT'),local('Roboto Bold'),local('Arial'); size-adjust:81.6%;}
+@font-face{font-family:'Texte secours'; font-weight:400 600; src:local('Arial'),local('ArialMT'),local('Roboto'); size-adjust:103%;}
+@font-face{font-family:'Texte secours'; font-weight:700; src:local('Arial Bold'),local('Arial-BoldMT'),local('Roboto Bold'); size-adjust:98%;}
+:root{--abime:#03123f; --fond:#071d5c; --fond2:#0c2a7a; --trait:#2f53b5; --papier:#fff; --encre:#0a1638; --bleu:#4472c4; --ciel:#9fdcff; --bouee:#ff7a45; --clair:#eef6ff; --doux:#b3c8f2;
+  --titre:'Anybody','Titre secours',system-ui,sans-serif; --texte:'Instrument Sans','Texte secours',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; --bureau:Calibri,Carlito,Arial,'Helvetica Neue',sans-serif;}
+/* barre du haut */
+.nav{position:fixed; inset:0 0 auto; z-index:50; display:flex; align-items:center; gap:4px; height:60px; padding:0 max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left)); font:600 .95rem/1 var(--texte); color:var(--clair);}
+.nav a, .nav summary{color:inherit; text-decoration:none; padding:13px 12px; border-radius:6px; white-space:nowrap; cursor:pointer;}
+.nav a:hover, .nav summary:hover{background:rgba(255,255,255,.14);} .nav > a[aria-current]{box-shadow:inset 0 -3px 0 var(--bouee); border-radius:0;}
+.nav .marque{font:820 1.45rem/1 var(--titre); font-stretch:68%; padding-left:0; margin-right:auto;} .nav .marque:hover{background:none;}
+.nav .jeu{background:var(--bouee); color:#2a0d00; margin:0 6px;} .nav .jeu:hover{background:#ff9266;}
+.nav .langs{display:flex;} .nav .langs a{padding:13px 8px;} .nav .langs a.on{text-decoration:underline; text-underline-offset:5px; text-decoration-thickness:2px;}
+.nav details{position:relative; display:none;} .nav summary{list-style:none;} .nav summary::-webkit-details-marker{display:none;}
+.btn{display:inline-flex; align-items:center; min-height:50px; padding:0 24px; border-radius:6px; font:700 1.05rem/1.1 var(--texte); text-decoration:none; color:var(--clair); border:2px solid currentColor; cursor:pointer; background:none;}
+.btn:hover{background:rgba(255,255,255,.14);} .btn.plein{background:var(--bouee); border-color:var(--bouee); color:#2a0d00;} .btn.plein:hover{background:#ff9266; border-color:#ff9266;}
+:focus-visible{outline:3px solid var(--bouee); outline-offset:3px;}
+/* cadre de sélection */
+.sel{position:absolute; left:0; top:0; z-index:3; border:1.5px solid #fff; pointer-events:none; opacity:0; color:#fff; will-change:transform;}
+.sel i{position:absolute; width:11px; height:11px; margin:-6px; border-radius:50%; background:#fff; border:2px solid var(--bleu);}
+.sel i:nth-child(1){left:0;top:0}.sel i:nth-child(2){left:50%;top:0}.sel i:nth-child(3){left:100%;top:0}.sel i:nth-child(4){left:0;top:50%}.sel i:nth-child(5){left:100%;top:50%}.sel i:nth-child(6){left:0;top:100%}.sel i:nth-child(7){left:50%;top:100%}.sel i:nth-child(8){left:100%;top:100%}
+.sel b, .sel u{position:absolute; left:0; white-space:nowrap; text-decoration:none; text-shadow:0 1px 6px rgba(3,18,63,.7);} .sel b{bottom:calc(100% + 10px); font:700 1rem/1.2 var(--texte);} .sel u{top:calc(100% + 11px); font:500 .92rem/1.2 var(--texte); font-variant-numeric:tabular-nums;}
+@media(max-width:900px){.nav{height:54px; padding-left:16px; padding-right:12px;} .nav > .lien, .nav > .langs{display:none;} .nav details{display:block;} .nav details[open] summary{background:rgba(255,255,255,.14);} .nav .tiroir{position:absolute; right:0; top:100%; display:grid; min-width:220px; padding:8px; background:var(--fond); border:1px solid var(--trait); border-radius:8px;}}
+
+/* décor au-dessus de l'eau (Maguelone au couchant), posé derrière la 3D */
+.decor{position:absolute; inset:0; overflow:hidden; pointer-events:none; background:#f6bd8d;} .decor i{position:absolute; left:0; top:0; display:block; will-change:transform;} .decor i:first-child{inset:-1% -1% auto; width:102%; height:112%; background:url(/assets/maguelone/ciel.webp) 60% 100%/cover no-repeat;} .decor i:last-child{background:url(/assets/maguelone/terre.webp) 0 0/100% 100% no-repeat;}

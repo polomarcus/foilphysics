@@ -77,7 +77,7 @@ function watch(ctx, page) {
   /* refus attendus du faux classement (400, 403, 409, 429 : réponses voulues par les scénarios de refus) : pas des erreurs du jeu */
   page.on('console', m => { const u = m.location().url || ''; if (m.type() !== 'error' || /favicon\.ico/.test(m.text() + u) || (u.startsWith(LB) && /status of 4\d\d/.test(m.text())) || (ctx.prodCalls && /workers\.dev/.test(u)) || (ctx.panneVoulue && ctx.panneVoulue.test(m.text() + ' ' + u))) return; ctx.errors.push('console: ' + m.text().slice(0, 300) + (u ? '  [' + u + ']' : '')); });
 }
-const url = (q = {}) => SITE + '/' + PAGE + '?' + new URLSearchParams({ mute: '1', debug: '1', lb: LB, ...q }).toString();
+const url = (q = {}) => SITE + '/' + PAGE + '?' + new URLSearchParams({ mute: '1', debug: '1', alea: '0', lb: LB, ...q }).toString();
 async function open(page, q, quand = 'load') {
   const u = url(q); if (!u.includes('lb=http%3A%2F%2Flocalhost%3A' + P0)) throw new Error('adresse sans mock : ' + u);
   await page.goto(u, { waitUntil: quand });
@@ -167,15 +167,26 @@ test('langues : /en/ et /de/dock.html, aperçu de partage traduit et jeu dans la
   }
 });
 
-test('accueil du site : langue du navigateur, et le choix FR / EN gagne', async () => {
+test('accueil du site : langue du navigateur (5 langues), et le choix du menu gagne', async () => {
   const HOME = SITE + '/' + (existsSync(path.join(ROOT, 'accueil.html')) ? 'accueil.html' : '');
-  for (const [locale, h1, game] of [['en-GB', 'simulator', '/en/dock.html'], ['es-ES', 'simulator', '/es/dock.html'], ['fr-FR', 'simulateur', '/dock.html'], ['fr-CA', 'simulateur', '/dock.html']]) {
-    const c = await browser.newContext({ locale }); await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort()); const p = await c.newPage(); await p.goto(HOME + '?utm=x'); await p.waitForFunction(() => document.querySelector('#h1') && document.querySelector('#h1').textContent);
-    const r = await p.evaluate(() => ({ h1: document.getElementById('h1').textContent, game: document.querySelector('.star').href, q: location.search }));
+  for (const [locale, h1, game] of [['en-GB', 'simulator', '/en/dock.html'], ['es-ES', 'simulador', '/es/dock.html'], ['it-IT', 'simulatore', '/it/dock.html'], ['de-DE', 'Pumpfoil-Simulator', '/de/dock.html'], ['pt-PT', 'simulator', '/en/dock.html'], ['fr-FR', 'simulateur', '/dock.html'], ['fr-CA', 'simulateur', '/dock.html']]) {
+    const c = await browser.newContext({ locale }); await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort()); const p = await c.newPage(); await p.goto(HOME + '?utm=x'); await p.waitForFunction(() => document.querySelector('#s0 h1') && document.querySelector('#s0 h1').textContent);
+    const r = await p.evaluate(() => ({ h1: document.querySelector('#s0 h1').textContent, game: document.querySelector('.nav .jeu').href, q: location.search, par: document.querySelector('[data-t=par]').textContent }));
     assert(r.h1.includes(h1) && r.game === SITE + game && r.q === '?utm=x', locale + ' : ' + JSON.stringify(r));
-    if (locale === 'en-GB') { assert(await p.locator('.lang a[data-l=fr]').getAttribute('href') === '../?lang=fr', 'lien FR'); await p.evaluate(() => { document.querySelector('.lang').addEventListener('click', e => e.preventDefault()); document.querySelector('.lang a[data-l=fr]').click(); });
-      await p.goto(HOME); await p.waitForTimeout(500); assert(/simulateur/.test(await p.locator('#h1').textContent()), 'le choix FR n\'est pas gardé'); }
+    assert(r.par === ({ es: 'Por polofoil y', it: 'Di polofoil e', de: 'Von polofoil und', fr: 'Par polofoil et' }[locale.slice(0, 2)] || 'By polofoil and') + ' Piouz - Foil House', 'signature ' + locale + ' : ' + r.par);
+    /* le texte traduit est aussi dans le HTML des copies (moteurs de recherche, aperçus) */
+    const L2 = locale.slice(0, 2); if (['en', 'es', 'it', 'de'].includes(L2)) { const src = await (await c.request.get(SITE + '/' + L2 + '/')).text(); assert(src.includes('data-t="par">' + r.par), 'signature pas traduite dans le HTML de /' + L2 + '/'); }
+    if (locale === 'en-GB') { assert(await p.locator('.nav > .langs a[data-l=fr]').getAttribute('href') === '../?lang=fr', 'lien FR'); await p.evaluate(() => { document.querySelector('.nav > .langs').addEventListener('click', e => e.preventDefault()); document.querySelector('.nav > .langs a[data-l=fr]').click(); });
+      await p.goto(HOME); await p.waitForTimeout(500); assert(/simulateur/.test(await p.locator('#s0 h1').textContent()), 'le choix FR n\'est pas gardé'); }
     await c.close();
+  }
+});
+
+test('pages du simulateur sur téléphone : menu qui s\'ouvre et se ferme, rien ne dépasse', async () => {
+  for (const u of ['long-distance.html', 'en/speed.html', 'es/carve.html', 'it/principiante.html', 'formules.html']) {
+    const c = await browser.newContext({ viewport: { width: 390, height: 844 } }); await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort()); const p = await c.newPage(), err = []; p.on('pageerror', e => err.push(e.message)); await p.goto(SITE + '/' + u);
+    await p.locator('.tb-burger').click(); assert(await p.locator('.topbar .tb-nav .tb-tab').first().isVisible(), u + ' : menu fermé'); await p.keyboard.press('Escape'); assert(!(await p.locator('.topbar .tb-nav .tb-tab').first().isVisible()), u + ' : menu resté ouvert');
+    assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), u + ' dépasse en largeur'); assert(!err.length, u + ' : ' + err[0]); await c.close();
   }
 });
 
@@ -749,6 +760,37 @@ const vole = (page, ms, pomper, cote) => page.evaluate(([ms, pomper, cote, ESPAC
     if (cote) { const k = Math.floor(e / cote) % 2 ? 'ArrowRight' : 'ArrowLeft'; if (k !== tenu) { if (tenu) tape('keyup', { key: tenu, code: tenu }); tape('keydown', { key: k, code: k }); tenu = k; } }
     requestAnimationFrame(f); }; f(); }), [ms, pomper, cote, ESPACE]);
 
+test('ordinateur, fenêtres étroites : au départ, les notes ne se chevauchent pas et rien ne passe sur le panneau de rythme', async () => {
+  const ctx = await newCtx('rythme', { width: 1000, height: 700 }), page = await ctx.newPage(); await open(page, { lang: 'en', mode: 'carve' }); await page.evaluate(() => document.getElementById('test').click()); await page.waitForSelector('#beat:not(.hide)', { state: 'attached', timeout: 20000 });
+  for (const [w, h] of [[1440, 900], [1200, 760], [1000, 700], [800, 600], [750, 620], [560, 700], [900, 450]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(150);
+    const r = await page.evaluate(() => { const R = e => e.getBoundingClientRect(), $ = i => document.getElementById(i), B = R($('beat')), N = [...document.querySelectorAll('#beat .note')].map(R).sort((a, b) => a.left - b.left), vu = e => e && R(e).width > 0 && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.05 && getComputedStyle(e).display !== 'none', hit = a => a.left < B.right && B.left < a.right && a.top < B.bottom && B.top < a.bottom;
+      return { fini: document.getElementById('beat').classList.contains('hide'), ecart: Math.min(...N.slice(1).map((n, i) => n.left - N[i].right)), note: N[0].height, dedans: B.left >= 0 && B.right <= innerWidth && B.bottom <= innerHeight, dessus: ['tl', 'tp', 'tr', 'objc', 'tbar', 'dban'].filter(i => vu($(i)) && hit(R($(i)))) }; });
+    assert(!r.fini, 'départ déjà fini, mesure impossible en ' + w + 'x' + h); assert(r.ecart >= 0 && r.note >= 18 && r.dedans && !r.dessus.length, w + 'x' + h + ' : ' + JSON.stringify(r)); }
+  await done(ctx, page);
+});
+test('ordinateur, fenêtres moyennes : message du garage lisible sous le bandeau, barre d\'énergie jamais sous le bouton son, croix du panneau multijoueur dans le coin', async () => {
+  const ctx = await newCtx('fenetres', { width: 900, height: 560 }), page = await ctx.newPage(); await dejaVu(ctx); await relais(ctx); await open(page, { lang: 'fr', ...DUO_Q });
+  for (const [w, h] of [[1280, 800], [900, 560], [700, 600]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(300);
+    const r = await page.evaluate(() => { const t = document.querySelector('.toast'); t.textContent = 'Un message du garage assez long pour prendre deux lignes dans une petite fenêtre.'; t.classList.add('on'); t.style.opacity = 1; const R = e => e.getBoundingClientRect(), a = R(t), b = R(document.querySelector('.banner')); return { sous: a.top - b.bottom, gauche: a.left, droite: innerWidth - a.right }; });
+    assert(r.sous >= 0 && r.gauche >= 0 && r.droite >= 0, 'message du garage caché ou coupé en ' + w + 'x' + h + ' : ' + JSON.stringify(r)); }
+  await page.setViewportSize({ width: 900, height: 560 }); await page.locator('#duob').click(); await enVol(page, true);
+  await page.evaluate(() => { document.getElementById('thud').classList.remove('hide2'); });
+  for (const w of [1280, 1000, 900, 800, 700]) { await page.setViewportSize({ width: w, height: 600 }); await page.waitForTimeout(250);
+    const r = await page.evaluate(() => { const R = e => e.getBoundingClientRect(), j = R(document.querySelector('.tst')), s = R(document.getElementById('tsnd')), k = R(document.getElementById('tback')); return { ecart: (s.width ? s.left : k.left) - j.right, jauge: j.width }; }); assert(r.ecart >= 0 && r.jauge >= 40, 'jauge d\'énergie sous un bouton en ' + w + ' : ' + JSON.stringify(r)); }
+  await page.setViewportSize({ width: 900, height: 560 }); await page.locator('#tback').click(); await page.waitForFunction(() => !window.__dockTest()); await page.waitForSelector('.duop button.x', { timeout: 10000 });
+  const c = await page.evaluate(() => { const R = e => e.getBoundingClientRect(), x = R(document.querySelector('.duop button.x')), p = R(document.querySelector('.duop')); return { haut: x.top - p.top, droite: p.right - x.right, dessus: [...document.querySelectorAll('.duop button:not(.x), .duop span')].filter(e => { const b = R(e); return b.width && b.left < x.right && x.left < b.right && b.top < x.bottom && x.top < b.bottom; }).length }; });
+  assert(c.haut < 14 && c.droite < 14, 'croix du panneau mal placée : ' + JSON.stringify(c)); await done(ctx, page);
+});
+test('garage carve : aile de départ tirée au hasard parmi celles qui carvent bien ; un lien direct ou un choix du joueur garde son aile', async () => {
+  const ctx = await newCtx('hasard', { width: 1200, height: 760 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve', alea: '1' });
+  const nom = () => page.evaluate(() => document.getElementById('wb').textContent + ' ' + document.getElementById('wn').textContent);
+  const r = await page.evaluate(() => { const f = window.__wingRnd, L = f.liste(), S = document.getElementById('brand'), ok = new Set(L.flatMap(x => x[1].map(w => S.options[x[0]].textContent + ' ' + w[0]))), lu = () => document.getElementById('wb').textContent + ' ' + document.getElementById('wn').textContent, carve = document.querySelector('#tabs button[data-k="carve"]'), vus = [], vrai = Math.random, premiere = lu();
+    for (let i = 0; i < 12; i++) { f.fait = false; window.__dockGoW('Alpine Foil DW 1180'); Math.random = () => (i + 0.5) / 12; carve.click(); Math.random = vrai; vus.push(lu()); }
+    const avant = lu(); carve.click(); return { marques: L.length, ailes: ok.size, petites: L.flatMap(x => x[1]).filter(w => w[2] < 1000).map(w => w[0]), hors: [premiere, ...vus].filter(n => !ok.has(n)), vus: new Set(vus).size, avant, apres: lu(), fait: f.fait }; });
+  assert(r.marques >= 15 && r.ailes >= 20 && !r.petites.length && !r.hors.length && r.vus >= 10 && r.fait, 'tirage de l\'aile : ' + JSON.stringify(r));
+  await open(page, { lang: 'fr', mode: 'carve', alea: '1', wing: 'Alpine Foil DW 1180' }); assert(await nom() === 'Alpine Foil DW 1180', 'le lien direct ne garde pas son aile : ' + await nom());
+  await done(ctx, page);
+});
 test('rider : pomper garde la vitesse et coûte de l\'énergie ; sans pomper, on ralentit puis on tombe', async () => {
   const { ctx, page } = await enMer('rider-pump'); const avec = await vole(page, 5000, true, 0), sans = await vole(page, 5000, false, 0);
   assert(avec.pumps >= 3 && !avec.chute, 'en pompant : ' + JSON.stringify(avec)); assert(sans.pumps === 0 && (sans.chute || sans.v < avec.v - 0.2), 'pomper n\'apporte rien : ' + JSON.stringify({ avec, sans }));
@@ -774,13 +816,76 @@ test('rider : sur un écran à 120 Hz, aucune image répétée (rider et caméra
   await done(ctx, page);
 });
 
+/* temps du jeu imposé (1/30 s par image) : même geste mesuré sur une machine rapide ou lente */
+const PAS30 = () => { const vrai = window.requestAnimationFrame.bind(window); let T = 0, vu = -1; window.requestAnimationFrame = f => vrai(t => { if (!T) T = t; if (t !== vu) { vu = t; T += 1000 / 30; } f(T); }); };
+test('rider : le pump ne se fige jamais (flexion, extension, les genoux replient), bras une fois devant, une fois derrière', async () => {
+  const { ctx, page } = await enMer('rider-pump'); await page.evaluate(PAS30);
+  const r = await page.evaluate(() => new Promise(ok => { window.__dockFly(0, -60, 0); const t = window.__dockTest(), p = window.__RID.p, L = [], key = d => dispatchEvent(new KeyboardEvent(d, { key: ' ', code: 'Space', bubbles: true })); t.sta = 100; let n = 0;
+    const f = () => { if (n % 17 === 0) { key('keydown'); key('keyup'); } if (n > 50) L.push([p.pel.y, p.hR.x - p.neck.x, p.fL.y]); if (++n < 160) return requestAnimationFrame(f);
+      let fige = 0, k = 0; for (let i = 1; i < L.length; i++) { k = Math.abs(L[i][0] - L[i - 1][0]) < 0.004 ? k + 1 : 0; fige = Math.max(fige, k); } const h = L.map(q => q[0]), m = L.map(q => q[1]);
+      ok({ fige, bas: Math.min(...h), haut: Math.max(...h), devant: Math.max(...m), derriere: Math.min(...m), piedAvant: Math.max(...L.map(q => q[2])), vol: !t.swim }); }; requestAnimationFrame(f); }));
+  assert(r.vol && r.haut - r.bas > 0.2, 'flexion trop faible : ' + JSON.stringify(r)); assert(r.fige <= 4, 'le rider se fige entre deux pumps : ' + JSON.stringify(r));
+  assert(r.devant > 0.2 && r.derriere < 0, 'pas de balancier des bras : ' + JSON.stringify(r)); assert(r.piedAvant < 0.08, 'le pied avant décolle de la planche : ' + JSON.stringify(r));
+  await done(ctx, page);
+});
+test('rider : départ de l\'échelle Piouz accroupi, mains sur la planche, puis il se relève', async () => {
+  const ctx = await newCtx('rider-depart', { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' });
+  await page.evaluate(() => document.getElementById('test').click()); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.takeoff; }, null, { timeout: 20000 }); await page.evaluate(PAS30);
+  const r = await page.evaluate(() => new Promise((ok, ko) => { const t = window.__dockTest(), p = window.__RID.p, L = []; t.takeoff.phase = 'run'; t.takeoff.step = 2; t.takeoff.hits = [1, 1, 1, 1]; let n = 0;
+    const f = () => { if (!t.takeoff) { const R = window.__RID, w = o => R.g.worldToLocal(o.getWorldPosition(o.position.clone())); R.g.updateMatrixWorld(true); L.push([p.neck.y, Math.max(p.hL.y, p.hR.y), Math.min(...[R.lL, R.lR].map(j => { const h = w(j.a), g = w(j.b), f = w(j.e); return g.x - (h.x + f.x) / 2; }))]); } if (++n > 400) return ko(new Error('pas de décollage')); if (L.length < 30) return requestAnimationFrame(f); ok({ cou0: L[1][0], mains0: L[1][1], cou1: L[29][0], mains1: L[29][1], genou: Math.min(...L.map(q => q[2])), v: t.v }); }; requestAnimationFrame(f); }));
+  assert(r.cou0 < 0.95 && r.mains0 < 0.23, 'il devrait être accroupi, mains sur la planche : ' + JSON.stringify(r)); assert(r.genou > 0, 'un genou plie du mauvais côté pendant le relevé : ' + JSON.stringify(r)); assert(r.cou1 > 1.25 && r.mains1 > 0.5 && r.v > 0, 'il devrait se relever : ' + JSON.stringify(r));
+  await done(ctx, page);
+});
+
 /* ---------- les autres pages du simulateur, dans chaque langue ---------- */
+test('rider : au pump et en virage, les mains ne traversent ni les jambes ni le ventre, et le coude ne plie jamais à l\'envers', async () => {
+  const ctx = await newCtx('bras', { width: 900, height: 600 }), page = await ctx.newPage(); await page.goto(SITE + '/index.html', { waitUntil: 'load' });
+  const r = await page.evaluate(async () => { const T = await import('three'), { makeRider } = await import('/rider3d.js?bras'), R = makeRider(), [torse, , aL, aR, lL, lR] = R.g.children, V = () => new T.Vector3(), w = o => o.getWorldPosition(V());
+    const dist = (q, a, b, ra, rb) => { const d = b.clone().sub(a), t = Math.max(0, Math.min(1, q.clone().sub(a).dot(d) / d.lengthSq())); return q.distanceTo(a.clone().addScaledVector(d, t)) - ra - (rb - ra) * t; }, o = { jambe: 1, ventre: 1, coude: 0, saut: 0 };
+    for (const gite of [t => 0, t => 0.9 * Math.sin(t * 1.25)]) { let avant = null; for (let i = 0; i < 300; i++) { R.move(i / 60, gite(i / 60)); R.g.updateMatrixWorld(true); const X = V(), Y = V(), Z = V(), mains = []; torse.matrixWorld.extractBasis(X, Y, Z);
+      for (const A of [aL, aR]) { const sh = w(A), c = A.children.find(e => e.isGroup), el = w(c), m = c.children.find(e => e.isGroup), ha = w(m), bout = m.localToWorld(V().set(0, -0.085, 0)); mains.push(ha);
+        for (const [q, rq] of [[el.clone().lerp(ha, 0.5), 0.034], [ha, 0.028], [bout, 0.018]]) { for (const L of [lL, lR]) { const g = L.children.find(e => e.isGroup), k = w(g), f = w(g.children.find(e => e.isGroup)); o.jambe = Math.min(o.jambe, dist(q, w(L), k, 0.088, 0.062) - rq, dist(q, k, f, 0.054, 0.038) - rq); }
+          const p = q.clone().sub(w(torse)), y = p.dot(Y); if (y > -0.05 && y < 0.42) o.ventre = Math.min(o.ventre, (Math.hypot(p.dot(X) / 0.148, p.dot(Z) / 0.102) - 1) * 0.12 - rq); }
+        const u = el.clone().sub(sh).normalize(), v = ha.clone().sub(el).normalize(), pli = Math.acos(Math.min(1, u.dot(v))) * 57.3, dev = v.clone().addScaledVector(u, -u.dot(v)).normalize(), av = Z.clone().negate().applyQuaternion(new T.Quaternion().setFromUnitVectors(Y.clone().negate(), u)); if (Math.acos(Math.max(-1, Math.min(1, dev.dot(av)))) * 57.3 > 105) o.coude = Math.max(o.coude, pli); }
+      if (avant && i > 5) mains.forEach((m, k) => o.saut = Math.max(o.saut, m.distanceTo(avant[k]))); avant = mains; } } return o; });
+  assert(r.jambe > -0.004 && r.ventre > -0.004, 'main ou avant-bras dans le corps (m) : ' + JSON.stringify(r)); assert(r.coude < 12, 'coude à l\'envers (degrés) : ' + JSON.stringify(r)); assert(r.saut < 0.12, 'main qui saute d\'une image à l\'autre : ' + JSON.stringify(r));
+  await done(ctx, page);
+});
+test('autres pages, Vitesse : le texte sur l\'allongement dit la même chose que le calcul (4 langues)', async () => {
+  for (const [f, locale] of [['vitesse', 'fr-FR'], ['en/speed', 'en-GB'], ['es/velocidad', 'es-ES'], ['it/velocita', 'it-IT']]) { const c = await browser.newContext({ locale }); await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort()); const p = await c.newPage(); await p.goto(SITE + '/' + f + '.html'); await p.waitForFunction(() => !!window.vPower, null, { timeout: 15000 });
+    const r = await p.evaluate(() => { const V = (b, S, P) => { const w = window.vPower(b, S, 75, 0.02, 1); let a = 3, c = 18; for (let i = 0; i < 40; i++) { const v = (a + c) / 2; w(v) < P ? a = v : c = v; } return a * 3.6; }, AR = (n, S, P) => V(Math.sqrt(n * S), S, P);
+      const el = document.querySelector('[data-i18n="vd-ar"]'); return { d800: AR(14, 750, 800) - AR(8, 750, 800), surf: AR(11, 750, 800) - AR(11, 1500, 800), d600: AR(14, 750, 600) - AR(8, 750, 600), txt: el ? el.textContent : '' }; });
+    assert(Math.abs(r.d800 - 2.5) < 0.3 && Math.abs(r.surf - 2.5) < 0.4 && Math.abs(r.d600 - 3) < 0.3, f + ' : le calcul ne donne plus les chiffres du texte ' + JSON.stringify(r)); assert(/\+2[.,]5\s?km\/h/.test(r.txt) && /\+3\s?km\/h/.test(r.txt), f + ' : texte pas à jour : ' + r.txt.slice(0, 200)); await c.close(); }
+});
 test('autres pages : langue du navigateur à la 1re visite, menu qui ne cache pas le titre sur téléphone couché, sections au clavier', async () => {
   for (const [locale, att] of [['fr-FR', 'fr'], ['en-GB', 'en'], ['es-ES', 'es'], ['it-IT', 'it'], ['de-DE', 'en']]) { const c = await browser.newContext({ locale, viewport: { width: 812, height: 375 } }); await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort());
     for (const f of ['carve', 'vitesse']) { const p = await c.newPage(); await p.goto(SITE + '/' + f + '.html'); await p.waitForFunction(l => document.documentElement.lang === l, att, { timeout: 10000 }).catch(() => { throw new Error(f + ' en ' + locale + ' : langue inattendue'); });
       const m = await p.evaluate(() => [document.querySelector('.topbar').getBoundingClientRect().bottom, document.querySelector('h1').getBoundingClientRect().top]); assert(m[0] <= m[1], f + ' : menu ' + m[0] + ', titre ' + m[1]);
       if (f === 'vitesse' && att === 'fr') { const t = p.locator('.fold > h3, .fold > h2').first(); await t.focus(); await p.keyboard.press('Enter'); assert((await t.getAttribute('aria-expanded')) === 'true' && await p.evaluate(() => !!document.querySelector('.fold.open')), 'Entrée n\'ouvre pas la section'); }
       await p.close(); } await c.close(); }
+});
+test('autres pages : ailes choisies gardées dans l\'adresse, carte à l\'écran, toutes les langues proposées', async () => {
+  const c = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1440, height: 900 } }); await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort());
+  for (const f of ['vitesse', 'long-distance', 'carve']) { const p = await c.newPage(); await p.goto(SITE + '/' + f + '.html#atlas-takoon/pump-pro-1150+axis-fireball-1350'); const n = k => p.waitForFunction(k => document.querySelectorAll('#atl-pins thead .pin-n').length === k, k, { timeout: 15000 }).catch(() => { throw new Error(f + ' : ' + k + ' aile(s) attendue(s) dans la comparaison'); });
+    await n(2); await p.waitForFunction(() => { const m = document.querySelector('#atl-scroll').getBoundingClientRect(); return m.top > 0 && m.top < innerHeight*0.45; }, null, { timeout: 8000 }).catch(() => { throw new Error(f + ' : la carte n\'est pas à l\'écran'); });
+    assert((await p.locator('.topbar .langs a').allTextContents()).join(' ') === 'FR EN ES IT', f + ' : langues absentes du menu');
+    await p.locator('.pin-x').first().click(); await n(1); const h = await p.evaluate(() => location.hash); assert(h === '#atlas-takoon/axis-fireball-1350', f + ' : adresse ' + h); await p.close(); }
+  await c.close();
+  /* téléphone : une marque choisie ne repousse pas la carte hors de l'écran */
+  const m = await browser.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 } }); await m.route(/goatcounter|gc\.zgo\.at/, r => r.abort());
+  for (const f of ['vitesse', 'long-distance', 'carve']) { const p = await m.newPage(); await p.goto(SITE + '/' + f + '.html#atlas-takoon'); await p.waitForFunction(() => { const r = document.querySelector('#atl-scroll').getBoundingClientRect(); return r.top > 0 && r.top < innerHeight*0.6; }, null, { timeout: 8000 }).catch(() => { throw new Error(f + ' : carte hors de l\'écran sur téléphone'); }); await p.close(); }
+  await m.close();
+});
+test('autres pages : lisibles sans JavaScript dans leur langue, description entière sur Google, image de partage présente, rien ne bouge au chargement', async () => {
+  const P = [['vitesse', 'fr'], ['long-distance', 'fr'], ['en/speed', 'en'], ['es/principiante', 'es'], ['it/lunga-distanza', 'it'], ['it/carve', 'it']];
+  const sans = await browser.newContext({ javaScriptEnabled: false }), avec = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1440, height: 900 } }); for (const c of [sans, avec]) await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort());
+  await avec.addInitScript(() => { window.__CLS = 0; try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__CLS += e.value; }).observe({ type: 'layout-shift', buffered: true }); } catch (e) {} });
+  await Promise.all(P.map(async ([f, l]) => { const p = await sans.newPage(); await p.goto(SITE + '/' + f + '.html', { waitUntil: 'domcontentloaded' });
+    const r = { lang: await p.locator('html').getAttribute('lang'), menu: await p.locator('.tb-nav').first().textContent(), d: await p.locator('meta[name=description]').getAttribute('content'), img: await p.locator('meta[property="og:image"]').getAttribute('content') };
+    assert(r.lang === l && (l === 'fr' || !/Débuter|Longue distance|Vitesse/.test(r.menu)), f + ' : HTML pas dans sa langue : ' + JSON.stringify(r)); assert(r.d.length <= 160, f + ' : description trop longue (' + r.d.length + ')');
+    const g = await fetch(SITE + '/' + r.img.split('/').pop()); assert(g.ok && /jpeg/.test(g.headers.get('content-type')), f + ' : image de partage absente ' + r.img); await p.close(); }));
+  if (CHROME) for (const f of ['vitesse', 'debutant', 'long-distance']) { const p = await avec.newPage(); await p.goto(SITE + '/' + f + '.html'); await p.waitForTimeout(1500); const v = await p.evaluate(() => window.__CLS); assert(v < 0.05, f + ' : la page bouge au chargement (' + v.toFixed(3) + ')'); await p.close(); }
+  await sans.close(); await avec.close();
 });
 for (const [l, pages] of [['fr', ['carve', 'vitesse', 'long-distance', 'debutant', 'formules', 'pump-simulator', 'foilhouse']], ['en', ['en/carve', 'en/speed', 'en/long-distance', 'en/beginner']], ['es', ['es/carve', 'es/velocidad', 'es/larga-distancia', 'es/principiante']], ['it', ['it/carve', 'it/velocita', 'it/lunga-distanza', 'it/principiante']]]) test('autres pages [' + l + '] : aucune erreur, aucun fichier absent, rien d\'« undefined », pas de débordement sur téléphone', async () => {
   const ctx = await newCtx('pages-' + l, { width: 1280, height: 800 }), page = await ctx.newPage(), bad = []; page.on('response', r => { if (r.url().startsWith(SITE) && r.status() >= 400 && !/favicon/.test(r.url())) bad.push(r.status() + ' ' + r.url()); });
