@@ -1427,39 +1427,72 @@ const deckL = 30;
   dock.add(posts, caps, bands);
   const cleatM = new THREE.MeshStandardMaterial({color: '#aab3c0', roughness: 0.35, metalness: 0.8}), cleatG = new THREE.CapsuleGeometry(0.022, 0.2, 3, 8).rotateX(Math.PI/2).translate(0, 0.06, 0);
   const cleats = new THREE.InstancedMesh(cleatG, cleatM, 4); [[-1.2, 0.2], [1.2, 0.2], [-1.2, 9.3], [1.2, 9.3]].forEach(([x, z], i) => cleats.setMatrixAt(i, M4.makeTranslation(x, 0.27, z))); dock.add(cleats); }
-// 🪜 échelle Piouz (demande Paul : à la place du long ponton) : planche de tôle perforée rouille, posée sur un cadre alu en échelle qui descend jusqu'au fond, deux roues à l'arrière et un flotteur blanc.
-// Même hauteur et même axe que l'élan de départ (DECK 0,27 m, x = −0,9, de z = −1,2 à +2,6) : la course et le saut ne changent pas. Le long ponton est caché.
+// 🪜 échelle Piouz (demande Paul : à la place du long ponton), redessinée d'après ses photos : contreplaqué percé sur deux longerons alu, silhouettes de riders et « PIOUZ » sur les flancs,
+// plaque alu rivetée à l'arrière, deux échelles croisées pour pieds. Même place et même longueur que l'élan de départ (x = −0,9, de z = −1,2 à +2,6). Le long ponton est caché.
+// Tout est fondu en 2 maillages (alu, mat) qui partagent une seule texture peinte ici : 25 maillages avant.
 dock.visible = false;
 const piouz = new THREE.Group(); scene.add(piouz);
-{ const k = document.createElement('canvas'); k.width = 128; k.height = 512; const c = k.getContext('2d'); c.fillStyle = '#9c4f2f'; c.fillRect(0, 0, 128, 512);
-  let sd = 11; const rnd = () => (sd = (sd*16807) % 2147483647)/2147483647;
-  for(let i = 0; i < 160; i++){ c.fillStyle = 'rgba(' + (rnd() < 0.5 ? '120,55,30' : '185,110,70') + ',' + (0.15 + 0.3*rnd()).toFixed(2) + ')'; c.beginPath(); c.ellipse(128*rnd(), 512*rnd(), 4 + 10*rnd(), 3 + 8*rnd(), rnd()*3, 0, 7); c.fill(); }
-  c.fillStyle = '#2b1810'; for(let y = 0; y < 22; y++) for(let x = 0; x < 5; x++){ c.beginPath(); c.arc(14 + x*25 + (y % 2)*12, 12 + y*23, 4.5, 0, 7); c.fill(); }
-  const tex = new THREE.CanvasTexture(k); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const L = 3.8, W = 0.55, X = -0.9, Z0 = -1.2, alu = new THREE.MeshStandardMaterial({color: '#c8ccd2', roughness: 0.35, metalness: 0.8});
-  // ✍️ « PIOUZ » sur les deux flancs de la poutre (demande Paul), lisible de loin : lettres bleues sur alu brossé
-  const logo = flip => { const k = document.createElement('canvas'); k.width = 1024; k.height = 64; const c = k.getContext('2d'); c.fillStyle = '#c8ccd2'; c.fillRect(0, 0, 1024, 64);
-    c.fillStyle = '#1f5fbf'; c.font = '900 50px system-ui, sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'center';
-    if(flip){ c.translate(1024, 0); c.scale(-1, 1); } c.font = '900 56px system-ui, sans-serif'; c.fillText('piouz.org', 230, 34); c.fillText('piouz.org', 650, 34); c.font = 'italic 700 28px system-ui, sans-serif'; c.fillText('pump your limit', 895, 36);   // côté avant, loin des échelles : plus rien ne masque le « p »
-    const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return new THREE.MeshStandardMaterial({map: t, roughness: 0.4, metalness: 0.5}); };
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(W, 0.13, L), [logo(false), logo(false), new THREE.MeshStandardMaterial({map: tex, roughness: 0.85, metalness: 0.2}), new THREE.MeshStandardMaterial({color: '#5a2c18', roughness: 0.9}), new THREE.MeshStandardMaterial({color: '#7a3c22', roughness: 0.9}), new THREE.MeshStandardMaterial({color: '#7a3c22', roughness: 0.9})]);
-  deck.position.set(X, 0.205, Z0 + L/2); deck.castShadow = deck.receiveShadow = true; piouz.add(deck);
-  const tube = (x0, y0, z0, x1, y1, z1, r) => { const a = new THREE.Vector3(x0, y0, z0), b = new THREE.Vector3(x1, y1, z1), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, a.distanceTo(b), 8), alu);
-    m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); m.castShadow = true; piouz.add(m); };
-  // vraie Piouz (photos de Paul, Mondial du Vent) : DEUX échelles alu croisées en A forment le pied ; la poutre alu + la planche perforée reposent sur la tête du A et partent en porte-à-faux vers l'avant (on saute du bout).
-  // Les montants des échelles dépassent un peu au-dessus de la planche, chaque échelle a une barre d'appui au pied, et l'échelle arrière porte les deux roues (pneus noirs).
-  const bar = (x0, y0, z0, x1, y1, z1, w, h) => { const a = new THREE.Vector3(x0, y0, z0), b = new THREE.Vector3(x1, y1, z1), m = new THREE.Mesh(new THREE.BoxGeometry(w, a.distanceTo(b), h), alu);
-    m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); m.castShadow = true; piouz.add(m); };
-  // (plus de poutre séparée : elle dépassait sous la tôle et scintillait au bout, retour Paul ; la tôle épaisse à flancs « piouz.org » fait poutre)
-  const zA = Z0 + L - 0.55, yT = 0.5, yB = -1.35, sp = 1.05, hw = 0.3;
-  for(const dir of [-1, 1]){ const zb = zA + dir*sp, top = new THREE.Vector3(0, yT, zA + dir*0.12), bot = new THREE.Vector3(0, yB, zb);
-    for(const sx of [-1, 1]) bar(X + sx*hw, top.y, top.z, X + sx*hw, bot.y, bot.z, 0.035, 0.07);
-    for(let i = 1; i < 7; i++){ const f = i/7; tube(X - hw, top.y + (bot.y - top.y)*f, top.z + (bot.z - top.z)*f, X + hw, top.y + (bot.y - top.y)*f, top.z + (bot.z - top.z)*f, 0.016); }
-    bar(X - hw - 0.25, yB, zb, X + hw + 0.25, yB, zb, 0.07, 0.05);
-    if(dir > 0){ const f = 0.62, wy = top.y + (bot.y - top.y)*f, wz = top.z + (bot.z - top.z)*f;
-      const wheelG = new THREE.CylinderGeometry(0.14, 0.14, 0.08, 18).rotateZ(Math.PI/2), tyre = new THREE.MeshStandardMaterial({color: '#151515', roughness: 0.85}), hub = new THREE.MeshStandardMaterial({color: '#2a2a2a', roughness: 0.5, metalness: 0.4});
-      for(const sx of [-1, 1]){ const w = new THREE.Mesh(wheelG, tyre); w.position.set(X + sx*(hw + 0.09), wy, wz + 0.1); const hb = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.09, 12).rotateZ(Math.PI/2), hub); hb.position.copy(w.position); piouz.add(w, hb); } } }
-  tube(X - hw, 0.2, zA - 0.25, X - hw, 0.2, zA + 0.25, 0.02); tube(X + hw, 0.2, zA - 0.25, X + hw, 0.2, zA + 0.25, 0.02); }
+const DECK_UP = 0.02;   /* pente du plateau : il monte de 2 cm par mètre vers le large, 0,27 m sous les pieds au départ */
+{ const cv = document.createElement('canvas'); cv.width = cv.height = 1024; const c = cv.getContext('2d'); let sd = 11; const rnd = () => (sd = (sd*16807) % 2147483647)/2147483647;
+  const L = 3.8, W = 0.55, X = -0.9, Z0 = -1.2, PL = 2.24, HP = 0.125, PITCH = 0.56, H1 = 0.07;   /* PL : début de la plaque rivetée, en m depuis le bout ; un barreau tous les 0,56 m */
+  const R = {top: [0, 0, 1024, 300], a: [0, 300, 1024, 114], b: [0, 528, 1024, 114], plate: [0, 756, 1024, 108], rail: [0, 866, 1024, 50], alu: [0, 924, 100, 100], black: [100, 924, 100, 100], edge: [200, 924, 100, 100], dark: [300, 924, 100, 100], hub: [400, 924, 100, 100]};
+  const fill = (r, col) => { c.fillStyle = col; c.fillRect(...r); }, brushed = r => { fill(r, '#c3c9d1'); for(let i = 0; i < r[2]*r[3]/420; i++){ c.fillStyle = 'rgba(' + (rnd() < 0.5 ? '255,255,255' : '90,100,115') + ',' + (0.05 + 0.12*rnd()).toFixed(2) + ')'; c.fillRect(r[0] + r[2]*rnd(), r[1] + r[3]*rnd(), Math.min(60 + 160*rnd(), r[2]), 1); } };
+  /* bout de barreau : tube carré vu de face, bord clair, creux sombre */
+  const hole = (x, y, w) => { c.fillStyle = '#f2f5f8'; c.beginPath(); c.roundRect(x - w/2, y - w/2, w, w, w*0.16); c.fill(); c.lineWidth = Math.max(1, w*0.05); c.strokeStyle = '#7d8792'; c.stroke(); c.fillStyle = '#1b222b'; c.beginPath(); c.roundRect(x - w*0.36, y - w*0.36, w*0.72, w*0.72, w*0.1); c.fill(); c.fillStyle = '#5b6672'; c.fillRect(x - w*0.36, y + w*0.2, w*0.72, w*0.15); };
+  /* contreplaqué : veinage, trous ronds en quinconce, un peu usé */
+  fill(R.top, '#aa7f66'); for(let i = 0; i < 260; i++){ c.fillStyle = 'rgba(' + (rnd() < 0.5 ? '120,74,56' : '208,166,140') + ',' + (0.08 + 0.2*rnd()).toFixed(2) + ')'; c.fillRect(1024*rnd() - 100, 300*rnd(), 120 + 380*rnd(), 1 + 1.5*rnd()); }
+  for(let i = 0; i < 26; i++){ c.strokeStyle = 'rgba(244,222,208,.35)'; c.lineWidth = 1; const x = 1024*rnd(), y = 300*rnd(); c.beginPath(); c.moveTo(x, y); c.lineTo(x + 40*rnd() - 20, y + 14*rnd()); c.stroke(); }
+  for(let i = 0; i < 19; i++) for(let j = 0; j < (i % 2 ? 4 : 5); j++){ const x = 27 + i*53.9, y = 30 + j*60 + (i % 2)*30; c.fillStyle = '#cfa588'; c.beginPath(); c.arc(x, y + 1.6, 11, 0, 7); c.fill(); c.fillStyle = '#1a100d'; c.beginPath(); c.arc(x, y, 10.5, 0, 7); c.fill(); }
+  /* ✍️ silhouettes, dans une case de 100 × 100 : membres en traits épais, tête ronde ; redessinées en formes simples */
+  const line = (w, ...P) => { c.lineWidth = w; c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); }, head = (x, y, r = 7.5) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }, wing = (x, y, l) => line(4, [x - l, y], [x + l, y]);
+  const ART = {
+    debout: () => { head(50, 10); line(15, [50, 25], [50, 44]); line(6, [44, 24], [38, 40], [45, 48]); line(6, [56, 24], [62, 40], [55, 48]); line(8, [47, 46], [46, 74]); line(8, [53, 46], [54, 74]); wing(50, 78, 20); line(4, [52, 78], [52, 94]); wing(50, 96, 26); },
+    saut: () => { head(34, 24); line(13, [38, 36], [46, 56]); line(6, [34, 34], [20, 14], [16, 2]); line(6, [42, 38], [60, 44], [68, 34]); line(8, [46, 58], [64, 66], [58, 84]); line(8, [44, 58], [40, 78], [50, 96]); line(5, [74, 74], [96, 62]); line(4, [85, 68], [93, 86]); line(4, [84, 92], [100, 82]); },
+    pompe: () => { head(66, 14); line(14, [58, 24], [42, 40]); line(6, [58, 26], [74, 38], [80, 28]); line(6, [52, 28], [34, 24], [24, 34]); line(9, [42, 42], [60, 54], [48, 72]); line(8, [40, 42], [44, 60], [36, 72]); wing(46, 77, 24); line(4, [40, 78], [36, 94]); wing(38, 96, 22); },
+    porte: () => { line(6, [22, 8], [82, 18]); line(4, [58, 14], [56, 2]); head(50, 26); line(14, [50, 40], [50, 58]); line(6, [44, 38], [34, 26], [38, 13]); line(6, [56, 38], [66, 28], [64, 17]); line(8, [47, 60], [44, 80], [40, 98]); line(8, [53, 60], [58, 80], [60, 98]); },
+    surf: () => { head(54, 12); line(14, [52, 26], [46, 44]); line(6, [48, 24], [28, 26], [12, 20]); line(6, [56, 26], [74, 34], [88, 28]); line(9, [46, 46], [66, 54], [62, 72]); line(9, [44, 46], [38, 60], [44, 74]); wing(54, 78, 26); line(7, [16, 96], [28, 84], [36, 94], [50, 84], [60, 96], [74, 86], [88, 96]); },
+    depart: () => { head(68, 20); line(13, [60, 26], [38, 26]); line(6, [60, 28], [62, 46], [68, 56]); line(6, [54, 28], [50, 44], [48, 56]); line(8, [38, 28], [30, 44], [16, 48]); line(8, [38, 28], [40, 44], [30, 56]); wing(58, 60, 28); line(5, [54, 62], [54, 90]); wing(54, 94, 22); },
+    ourson: () => { c.beginPath(); c.arc(50, 28, 24, 0, 7); c.fill(); head(26, 40, 10); head(74, 40, 10); line(26, [50, 58], [50, 70]); line(12, [40, 74], [36, 90]); line(12, [60, 74], [64, 90]); line(10, [36, 58], [22, 70]); line(10, [64, 58], [78, 70]); c.save(); c.strokeStyle = '#7a6a12'; line(4, [36, 20], [44, 30]); line(4, [44, 20], [36, 30]); line(4, [56, 20], [64, 30]); line(4, [64, 20], [56, 30]); line(4, [42, 40], [58, 40]); c.restore(); },
+    sourire: () => { line(7, [14, 18], [34, 42]); line(7, [34, 18], [14, 42]); c.beginPath(); c.ellipse(66, 28, 12, 22, 0, 0, 7); c.fill(); c.lineWidth = 8; c.beginPath(); c.arc(48, 40, 42, 0.35, Math.PI - 0.35); c.stroke(); c.beginPath(); c.ellipse(62, 86, 11, 14, -0.2, 0, 7); c.fill(); }};
+  const STICK = [[0.79, 'pompe', '#1f6fe0'], [0.94, 'sourire', '#ff93c6'], [1.08, 'ourson', '#f7dc1b'], [1.32, 'depart', '#12a06a'], [1.47, 'surf', '#ff7d1a'], [1.62, 'porte', '#c39a4a'], [1.87, 'pompe', '#19b9d2'], [2.01, 'saut', '#1f63e6'], [2.15, 'debout', '#cf2f74']];
+  const K = 1024/(PL/2), flank = (r, flip) => { for(let k = 0; k < 2; k++){ c.save(); c.beginPath(); c.rect(0, r[1] + k*114, 1024, 114); c.clip(); brushed([0, r[1] + k*114, 1024, 114]); c.translate(-k*1024, r[1] + k*114); const at = d => (flip ? d : PL - d)*K;
+      c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(0, 10, 2048, 2); c.fillStyle = 'rgba(70,80,95,.35)'; c.fillRect(0, 102, 2048, 2);
+      for(let i = 0; i < 4; i++) hole(at(H1 + i*PITCH), 57, 56);
+      for(const [d, n, col] of STICK){ c.save(); c.translate(at(d) - 52, 5); c.scale(1.04, 1.04); c.fillStyle = c.strokeStyle = col; c.lineCap = c.lineJoin = 'round'; ART[n](); c.restore(); }
+      c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = '#e0251c'; c.font = '900 80px "Arial Narrow", Impact, system-ui, sans-serif'; c.fillText('PIOUZ', at(0.35), 72, 350); c.font = 'italic 700 32px system-ui, sans-serif'; c.fillText('pump your limit', at(0.35), 102, 350); c.restore(); } };
+  flank(R.a, false); flank(R.b, true);
+  /* plaque alu découpée et rivetée */
+  { const [, y] = R.plate; brushed(R.plate); c.fillStyle = 'rgba(70,78,90,.45)'; c.fillRect(0, y, 1024, 108); const px = m => m/(L - PL)*1024;
+    c.save(); c.beginPath(); c.rect(0, y, 1024, 108); c.clip(); for(let i = 0; i < 58; i++){ const x = 10 + (i >> 1)*36 + (i % 2)*18 + 8*rnd(), cy = y + (i % 2 ? 72 : 36) + 6*rnd(), n = 3 + i % 2, a0 = 6*rnd(), P = [...Array(n)].map((_, q) => { const a = a0 + q*2*Math.PI/n, l = 14 + 13*rnd(); return [x + l*Math.cos(a), cy + l*0.95*Math.sin(a)]; });
+      for(const [o, col] of [[-1.8, '#2b323b'], [0.8, '#e9eef3']]){ c.fillStyle = col; c.beginPath(); P.forEach((q, k) => { const w = P[(k + 1) % n], mx = (q[0] + w[0])/2 + o, my = (q[1] + w[1])/2 + o; if(!k){ const v = P[n - 1]; c.moveTo((v[0] + q[0])/2 + o, (v[1] + q[1])/2 + o); } c.quadraticCurveTo(q[0] + o, q[1] + o, mx, my); }); c.closePath(); c.fill(); } }   /* découpes irrégulières, façon corail */
+    c.restore(); for(let i = 0; i < 3; i++){ const x = 1024 - px(H1 + i*PITCH); c.fillStyle = '#8f98a3'; c.beginPath(); c.roundRect(x - 32, y + 14, 64, 68, 8); c.fill(); hole(x, y + 48, 42); }
+    for(let i = 0; i < 18; i++) for(const v of [10, 98]){ const x = 18 + i*58; c.fillStyle = '#3f4854'; c.beginPath(); c.arc(x, y + v + 1, 6, 0, 7); c.fill(); c.fillStyle = '#f4f7fa'; c.beginPath(); c.arc(x, y + v - 0.5, 4.8, 0, 7); c.fill(); } }
+  /* montant d'échelle : bandes rouges et noires, bouts de barreaux */
+  brushed(R.rail); for(let i = 0; i < 8; i++){ const x = 64 + i*128; hole(x, R.rail[1] + 25, 26); c.fillStyle = '#df3226'; for(let j = 0; j < 4; j++) c.fillRect(x + 22 + j*13, R.rail[1] + 15, 10, 20); c.fillStyle = '#171a1f'; c.beginPath(); c.moveTo(x + 78, R.rail[1] + 35); c.lineTo(x + 86, R.rail[1] + 15); c.lineTo(x + 108, R.rail[1] + 15); c.lineTo(x + 100, R.rail[1] + 35); c.fill(); }
+  brushed(R.alu); fill(R.black, '#14161a'); fill(R.edge, '#2a1a15'); fill(R.dark, '#7c5a4b'); fill(R.hub, '#4a5058');
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  /* géométrie : chaque pièce prend ses couleurs dans la texture ; les faces sans dessin visent le milieu d'un aplat */
+  const metal = [], matte = [], M = new THREE.Matrix4(), tilt = new THREE.Matrix4().makeTranslation(X, 0.27, 2.2).multiply(new THREE.Matrix4().makeRotationX(Math.atan(DECK_UP))), uvAt = (r, u, v) => [(r[0] + 1 + (r[2] - 2)*u)/1024, 1 - (r[1] + 1 + (r[3] - 2)*(1 - v))/1024];
+  const flat = (g, r) => { const a = g.attributes.uv; for(let i = 0; i < a.count; i++) a.setXY(i, ...uvAt(r, 0.5, 0.5)); return g; };
+  const box = (list, w, h, d, r, m, faces = {}) => { const g = flat(new THREE.BoxGeometry(w, h, d), r), a = g.attributes.uv; for(const f in faces) for(let i = 0; i < 4; i++){ const [q, u0, u1] = faces[f]; a.setXY(f*4 + i, ...uvAt(q, i % 2 ? u1 ?? 1 : u0 ?? 0, i < 2 ? 1 : 0)); } list.push(g.applyMatrix4(m)); };
+  /* pièce du plateau : x de côté, y sous la surface, d en mètres depuis le bout côté large */
+  const on = (x, y, d) => new THREE.Matrix4().multiplyMatrices(tilt, M.makeTranslation(x, y, Z0 + d - 2.2));
+  { const g = flat(new THREE.BoxGeometry(W, 0.018, L, 1, 1, 2), R.edge), a = g.attributes.uv, P = g.attributes.position, N = g.attributes.normal; for(let i = 0; i < a.count; i++){ if(N.getY(i) > 0.5) a.setXY(i, ...uvAt(R.top, 1 - Math.abs(P.getZ(i))/(L/2), P.getX(i)/W + 0.5)); else if(N.getY(i) < -0.5) a.setXY(i, ...uvAt(R.dark, 0.5, 0.5)); } matte.push(g.applyMatrix4(on(0, -0.009, L/2))); }
+  for(const sx of [-1, 1]){ const f = sx > 0 ? 0 : 1, y = -0.018 - HP/2, r = sx > 0 ? R.a : R.b, r2 = [0, r[1] + 114, 1024, 114], near = sx > 0 ? r2 : r, far = sx > 0 ? r : r2;
+    box(metal, 0.03, HP, PL/2, R.alu, on(sx*0.25, y, PL/4), {[f]: [near]}); box(metal, 0.03, HP, PL/2, R.alu, on(sx*0.25, y, PL*0.75), {[f]: [far]}); box(metal, 0.03, HP, L - PL, R.alu, on(sx*0.25, y, (L + PL)/2));
+    box(metal, 0.009, 0.165, L - PL + 0.02, R.alu, on(sx*0.2695, -0.012 - 0.0825, (L + PL)/2 - 0.01), {[f]: [R.plate, sx > 0 ? 0 : 1, sx > 0 ? 1 : 0]});
+    for(const d of [-0.006, L + 0.006]) box(matte, 0.038, HP + 0.006, 0.018, R.black, on(sx*0.25, y, d)); }
+  for(let i = 0; i < 7; i++) box(metal, 0.47, 0.034, 0.034, R.alu, on(0, -0.08, H1 + i*PITCH));
+  /* deux échelles croisées sous l'arrière du plateau : [z au croisement, pente, demi-largeur, haut, écart entre barreaux] ; les montants de l'échelle arrière dépassent du plateau */
+  const yX = 0.06, zX = 2.45, yB = -1.35;
+  for(const [k, hw, yT] of [[0.5, 0.305, 0.66], [-0.62, 0.345, 0.3]]){ const len = Math.hypot(1, k)*(yT - yB), zT = zX - k*(yT - yX), zB = zX - k*(yB - yX), rot = new THREE.Matrix4().makeRotationX(-Math.atan(k)), put = (x, s) => new THREE.Matrix4().makeTranslation(X + x, yB + (yT - yB)*s, zB + (zT - zB)*s).multiply(rot);
+    for(const sx of [-1, 1]){ const g = flat(new THREE.BoxGeometry(0.026, len, 0.072), R.alu), a = g.attributes.uv, P = g.attributes.position, N = g.attributes.normal; for(let i = 0; i < a.count; i++) if(N.getX(i)*sx > 0.5) a.setXY(i, ...uvAt(R.rail, P.getY(i)/len + 0.5, P.getZ(i)/0.072 + 0.5)); metal.push(g.applyMatrix4(put(sx*hw, 0.5))); box(matte, 0.036, 0.05, 0.084, R.black, put(sx*hw, 1)); }
+    for(let i = 0; i < 8; i++){ const s = (i + 0.5)/8; if(yB + (yT - yB)*s < 0.08) box(metal, hw*2, 0.03, 0.036, R.alu, put(0, s)); }
+    box(metal, hw*2 + 0.5, 0.06, 0.05, R.alu, new THREE.Matrix4().makeTranslation(X, yB, zB)); for(const sx of [-1, 1]) box(matte, 0.09, 0.08, 0.075, R.black, new THREE.Matrix4().makeTranslation(X + sx*(hw + 0.27), yB, zB));
+    if(k > 0){ const s = 0.3, tyre = [[0.07, -0.045], [0.125, -0.045], [0.148, -0.03], [0.155, 0], [0.148, 0.03], [0.125, 0.045], [0.07, 0.045]].map(([x, y]) => new THREE.Vector2(x, y));   /* les deux roues, côté plage */
+      for(const sx of [-1, 1]){ const m = put(sx*(hw + 0.085), s).multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.09)).multiply(new THREE.Matrix4().makeRotationZ(Math.PI/2)); matte.push(flat(new THREE.LatheGeometry(tyre, 20), R.black).applyMatrix4(m), flat(new THREE.CylinderGeometry(0.075, 0.075, 0.06, 14), R.hub).applyMatrix4(m)); }
+      box(metal, hw*2 + 0.16, 0.022, 0.022, R.alu, put(0, s).multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.09))); } }
+  for(const [list, o] of [[metal, {roughness: 0.38, metalness: 0.55}], [matte, {roughness: 0.85, metalness: 0}]]){ const m = new THREE.Mesh(mergeGeometries(list), new THREE.MeshStandardMaterial({map: tex, ...o})); m.castShadow = m.receiveShadow = true; piouz.add(m); } }
 // 🖼️ cadrage du garage (retour Paul : la planche passait sous le bandeau de l'aile) : le foil est recentré et, si besoin, dézoomé
 // pour tenir dans l'espace libre entre le bandeau du haut (.banner) et la barre des stats (.statsbar). Asservissement doux, image par image.
 const GF = {dy: 0, s: 1, on: false, box: new THREE.Box3(), v: new THREE.Vector3()};
@@ -1845,7 +1878,7 @@ function crashFrame(now){ const c = test.crashA, dt = Math.max(0, Math.min(VID ?
   else { foil.position.set(bx, seaH(bx, bz, t) + 0.06 + 0.35*Math.sin(Math.PI*kb), bz); foil.rotation.set(0.7*Math.sin(Math.PI*Math.min(1, el/0.6)), c.h, Math.min(1.25, el*2.2)); }
   // rider : balistique + culbute jusqu'à la réception
   if(!c.land){ c.vy -= 9.81*dt; c.x += c.vx*dt; c.z += c.vz*dt; c.y += c.vy*dt; c.rot = c.toon ? c.rot + 11*dt : Math.min(Math.PI/2, c.rot + 3.2*dt);   // plongeon vers l'avant, à plat ventre à la réception (cartoon : l'hélice)
-    const deck = onDeckXZ(c.x, c.z), floor = deck ? DECK : seaH(c.x, c.z, t) - 0.25;
+    const deck = onDeckXZ(c.x, c.z), floor = deck ? deckY(c.z) : seaH(c.x, c.z, t) - 0.25;
     if(c.y <= floor && c.vy < 0){ c.y = floor; c.land = deck ? 'deck' : 'water'; c.lt = el; if(!deck){ splash(c.x, floor + 0.25, c.z, c.toon ? 90 : 28, c.toon ? 5.5 : 3.2, c.vx*0.2, c.vz*0.2); ripple(c.x, c.z, c.toon ? 3.2 : 1.7); } if(c.toon){ c.rot = Math.PI/2; c.shake = 1.4; } popUp(deck ? (T.pDeckHit || 'OUCH') : c.toon ? (T.pPlouf || '💦 PLOUF !') : (T.pFall || '💦'), 0, true); beep(c.toon ? 70 : 90, c.toon ? 0.5 : 0.25, 'sawtooth', 0.15); } }
   else if(c.land === 'deck'){ const sp = Math.max(0, 1 - (el - c.lt)/0.6); c.x += c.vx*dt*sp; c.z += c.vz*dt*sp; if(!onDeckXZ(c.x, c.z)){ c.land = null; } c.rot = Math.PI/2; }   // glisse sur le bois, finit à plat
   runner.position.set(c.x, c.y + 0.13*Math.sin(c.rot), c.z); runner.rotation.set(-c.rot, c.h + (c.toon && !c.land ? el*4 : 0), c.toon && !c.land ? Math.sin(el*9)*0.8 : 0); runnerPose('dive', 0, c.land ? 0 : el*(c.toon ? 16 : 9));   // cartoon : bras et jambes qui moulinent
@@ -2363,7 +2396,7 @@ let BEST = {}; try{ BEST = JSON.parse(localStorage.getItem('dock-best') || '{}')
 // on atterrit SOUS la vitesse de vol : les premiers pumps font décoller (la vraie leçon du dockstart). Un appui hors temps compte raté.
 // 🎵 ligne du métronome (retour Paul : « plus large, qu'on voie vraiment quand il arrive ») : la tête part 1,2 s avant la 1re note
 const B_LEAD = 1.2, B_SPAN = B_LEAD + 1.02 + 0.35, bX = v => Math.max(0, Math.min(100, 100*(v + B_LEAD)/B_SPAN));
-const STEPS = [0, 0.42, 0.76, 1.02], STEP_D = [0.9, 1.9, 3.0, 3.4], DOCK_END = -1.2, RUN_Z0 = DOCK_END + 3.4, DECK = 0.27, BEAT = 0.45;
+const STEPS = [0, 0.42, 0.76, 1.02], STEP_D = [0.9, 1.9, 3.0, 3.4], DOCK_END = -1.2, RUN_Z0 = DOCK_END + 3.4, DECK = 0.27, BEAT = 0.45, deckY = z => DECK + DECK_UP*(RUN_Z0 - z);
 let RUN_X = -0.9;
 // 🔊 petit synthé WebAudio (coupé par défaut, bouton 🔊 dans la barre)
 // 🔇 ?mute=1 : aucun son (tests automatiques), même en mode vidéo
@@ -2434,12 +2467,12 @@ function takeoffFrame(now, dt, t){ const tk = test.takeoff, s = (now - tk.t0)/10
   if(tk.phase === 'show' || tk.phase === 'run'){
     const target = RUN_Z0 - (tk.step >= 0 ? STEP_D[Math.min(2, tk.step)] : 0), moving = Math.abs(runner.position.z - target) > 0.05;
     runner.position.z += (target - runner.position.z)*(1 - Math.exp(-dt*7)); const ph = now/1000*Math.PI*3.2;
-    runner.position.y = DECK; tk.mv = (tk.mv || 0) + ((moving ? 1 : 0) - (tk.mv || 0))*(1 - Math.exp(-dt*12)); runnerPose('run', tk.mv, ph);
+    runner.position.y = deckY(runner.position.z); tk.mv = (tk.mv || 0) + ((moving ? 1 : 0) - (tk.mv || 0))*(1 - Math.exp(-dt*12)); runnerPose('run', tk.mv, ph);
     // planche portée à deux mains, à la hanche, nez devant, foil vers le bas
     foil.position.set(runner.position.x + RB.x, runner.position.y + RB.y + 0.012*tk.mv*Math.sin(ph*2), runner.position.z + RB.z); foil.rotation.set(0.03*tk.mv*Math.sin(ph), 0, 0); }
   // 3) le saut : il saute loin, pose la planche à plat sous ses pieds ; on atterrit sous la vitesse de vol
   else if(tk.phase === 'jump'){ const k = Math.min(1, (now - tk.jt)/550), zl = DOCK_END - 2.6, z = tk.z0 + (zl - tk.z0)*k, wy = seaH(RUN_X - 0.3, zl, t) + 0.06;
-    runner.position.set(RUN_X - 0.3*sstep(k), DECK + (wy + 0.05 - DECK)*k + 0.7*Math.sin(Math.PI*k), z);
+    runner.position.set(RUN_X - 0.3*sstep(k), deckY(tk.z0) + (wy + 0.05 - deckY(tk.z0))*k + 0.7*Math.sin(Math.PI*k), z);
     foil.position.set(RUN_X + RB.x*(1 - k) - 0.3*k, runner.position.y + RB.y*(1 - k)*(1 - k) + 0.02*k, z + RB.z*(1 - k)); foil.rotation.set(0.15*Math.sin(Math.PI*k), 0, 0);
     runnerPose('jump', k, 0, foil.position.x - runner.position.x, foil.position.y - runner.position.y, foil.position.z - runner.position.z);
     if(k >= 1){ splash(RUN_X - 0.3, wy, zl, 18, 2.4, 0, -1.4); ripple(RUN_X - 0.3, zl, 1.3); test.squat = 0.65; test.squatT = 0.65;
@@ -2448,7 +2481,7 @@ function takeoffFrame(now, dt, t){ const tk = test.takeoff, s = (now - tk.t0)/10
       test.manual = true; if(!test.mt0) test.mt0 = now; test.last = now; } }
   // plouf : il tombe à l'eau au bout du ponton, on recommence (sans la démo)
   else { const k = Math.min(1, (now - tk.jt)/550), z = tk.z0 - 1.2*k;
-    runner.position.set(RUN_X - 0.2*k, DECK + (seaH(RUN_X, z, t) - 0.35 - DECK)*k + 0.3*Math.sin(Math.PI*k), z); runner.rotation.z = 1.4*k; runnerPose('plouf', k, now/1000*4);
+    runner.position.set(RUN_X - 0.2*k, deckY(tk.z0) + (seaH(RUN_X, z, t) - 0.35 - deckY(tk.z0))*k + 0.3*Math.sin(Math.PI*k), z); runner.rotation.z = 1.4*k; runnerPose('plouf', k, now/1000*4);
     // 🏊 nuit 2026-12-11 : après le plouf il remonte à la surface, tête et épaules hors de l'eau (avant on ne voyait plus qu'une main qui dépassait)
     { const k2 = sstep((now - tk.jt - 650)/700); if(k2 > 0){ runner.rotation.z = 1.4*(1 - k2) + 0.12*k2; runner.position.y = lerp(runner.position.y, seaH(RUN_X, z, t) - 1.38 + 0.04*Math.sin(now/1000*3.2), k2); } }
     if(k >= 0.8 && !tk.spl){ tk.spl = 1; splash(RUN_X - 0.2, seaH(RUN_X, z, t), z, 32, 3.4); ripple(RUN_X - 0.2, z, 1.9); }
@@ -3345,7 +3378,7 @@ function duoStart(c){ if(test) endTest(true); if(!$('dlg').classList.contains('h
   DEFI = Object.assign({day, duo: true, t0: c.t0, prev, rng: null, brand: BR[bi].n, wing: current()[0]}, D); defiApply(D); RUN_X = -0.9 + c.dx; piouz.position.x = c.dx; startTest(); gc('plusieurs'); }
 /* en Carve, on joue en ligne par défaut ; le solo ne sert que de secours (serveur plein ou qui ne répond pas) */
 function duoBtn(){ const b = $('duob'); if(!b) return; const on = MODE === 'carve'; b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; }
-const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261227s', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], shirt0: piouzFit(0).top, touch: TOUCH, who: () => ({p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}), prep: () => { audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
+const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261228a', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], shirt0: piouzFit(0).top, touch: TOUCH, who: () => ({p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}), prep: () => { audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
   actor: () => rider.visible ? RID : runner.visible ? RUN : swimmer.visible ? SWM : null, test: () => test, mode: () => MODE, wing: () => ({brand: BR[bi].n, w: current()}), wave: () => ST.H, brand: n => BR.find(b => b.n === n), start: duoStart, solo: () => { if(test) endTest(true); playTest(); }, pump: () => pump(), beat: s => beatHit(s)}); if(DOCK_DBG) window.__DUO = DUO; return DUO; }).catch(e => { duoLoad.p = null; throw e; }));
 if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); duoLoad().then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 gl.setAnimationLoop(now => {
