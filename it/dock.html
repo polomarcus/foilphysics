@@ -133,7 +133,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .pad{position:fixed; z-index:6; left:50%; bottom:22px; transform:translateX(-50%); display:flex; gap:14px;} .pad.idle{opacity:.3; pointer-events:none; filter:grayscale(1);} .pad .hide2{display:none;}
   .pad button{border:0; border-radius:999px; padding:14px 22px; font-weight:900; font-size:1.2rem; cursor:pointer; background:rgba(11,18,34,.75); color:#fff; box-shadow:0 4px 0 rgba(0,0,0,.4);}
   .pad .pump{background:#0e7490; padding:14px 30px;} .pad .on{background:var(--amber); color:#0b1222;} .pad .pump.need{animation:pneed .5s ease-in-out infinite alternate; background:#ef4444;} .pad .steer.need{animation:pneed .32s ease-in-out infinite alternate; background:#f97316; color:#fff;} .tbar .pump{background:#0e7490;} .tbar .pump.need{animation:pneed .5s ease-in-out infinite alternate; background:#ef4444;}
-  @keyframes pneed{from{transform:scale(1); box-shadow:0 0 0 0 rgba(239,68,68,.7);} to{transform:scale(1.14); box-shadow:0 0 0 10px rgba(239,68,68,0);}}
+  @keyframes pneed{from{transform:scale(1);} to{transform:scale(1.14);}} .pad .need{box-shadow:0 0 0 5px rgba(239,68,68,.38);}
   .pcue{position:fixed; z-index:6; left:50%; top:38%; width:max-content; max-width:min(92vw,900px); text-align:center; transform:translate(-50%,-50%) scale(.6); font:900 2.6rem/1 inherit; font-family:inherit; font-style:italic; color:#fde68a; text-shadow:0 3px 0 #7c2d12, 0 0 24px rgba(239,68,68,.8); opacity:0; pointer-events:none; transition:opacity .2s, transform .2s;}
   .pcue.on{opacity:1; transform:translate(-50%,-50%) scale(1); animation:pcue .5s ease-in-out infinite alternate;} @keyframes pcue{to{transform:translate(-50%,-50%) scale(1.12);}}
   .twhy{color:#fca5a5;}
@@ -200,10 +200,10 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .nw-svg{flex:1; height:70px;} .w-line{fill:none; stroke:#7dd3fc; stroke-width:3;} #wdot{fill:#22c55e; stroke:#fff; stroke-width:2; transition:fill .2s;}
   .wlab{display:block; text-align:center; font-weight:900; font-size:.78rem; min-height:1.2em; color:#e2e8f0;}
   .mast{position:relative; width:26px; border-radius:6px; background:linear-gradient(#1e3a5f, #0b1222);} .m-red{position:absolute; left:0; right:0; bottom:0; height:28%; background:rgba(239,68,68,.55); border-radius:0 0 6px 6px;}
-  .m-pole{position:absolute; left:11px; width:4px; top:6px; bottom:4px; background:#94a3b8; border-radius:2px;} .m-board{position:absolute; left:2px; right:2px; height:6px; border-radius:3px; background:#fbbf24; box-shadow:0 0 6px #fbbf24; transition:bottom .1s;}
+  .m-pole{position:absolute; left:11px; width:4px; top:6px; bottom:4px; background:#94a3b8; border-radius:2px;} .m-board{position:absolute; left:2px; right:2px; bottom:0; height:100%; will-change:transform; transition:transform .1s;} .m-board::before{content:''; position:absolute; left:0; right:0; bottom:0; height:6px; border-radius:3px; background:#fbbf24; box-shadow:0 0 6px #fbbf24;}
   /* 🦶 gros foils : zone rouge en haut du mât = le foil sort de l'eau (ventilation) */
   .m-top{display:none; position:absolute; left:0; right:0; top:0; height:18%; background:repeating-linear-gradient(135deg, rgba(239,68,68,.85) 0 4px, rgba(239,68,68,.35) 4px 8px); border-radius:6px 6px 0 0;} .mast.ff .m-top{display:block;}
-  .m-board.hot{background:#fff; height:8px; box-shadow:0 0 0 2px #ef4444, 0 0 12px 3px #ef4444;}
+  .m-board.hot::before{background:#fff; height:8px; box-shadow:0 0 0 2px #ef4444, 0 0 12px 3px #ef4444;}
   .objp{position:fixed; z-index:7; left:16px; bottom:92px; max-width:min(92vw, 600px); background:rgba(11,18,34,.9); border:2px solid #fbbf24; border-radius:14px; padding:10px 14px 12px; color:#cbd5e1; font-weight:700; font-size:.8rem; line-height:1.5; column-count:2; column-gap:22px; transition:opacity .3s, transform .3s; pointer-events:none;}
   .objp.off{opacity:0; transform:translateX(-14px);} .objp h4{margin:0 0 4px; color:#fde68a; font-size:.9rem; letter-spacing:.08em; column-span:all;} .objp div{break-inside:avoid; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} .objp .ok{color:#86efac;} .objp .new{color:#fde68a;}
   .objc{position:fixed; z-index:6; left:16px; bottom:24px; top:auto; transform:none; border:2px solid #fbbf24; border-radius:999px; padding:7px 16px; background:rgba(11,18,34,.9); box-shadow:0 0 16px rgba(251,191,36,.45); color:#fde68a; font:900 1.15rem/1.2 inherit; font-family:inherit; cursor:pointer; transition:opacity .3s;} .objc.off{opacity:0; pointer-events:none;} .objc small{font-size:.7rem; letter-spacing:.12em; margin:0 4px; color:#fff;} .objc b{font-style:italic;} .objc:hover{background:#1e293b;}   /* plus visible (retour Paul : « on le voit pas assez ») */ .objc{transform-origin:left center;} .objc.opop{animation:objpop .5s ease-out;} @keyframes objpop{30%{transform:scale(1.35); background:#fbbf24; color:#0b1222;}}
@@ -235,7 +235,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .pops{position:fixed; z-index:6; left:50%; top:16%; transform:translateX(-50%); pointer-events:none; width:0;}
   .pop{position:absolute; left:0; transform:translateX(-50%) skewX(-10deg); white-space:nowrap; font-weight:900; font-style:italic; font-size:2rem; color:#fde68a; text-shadow:0 0 14px #f97316, 0 3px 0 #7c2d12; animation:pop 1.3s ease-out forwards;}
   .pop em{font-style:normal; color:#fff; font-size:1.3rem; margin-left:8px;} .pop.bad{color:#fca5a5; text-shadow:0 2px 0 #450a0a; font-size:1.2rem;}
-  @keyframes pop{0%{opacity:0; margin-top:20px; scale:.6;} 15%{opacity:1; margin-top:0; scale:1.15;} 30%{scale:1;} 100%{opacity:0; margin-top:-70px;}}
+  @keyframes pop{0%{opacity:0; translate:0 20px; scale:.6;} 15%{opacity:1; translate:0 0; scale:1.15;} 30%{scale:1;} 100%{opacity:0; translate:0 -70px;}}
   /* 🏆 classement du Défi du jour (fenêtre + bloc dans la carte de fin) */
   .lbm{position:fixed; inset:0; z-index:60; display:grid; place-items:center; background:rgba(11,18,34,.55); backdrop-filter:blur(3px);} .lbm.hide{display:none;}
   .lbw{position:relative; width:min(540px, 94vw); max-height:min(560px, 92vh); overflow-y:auto; background:#0b1222ee; border:2px solid #fbbf24; border-radius:18px; padding:16px 18px 14px; color:#fff; box-shadow:0 0 40px rgba(251,191,36,.3);}
@@ -300,7 +300,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .tip{position:fixed; z-index:4; left:calc(50% - 160px); bottom:156px; transform:translateX(-50%); display:flex; gap:12px; align-items:center; max-width:640px; transition:opacity .3s;}
   .tip .mini{flex:none; width:64px; height:64px; border-radius:14px; background:#fff7e6; border:3px solid #0f172a; overflow:hidden;}
   .tip .bub{background:#fffdf7; color:#14181f; border:3px solid #0f172a; border-radius:14px; padding:10px 14px; font-weight:700; line-height:1.35;}
-  .hide{opacity:0; pointer-events:none;}
+  .hide{opacity:0; pointer-events:none;} .hide .pheart, .hide .sweat, .hide .bface, .hide .bwave i, .hide .next{animation:none;}
   /* 🧭 menu d'onglets à gauche (toujours visible) : les 4 envies = les 4 pages du site, réunies ici */
   /* ✂️ UI simplifiée dans le Dock (retour Paul : « tu me simplifies un peu l'UI ? ») */
   body.learn .cat, body.learn #q, body.learn #mine, body.learn #prev, body.learn #next, body.learn .fitrow, body.learn .ext, body.learn #cmp, body.learn .st .dl{display:none !important;}
@@ -790,6 +790,8 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {CopyShader} from 'three/addons/shaders/CopyShader.js';
 const $ = id => document.getElementById(id);
+/* perf : écrire dans la page oblige le navigateur à tout recalculer, même si le texte est identique. tx, at : seulement si ça change ; cs : idem pour un style (dernière valeur gardée sur l'élément) */
+const tx = (e, v) => { if(e.textContent !== v) e.textContent = v; }, at = (e, k, v) => { if(e.getAttribute(k) !== v) e.setAttribute(k, v); }, cs = (e, k, v) => { if(e['_' + k] !== v || !e.style[k]) e.style[k] = e['_' + k] = v; };
 // 🌍 langue : ?lang=fr|en|es|it|de, sinon le choix mémorisé, sinon la langue du navigateur ; textes dans dock-i18n.js
 const LANGS = ['fr', 'en', 'es', 'it', 'de'];
 const LANG = (() => { const q = (/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]; let m = null; try{ m = localStorage.getItem('dock-lang'); }catch(e){}
@@ -1855,7 +1857,7 @@ function srcTrailTick(t, on){ if(!on){ srcTrail.visible = false; trlH.length = 0
 const srcTip = k => { try{ if(localStorage.getItem('dock-tip-' + k)) return; localStorage.setItem('dock-tip-' + k, '1'); }catch(e){} const m = T[k + 'Tip']; if(m) toast(m); };
 // à chaque image : affichage, ramassage du boost, salut du paddle, planche perdue
 function srcTick(t, dt, now){ const on = !!(test && test.surf && (!VID || VFULL)); srcBoost.visible = srcPad.visible = on; srcFlags.forEach(f => { f.g.visible = !VID || VFULL; f.fl.rotation.y = 0.12*Math.sin(t*2.2 + f.g.position.x); });
-  const el = $('tboost'); if(!on){ srcLost.visible = false; srcTrailTick(t, false); if(el) el.hidden = true; return; }
+  const el = $('tboost'); if(!on){ srcLost.visible = false; srcTrailTick(t, false); if(el && !el.hidden) el.hidden = true; return; }
   const fly = test.manual && !test.pumpUp && !test.swim && !test.crashA && !test.done, avail = now >= (test.srcAt || 0);
   // boost
   { const [bx, bz] = SRC.b; srcBoost.visible = avail; srcBoost.position.set(bx, seaVis(bx, bz, t) - 0.1, bz); srcBoost.rotation.z = 0.08*Math.sin(t*1.6); SRC.ring.rotation.y = t*2; SRC.ring.scale.setScalar(1 + 0.12*Math.sin(t*5));
@@ -1863,7 +1865,7 @@ function srcTick(t, dt, now){ const on = !!(test && test.surf && (!VID || VFULL)
       beep(523, 0.08, 'triangle', 0.14); setTimeout(() => beep(784, 0.08, 'triangle', 0.14), 80); setTimeout(() => beep(1175, 0.18, 'triangle', 0.14), 160); if(test.boostN === 1) srcTip('boost'); } }
   if(test.boostT > 0){ test.boostT = Math.max(0, test.boostT - dt); if(test.z < -SRC.far) objDone('boost'); if(test.boostT === 0){ test.bEnd = now; popUp(T.pBoostEnd || '⚡ fin du boost', 0); } }
   srcTrailTick(t, test.boostT > 0 && !test.swim && !test.crashA);
-  if(el){ const s = Math.ceil(test.boostT); el.hidden = !(test.boostT > 0); if(test.boostT > 0){ const txt = '⚡ ' + s; if(el.textContent !== txt) el.textContent = txt; el.classList.toggle('low', test.boostT < 3); } }
+  if(el){ const s = Math.ceil(test.boostT), hid = !(test.boostT > 0); if(el.hidden !== hid) el.hidden = hid; if(test.boostT > 0){ const txt = '⚡ ' + s; if(el.textContent !== txt) el.textContent = txt; el.classList.toggle('low', test.boostT < 3); } }
   // paddle Source : aller-retour au large
   { const P = SRC.pad, span = P.x1 - P.x0, ph = (t*P.v) % (2*span), x = P.x0 + (ph < span ? ph : 2*span - ph), dir = ph < span ? 1 : -1, z = P.z + 3*Math.sin(t*0.05);
     srcPad.position.set(x, seaVis(x, z, t) - 0.02, z); if(SRC.padFlag) SRC.padFlag.rotation.y = Math.PI/2 + 0.25*Math.sin(t*2.4) + 0.08*Math.sin(t*5.3);
@@ -1961,7 +1963,7 @@ function crashFrame(now){ const c = test.crashA, dt = Math.max(0, Math.min(VID ?
 // (une planche de pump ne redémarre pas dans l'eau : on repart du ponton, comme avant). Durées : SWIM_T en tout.
 const SWIM_T = 3600;
 // pendant la nage le HUD de vol se tait : plus de « PUMP ! », manette grisée, plus de bandeaux ni de libellé de houle (restauré au départ suivant, beginTakeoff)
-function swimHud(on){ $('pad').classList.toggle('idle', on); if(!on) return; ['tp', 'td', 'tl', 'tr'].forEach(id => $(id).classList.remove('need', 'on')); ['pcue', 'slow', 'good', 'foot', 'shore'].forEach(id => $(id).classList.remove('on'));
+function swimHud(on){ if(on && test && test.swH === test.swim) return; if(test) test.swH = on ? test.swim : null; $('pad').classList.toggle('idle', on); if(!on) return; ['tp', 'td', 'tl', 'tr'].forEach(id => $(id).classList.remove('need', 'on')); ['pcue', 'slow', 'good', 'foot', 'shore'].forEach(id => $(id).classList.remove('on'));
   $('wlab').textContent = ''; $('ntrend').textContent = ''; $('vig').style.opacity = 0; $('nspd').textContent = '0'; $('garc').setAttribute('d', arcPath(0, 0.005)); }
 function swimFrame(now){
   const dt = Math.max(0, Math.min(VID ? 0.2 : 0.05, (now - test.last)/1000)), t = clock.elapsedTime; test.last = Math.max(test.last, now); const S = test.swim;
@@ -2317,7 +2319,7 @@ const popUp = (txt, pts, bad) => { buzz(bad ? 45 : 12); if(test) test.popT = pno
   d.style.marginLeft = (Math.random()*80 - 40) + 'px'; $('pops').appendChild(d); setTimeout(() => d.remove(), 1400); };
 const mult = () => 1 + test.flow/50;   // ×1 à ×3, un seul multiplicateur affiché
 const award = (key, base, extra) => { const pts = Math.round(base*mult()); test.score += pts; popUp((T[key] || key) + (extra || ''), pts); test.lastPop = pnow(); };
-const bumpFlow = d => { test.flow = Math.max(0, Math.min(100, test.flow + d)); if(d > 0){ const m = $('nmult'); m.className = m.className === 'up' ? 'up up2' : 'up'; } };
+const bumpFlow = d => { const m0 = mult().toFixed(1); test.flow = Math.max(0, Math.min(100, test.flow + d)); if(d > 0 && mult().toFixed(1) !== m0){ const m = $('nmult'); m.className = m.className === 'up' ? 'up up2' : 'up'; } };
 /* ---------- 🎯 objectifs de session (demande Paul) : une liste par mode, cochée en jeu, mémorisée pour toujours par aile et par mode ----------
    Rien ici ne touche à la physique : on observe l'état du test (score, virages, position, cœur...) et on coche. Désactivé en mode vidéo. */
 const OBJ_LIST = {carve: ['s1', 's2', 's3', 's4', 's5', 'carve', 'big', 'cut', 'snake', 'x3', 'face', 'waves', 'read70', 'set', 'foil', 'pump', 'shore', 'tamed', 'nofall', 'kiss', 'tour', 'surfer', 'gate', 'rase', 't360', 'dolph', 'lowpump', 'fished', 'crest', 'chain', 'boost', 'paddle', 'lostb', 'secret'],
@@ -2349,7 +2351,7 @@ function ofFollow(){ const F = $('ofeed'); if(VID || !test || test.done || !F.fi
   if(rider.visible){ (RID.torso || rider).getWorldPosition(OF_V); if(!RID.torso) OF_V.y += 1.35; OF_R.setFromMatrixColumn(cam.matrixWorld, 0); OF_V.addScaledVector(OF_R, 0.55).project(cam);
     if(ofN !== F.childElementCount){ ofN = F.childElementCount; ofW = F.offsetWidth; ofH = F.offsetHeight; } const w = ofW, h = ofH, x = Math.max(8, Math.min(scrW - w - 8, (OF_V.x + 1)/2*scrW)), y = Math.max(scrH*0.2, Math.min(scrH*0.62, (1 - OF_V.y)/2*scrH - h/2)); if(ofOn){ ofX += (x - ofX)*0.18; ofY += (y - ofY)*0.18; } else { ofX = x; ofY = y; } }
   else if(!ofOn){ ofX = scrW*0.56; ofY = scrH*0.35; }
-  ofOn = true; F.classList.add('near'); F.style.transform = 'translate(' + ofX.toFixed(1) + 'px,' + ofY.toFixed(1) + 'px)'; }
+  ofOn = true; if(!F.classList.contains('near')) F.classList.add('near'); F.style.transform = 'translate(' + ofX.toFixed(1) + 'px,' + ofY.toFixed(1) + 'px)'; }
 const objFeed = txt => { if(!VID && !ofRun){ ofRun = true; requestAnimationFrame(ofFollow); } const d = document.createElement('div'); d.textContent = txt; $('ofeed').prepend(d); if(!VID) setTimeout(() => { d.classList.add('gone'); setTimeout(() => d.remove(), 500); }, 3500); };
 function objDone(id){ if(!test || (VID && !VID.obj) || !test.objList || !test.objList.includes(id)) return; gc('objectif/' + id); const saved = OBJ_SAVE[test.objKey] || (OBJ_SAVE[test.objKey] = []);
   const paid = test.objPaid || (test.objPaid = []), bonus = paid.includes(id) || /^s\d$/.test(id) ? 0 : id === 'pump' ? 20000 : id === 'foil' ? 10000 : ['surfer', 't360', 'secret', 'gate', 'rase', 'dolph', 'fished', 'paddle', 'lostb'].includes(id) ? 5000 : 2000;   // 💰 objectif (hors paliers de score) = points, une fois par session
@@ -2489,6 +2491,9 @@ function veil(){ const e = $('vig'), up0 = e.classList.contains('up'), W = inner
     x.putImageData(I, 0, 0); e.style.setProperty('--v' + u, 'url(' + c.toDataURL() + ')'); } e.classList.toggle('up', up0); }
 veil(); addEventListener('resize', () => { clearTimeout(veil.h); veil.h = setTimeout(veil, 200); });
 function camCut(px, py, pz, lx, ly, lz){ if(VID) return; cam.position.set(px, py, pz); cam.lookAt(lx, ly, lz); if(RM) return; const f = $('fade'); f.style.transition = 'none'; f.style.opacity = 1; void f.offsetWidth; f.style.transition = 'opacity .3s ease-out'; f.style.opacity = 0; }
+/* une image de 8 pixels de côté avec tout visible : programmes, formes et textures du jeu prêts avant le premier départ */
+function chauffe(){ if(VID) return; try{ const F = [], V = [rider, runner, swimmer, surfer, srcBoost, srcPad, srcLost, ...buoys, ...WINDS.map(w => w.g)].map(o => [o, o.visible]), v = gl.getViewport(new THREE.Vector4());
+  if(SUBM.sync) SUBM.roots.forEach(SUBM.sync); V.forEach(([o]) => { o.visible = true; }); scene.traverse(o => { if(o.frustumCulled){ o.frustumCulled = false; F.push(o); } }); gl.setViewport(0, 0, 8, 8); gl.render(scene, cam); gl.setViewport(v); F.forEach(o => { o.frustumCulled = true; }); V.forEach(([o, b]) => { o.visible = b; }); }catch(e){ console.warn('chauffe', e.message); } }
 function beginTakeoff(){ SOL_S = 0; if(test){ test.sta = 100; test.sol = 0; } setKeys('step'); swimHud(false); if(test.didDemo) camCut(RUN_X - 5.1, 2.3, RUN_Z0 + 2.8, RUN_X + 0.1, 0.5, RUN_Z0 - 2.2); const first = !test.didDemo; test.didDemo = true; const now = pnow();
   const demo0 = first ? 1.3 : -9, you = first ? 1.3 + 1.02 + 0.9 : 0.4, P0 = VID ? 0.6 : you + 3*BEAT + 0.15;   // démo du Prof (1re fois), « à toi », décompte 3-2-1, puis tes 4 notes
   test.takeoff = {t0: now, demo0, you, P0, hits: [null, null, null, null], phase: 'show', step: -1, zt: RUN_Z0, beeped: {}};
@@ -3017,7 +3022,7 @@ const SUBM = (() => { if(VID) return {tick(){}}; const T0 = {value: 0}, V = new 
       const one = m => { let q = R.ms.get(m); if(!q) R.ms.set(m, q = mat(m, R)); return q; }; if(SRCM.get(w) !== o.material){ SRCM.set(w, o.material); w.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); } R.tw.push(w); } };
   const plane = (R, x, z, t) => { const d = 0.7; N.set(-(seaVis(x + d, z, t) - seaVis(x - d, z, t))/(2*d), 1, -(seaVis(x, z + d, t) - seaVis(x, z - d, t))/(2*d)).normalize(); R.pl.value.set(N.x, N.y, N.z, N.x*x + N.y*seaVis(x, z, t) + N.z*z); };
   const F = add(foil, 0.92), P = add(piouz, 0.8); let n = 0;
-  return {roots, tick(t){ T0.value = t; const on = !!test; if(on && n++ % 30 === 0) roots.forEach(sync); if(!on) n = 0;
+  return {roots, sync, tick(t){ T0.value = t; const on = !!test; if(on && n++ % 30 === 0) roots.forEach(sync); if(!on) n = 0;
     F.g.getWorldPosition(V); if(on) plane(F, V.x, V.z, t); F.tw.forEach(w => w.visible = on);
     const near = on && piouz.visible && Math.hypot(cam.position.x - piouz.position.x + 0.9, cam.position.z - 2) < 30; if(near) plane(P, piouz.position.x - 0.9, 2.1, t); P.tw.forEach(w => w.visible = near); }}; })();
 if(DOCK_DBG) window.__SUBM = SUBM;
@@ -3220,54 +3225,56 @@ function testFrame(now){
       if(!test.setIn){ test.setT = 0; test.setPaid = false; } }
     if(ride < 0.2){ test.wasLow = true; test.wavesRow = 0; } else if(test.wasLow && ride > 0.6 && quiet){ test.wasLow = false; award('pSave', 300); } }
   if(test.manual) objTick(dt, v, ride, fx, fz);
-  $('nscore').textContent = Math.round(test.score).toLocaleString(LANG); $('nmult').textContent = '×' + mult().toFixed(1).replace('.', LANG === 'en' ? '.' : ',');
+  /* h10 : une fois tous les 90 ms (chiffres, illisibles plus vite) ; h30 : une image sur deux à 60 images par seconde (profil de vague) */
+  const h10 = !(now - test.h10 < 90 && now >= test.h10), h30 = !(now - test.h30 < 30 && now >= test.h30); if(h10) test.h10 = now; if(h30) test.h30 = now;
+  if(h10){ tx($('nscore'), Math.round(test.score).toLocaleString(LANG)); tx($('nmult'), '×' + mult().toFixed(1).replace('.', LANG === 'en' ? '.' : ',')); }
   // 🌊 mini profil de la houle (dans le sens de la houle, qui avance vers la gauche) : où tu es = pente (tu accélères), crête, creux (tu ralentis)
-  { const ph = wavePh(test.x, test.z, t), pts = []; for(let i = 0; i <= 40; i++){ const dx = (i - 20)*0.5, y = 35 - Math.min(31, 22*gEnv(test.x - WAVE.dx*dx, test.z - WAVE.dz*dx, t))*Math.sin(ph + WAVE.k*dx); pts.push((i*5) + ' ' + y.toFixed(1)); }
-    $('wprof').setAttribute('d', 'M' + pts.join(' L')); const hy = 35 - Math.min(31, 22*gEnv(test.x, test.z, t))*Math.sin(ph); $('wdot').setAttribute('cy', hy.toFixed(1));
+  { const ph = wavePh(test.x, test.z, t), pts = []; if(h30) for(let i = 0; i <= 40; i++){ const dx = (i - 20)*0.5, y = 35 - Math.min(31, 22*gEnv(test.x - WAVE.dx*dx, test.z - WAVE.dz*dx, t))*Math.sin(ph + WAVE.k*dx); pts.push((i*5) + ' ' + y.toFixed(1)); }
+    if(h30) $('wprof').setAttribute('d', 'M' + pts.join(' L')); const hy = 35 - Math.min(31, 22*gEnv(test.x, test.z, t))*Math.sin(ph); if(h30) at($('wdot'), 'cy', hy.toFixed(1));
     // ➡️ flèche = force de la HOULE seule (test.swS, pas l'accélération totale : sinon la traînée la faisait virer au rouge en pleine pente alors que le texte dit « tu accélères ») · flèche de force sur le profil (retour Paul : pente plus parlante) : verte vers l'avant le long de la pente quand la houle pousse, rouge vers l'arrière quand elle freine, longueur = force
-    { const ac = test.manual && !test.flat ? (test.swS || 0) : 0, wa = $('warr'), mag = Math.min(1, Math.abs(ac)/1.2);
-      if(Math.abs(ac) < 0.15){ wa.setAttribute('d', ''); } else { const sl = -22*WAVE.k*Math.cos(ph)/10, sg = ac > 0 ? -1 : 1, n = Math.hypot(1, sl), ux = sg/n, uy = sg*sl/n, L = 14 + 40*mag;
+    if(h30){ const ac = test.manual && !test.flat ? (test.swS || 0) : 0, wa = $('warr'), mag = Math.min(1, Math.abs(ac)/1.2);
+      if(Math.abs(ac) < 0.15){ at(wa, 'd', ''); } else { const sl = -22*WAVE.k*Math.cos(ph)/10, sg = ac > 0 ? -1 : 1, n = Math.hypot(1, sl), ux = sg/n, uy = sg*sl/n, L = 14 + 40*mag;
         const x0 = 100 + ux*10, y0 = hy + uy*10, x1 = x0 + ux*L, y1 = y0 + uy*L, hx = -ux*9, hyy = -uy*9;
         wa.setAttribute('d', `M${x0.toFixed(1)} ${y0.toFixed(1)} L${x1.toFixed(1)} ${y1.toFixed(1)} M${(x1 + hx - uy*6).toFixed(1)} ${(y1 + hyy + ux*6).toFixed(1)} L${x1.toFixed(1)} ${y1.toFixed(1)} L${(x1 + hx + uy*6).toFixed(1)} ${(y1 + hyy - ux*6).toFixed(1)}`);
-        wa.style.stroke = ac > 0 ? '#22c55e' : '#ef4444'; } }
+        cs(wa, 'stroke', ac > 0 ? '#22c55e' : '#ef4444'); } }
     const good = test.swellT > 0.2 || (!test.inTrough && !test.against && test.v > test.vs*1.15);
-    $('wdot').style.fill = test.inTrough || test.against || test.onBack ? '#ef4444' : good ? '#22c55e' : '#fbbf24';
-    $('wlab').textContent = test.inTrough ? (T.trough || '🕳️') : test.backDown ? (T.backDown || '⬇️ derrière la crête : la pente t\'aide') : test.against ? (T.against || '↩️') : test.swellT > 0.2 ? (T.onFace || '🏄') : test.onBack ? (T.onBack || '⛰️ dos de la vague') : ''; if(test.setIn && !test.inTrough && !test.against) $('wlab').textContent = (T.setNow || '🌊🌊 SÉRIE !') + ' ' + $('wlab').textContent;
+    cs($('wdot'), 'fill', test.inTrough || test.against || test.onBack ? '#ef4444' : good ? '#22c55e' : '#fbbf24');
+    const wl = test.inTrough ? (T.trough || '🕳️') : test.backDown ? (T.backDown || '⬇️ derrière la crête : la pente t\'aide') : test.against ? (T.against || '↩️') : test.swellT > 0.2 ? (T.onFace || '🏄') : test.onBack ? (T.onBack || '⛰️ dos de la vague') : ''; tx($('wlab'), test.setIn && !test.inTrough && !test.against ? (T.setNow || '🌊🌊 SÉRIE !') + ' ' + wl : wl);
     // 🦶 gros foil : le mât affiche aussi la montée vers la sortie d'eau (zone rouge hachurée en haut)
-    $('mboard').style.bottom = (test.ff ? 4 + 92*(0.7*ride*(1 - 0.6*dive) + 0.27*upP) : 4 + 84*ride) + '%'; $('mboard').classList.toggle('hot', upP > 0.55);
+    cs($('mboard'), 'transform', 'translateY(' + -(test.ff ? 4 + 92*(0.7*ride*(1 - 0.6*dive) + 0.27*upP) : 4 + 84*ride).toFixed(1) + '%)'); $('mboard').classList.toggle('hot', upP > 0.55);
     const fc = test.ff && upP > 0.3 && !test.done, fe = $('foot'); if(fc && !test.footCue){ buzz(25); beep(988, 0.07); test.footB = 0; }
     if(fc && upP > 0.6){ test.footB = (test.footB || 0) + dt; if(test.footB > 0.3){ test.footB = 0; beep(1175, 0.05); buzz(15); } }
-    test.footCue = fc; fe.classList.toggle('on', fc); if(fc) fe.textContent = (T.footNow || '🦶 PIED AVANT !') + (TOUCH ? '' : ' ↓'); $('td').classList.toggle('need', fc && !keys.f); }
+    test.footCue = fc; fe.classList.toggle('on', fc); if(fc) tx(fe, (T.footNow || '🦶 PIED AVANT !') + (TOUCH ? '' : ' ↓')); $('td').classList.toggle('need', fc && !keys.f); }
   // 📉 décélération bien lisible (retour Paul) : flèche de tendance, voile rouge sur les bords, message « tu ralentis »
   { const ac = test.manual ? (test.accS || 0) : 0, tr = $('ntrend');
-    tr.textContent = ac < -0.15 ? '▼ ' + (ac*3.6).toFixed(1).replace('.', LANG === 'en' ? '.' : ',') : ac > 0.15 ? '▲ +' + (ac*3.6).toFixed(1).replace('.', LANG === 'en' ? '.' : ',') : '';
-    tr.className = 'trend ' + (ac < -0.15 ? 'dn' : ac > 0.15 ? 'up' : '');
+    if(h10){ tx(tr, ac < -0.15 ? '▼ ' + (ac*3.6).toFixed(1).replace('.', LANG === 'en' ? '.' : ',') : ac > 0.15 ? '▲ +' + (ac*3.6).toFixed(1).replace('.', LANG === 'en' ? '.' : ',') : '');
+      at(tr, 'class', 'trend ' + (ac < -0.15 ? 'dn' : ac > 0.15 ? 'up' : '')); }
     const vg = $('vig'), good = !test.flat && test.manual && !test.pumpUp && test.onFace && ac > 0.02 && ride >= 0.4;   // 🟢 bien placé : dans la pente, la vague te pousse
     test.goodT = good ? (test.goodT || 0) + dt : Math.max(0, (test.goodT || 0) - dt*2);
     // voile proportionnel à la force de la houle : vert = elle pousse, rouge léger = elle freine (dos de vague, creux, contre-sens), rouge fort = décrochage
     const sw = !test.flat && test.manual && !test.pumpUp ? (test.swS || 0) : 0, brake = ride >= 0.4 && sw < -0.4 ? Math.min(0.55, (-sw - 0.4)*0.3) : 0;
-    vg.classList.toggle('up', ride >= 0.4 && !brake); vg.style.opacity = test.manual && !test.pumpUp && ride < 0.4 ? Math.min(0.9, (0.4 - ride)/0.4*0.9) : brake ? brake : Math.min(0.8, test.goodT*1.5)*(0.25 + 0.75*Math.min(1, Math.max(0, sw)/2.4));   // rouge = décrochage ou frein, vert = bien placé
-    $('good').classList.toggle('on', test.goodT > 0.35 && ride >= 0.4 && !test.footCue && pnow() - (test.popT || 0) > 1300); $('good').textContent = T.goodPos || '🏄 GOOD SPOT';
+    vg.classList.toggle('up', ride >= 0.4 && !brake); const vo = String(Math.round(25*(test.manual && !test.pumpUp && ride < 0.4 ? Math.min(0.9, (0.4 - ride)/0.4*0.9) : brake ? brake : Math.min(0.8, test.goodT*1.5)*(0.25 + 0.75*Math.min(1, Math.max(0, sw)/2.4))))/25); if(vg.style.opacity !== vo) vg.style.opacity = vo;   // rouge = décrochage ou frein, vert = bien placé
+    $('good').classList.toggle('on', test.goodT > 0.35 && ride >= 0.4 && !test.footCue && pnow() - (test.popT || 0) > 1300); tx($('good'), T.goodPos || '🏄 GOOD SPOT');
     const cause = test.inTrough || test.against || test.onBack || Math.abs(test.om) > 1.5; test.slowT = ac < -0.5 && cause ? (test.slowT || 0) + dt : 0; const sl = $('slow'); sl.classList.toggle('on', test.slowT > 0.4 && !$('pcue').classList.contains('on') && pnow() - (test.popT || 0) > 1300);
-    sl.textContent = (T.slowing || '▼ TU RALENTIS') + (test.inTrough ? ' · ' + (T.whyTrough || '') : test.against ? ' · ' + (T.whyAgainst || '') : test.onBack ? ' · ' + (T.whyBack || 'dos de la vague') : Math.abs(test.om) > 1.5 ? ' · ' + (T.whyTurn || '') : ''); }
+    if(test.slowT > 0.3) tx(sl, (T.slowing || '▼ TU RALENTIS') + (test.inTrough ? ' · ' + (T.whyTrough || '') : test.against ? ' · ' + (T.whyAgainst || '') : test.onBack ? ' · ' + (T.whyBack || 'dos de la vague') : Math.abs(test.om) > 1.5 ? ' · ' + (T.whyTurn || '') : '')); }
   if(laneOn()){ const sd = slotDt(), tt = (performance.now() - test.beat0)/1000, P = 8*sd, page = Math.max(0, Math.floor((tt + sd/2)/P));
     // ⏩ de plus en plus dur : toutes les 4 mesures, le tempo accélère de 10 % (jusqu'à −40 %) et la partition se complique
     if(page !== test.page && page > 0 && page % 4 === 0 && !VID && (test.tempoK || 1) > 0.61){ test.beat0 += page*P*1000 + 2*P/8*0.9*1000; test.lanePool = null; test.level = (test.level || 0) + page; test.tempoK = Math.max(0.6, (test.tempoK || 1)*0.9); test.tempoUps = (test.tempoUps || 0) + 1; if(test.tempoUps >= 4) objDone('tempo'); test.pat = {}; test.page = -1;
       popUp(fill(T.pTempo || 'TEMPO {p}%', {p: Math.round(100/test.tempoK)})); return; }
     if(!test.lanePool) laneEls(); if(page !== test.page){ test.page = page; $('plg').textContent = T.laneLegend || ''; } laneScroll(tt, sd);
-    test.hr = Math.max(110, (test.hr || 110) - dt*1.2); rFace(); const hb = $('pheart'); hb.textContent = '❤️ ' + Math.round(test.hr) + ' BPM'; hb.style.animationDuration = (60/test.hr) + 's';
-    hb.style.color = 'hsl(' + Math.round(140 - 140*(test.hr - 110)/90) + ',80%,' + (test.hr > 165 ? 45 : 35) + '%)';
+    test.hr = Math.max(110, (test.hr || 110) - dt*1.2); rFace(); const hb = $('pheart'); tx(hb, '❤️ ' + Math.round(test.hr) + ' BPM'); cs(hb, 'animationDuration', (60/Math.round(test.hr)).toFixed(2) + 's');
+    const hc = 'hsl(' + Math.round(140 - 140*(test.hr - 110)/90) + ',80%,' + (test.hr > 165 ? 45 : 35) + '%)'; cs(hb, 'color', hc);
     
     // cases ratées (passées sans appui)
     const idx = Math.round(tt/sd) - 1; if(idx >= 0 && !VID){ const n = lanePat(Math.floor(idx/8))[idx % 8]; if(n && !n.done && tt - LAT - idx*sd > 0.16){ n.done = true; test.perfRow = 0; test.rq = (test.rq ?? 0.6)*0.75; heart(9); popUp(T.pMiss || 'MISS', 0, true); rFace('ouch', 800); n.res = 0; const el = document.querySelector('#ptrack .pk[data-x="' + idx + '"]'); if(el) el.className = 'pk m'; } }
-    const rq = test.rq ?? 0.6, r = $('prate'); r.textContent = (T.uPump || "U foilin'") + ' ' + (rq >= 0.85 ? (T.rCool || 'COOL') : rq >= 0.55 ? (T.rGood || 'GOOD') : rq >= 0.3 ? (T.rMeh || 'BAD') : (T.rBad || 'AWFUL')); r.className = 'prate ' + (rq >= 0.85 ? 'c' : rq >= 0.55 ? 'g' : rq >= 0.3 ? 'm' : 'x'); }
-  $('nspd').textContent = Math.round(v*3.6); $('garc').setAttribute('d', arcPath(0, Math.max(0.005, Math.min(1, v*3.6/GMAX)))); $('garc').style.stroke = ride < .35 ? '#ef4444' : ride < .7 ? '#fbbf24' : '#22d3ee';
+    const rq = test.rq ?? 0.6, r = $('prate'), rt = (T.uPump || "U foilin'") + ' ' + (rq >= 0.85 ? (T.rCool || 'COOL') : rq >= 0.55 ? (T.rGood || 'GOOD') : rq >= 0.3 ? (T.rMeh || 'BAD') : (T.rBad || 'AWFUL')); tx(r, rt); at(r, 'class', 'prate ' + (rq >= 0.85 ? 'c' : rq >= 0.55 ? 'g' : rq >= 0.3 ? 'm' : 'x')); }
+  const kmh = Math.round(v*3.6); if(h10){ tx($('nspd'), String(kmh)); at($('garc'), 'd', arcPath(0, Math.max(0.005, Math.min(1, v*3.6/GMAX)))); } cs($('garc'), 'stroke', ride < .35 ? '#ef4444' : ride < .7 ? '#fbbf24' : '#22d3ee');
   // HUD : vitesse (rouge près du décrochage) + énergie pour pumper
-  const kmh = Math.round(v*3.6); $('tspd').textContent = kmh + ' km/h'; $('tspd').style.color = ride < .35 ? '#fca5a5' : ride < .7 ? '#fde68a' : '#86efac';
-  $('tsta').style.width = test.sta + '%'; $('tsta').classList.toggle('low', test.sta < 25);
+  if(h10) tx($('tspd'), kmh + ' km/h'); cs($('tspd'), 'color', ride < .35 ? '#fca5a5' : ride < .7 ? '#fde68a' : '#86efac');
+  cs($('tsta'), 'width', Math.round(test.sta) + '%'); $('tsta').classList.toggle('low', test.sta < 25);
   // 💪 quand pumper : la vitesse approche du décrochage → le bouton clignote et un gros « PUMP ! » apparaît au-dessus du rider
-  const need = test.manual && (ride < 0.5 || test.pumpUp || test.speedUp) && !test.done; $('tp').classList.toggle('need', need); $('pcue').classList.toggle('on', need);
-  $('pcue').textContent = test.pumpUp ? (TOUCH ? (T.pumpUpTap || '👆 TAPE POUR PUMPER !') : (T.pumpUpKey || '␣ ESPACE POUR PUMPER !')) : test.speedUp ? fill(T.speedUpCue || '💪 {v} km/h', {v: Math.round(test.speedUp.target*3.6)}) : test.sta < test.pumpCost ? (T.noEnergy || '😮‍💨') : (T.pumpNow || '💪 PUMP !');
+  const need = !!(test.manual && (ride < 0.5 || test.pumpUp || test.speedUp) && !test.done); $('tp').classList.toggle('need', need); $('pcue').classList.toggle('on', need);
+  if(need) tx($('pcue'), test.pumpUp ? (TOUCH ? (T.pumpUpTap || '👆 TAPE POUR PUMPER !') : (T.pumpUpKey || '␣ ESPACE POUR PUMPER !')) : test.speedUp ? fill(T.speedUpCue || '💪 {v} km/h', {v: Math.round(test.speedUp.target*3.6)}) : test.sta < test.pumpCost ? (T.noEnergy || '😮‍💨') : (T.pumpNow || '💪 PUMP !'));
   if(test.manual && !test.mt0) test.mt0 = now;   // le chrono démarre à la première action
   // 💥 ponton (retour Paul : « il doit chuter s'il touche le ponton ») : platelage 3,2 m de large de z = −1,2 à 28,8 m, + marge planche/aile
   const crash = Math.abs(test.x - RUN_X) < 0.42 + 0.45 && test.z > -1.2 - 0.45 && test.z < 2.6 + 1.1 + 0.45;   // 🪜 la Piouz (planche + échelles + roues), plus le long ponton de 30 m
@@ -3325,7 +3332,7 @@ function endCard(title){ $('ntime').classList.add('hide'); gc('fin/' + MODE); $(
   $('endc').classList.remove('hide'); $('nfs').classList.add('hide'); }
 function sessionTick(now, el){
   const air = test.manual && test.mt0 ? (now - test.mt0)/1000 : 0, left = Math.max(0, TEST.dur - air);
-  const ntEl = $('ntime'); if(ntEl){ ntEl.textContent = Math.floor(left/60) + ':' + String(Math.floor(left % 60)).padStart(2, '0'); ntEl.classList.toggle('low', test.manual && left < 10); }
+  const ntEl = $('ntime'); if(ntEl){ tx(ntEl, Math.floor(left/60) + ':' + String(Math.floor(left % 60)).padStart(2, '0')); ntEl.classList.toggle('low', test.manual && left < 10); }
   if(!((test.manual && air >= TEST.dur) || (!test.manual && el > 25))) return false;
   test.done = true; if(test.manual) lbSet('dock-carnon', '1');   /* une partie terminée ouvre Carnon */
   if(TOUCH && innerHeight <= 500) $('ofeed').innerHTML = ''; ['good', 'shore', 'slow', 'foot'].forEach(id => $(id) && $(id).classList.remove('on')); $('pad').classList.add('hide'); keys.l = keys.r = keys.f = false; ['tl', 'tr', 'tp', 'thint', 'thud'].forEach(id => $(id).classList.add('hide2')); $('pcue').classList.remove('on'); $('plane').classList.add('hide'); $('vig').style.opacity = 0; $('slow').classList.remove('on'); $('foot').classList.remove('on'); $('td').classList.remove('on', 'need');
@@ -3461,7 +3468,7 @@ BLOOM.render = () => { gl.getDrawingBufferSize(BLOOM.v); if(BLOOM.v.x !== BLOOM.
 if(DOCK_DBG){ window.__BLOOM = BLOOM; BLOOM.L = LINU; }
 render(false);
 { let go = false; const ready = () => { if(go) return; go = true;
-    Promise.race([ENV.ready, new Promise(r => setTimeout(r, 1500))]).then(() => { if(BOOT.bar) BOOT.bar.style.width = Math.max(BOOT.pc, 88) + '%'; return gl.compileAsync ? gl.compileAsync(scene, cam) : 0; }).catch(() => {}).then(() => { if(BOOT.bar) BOOT.bar.style.width = '100%'; requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(BOOT.fin, 200))); }); };
+    Promise.race([ENV.ready, new Promise(r => setTimeout(r, 1500))]).then(() => { if(BOOT.bar) BOOT.bar.style.width = Math.max(BOOT.pc, 88) + '%'; return gl.compileAsync ? gl.compileAsync(scene, cam) : 0; }).catch(() => {}).then(() => { if(BOOT.bar) BOOT.bar.style.width = '100%'; chauffe(); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(BOOT.fin, 200))); }); };
   requestAnimationFrame(() => requestAnimationFrame(ready)); setTimeout(BOOT.fin, 16000); }
 const clock = new THREE.Clock();
 /* 🔍 garage : une vignette montre l'aile vue de dessus ; un clic l'agrandit en grand et le foil complet passe dans la vignette (et inversement) */
