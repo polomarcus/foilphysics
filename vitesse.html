@@ -520,7 +520,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
 <link rel="preload" href="assets/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css?v=20261228a">
-<link rel="stylesheet" href="pages.css?v=20261229d">
+<link rel="stylesheet" href="pages.css?v=20261229e">
 <script type="importmap">{"imports":{"three":"/assets/three/three.module.min.js","three/addons/":"/assets/three/jsm/"}}</script>
 <script>window.PIN_COL = ['#ff8a55', '#7fd0ff', '#ffe066', '#8ff0b0', '#e3a6ff', '#ff9ec4', '#5fe3d0', '#ffffff'];</script>
 </head>
@@ -2237,7 +2237,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
               + '<div class="pin-tblw"><table class="pin-tbl'+(S.pins.length < 2 ? ' one' : '')+'"><caption class="vh">'+t('Comparaison des ailes épinglées','Pinned wings compared')+'</caption><thead><tr><td></td>'
               + ord.map(i => { const q = S.pins[i], f = K.info(q.b, q.S, q.n), L = window.foilLink && window.foilLink(q.n, K.page);
                   const nm = L ? '<a href="'+L.u+'" target="_blank" rel="noopener" data-w="'+q.n+'">'+q.n.replace(/ (\S+)$/, '&nbsp;$1')+window.wlTail(L)+'</a>' : q.n;
-                  return '<th scope="col" style="'+(f.zc ? 'border-top:4px solid '+f.zc+';' : '')+(f.col ? 'box-shadow:inset 0 0 0 2px '+f.col+';' : '')+'"><button type="button" class="pin-x" data-pin="'+i+'" aria-label="'+t('Retirer de la comparaison','Remove from comparison')+'">×</button><span class="pin-n" style="background:'+window.PIN_COL[i % 8]+'">'+(i + 1)+'</span>'+nm+'</th>'; }).join('')+'</tr></thead><tbody>'
+                  return '<th scope="col" style="border-top:4px solid '+(S.pins.length > 1 ? window.PIN_COL[i % 8] : f.zc || 'transparent')+';'+(f.col && S.pins.length < 2 ? 'box-shadow:inset 0 0 0 2px '+f.col+';' : '')+'"><button type="button" class="pin-x" data-pin="'+i+'" aria-label="'+t('Retirer de la comparaison','Remove from comparison')+'">×</button><span class="pin-n" style="background:'+window.PIN_COL[i % 8]+'">'+(i + 1)+'</span>'+nm+'</th>'; }).join('')+'</tr></thead><tbody>'
               + '<tr class="pin-3d"><th scope="row">'+t('Forme','Shape')+'<small>'+t('même échelle','same scale')+'</small></th>'+ord.map(i => { const q = S.pins[i]; return '<td><canvas class="w3d" role="img" data-b="'+q.b+'" data-s="'+q.S+'" data-n="'+q.n.replace(/"/g, '')+'" aria-label="'+t('Forme de l\'aile','Wing shape')+' '+q.n.replace(/"/g, '')+'"></canvas></td>'; }).join('')+'</tr>'
               + F[0].map((r0, j) => '<tr><th scope="row">'+r0.k+'</th>'+ord.map(i => cell(F[i][j], j)).join('')+'</tr>').join('')
               + '<tr><th scope="row"></th>'+ord.map(i => { const q = S.pins[i]; return '<td>'+(K.canTry(q.b, q.S) ? (K.slots || [['', t('l\'essayer','try it')]]).map(([sl, lab]) => '<button type="button" class="pin-try" data-try-pin="'+i+'" data-slot="'+sl+'">▶ '+lab+'</button>').join('') : '')+'</td>'; }).join('')+'</tr>'
@@ -2455,6 +2455,6 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
 })();
 </script>
 <script src="site.js?v=20261229b"></script>
-<script type="module" src="pages3d.js?v=20261229d"></script>
+<script type="module" src="pages3d.js?v=20261229e"></script>
 </body>
 </html>
