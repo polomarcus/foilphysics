@@ -1,6 +1,6 @@
 /* FABRIQUÉ par tools/rider3d.py à partir de dock.html : ne pas modifier à la main. Le rider du jeu, pour l'accueil et les pages. */
 import * as THREE from 'three';
-import {attachSkin, setLow} from './dock-corps.js?v=20261226a';
+import {attachSkin, setLow} from './dock-corps.js?v=20261228r';
 function makeHuman(tenue){
   const g = new THREE.Group(), torso = new THREE.Group(), head = new THREE.Group(); g.add(torso, head);
   const limb = (L1, L2) => { const a = new THREE.Group(), b = new THREE.Group(), e = new THREE.Group(); g.add(a); a.add(b); b.position.y = -L1; b.add(e); e.position.y = -L2; return {a, b, e, L1, L2}; };
@@ -34,7 +34,7 @@ const PIOUZ_TX = (() => { const c = document.createElement('canvas'); c.width = 
   x.font = '800 44px system-ui, -apple-system, Segoe UI, sans-serif'; x.fillStyle = '#7dd3fc'; x.fillText('piouz.org', 256, 200);
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; tx.premultiplyAlpha = false; return tx; })();
 /* back : angle du centre du lettrage autour du buste (0 = plein dos). Le rider se tient de biais sur sa planche : on décale vers la partie du dos que voit la caméra de jeu */
-const piouzFit = back => ({top: '#1d212b', leg: '#565e6b', acc: '#16aace', skin: '#dc9c72', shoe: '#e6e9ec', hat: '#f1f3f5', hair: '#a9803f', eye: '#5d8ea6', beard: 0.50, mane: true, helmet: true, back, backTex: PIOUZ_TX});
+const piouzFit = back => ({top: '#252d3b', leg: '#5b6472', acc: '#16aace', skin: '#dc9c72', shoe: '#39414e', hat: '#f1f3f5', hair: '#a9803f', eye: '#5d8ea6', beard: 0.20, mane: true, helmet: true, back, backTex: PIOUZ_TX});
 export function makeRider({mob = false} = {}){ setLow(mob); const RID = makeHuman(piouzFit(0.4));
 let LIFT_S = 0;  /* extension du pump lissée : fait monter les bras façon dunk */
 let TURN_S = 0;  /* bascule d'un virage à l'autre, lissée : vitesse de changement de gîte, + vers les talons, − vers les orteils */

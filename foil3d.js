@@ -73,13 +73,14 @@ export function makeSea(cv, {small = false} = {}){
   /* particules en suspension */
   const N = small ? 160 : 320, pp = new Float32Array(N*3); for(let i = 0; i < N; i++) pp.set([(Math.random() - 0.5)*12, (Math.random() - 0.5)*6, (Math.random() - 0.7)*9], i*3); const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
   const dust = new THREE.Points(pg, new THREE.PointsMaterial({color: '#bfe9ff', size: 0.014, transparent: true, opacity: 0.55, depthWrite: false})); sc.add(dust);
-  const S = {gl, sc, cam, U, sun, small, W: 1, H: 1, dust, sx: 0, sy: 0, look: V3(0, 0, 0)};
+  const S = {gl, sc, cam, U, sun, small, gold: {value: 1}, W: 1, H: 1, dust, sx: 0, sy: 0, look: V3(0, 0, 0)};
   S.size = () => { const w = cv.clientWidth, h = cv.clientHeight; if(!w || !h || (w === S.W && h === S.H)) return; S.W = w; S.H = h; gl.setPixelRatio(Math.min(devicePixelRatio || 1, w < 700 ? 1.75 : 1.5)); gl.setSize(w, h, false); U.uAsp.value = w/h; };
   S.tall = () => S.W/S.H < 0.85;
   S.frame = () => { cam.aspect = S.W/S.H; cam.setViewOffset(S.W, S.H, -S.sx*S.W, S.sy*S.H, S.W, S.H); cam.lookAt(S.look); cam.updateMatrixWorld(); };
   /* recul selon la forme de l'écran : une aile tient en largeur sur un téléphone debout */
   S.zoom = free => { const a = S.W/S.H; return free ? 1.1 : S.tall() ? clamp(0.86/a, 1.2, 1.95)*(S.H < 740 ? 1.42 : 1) : a < 1.3 ? 1.12 : 1; };
-  S.draw = t => { T.value = CALM ? 12 : t; WET.value = 1 - U.uAir.value*0.999; dust.visible = U.uAir.value < 0.5 && U.uLine.value > 1; if(!CALM) dust.position.y = (t*0.03) % 1; S.frame(); fill.position.copy(cam.position); fill.target.position.copy(S.look); gl.render(sc, cam); };
+  /* gold : le rider est éclairé par le couchant au-dessus de l'eau, par le bleu quand la surface passe au-dessus de lui */
+  S.draw = t => { T.value = CALM ? 12 : t; S.gold.value = U.uAir.value > 0.5 ? 1 : 1 - ease(clamp((U.uLine.value - 0.55)/0.4)); WET.value = 1 - U.uAir.value*0.999; dust.visible = U.uAir.value < 0.5 && U.uLine.value > 1; if(!CALM) dust.position.y = (t*0.03) % 1; S.frame(); fill.position.copy(cam.position); fill.target.position.copy(S.look); gl.render(sc, cam); };
   /* niveau de l'eau à l'écran pour une surface à la hauteur y du décor, et l'inverse (pour savoir ce qui est mouillé) */
   S.lineAt = y => 1 - S.at(V3(0, y, 0))[1]/S.H; S.line = v => { U.uLine.value = v; const a = S.lineAt(0), b = S.lineAt(1); SURF.value = v > 1.05 ? 99 : v < 0 ? -99 : (v - a)/(b - a); };
   /* position à l'écran d'un point 3D (pixels du canevas), et rectangle d'un objet */
@@ -100,13 +101,14 @@ const gearOf = (S, w, stab, flat) => { const g = new THREE.Group(), G = makeGear
 const OUT = {board: [0, 0.3, 0], mast: [0, 0.06, 0], hard: [0, -0.1, 0], wing: [0, -0.12, -0.42], stab: [0, -0.06, 0.34]};
 export const explode = (G, e) => { for(const k in OUT) G[k].position.set(...G.home[k].toArray().map((v, i) => v + OUT[k][i]*e)); };
 
+const golden = S => { const R = makeRider({mob: S.small}); R.g.traverse(o => { const u = o.material && o.material.userData.U; if(u) u.uGold = S.gold; }); return R; };
 export const SCENES = {
   /* vue de coupe : la planche et le rider au sec, l'aile dans l'eau. carve : il enchaîne les virages */
-  coupe(S, w, {carve = false, stab = 150} = {}){ const {g, G} = gearOf(S, w, stab, S.flat || (S.flat = {value: 0})), piv = new THREE.Group(), R = makeRider({mob: S.small}); g.add(R.g); piv.add(g);
+  coupe(S, w, {carve = false, stab = 150} = {}){ const {g, G} = gearOf(S, w, stab, S.flat || (S.flat = {value: 0})), piv = new THREE.Group(), R = golden(S); g.add(R.g); piv.add(g);
     return {g: piv, G, R, w, surf: 0, cam: carve ? [[2.0, 0.3, -4.6], [0, 0.62, 0], 33] : [[3.6, 0.32, -4.2], [0, 0.66, 0], 33], sx: 0.21, sy: 0.05, up: t => { const s = t*1.25, r = carve ? 0.66*Math.sin(s + 0.5*Math.sin(2*s)*0.6) : 0; R.move(t, carve ? r/0.66*0.9 : 0); g.position.set(0, 0, 0); piv.rotation.set(0, (carve ? 0.45*Math.cos(s) : 0.1*Math.sin(t*0.4)), r, 'YXZ'); piv.position.set(carve ? 0.3*Math.sin(s) : 0, 0.3 + (carve ? -0.04 : 0.05*Math.cos(t*5.236)), 0); }}; },
   /* le carve : de grands virages couchés, face à nous. steer(x) : la souris ou le doigt choisit où aller (x de -1 à 1 à l'écran), sinon il enchaîne tout seul.
      L'accélération sur le côté donne l'angle, comme en vrai ; les deux bouts d'aile laissent un ruban dans l'eau, et ça gicle dehors quand ça penche */
-  virage(S, w){ const {g, G} = gearOf(S, w, 100, S.flat || (S.flat = {value: 0})), piv = new THREE.Group(), all = new THREE.Group(), R = makeRider({mob: S.small}); g.add(R.g); piv.add(g); all.add(piv);
+  virage(S, w){ const {g, G} = gearOf(S, w, 100, S.flat || (S.flat = {value: 0})), piv = new THREE.Group(), all = new THREE.Group(), R = golden(S); g.add(R.g); piv.add(g); all.add(piv);
     const N = 420, pp = new Float32Array(N*3).fill(-99), vel = Array.from({length: N}, () => [0, 0, 0]), pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pp, 3)); let ip = 0, due = 0;
     const drops = new THREE.Points(pg, new THREE.ShaderMaterial({transparent: true, depthWrite: false, uniforms: {uH: {value: 700}}, vertexShader: 'uniform float uH; varying float vS; void main(){ vec4 q = modelViewMatrix*vec4(position, 1.); vS = fract(position.x*37.7 + position.z*11.3); gl_Position = projectionMatrix*q; gl_PointSize = uH*(.014 + .02*fract(float(gl_VertexID)*.618))/-q.z*1.6; }', fragmentShader: 'void main(){ float d = length(gl_PointCoord - .5); if(d > .5) discard; gl_FragColor = vec4(mix(vec3(1.), vec3(.55, .82, .98), smoothstep(.2, .5, d)), .92); }'})); drops.frustumCulled = false; all.add(drops);
     const RZ = {value: new THREE.Vector2(1, 1)}, tr = [-1, 1].map(() => { const m = ribbon(64, '#d6f3ff'); Object.assign(m.material.uniforms, {uLine: S.U.uLine, uT: S.U.uT, uAsp: S.U.uAsp, uAmp: S.U.uAmp, uR: RZ}); m.material.fragmentShader = 'varying float vA; uniform vec3 c; uniform float uLine, uT, uAsp, uAmp; uniform vec2 uR; void main(){ float x = (gl_FragCoord.x/uR.x*2. - 1.)*uAsp, q = min(uLine, 1. - uLine), l = uLine + uAmp*(sin(x*3. + uT*1.7)*.008 + sin(x*7.3 - uT*2.6)*.004)*smoothstep(-.02, .06, q); if(gl_FragCoord.y/uR.y > l - .012) discard; gl_FragColor = vec4(c*vA*.75, 1.); }'; all.add(m); return m; });
