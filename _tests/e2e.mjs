@@ -761,6 +761,37 @@ test('rider : enchaîner les carves tourne vraiment et rapporte des points', asy
   await done(ctx, page);
 });
 
+/* ---------- Carnon, deuxième spot (dock-carnon.js) ---------- */
+test('Carnon verrouillé : sans score enregistré, la carte dit comment l\'ouvrir et rien n\'est chargé', async () => {
+  const ctx = await newCtx('carnon-ferme', { width: 844, height: 390 }, false, true), page = await ctx.newPage(), vus = []; page.on('request', r => { if (/dock-carnon/.test(r.url())) vus.push(r.url()); });
+  await open(page, { lang: 'fr', mode: 'carve' }); await page.locator('#spotb').click(); await page.waitForSelector('#spick:not(.hide)');
+  assert(await page.locator('#spcar').getAttribute('aria-disabled') === 'true' && /score au classement/.test(await page.locator('#spcar').textContent()), 'le cadenas n\'explique pas comment ouvrir le spot');
+  await page.locator('#spcar').click({ force: true }); await page.waitForTimeout(600); assert(!await page.evaluate(() => !!window.__spot()) && !vus.length, 'le spot s\'ouvre ou se charge alors qu\'il est verrouillé : ' + vus);
+  await clickable(page, ['#spmag', '#spx'], 'choix du spot', 2); await page.keyboard.press('Escape'); assert(await page.evaluate(() => document.getElementById('spick').classList.contains('hide')), 'Échap ne ferme pas le choix du spot');
+  await done(ctx, page);
+});
+test('Carnon débloqué : partie en solo hors classement, choc sur la digue, puis retour à Maguelone', async () => {
+  const ctx = await newCtx('carnon', { width: 900, height: 600 }), page = await ctx.newPage(), envois = []; await ctx.addInitScript(() => { try { localStorage.setItem('dock-lb-pseudo', '@essai'); } catch (e) {} }); page.on('request', r => { if (r.method() === 'POST' || /\/ticket|\/start/.test(r.url())) envois.push(r.method() + ' ' + r.url()); });
+  await open(page, { lang: 'fr', mode: 'carve' }); const avant = await page.evaluate(() => { const s = window.__scene.children.length, F = window.__FISH; return JSON.stringify([s, F.bx, F.bz, F.hx, F.hz]); });
+  await page.locator('#spotb').click(); await page.locator('#spcar').click(); await page.waitForFunction(() => window.__spot(), null, { timeout: 30000 });
+  assert(await page.evaluate(() => getComputedStyle(document.getElementById('duob')).display === 'none'), 'le multijoueur reste proposé à Carnon');
+  /* départ, objets et passage vers le large : jamais à portée des rochers ni de la ligne du pêcheur */
+  const pres = await page.evaluate(() => { const S = window.__spot(), F = window.__FISH, W = window.__dockSRC().SRC, bad = []; const lg = (x, z) => { const ux = F.hx - F.bx, uz = F.hz - F.bz, k = Math.max(0, Math.min(1, ((x - F.bx) * ux + (z - F.bz) * uz) / (ux * ux + uz * uz))); return Math.hypot(x - F.bx - ux * k, z - F.bz - uz * k); };
+    for (const x of [-40, -20, -0.9, 20, 40]) for (let z = 3; z > -180; z -= 3) if (S.rock(x, z) < 12 || lg(x, z) < 12) bad.push([x, z]); for (const [x, z] of [W.b, W.lost]) if (S.rock(x, z) < 12 || S.d(x, z) < 12 || lg(x, z) < 6) bad.push([x, z]); if (S.d(-0.9, 2.6) < 30) bad.push('départ trop près du sable'); return bad; });
+  assert(!pres.length, 'obstacle à portée du départ ou de la sortie : ' + JSON.stringify(pres.slice(0, 6)));
+  await page.locator('#test').click(); await page.waitForFunction(() => window.__dockTest() && window.__dockTest().takeoff, null, { timeout: 20000 });
+  assert(await page.evaluate(() => { const t = window.__dockTest(); return !t.defi && !t.lb && !t.duo && !window.__dockDEFI(); }), 'la partie à Carnon est comptée dans le défi');
+  const sortie = await page.evaluate(() => { const t = window.__dockTest(); t.lastFall = ''; for (let z = -6; z > -150; z -= 6) { window.__dockFly(-0.9, z, 0); window.__dockStep(1, 16); if (t.lastFall) return t.lastFall + ' à z = ' + z; } return ''; }); assert(!sortie, 'chute en sortant tout droit entre les digues : ' + sortie);
+  /* tout droit dans chaque digue, depuis le large puis depuis la baie */
+  for (const [x, z, h] of [[-110, -84, Math.PI], [130, -84, Math.PI], [100, -56, 0]]) { const c = await page.evaluate(([x, z, h]) => { const t = window.__dockTest(); t.swim = t.crashA = null; t.lastFall = ''; const n = t.falls; window.__dockFly(x, z, h); for (let i = 0; i < 120 && !t.lastFall; i++) { t.v = Math.max(t.v, t.vl * 1.4); t.h = h; window.__dockStep(1, 33); } return [t.lastFall, t.falls - n, +window.__spot().rock(t.x, t.z).toFixed(1)]; }, [x, z, h]);
+    assert(c[0] === 'rock' && c[1] === 1, 'pas de chute contre la digue en ' + [x, z] + ' : ' + JSON.stringify(c)); }
+  await page.evaluate(() => { const t = window.__dockTest(); t.swim = t.crashA = null; window.__dockFly(0, -120, 0.4); const now = performance.now(); Object.assign(t, { manual: true, mt0: now - 121000, score: 41000 }); }); await page.waitForSelector('#endc:not(.hide)', { timeout: 30000 });
+  assert(!await page.locator('#elb .emini, #elb .eform').count() && !envois.length, 'un score de Carnon part au classement : ' + envois); const rec = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('dock-best') || '{}'))); assert(rec.length === 1 && / @carnon$/.test(rec[0]), 'le record de Carnon écrase celui de Maguelone : ' + rec);
+  await page.locator('#emenu').click(); await page.locator('#spotb').click(); await page.locator('#spmag').click(); await page.waitForFunction(() => !window.__spot());
+  const apres = await page.evaluate(() => { const s = window.__scene.children.length, F = window.__FISH; return JSON.stringify([s, F.bx, F.bz, F.hx, F.hz]); }); assert(apres === avant, 'Maguelone n\'est pas remis comme avant : ' + avant + ' puis ' + apres);
+  await page.evaluate(() => window.__dockDefiStart()); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.defi; }, null, { timeout: 20000 }); await done(ctx, page);
+});
+
 /* ---------- les autres pages du simulateur, dans chaque langue ---------- */
 test('autres pages : langue du navigateur à la 1re visite, menu qui ne cache pas le titre sur téléphone couché, sections au clavier', async () => {
   for (const [locale, att] of [['fr-FR', 'fr'], ['en-GB', 'en'], ['es-ES', 'es'], ['it-IT', 'it'], ['de-DE', 'en']]) { const c = await browser.newContext({ locale, viewport: { width: 812, height: 375 } }); await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort());

@@ -44,6 +44,7 @@ const dash = f => read(f).split('\n').map((l, i) => l.includes('—') ? f + ':' 
 check('aucun tiret cadratin dans dock.html et dock-i18n.js', !dash('dock.html').length && !dash('dock-i18n.js').length, dash('dock.html').concat(dash('dock-i18n.js')).join('\n'));
 
 const e19 = syntax('dock-duo.js', read('dock-duo.js')); check('dock-duo.js : JavaScript valide, sans tiret cadratin', !e19 && !read('dock-duo.js').includes('\u2014'), e19);
+const e20 = syntax('dock-carnon.js', read('dock-carnon.js')); check('dock-carnon.js : JavaScript valide, sans tiret cadratin, chargé seulement à la demande', !e20 && !read('dock-carnon.js').includes('\u2014') && !/modulepreload[^>]+dock-carnon/.test(html), e20);
 /* 4. cache-buster : sans ?v=, les navigateurs gardent l'ancien dock-i18n.js après une mise en ligne */
 check('dock.html charge dock-i18n.js avec un cache-buster ?v=', /<script[^>]+src="dock-i18n\.js\?v=[0-9]{8}[a-z]*"/.test(html));
 
