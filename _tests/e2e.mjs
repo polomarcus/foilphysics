@@ -808,6 +808,12 @@ test('rider : départ de l\'échelle Piouz accroupi, mains sur la planche, puis 
 });
 
 /* ---------- les autres pages du simulateur, dans chaque langue ---------- */
+test('autres pages, Vitesse : le texte sur l\'allongement dit la même chose que le calcul (4 langues)', async () => {
+  for (const [f, locale] of [['vitesse', 'fr-FR'], ['en/speed', 'en-GB'], ['es/velocidad', 'es-ES'], ['it/velocita', 'it-IT']]) { const c = await browser.newContext({ locale }); await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort()); const p = await c.newPage(); await p.goto(SITE + '/' + f + '.html'); await p.waitForFunction(() => !!window.vPower, null, { timeout: 15000 });
+    const r = await p.evaluate(() => { const V = (b, S, P) => { const w = window.vPower(b, S, 75, 0.02, 1); let a = 3, c = 18; for (let i = 0; i < 40; i++) { const v = (a + c) / 2; w(v) < P ? a = v : c = v; } return a * 3.6; }, AR = (n, S, P) => V(Math.sqrt(n * S), S, P);
+      const el = document.querySelector('[data-i18n="vd-ar"]'); return { d800: AR(14, 750, 800) - AR(8, 750, 800), surf: AR(11, 750, 800) - AR(11, 1500, 800), d600: AR(14, 750, 600) - AR(8, 750, 600), txt: el ? el.textContent : '' }; });
+    assert(Math.abs(r.d800 - 2.5) < 0.3 && Math.abs(r.surf - 2.5) < 0.4 && Math.abs(r.d600 - 3) < 0.3, f + ' : le calcul ne donne plus les chiffres du texte ' + JSON.stringify(r)); assert(/\+2[.,]5\s?km\/h/.test(r.txt) && /\+3\s?km\/h/.test(r.txt), f + ' : texte pas à jour : ' + r.txt.slice(0, 200)); await c.close(); }
+});
 test('autres pages : langue du navigateur à la 1re visite, menu qui ne cache pas le titre sur téléphone couché, sections au clavier', async () => {
   for (const [locale, att] of [['fr-FR', 'fr'], ['en-GB', 'en'], ['es-ES', 'es'], ['it-IT', 'it'], ['de-DE', 'en']]) { const c = await browser.newContext({ locale, viewport: { width: 812, height: 375 } }); await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort());
     for (const f of ['carve', 'vitesse']) { const p = await c.newPage(); await p.goto(SITE + '/' + f + '.html'); await p.waitForFunction(l => document.documentElement.lang === l, att, { timeout: 10000 }).catch(() => { throw new Error(f + ' en ' + locale + ' : langue inattendue'); });
