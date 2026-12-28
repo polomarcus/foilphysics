@@ -1027,6 +1027,21 @@ test('échelle Piouz : trois supports, comme la vraie (avant, milieu, arrière),
     const coupe = y => { const Z = []; for (const T of V) { if (T.some(q => q[0] < 0.24 || q[0] > 0.37)) continue; for (let k = 0; k < 3; k++) { const a = T[k], b = T[(k + 1) % 3]; if ((a[1] - y) * (b[1] - y) < 0) Z.push(a[2] + (b[2] - a[2]) * (y - a[1]) / (b[1] - a[1])); } } Z.sort((a, b) => a - b); return Z.filter((z, i) => !i || z - Z[i - 1] > 0.12).length; }; return { bas: coupe(-0.7), haut: coupe(0.5) }; });
   assert(r.bas === 3 && r.haut === 1, 'supports sous le plateau, montants au-dessus : ' + JSON.stringify(r)); await done(ctx, page);
 });
+test('fluidité : en vol stable « PUMP ! » ne clignote pas, les chiffres changent 12 fois par seconde au plus, rien ne bouge la mise en page', async () => {
+  const ctx = await newCtx('fluide-hud', { width: 844, height: 390 }, false, true), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' });
+  await page.evaluate(() => window.__dockDefiStart()); await page.waitForFunction(() => window.__dockTest() && window.__dockTest().fN !== undefined, null, { timeout: 20000 });
+  const r = await page.evaluate(async () => { const $ = id => document.getElementById(id), N = {}, t = window.__dockTest(); window.__dockFly(0, -70, 0); const tenir = setInterval(() => { if (t.z < -160 || Math.abs(t.x) > 60) { t.x = 0; t.z = -70; } t.v = t.vl * 1.5; }, 8); await new Promise(k => setTimeout(k, 600));
+    const mo = new MutationObserver(L => L.forEach(m => { const e = m.target.id ? m.target : m.target.parentElement, k = (e && e.id) + ' ' + (m.attributeName || 'texte'); N[k] = (N[k] || 0) + 1; })); ['tp', 'pcue', 'nscore', 'nmult', 'ntrend', 'nspd', 'tspd', 'ntime'].forEach(id => mo.observe($(id), { attributes: true, childList: true, characterData: true, subtree: true }));
+    const s0 = t.fN; await new Promise(k => { const f = () => t.fN - s0 > 2000 ? k() : requestAnimationFrame(f); f(); }); clearInterval(tenir); mo.disconnect();
+    return { N, s: (t.fN - s0) / 1000, need: $('tp').classList.contains('need'), bas: $('mboard').style.bottom, tf: $('mboard').style.transform }; });
+  assert(!r.need && (r.N['tp class'] || 0) <= 2 && (r.N['pcue class'] || 0) <= 2, '« PUMP ! » clignote : ' + JSON.stringify(r)); for (const k of ['nscore', 'nspd', 'tspd', 'ntrend']) assert((r.N[k + ' texte'] || 0) <= 12 * r.s + 3, k + ' écrit trop souvent : ' + JSON.stringify(r)); assert(!r.bas && /translateY/.test(r.tf), 'jauge du mât : ' + JSON.stringify(r)); await done(ctx, page);
+});
+test('fluidité : le premier départ ne fabrique aucun programme graphique (tout est prêt derrière l\'écran de chargement)', async () => {
+  const ctx = await newCtx('fluide-depart', { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' }); await page.waitForTimeout(800);
+  const lire = () => page.evaluate(() => ({ p: window.__gl.info.programs.length, g: window.__gl.info.memory.geometries, nage: window.__scene.children.filter(o => o.visible).length })), a = await lire(); await page.evaluate(() => window.__dockDefiStart());
+  await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.fN !== undefined && t.takeoff && t.fN - t.takeoff.t0 > 1500; }, null, { timeout: 30000 }); const b = await lire(); console.log('      programmes ' + a.p + ' -> ' + b.p + ', formes ' + a.g + ' -> ' + b.g);
+  assert(b.p === a.p, 'programmes fabriqués au départ : ' + a.p + ' -> ' + b.p); assert(b.g - a.g <= 15, 'formes envoyées au départ : ' + a.g + ' -> ' + b.g); await done(ctx, page);
+});
 test('Carnon avec un serveur multijoueur qui ne le connaît pas : solo', async () => {
   const ctx = await newCtx('carnon-vieux', { width: 900, height: 600 }), page = await ctx.newPage(), moi = 'vieux.serveur'; ctx.panneVoulue = /WebSocket|establish a connection to the server at ws:/;   /* le site local répond 404 à /c, comme l'ancien serveur (Firefox le dit avec sa propre phrase) */
   await ctx.addInitScript(p => { try { localStorage.setItem('dock-lb-pseudo', p); localStorage.setItem('dock-duo-vu', '1'); } catch (e) {} }, moi);
