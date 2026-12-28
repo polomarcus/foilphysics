@@ -133,7 +133,8 @@ body.duo.playing:not(.duofin) .duoe,body.duo.playing:not(.duofin) .duos{display:
   /* ---------- affichage lissé ---------- */
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), lp = (a, b, k) => a + (b - a)*k;
   function show(p, time, dt){ const B = p.buf, V = p.V, F = V.foil, hu = V.h; if(!B.length || performance.now() - p.seen > 8000){ V.show(false); p.opp = null; return; }
-    const delay = Math.min(650, Math.max(160, p.lag + p.gap + 15)); p.delay = p.delay ? lp(p.delay, delay, 1 - Math.exp(-dt*2)) : delay; const s = shared() - p.delay; let i = B.length - 1; while(i > 0 && B[i][0] > s) i--;
+    const delay = Math.min(650, Math.max(160, p.lag + p.gap + 15)); p.delay = p.delay ? p.delay + Math.max(-50*dt, Math.min(120*dt, (delay - p.delay)*(1 - Math.exp(-dt*2)))) : delay;   /* un paquet tardif allonge la marge en douceur : l'autre rider ne ralentit jamais de plus de 12 % (avant : jusqu'à 60 %) */
+    const s = shared() - p.delay; let i = B.length - 1; while(i > 0 && B[i][0] > s) i--;
     const a = B[i], b = B[i + 1] || a, h = b[0] - a[0], over = !B[i + 1], k = over ? 0 : Math.max(0, Math.min(1, (s - a[0])/h)), ex = over ? Math.min(0.25, Math.max(0, (s - a[0])/1000)) : 0;
     const vel = (j, n) => { const u = B[Math.max(0, n - 1)], w = B[Math.min(B.length - 1, n + 1)]; return w === u || w[1] !== u[1] ? 0 : (w[j] - u[j])/(w[0] - u[0]); };
     const cur = j => { if(over) return a[j] + (a[1] === FLY ? vel(j, i)*ex*1000 : 0); if(a[1] !== b[1]) return lp(a[j], b[j], k); const k2 = k*k, k3 = k2*k; return (2*k3 - 3*k2 + 1)*a[j] + (k3 - 2*k2 + k)*h*vel(j, i) + (3*k2 - 2*k3)*b[j] + (k3 - k2)*h*vel(j, i + 1); };
