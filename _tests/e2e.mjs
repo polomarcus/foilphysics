@@ -171,8 +171,11 @@ test('accueil du site : langue du navigateur (5 langues), et le choix du menu ga
   const HOME = SITE + '/' + (existsSync(path.join(ROOT, 'accueil.html')) ? 'accueil.html' : '');
   for (const [locale, h1, game] of [['en-GB', 'simulator', '/en/dock.html'], ['es-ES', 'simulador', '/es/dock.html'], ['it-IT', 'simulatore', '/it/dock.html'], ['de-DE', 'Pumpfoil-Simulator', '/de/dock.html'], ['pt-PT', 'simulator', '/en/dock.html'], ['fr-FR', 'simulateur', '/dock.html'], ['fr-CA', 'simulateur', '/dock.html']]) {
     const c = await browser.newContext({ locale }); await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort()); const p = await c.newPage(); await p.goto(HOME + '?utm=x'); await p.waitForFunction(() => document.querySelector('#s0 h1') && document.querySelector('#s0 h1').textContent);
-    const r = await p.evaluate(() => ({ h1: document.querySelector('#s0 h1').textContent, game: document.querySelector('.nav .jeu').href, q: location.search }));
+    const r = await p.evaluate(() => ({ h1: document.querySelector('#s0 h1').textContent, game: document.querySelector('.nav .jeu').href, q: location.search, par: document.querySelector('[data-t=par]').textContent }));
     assert(r.h1.includes(h1) && r.game === SITE + game && r.q === '?utm=x', locale + ' : ' + JSON.stringify(r));
+    assert(r.par === ({ es: 'Por polofoil y', it: 'Di polofoil e', de: 'Von polofoil und', fr: 'Par polofoil et' }[locale.slice(0, 2)] || 'By polofoil and') + ' Piouz - Foil House', 'signature ' + locale + ' : ' + r.par);
+    /* le texte traduit est aussi dans le HTML des copies (moteurs de recherche, aperçus) */
+    const L2 = locale.slice(0, 2); if (['en', 'es', 'it', 'de'].includes(L2)) { const src = await (await c.request.get(SITE + '/' + L2 + '/')).text(); assert(src.includes('data-t="par">' + r.par), 'signature pas traduite dans le HTML de /' + L2 + '/'); }
     if (locale === 'en-GB') { assert(await p.locator('.nav > .langs a[data-l=fr]').getAttribute('href') === '../?lang=fr', 'lien FR'); await p.evaluate(() => { document.querySelector('.nav > .langs').addEventListener('click', e => e.preventDefault()); document.querySelector('.nav > .langs a[data-l=fr]').click(); });
       await p.goto(HOME); await p.waitForTimeout(500); assert(/simulateur/.test(await p.locator('#s0 h1').textContent()), 'le choix FR n\'est pas gardé'); }
     await c.close();
@@ -711,6 +714,27 @@ test('ordinateur : défi lancé depuis l\'accueil, retour au garage sans la Prof
   await done(ctx, page);
 });
 
+/* vu en préparant une vidéo : « Introduction to Pump Foiling » sortait de l'écran sur téléphone */
+test('accueil, première diapo : le titre tient sur un téléphone dans les 5 langues', async () => {
+  for (const w of [360, 390]) { const ctx = await newCtx('diapo' + w, { width: w, height: 780 }), page = await ctx.newPage();
+    for (const l of ['', 'en/', 'es/', 'it/', 'de/']) { await page.goto(SITE + '/' + l + '?diapo' + (l ? '' : '&lang=fr'), { waitUntil: 'domcontentloaded' }); const r = await page.evaluate(() => { const e = document.getElementById('dt'), q = document.createRange(); q.selectNodeContents(e); return [e.textContent, Math.round(q.getBoundingClientRect().right), innerWidth]; }); assert(r[1] <= r[2] - 8, 'titre coupé à ' + w + ' px : ' + r.join(' ')); }
+    await ctx.close(); } });
+
+/* signalé par Paul le 28/12 : la RSX 1400 G2 n'avait pas la bonne forme. Les contours viennent maintenant des vues de dessus des fabricants */
+test('ailes : envergure, surface et contour de chacune, et formes relevées sur les vraies', async () => {
+  const ctx = await newCtx('formes'), page = await ctx.newPage(); await page.goto(SITE + '/index.html', { waitUntil: 'load' }); await page.waitForFunction(() => window.FOIL_WINGS);
+  const r = await page.evaluate(async () => { const { wingShape } = await import('/' + [...performance.getEntriesByType('resource')].map(e => e.name).find(n => /dock-foil\.js/.test(n)).split('/').pop()), bad = [], F = {}; let n = 0;
+    for (const br of FOIL_WINGS) for (const [nm, b, S] of br.w) { n++; const g = wingShape(br, nm, b, S), P = g.attributes.position.array, pl = g.userData, N = 400; let a = 0, x = 0, ok = true;
+      for (let i = 0; i < P.length; i++) { if (!Number.isFinite(P[i])) ok = false; if (i % 3 === 0) x = Math.max(x, Math.abs(P[i])); } for (let i = 0; i < N; i++) { const c = pl.c(-1 + (2*i + 1)/N); if (!(c > 0)) ok = false; a += c*b/100/N; }
+      if (!ok || Math.abs(2*x - b/100) > 0.002 || Math.abs(a*1e4/S - 1) > 0.01) bad.push(br.n + ' ' + nm);
+      F[nm] = { c0: pl.c(0)*1000, te: e => (pl.le(e) + pl.c(e) - pl.le(0) - pl.c(0))/pl.c(0), le: e => (pl.le(e) - pl.le(0))/pl.c(0), tip: pl.c(0.95)/pl.c(0) }; g.dispose(); }
+    const v = (n, k, e) => +(e === undefined ? F[n][k] : F[n][k](e)).toFixed(2);
+    return { n, bad, g2: [v('RSX 1400 G2', 'c0'), v('RSX 1400 G2', 'te', 0.5), v('RSX 1400 G2', 'te', 0.9)], dk: [v('DK 1240', 'te', 0.9), v('DK 1240', 'tip')], rage: v('Rage 105', 'le', 0.6), flare: v('Flare 1050', 'te', 0.8) }; });
+  assert(r.n > 380 && !r.bad.length, r.n + ' ailes, envergure ou surface fausse : ' + r.bad.join(', '));
+  assert(r.g2[0] > 150 && r.g2[0] < 162 && r.g2[1] < -0.1 && r.g2[2] < -0.35, 'RSX 1400 G2 : corde de 15 à 16 cm et ventre au centre du bord de fuite attendus ' + r.g2);
+  assert(Math.abs(r.dk[0]) < 0.15 && r.dk[1] > 0.3, 'DK 1240 : bord de fuite presque droit et bouts coupés ' + r.dk);
+  assert(r.rage < 0.12 && r.flare > 0, 'Rage : bord d\'attaque presque droit ; Flare : bouts rejetés en arrière ' + r.rage + ' ' + r.flare); await ctx.close(); });
+
 test('garage : grille de toutes les marques, choix en un clic, Échap ferme', async () => {
   const ctx = await newCtx('grille-marques'), page = await ctx.newPage();
   await open(page, { lang: 'fr', mode: 'carve' });
@@ -918,6 +942,14 @@ test('rider : départ de l\'échelle Piouz accroupi, mains sur la planche, puis 
   await done(ctx, page);
 });
 
+test('atlas : dans la vue superposée, chaque aile a son nom, et son numéro est posé sur son propre contour', async () => {
+  for (const w of [1500, 390]) { const ctx = await newCtx('superpose-' + w, { width: w, height: 900 }), page = await ctx.newPage(); await page.goto(SITE + '/en/carve.html#atlas-f-one/eagle-1290+jam-1400+sushi-1020', { waitUntil: 'load' }); await page.waitForSelector('.sup .sup-l li');
+    const r = await page.evaluate(() => { const L = [...document.querySelectorAll('.sup-l li')], c = e => getComputedStyle(e).backgroundColor, svg = document.querySelector('.sup svg'), P = [...svg.querySelectorAll('path')], q = (p, x, y) => { let m = 1e9; const M = p.getScreenCTM(), n = p.getTotalLength(); for (let i = 0; i <= 600; i++) { const a = p.getPointAtLength(n * i / 600).matrixTransform(M); m = Math.min(m, Math.hypot(a.x - x, a.y - y)); } return m; };
+      const B = [...document.querySelectorAll('.sup-v b')].map(b => { const k = b.getBoundingClientRect(), x = k.left + k.width / 2, y = k.top + k.height / 2, d = P.map(p => [p.dataset.i, q(p, x, y)]).sort((m, n) => m[1] - n[1]); return { i: b.dataset.i, pres: d[0], x, y }; });
+      return { noms: L.map(e => e.querySelector('strong').textContent), memes: L.every((e, i) => c(e.querySelector('b')) === c(document.querySelector('.sup-v b[data-i="' + i + '"]')) && c(e.querySelector('b')) === getComputedStyle(document.querySelectorAll('.pin-tbl thead th')[i]).borderTopColor), B, ecart: Math.min(...B.flatMap((m, i) => B.slice(i + 1).map(n => Math.hypot(m.x - n.x, m.y - n.y)))), large: document.querySelector('.sup').scrollWidth - document.querySelector('.sup').clientWidth }; });
+    assert(r.noms.join() === 'F-One Eagle 1290,F-One Jam 1400,F-One Sushi 1020', w + ' : noms absents de la légende : ' + r.noms); assert(r.memes, w + ' : la couleur change entre la légende, le dessin et le tableau'); assert(r.B.every(b => b.i === b.pres[0] && b.pres[1] < 4), w + ' : un numéro n\'est pas sur son contour : ' + JSON.stringify(r.B)); assert(r.ecart > 20, w + ' : deux numéros se chevauchent : ' + r.ecart); assert(r.large <= 0, w + ' : la vue déborde'); await done(ctx, page); }
+});
+
 /* ---------- les autres pages du simulateur, dans chaque langue ---------- */
 test('rider : au pump et en virage, les mains ne traversent ni les jambes ni le ventre, et le coude ne plie jamais à l\'envers', async () => {
   const ctx = await newCtx('bras', { width: 900, height: 600 }), page = await ctx.newPage(); await page.goto(SITE + '/index.html', { waitUntil: 'load' });
@@ -956,6 +988,16 @@ test('autres pages : ailes choisies gardées dans l\'adresse, carte à l\'écran
   const m = await browser.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 } }); await m.route(/goatcounter|gc\.zgo\.at/, r => r.abort());
   for (const f of ['vitesse', 'long-distance', 'carve']) { const p = await m.newPage(); await p.goto(SITE + '/' + f + '.html#atlas-takoon'); await p.waitForFunction(() => { const r = document.querySelector('#atl-scroll').getBoundingClientRect(); return r.top > 0 && r.top < innerHeight*0.6; }, null, { timeout: 8000 }).catch(() => { throw new Error(f + ' : carte hors de l\'écran sur téléphone'); }); await p.close(); }
   await m.close();
+});
+/* retours de Paul le 28/12 : carte trop allongée sans aile choisie, et l'aile en 3D qui disparaissait dès la deuxième */
+test('atlas : même taille de carte avec 0, 1 ou 3 ailes, et chaque aile en 3D dans le tableau', async () => {
+  const c = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1600, height: 900 } }); await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort());
+  for (const f of ['vitesse', 'long-distance', 'carve']) { const p = await c.newPage(), T = []; for (const h of ['', '/takoon-flow-1200', '/takoon-flare-1400+gong-veloce-dw-xl+takoon-pump-pro-1550']) { await p.goto('about:blank'); await p.goto(SITE + '/' + f + '.html#atlas' + h); const n = h ? h.split('+').length : 0;
+      await p.waitForFunction(n => document.querySelectorAll('#atl-pins thead .pin-n').length === n && document.querySelector('.atl-vide'), n, { timeout: 15000 }); await p.waitForTimeout(500);
+      const r = await p.evaluate(() => { const q = document.getElementById('atl-cv').getBoundingClientRect(), gl = !document.documentElement.classList.contains('nogl') && !document.body.classList.contains('nogl'); return { w: Math.round(q.width), ratio: q.width/q.height, gl, vide: !!document.querySelector('.atl-vide').offsetHeight, vues: [...document.querySelectorAll('#atl-pins canvas.w3d')].filter(c => c.clientHeight > 50).length }; });
+      assert(r.ratio < 2.2, f + h + ' : carte trop allongée ' + r.ratio.toFixed(2)); assert(r.vide === !n, f + h + ' : invitation'); if (r.gl) assert(r.vues === n, f + h + ' : ' + r.vues + ' vues 3D pour ' + n + ' ailes'); T.push(r.w); }
+    assert(Math.max(...T) - Math.min(...T) < 20, f + ' : la carte change de largeur ' + T); await p.close(); }
+  await c.close();
 });
 test('autres pages : lisibles sans JavaScript dans leur langue, description entière sur Google, image de partage présente, rien ne bouge au chargement', async () => {
   const P = [['vitesse', 'fr'], ['long-distance', 'fr'], ['en/speed', 'en'], ['es/principiante', 'es'], ['it/lunga-distanza', 'it'], ['it/carve', 'it']];
