@@ -913,8 +913,8 @@ test('rider : départ de l\'échelle Piouz accroupi, mains sur la planche, puis 
   const ctx = await newCtx('rider-depart', { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' });
   await page.evaluate(() => document.getElementById('test').click()); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.takeoff; }, null, { timeout: 20000 }); await page.evaluate(PAS30);
   const r = await page.evaluate(() => new Promise((ok, ko) => { const t = window.__dockTest(), p = window.__RID.p, L = []; t.takeoff.phase = 'run'; t.takeoff.step = 2; t.takeoff.hits = [1, 1, 1, 1]; let n = 0;
-    const f = () => { if (!t.takeoff) L.push([p.neck.y, Math.max(p.hL.y, p.hR.y)]); if (++n > 400) return ko(new Error('pas de décollage')); if (L.length < 30) return requestAnimationFrame(f); ok({ cou0: L[1][0], mains0: L[1][1], cou1: L[29][0], mains1: L[29][1], v: t.v }); }; requestAnimationFrame(f); }));
-  assert(r.cou0 < 0.95 && r.mains0 < 0.2, 'il devrait être accroupi, mains sur la planche : ' + JSON.stringify(r)); assert(r.cou1 > 1.25 && r.mains1 > 0.5 && r.v > 0, 'il devrait se relever : ' + JSON.stringify(r));
+    const f = () => { if (!t.takeoff) { const R = window.__RID, w = o => R.g.worldToLocal(o.getWorldPosition(o.position.clone())); R.g.updateMatrixWorld(true); L.push([p.neck.y, Math.max(p.hL.y, p.hR.y), Math.min(...[R.lL, R.lR].map(j => { const h = w(j.a), g = w(j.b), f = w(j.e); return g.x - (h.x + f.x) / 2; }))]); } if (++n > 400) return ko(new Error('pas de décollage')); if (L.length < 30) return requestAnimationFrame(f); ok({ cou0: L[1][0], mains0: L[1][1], cou1: L[29][0], mains1: L[29][1], genou: Math.min(...L.map(q => q[2])), v: t.v }); }; requestAnimationFrame(f); }));
+  assert(r.cou0 < 0.95 && r.mains0 < 0.23, 'il devrait être accroupi, mains sur la planche : ' + JSON.stringify(r)); assert(r.genou > 0, 'un genou plie du mauvais côté pendant le relevé : ' + JSON.stringify(r)); assert(r.cou1 > 1.25 && r.mains1 > 0.5 && r.v > 0, 'il devrait se relever : ' + JSON.stringify(r));
   await done(ctx, page);
 });
 

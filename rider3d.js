@@ -47,7 +47,7 @@ const GESTE = {dt: 560, sq: [[0, 0.5], [0.2, 0.95], [0.54, -0.5], [0.6, -0.5], [
   /* temps entre deux pumps du joueur : le geste prend son rythme */
   pump(gap){ if(gap < 1100) this.dt += (Math.max(400, Math.min(820, gap)) - this.dt)*0.6; else this.dt = 560; }};
 /* départ de l'échelle Piouz : accroupi, mains sur les bords de la planche (1), puis il se relève (0) */
-let SOL_S = 0; const SOL = {pel: [-0.24, 0.6, -0.12], neck: [0.17, 0.8, -0.35], hL: [0.03, 0.12, -0.66], hR: [0.21, 0.1, -0.2], eL: [0.3, 0.2, -1], eR: [0.6, 0.1, 0.8], look: [0.3, -0.35, -1], kL: [1, 0.1, -0.7], kR: [1, 0.1, 0.1]};
+let SOL_S = 0; const SOL = {pel: [-0.26, 0.45, -0.1], neck: [0.12, 0.6, -0.36], hL: [0.2, 0.11, -0.55], hR: [0.2, 0.1, -0.12], eL: [0.3, 0.2, -1], eR: [0.6, 0.1, 0.8], look: [0.3, -0.35, -1], kL: [1, 0.1, -0.7], kR: [1, 0.1, 0.1]};
 function solPose(p, k, x, y, z){ for(const n in SOL){ const o = n === 'pel' || n === 'neck' || n === 'hL' || n === 'hR', a = SOL[n]; p[n].lerp(HU.set(a[0] + (o ? x : 0), a[1] + (o ? y : 0), a[2] + (o ? z : 0)), k); } }
 /* 💪 bras nets, juste avant l'affichage. Coude : il plie seulement vers l'avant du corps, quelle que soit la direction du bras (jamais à l'envers quand le bras part derrière). Main et avant-bras : poussés hors des cuisses, des genoux, des tibias et du ventre */
 const BRV = Array.from({length: 20}, () => new THREE.Vector3()), BRQ = new THREE.Quaternion(), BRB = new THREE.Vector3(0, -1, 0);
