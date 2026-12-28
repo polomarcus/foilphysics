@@ -1,4 +1,4 @@
-/* 🪨 Carnon : deuxième spot du Dock, chargé seulement quand on le choisit au garage. Rien ici ne touche à la physique, à la houle ni au score : seulement le lieu.
+/* 🪨 Carnon : deuxième spot du Dock, chargé seulement quand on le choisit au garage. Même physique et mêmes points qu'à Maguelone ; ici : le lieu, et la houle qui se calme derrière les digues.
    Plage en croissants, digues détachées en gros rochers, front de mer bas. Le plan est relevé à l'œil sur une vue aérienne (points en pixels ci-dessous), l'échelle est estimée
    avec les voitures et les maisons (environ 0,31 m par pixel). Aucune image n'est embarquée : formes et textures sont faites par le code.
    Repère du jeu : l'échelle Piouz est en (0, 0), le large vers −z. La côte est redressée : les digues sont le long de x. En regardant le large, l'est est à gauche. */
@@ -15,6 +15,8 @@ const BAYS = [
   [[618, 604], [601, 560], [586, 500], [590, 440], [610, 370], [640, 300], [690, 230], [750, 170], [820, 125], [900, 90], [980, 72], [1060, 66], [1130, 78], [1180, 95], [1215, 122], [1240, 185], [1262, 232], [1279, 270]].map(m),
   [[1308, 262], [1293, 225], [1285, 190], [1290, 130], [1300, 70], [1320, 20], [1345, -20]].map(m).concat([[-172, 24], [-190, 36], [-212, 37], [-232, 26], [-245, 4], [-251, -24], [-254, -52]])];
 const WEST = [[430, 40], [372, 38], [352, 22], [338, 16], [306, 20], [284, 22]], EAST = [[-266, -52], [-268, -24], [-278, 6], [-298, 28], [-330, 38], [-430, 42]];
+/* échelles de départ à plusieurs : au milieu de l'ouverture, à plus de 30 m des rochers, du sable et de la ligne du pêcheur */
+const SLOTS = [0, 8, -8, 16, -16, 24, -24, 32];
 /* digues : [bout, bout, demi-largeur, hauteur], arrondies aux bouts. La dernière est hors de l'image (inventée). Puis l'épi de pierres qui rejoint la plage */
 const R = 6.6, J = [
   {a: [68.5, -70.6], b: [195.5, -71.4], r: R, h: 2.1}, {a: [-73.5, -69.4], b: [-151.5, -71.4], r: R, h: 2.1},
@@ -27,25 +29,40 @@ const seg = (x, z, a, b) => { const ux = b[0] - a[0], uz = b[1] - a[1], k = Math
 const smooth = (P, step) => { const c = new THREE.CatmullRomCurve3(P.map(p => new THREE.Vector3(p[0], 0, p[1])), false, 'centripetal'); return c.getSpacedPoints(Math.max(2, Math.round(c.getLength()/step))).map(v => [v.x, v.z]); };
 const rock = (x, z) => { let d = 1e3; for(const j of J) d = Math.min(d, seg(x, z, j.a, j.b) - j.r); return d; };
 
+/* ---------- houle derrière les digues ----------
+   Part de la hauteur de houle en un point : 1 au large, presque tout dans l'ouverture, de moins en moins au fond de la baie, très peu à l'abri des digues.
+   Diffraction simplifiée (Fresnel) par les trois ouvertures de la ligne des digues : moyenne d'énergie sur trois longueurs d'onde et cinq directions, comme une vraie houle un peu désordonnée.
+   Seule la hauteur change, pas la direction des vagues. Elle ne dépend que de la position : même valeur pour l'image, la physique et tous les joueurs. */
+const ZL = -70, GAPS = [[J[1].a[0] + R, J[0].a[0] - R], [J[3].a[0] + R, J[1].b[0] - R], [J[0].b[0] + R, 5000], [-5000, J[3].b[0] - R]];
+const CALM = {lam: [[17, 1], [21, 1.4], [27, 1]], dir: [[-0.42, 0.5], [-0.2, 1], [0, 1.4], [0.2, 1], [0.42, 0.5]], bay: 0.5, bayD: 105, thru: 0.13};
+/* intégrales de Fresnel (approximation rationnelle, erreur < 0,002) */
+const fres = u => { const x = Math.abs(u), f = (1 + 0.926*x)/(2 + 1.792*x + 3.104*x*x), g = 1/(2 + 4.142*x + 3.492*x*x + 6.670*x*x*x), a = Math.PI*x*x/2, s = Math.sin(a), c = Math.cos(a), k = u < 0 ? -1 : 1; return [k*(0.5 + f*s - g*c), k*(0.5 - f*c - g*s)]; };
+const sst = v => { const k = Math.max(0, Math.min(1, v)); return k*k*(3 - 2*k); };
+const shelter = (x, y) => { let e = 0, w = 0; for(const [l, wl] of CALM.lam) for(const [th, wd] of CALM.dir){ const q = Math.sqrt(2/(l*y)), X = x + th*y; let c = 0, s = 0; for(const [a, b] of GAPS){ const A = fres((a - X)*q), B = fres((b - X)*q); c += B[0] - A[0]; s += B[1] - A[1]; } e += wl*wd*(c*c + s*s)/2; w += wl*wd; }
+  const k = Math.sqrt(e/w)*(1 - CALM.bay*sst(y/CALM.bayD)); return Math.min(1, Math.sqrt(k*k + CALM.thru*CALM.thru)); };
+
 export function makeCarnon(C){
   const {scene, gl, cam, sea, shoreMesh, seaU, sky, sun, WTEX, sandTex, MAG, FISH, fisher, JELLY, TOD, applyTod, MOB, ENV, S0, KS} = C;
   const LAND = [...smooth(WEST, 7), ...BAYS.flatMap(b => smooth(b, 5)), ...smooth(EAST, 7)];
   /* ---------- distances : au sable (positive dans l'eau) et aux rochers ---------- */
-  const N = G.nx*G.nz, D = new Float32Array(N), tex = new Uint16Array(N*2), half = THREE.DataUtils.toHalfFloat;
+  const N = G.nx*G.nz, D = new Float32Array(N), tex = new Uint16Array(N*4), Q = new Float32Array(N), half = THREE.DataUtils.toHalfFloat;
+  /* l'abri varie doucement : calculé tous les 6 m, puis lissé sur la grille fine */
+  const sN = G.nx/4 + 2, sM = Math.ceil((G.z0 + G.d - ZL)/6) + 2, SH = new Float32Array(sN*sM); for(let j = 0; j < sM; j++) for(let i = 0; i < sN; i++) SH[j*sN + i] = shelter(G.x0 + i*6, Math.max(4, j*6));
+  const shel = (x, y) => { const u = Math.max(0, Math.min(sN - 1.001, (x - G.x0)/6)), v = Math.max(0, Math.min(sM - 1.001, y/6)), i = u | 0, j = v | 0, a = u - i, b = v - j, n = j*sN + i; return (SH[n]*(1 - a) + SH[n + 1]*a)*(1 - b) + (SH[n + sN]*(1 - a) + SH[n + sN + 1]*a)*b; };
   for(let j = 0; j < G.nz; j++) for(let i = 0; i < G.nx; i++){ const x = G.x0 + (i + 0.5)*G.w/G.nx, z = G.z0 + (j + 0.5)*G.d/G.nz; let d2 = 1e9, inside = false;
     for(let k = 0; k + 1 < LAND.length; k++){ const ax = LAND[k][0], az = LAND[k][1], bx = LAND[k + 1][0], bz = LAND[k + 1][1], ux = bx - ax, uz = bz - az; let q = ((x - ax)*ux + (z - az)*uz)/(ux*ux + uz*uz); q = q < 0 ? 0 : q > 1 ? 1 : q;
       const ex = x - ax - ux*q, ez = z - az - uz*q, e = ex*ex + ez*ez; if(e < d2) d2 = e; if((ax > x) !== (bx > x) && z > az + (x - ax)*uz/ux) inside = !inside; }
-    const n = j*G.nx + i; D[n] = inside ? -Math.sqrt(d2) : Math.sqrt(d2); tex[2*n] = half(D[n]); tex[2*n + 1] = half(Math.min(60, rock(x, z))); }
-  const sdT = new THREE.DataTexture(tex, G.nx, G.nz, THREE.RGFormat, THREE.HalfFloatType); sdT.minFilter = sdT.magFilter = THREE.LinearFilter; sdT.needsUpdate = true;
-  const d = (x, z) => { const u = Math.max(0, Math.min(G.nx - 1.001, (x - G.x0)/G.w*G.nx - 0.5)), v = Math.max(0, Math.min(G.nz - 1.001, (z - G.z0)/G.d*G.nz - 0.5)), i = u | 0, j = v | 0, a = u - i, b = v - j, n = j*G.nx + i;
-    return (D[n]*(1 - a) + D[n + 1]*a)*(1 - b) + (D[n + G.nx]*(1 - a) + D[n + G.nx + 1]*a)*b; };
+    const n = j*G.nx + i; D[n] = inside ? -Math.sqrt(d2) : Math.sqrt(d2); Q[n] = 1 + (shel(x, z - ZL) - 1)*sst((z - ZL + R)/(2*R)); tex[4*n] = half(D[n]); tex[4*n + 1] = half(Math.min(60, rock(x, z))); tex[4*n + 2] = half(Q[n]); tex[4*n + 3] = half(1); }
+  const sdT = new THREE.DataTexture(tex, G.nx, G.nz, THREE.RGBAFormat, THREE.HalfFloatType); sdT.minFilter = sdT.magFilter = THREE.LinearFilter; sdT.needsUpdate = true;
+  const rd = F => (x, z) => { const u = Math.max(0, Math.min(G.nx - 1.001, (x - G.x0)/G.w*G.nx - 0.5)), v = Math.max(0, Math.min(G.nz - 1.001, (z - G.z0)/G.d*G.nz - 0.5)), i = u | 0, j = v | 0, a = u - i, b = v - j, n = j*G.nx + i;
+    return (F[n]*(1 - a) + F[n + 1]*a)*(1 - b) + (F[n + G.nx]*(1 - a) + F[n + G.nx + 1]*a)*b; }, d = rd(D), calm = rd(Q);
   /* bord de l'eau à l'abscisse x, en venant de la plage (repères posés sur le sable) */
   const shoreZ = x => { let z = 60; while(z > -60 && d(x, z) < 0) z -= 0.5; return z; };
 
-  const GL = `uniform sampler2D sdT; vec2 sdA(vec2 p){ return texture2D(sdT, (p - vec2(${G.x0.toFixed(1)}, ${G.z0.toFixed(1)}))/vec2(${G.w.toFixed(1)}, ${G.d.toFixed(1)})).rg; }\n`;
+  const GL = `uniform sampler2D sdT; vec3 sdQ(vec2 p){ return texture2D(sdT, (p - vec2(${G.x0.toFixed(1)}, ${G.z0.toFixed(1)}))/vec2(${G.w.toFixed(1)}, ${G.d.toFixed(1)})).rgb; } vec2 sdA(vec2 p){ return sdQ(p).rg; }\n`;
   const kP = `(${S0} + ${KS}*abs(p.x))`, kW = `(${S0} + ${KS}*abs(vW.x))`, swap = (s, a, b) => { if(!s.includes(a)) throw new Error('Carnon : shader introuvable : ' + a); return s.split(a).join(b); };
   seaU.sdT = {value: sdT};
-  const vert = s => GL + swap(s, 'p.y - ' + kP, '-sdA(p).x');
+  const vert = s => GL + swap(swap(swap(s, 'float h(vec2 p){ ', 'float h(vec2 p){ vec3 sq = sdQ(p); '), 'p.y - ' + kP, '-sq.x'), 'edge*(H*WA*', 'edge*(sq.z*H*WA*');
   /* la mer et les rouleaux de Carnon : mêmes shaders, mêmes réglages, seule la forme du bord change (copies : ceux de Maguelone ne bougent pas) */
   const seaM = sea.material.clone(); seaM.uniforms = seaU; seaM.onBeforeCompile = sea.material.onBeforeCompile;
   seaM.vertexShader = vert(sea.material.vertexShader);
@@ -155,7 +172,7 @@ export function makeCarnon(C){
     scene.fog.color.set('#c3d8e8'); scene.fog.density = 0.0024; seaU.fogC.value.set(0.70, 0.82, 0.90); seaU.seaD.value.set(0.020, 0.145, 0.180); seaU.seaM.value.set(0.062, 0.315, 0.345); seaU.seaT.value.set(0.26, 0.60, 0.51); seaU.botK.value = 0.22; };
   /* pêcheur inventé, debout au bout de la digue est ; sa ligne part vers le large, à l'écart de l'ouverture */
   const FC = {bx: -69.5, bz: -71.5, hx: -84, hz: -126, tx: -62, tz: -76};
-  return {name: 'carnon', d, rock, shoreZ, light, root, J, open: [-73.5 + R, 68.5 - R], on: () => !!was,
+  return {name: 'carnon', d, rock, calm, shoreZ, slots: SLOTS, light, root, J, open: [-73.5 + R, 68.5 - R], on: () => !!was,
     enter(){ if(was) return; was = {tod: TOD.k, bot: seaU.botK.value, fish: Object.assign({}, FISH), fy: fisher.position.y, j: [JELLY.C.x, JELLY.C.z]}; MAG.forEach(o => scene.remove(o)); scene.add(root);
       sea.material = seaM; shoreMesh.material = shM; shoreMesh.geometry = shG; Object.assign(FISH, FC, {h: Math.atan2(-(FC.hx - FC.bx), -(FC.hz - FC.bz))}); fisher.position.set(FC.bx, 1.95, FC.bz); fisher.rotation.y = FISH.h; JELLY.C.x = -100; JELLY.C.z = -142; light(); },
     leave(){ if(!was) return; const w = was; was = null; scene.remove(root); MAG.forEach(o => scene.add(o)); sea.material = O0.sea; shoreMesh.material = O0.shM; shoreMesh.geometry = O0.shG; delete FISH.tx; delete FISH.tz; Object.assign(FISH, w.fish); fisher.position.set(FISH.bx, w.fy, FISH.bz); fisher.rotation.y = FISH.h; JELLY.C.x = w.j[0]; JELLY.C.z = w.j[1]; seaU.botK.value = w.bot; applyTod(w.tod); }};

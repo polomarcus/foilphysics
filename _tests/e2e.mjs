@@ -353,9 +353,9 @@ for (const [w, h] of [[750, 342], [568, 320]]) test('tactile ' + w + 'x' + h + '
 
 /* capture d'un joueur (23/12) : défi lancé depuis l'accueil, puis retour : la Prof et le garage s'affichaient l'un sur l'autre et cachaient « Tester dans la vague » */
 test('à plusieurs : même mer, l\'autre rider est affiché, chrono personnel, départ de l\'autre', async () => {
-  const ctx = await newCtx('plusieurs', { width: 900, height: 600 }), page = await ctx.newPage(), got = []; let sock = null;
+  const ctx = await newCtx('plusieurs', { width: 900, height: 600 }), page = await ctx.newPage(), got = []; let sock = null, file = null;
   /* faux relais en mémoire, avec un faux joueur qui renvoie nos propres positions décalées de 3 m (une deuxième fenêtre 3D serait trop lourde en rendu logiciel) */
-  await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { sock = ws; const say = o => ws.send(JSON.stringify(o)), rd = { at: Date.now() - 60000, seed: 7, H: 1 };
+  await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { sock = ws; const say = o => { const x = JSON.stringify(o); if (file && o.k === 's') file.push(x); else ws.send(x); }, rd = { at: Date.now() - 60000, seed: 7, H: 1 };
     say({ k: 'room', room: 'testeau2', me: 'moimoi22', slot: 1, cc: 'FR', now: Date.now(), rd, ps: [{ id: 'fauxfaux', nm: 3, cc: 'IT', p: 'Testeur.Foil', d: { b: 'Inconnue', w: 'X' }, best: 50 }] });
     ws.onMessage(msg => { const m = JSON.parse(msg); got.push(m.k); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'play') say({ k: 'go', rd });
       else if (m.k === 's') say({ k: 's', f: 'fauxfaux', a: m.a.map(p => p.map((v, i) => i === 3 || i === 9 ? v + 3 : v)) }); }); });
@@ -367,6 +367,11 @@ test('à plusieurs : même mer, l\'autre rider est affiché, chrono personnel, d
   assert((await page.evaluate(() => window.__dockTest().fT)) > 1055, 'la mer commune n\'est pas reprise en route');
   assert((await page.locator('#ntime').textContent()) === '2:00', 'le chrono n\'est pas personnel');
   await page.waitForFunction(() => [...window.__DUO.ps.values()].some(q => q.opp && q.V.foil.visible), null, { timeout: 30000 });
+  /* réseau bloqué 0,6 s, puis tout arrive d'un coup : la marge de l'autre rider s'allonge en douceur (12 % au plus), il ne se met pas au ralenti */
+  await page.waitForTimeout(1500); const marge = page.evaluate(() => new Promise(ok => { const p = [...window.__DUO.ps.values()][0], L = [], t0 = performance.now(), f = () => { const t = performance.now(); L.push([t, p.delay]); if (t - t0 < 3500) return requestAnimationFrame(f);
+    let pire = 0; for (let i = 0; i < L.length; i++) { const k = L.findIndex(q => q[0] >= L[i][0] + 300); if (k > 0) pire = Math.max(pire, (L[k][1] - L[i][1]) / (L[k][0] - L[i][0])); } ok({ pire, hausse: Math.max(...L.map(q => q[1])) - L[0][1], images: L.length }); }; f(); }));
+  file = []; await page.waitForTimeout(600); { const q = file; file = null; for (const x of q) sock.send(x); } const lent = await marge;
+  assert(lent.hausse > 20 && lent.pire < 0.15, 'un paquet en retard ralentit trop l\'autre rider : ' + JSON.stringify(lent));
   sock.send(JSON.stringify({ k: 'out', id: 'fauxfaux' })); await page.waitForFunction(() => window.__DUO.ps.size === 0, null, { timeout: 15000 });
   assert(got.includes('s'), 'aucune position envoyée');
   assert(await page.evaluate(() => { const D = window.__dockDEFI(), t = window.__dockTest(), O = window.__dockDefiOf(new Date().toISOString().slice(0, 10)); return D.duo && D.seed === O.seed && D.wave === O.wave && t.defi === D.day && !!t.lb; }), 'la partie multijoueur doit être le défi du jour, comptée au classement');
@@ -423,9 +428,9 @@ test('à plusieurs, parties à la suite : « Encore », retour au garage, puis �
 
 /* faux relais en mémoire : R.recus = messages du jeu, R.sock = liaison en cours, R.departs = départs ; opts.rd : mer donnée au départ */
 async function relais(ctx) {
-  const R = { recus: [], departs: 0, liaisons: 0, sock: null, rd: null }; R.dis = o => R.sock.send(typeof o === 'string' ? o : JSON.stringify(o));
-  await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { R.sock = ws; R.liaisons++; const say = o => ws.send(JSON.stringify(o));
-    say({ k: 'room', room: 'testeau2', me: 'moimoi22', slot: 0, cc: 'FR', now: Date.now(), rd: R.rd, ps: [{ id: 'fauxfaux', nm: 3, cc: 'IT', d: { b: 'Inconnue', w: 'X' }, best: 0 }] });
+  const R = { recus: [], urls: [], departs: 0, liaisons: 0, sock: null, rd: null }; R.dis = o => R.sock.send(typeof o === 'string' ? o : JSON.stringify(o));
+  await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { R.sock = ws; R.liaisons++; const say = o => ws.send(JSON.stringify(o)), voie = new URL(ws.url()).pathname; R.urls.push(voie);
+    say({ k: 'room', room: 'testeau2', spot: voie.startsWith('/c') && !R.sansSpot ? 'carnon' : undefined, me: 'moimoi22', slot: 0, cc: 'FR', now: Date.now(), rd: R.rd, ps: [{ id: 'fauxfaux', nm: 3, cc: 'IT', d: { b: 'Inconnue', w: 'X' }, best: 0 }] });
     ws.onMessage(msg => { const m = JSON.parse(msg); R.recus.push(m.k); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'play') { R.departs++; R.rd = R.rd || { at: Date.now() + 200, seed: 7, H: 1 }; say({ k: 'go', rd: R.rd }); } }); });
   return R;
 }
@@ -761,38 +766,92 @@ test('rider : enchaîner les carves tourne vraiment et rapporte des points', asy
   await done(ctx, page);
 });
 
-/* ---------- Carnon, deuxième spot (dock-carnon.js) ---------- */
-test('Carnon verrouillé : sans score enregistré, la carte dit comment l\'ouvrir et rien n\'est chargé', async () => {
-  const ctx = await newCtx('carnon-ferme', { width: 844, height: 390 }, false, true), page = await ctx.newPage(), vus = []; page.on('request', r => { if (/dock-carnon/.test(r.url())) vus.push(r.url()); });
-  await open(page, { lang: 'fr', mode: 'carve' }); await page.locator('#spotb').click(); await page.waitForSelector('#spick:not(.hide)');
-  assert(await page.locator('#spcar').getAttribute('aria-disabled') === 'true' && /score au classement/.test(await page.locator('#spcar').textContent()), 'le cadenas n\'explique pas comment ouvrir le spot');
-  await page.locator('#spcar').click({ force: true }); await page.waitForTimeout(600); assert(!await page.evaluate(() => !!window.__spot()) && !vus.length, 'le spot s\'ouvre ou se charge alors qu\'il est verrouillé : ' + vus);
-  await clickable(page, ['#spmag', '#spx'], 'choix du spot', 2); await page.keyboard.press('Escape'); assert(await page.evaluate(() => document.getElementById('spick').classList.contains('hide')), 'Échap ne ferme pas le choix du spot');
+test('rider : sur un écran à 120 Hz, aucune image répétée (rider et caméra avancent à chaque image)', async () => {
+  const { ctx, page } = await enMer('rider-120hz');
+  /* l'heure donnée au jeu avance de 1/120 s par image, quelle que soit la vitesse de la machine */
+  const r = await page.evaluate(() => new Promise(ok => { const vrai = window.requestAnimationFrame.bind(window); let T = 0, serie = 0, vu = -1;
+    window.requestAnimationFrame = f => vrai(t => { if (!T) T = t; if (t !== vu) { vu = t; T += 1000 / 120; } f(T); });
+    window.__dockFly(0, -60, 0); const cam = window.__cam, rid = window.__RID.g || window.__RID.root || window.__RID, o = rid.isObject3D ? rid : null, P = () => { const c = cam.position, m = o ? (o.updateWorldMatrix(true, false), o.matrixWorld.elements) : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; return [c.x, c.y, c.z, m[12], m[13], m[14]]; };
+    let av = P(), n = 0, camFige = 0, ridFige = 0; const f = () => { const p = P(); if (++serie > 150) { n++; if (p[0] === av[0] && p[1] === av[1] && p[2] === av[2]) camFige++; if (o && p[3] === av[3] && p[4] === av[4] && p[5] === av[5]) ridFige++; } av = p; if (n >= 120) { window.requestAnimationFrame = vrai; return ok({ n, camFige, ridFige, rider: !!o, vol: !window.__dockTest().swim }); } window.requestAnimationFrame(f); }; window.requestAnimationFrame(f); }));
+  assert(r.vol && r.rider, 'le rider devrait voler : ' + JSON.stringify(r)); assert(r.camFige <= 3 && r.ridFige <= 3, 'images répétées : ' + JSON.stringify(r));
   await done(ctx, page);
 });
-test('Carnon débloqué : partie en solo hors classement, choc sur la digue, puis retour à Maguelone', async () => {
-  const ctx = await newCtx('carnon', { width: 900, height: 600 }), page = await ctx.newPage(), envois = []; await ctx.addInitScript(() => { try { localStorage.setItem('dock-lb-pseudo', '@essai'); } catch (e) {} }); page.on('request', r => { if (r.method() === 'POST' || /\/ticket|\/start/.test(r.url())) envois.push(r.method() + ' ' + r.url()); });
+
+/* ---------- Carnon, deuxième spot (dock-carnon.js) ---------- */
+const auCarnon = page => page.waitForFunction(() => window.__spot(), null, { timeout: 30000 });
+const choisirCarnon = async page => { await page.locator('#spotb').click(); await page.locator('#spcar').click(); await auCarnon(page); };
+test('Carnon verrouillé au départ, ouvert par une seule partie terminée (sans rien publier)', async () => {
+  const ctx = await newCtx('carnon-ferme', { width: 844, height: 390 }, false, true), page = await ctx.newPage(), vus = []; page.on('request', r => { if (/dock-carnon/.test(r.url())) vus.push(r.url()); });
+  await open(page, { lang: 'fr', mode: 'carve' }); await page.locator('#spotb').click(); await page.waitForSelector('#spick:not(.hide)');
+  assert(await page.locator('#spcar').getAttribute('aria-disabled') === 'true' && /Termine une partie/.test(await page.locator('#spcar').textContent()), 'le cadenas n\'explique pas comment ouvrir le spot');
+  await page.locator('#spcar').click({ force: true }); await page.waitForTimeout(600); assert(!await page.evaluate(() => !!window.__spot()) && !vus.length, 'le spot s\'ouvre ou se charge alors qu\'il est verrouillé : ' + vus);
+  await clickable(page, ['#spmag', '#spx'], 'choix du spot', 2); await page.keyboard.press('Escape'); assert(await page.evaluate(() => document.getElementById('spick').classList.contains('hide')), 'Échap ne ferme pas le choix du spot');
+  await page.locator('#duob').click(); await play(page, 21000); assert(!await page.evaluate(() => localStorage.getItem('dock-lb-pseudo')), 'aucun score ne devait être publié');
+  await page.locator('#emenu').click(); await page.waitForFunction(() => !window.__dockTest()); await choisirCarnon(page);
+  await done(ctx, page);
+});
+/* parties d'avant cette version : chaque trace laissée par une partie finie suffit, une simple visite non */
+test('Carnon : une partie finie avant cette version ouvre le spot', async () => {
+  const ctx = await newCtx('carnon-avant'), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' });
+  for (const [k, v, ok] of [['dock-best', '{"Axis Surge 1010":1200}', true], ['dock-chrono', '{"x":61.2}', true], ['dock-lb-pseudo', 'ancien.rider', true], ['dock-lb-streak', '{"last":"2026-12-20","n":3}', true], ['dock-best', '{}', false], ['dock-snd', '0', false]]) {
+    await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v); }, [k, v]); await page.reload({ waitUntil: 'load' }); await page.waitForSelector('#boot', { state: 'detached', timeout: 60000 }); await page.locator('#spotb').click();
+    assert((await page.locator('#spcar').getAttribute('aria-disabled') === 'false') === ok, k + ' = ' + v + ' : ' + (ok ? 'devrait ouvrir' : 'ne devrait pas ouvrir') + ' Carnon'); }
+  await done(ctx, page);
+});
+test('Carnon en solo : houle calme derrière les digues, choc sur la digue, score au classement de Carnon seulement, retour à Maguelone', async () => {
+  const ctx = await newCtx('carnon', { width: 900, height: 600 }), page = await ctx.newPage(), moi = 'rider.carnon'; await ctx.addInitScript(p => { try { localStorage.setItem('dock-lb-pseudo', p); } catch (e) {} }, moi);
   await open(page, { lang: 'fr', mode: 'carve' }); const avant = await page.evaluate(() => { const s = window.__scene.children.length, F = window.__FISH; return JSON.stringify([s, F.bx, F.bz, F.hx, F.hz]); });
-  await page.locator('#spotb').click(); await page.locator('#spcar').click(); await page.waitForFunction(() => window.__spot(), null, { timeout: 30000 });
-  assert(await page.evaluate(() => getComputedStyle(document.getElementById('duob')).display === 'none'), 'le multijoueur reste proposé à Carnon');
-  /* départ, objets et passage vers le large : jamais à portée des rochers ni de la ligne du pêcheur */
-  const pres = await page.evaluate(() => { const S = window.__spot(), F = window.__FISH, W = window.__dockSRC().SRC, bad = []; const lg = (x, z) => { const ux = F.hx - F.bx, uz = F.hz - F.bz, k = Math.max(0, Math.min(1, ((x - F.bx) * ux + (z - F.bz) * uz) / (ux * ux + uz * uz))); return Math.hypot(x - F.bx - ux * k, z - F.bz - uz * k); };
-    for (const x of [-40, -20, -0.9, 20, 40]) for (let z = 3; z > -180; z -= 3) if (S.rock(x, z) < 12 || lg(x, z) < 12) bad.push([x, z]); for (const [x, z] of [W.b, W.lost]) if (S.rock(x, z) < 12 || S.d(x, z) < 12 || lg(x, z) < 6) bad.push([x, z]); if (S.d(-0.9, 2.6) < 30) bad.push('départ trop près du sable'); return bad; });
+  await choisirCarnon(page); await page.waitForFunction(() => /Carnon/.test(document.getElementById('lbb').textContent) && getComputedStyle(document.getElementById('lbb')).display !== 'none', null, { timeout: 15000 });
+  /* vague mesurée de crête à creux : entière au large et dans l'ouverture, plus basse au fond, presque plate derrière une digue, sans marche */
+  const v = await page.evaluate(() => { window.__dockH(1); const h = (x, z) => { let a = 9, b = -9; for (let t = 1000; t < 1080; t += 0.1) { const y = window.__seaH(x, z, t); a = Math.min(a, y); b = Math.max(b, y); } return b - a; }, S = window.__spot(); let saut = 0; for (let x = -200; x < 200; x += 2) for (let z = -120; z < 40; z += 2) if (S.rock(x, z) > 0) saut = Math.max(saut, Math.abs(S.calm(x + 1, z) - S.calm(x, z)), Math.abs(S.calm(x, z + 1) - S.calm(x, z)));
+    return { large: h(0, -140), ouverture: h(0, -70), echelle: h(0, -6), fond: h(0, 20), abri: h(110, -40), saut }; });
+  assert(v.ouverture > 0.93 * v.large && v.echelle < 0.9 * v.large && v.fond < v.echelle && v.abri < 0.45 * v.large && v.saut < 0.15, 'houle mal répartie : ' + JSON.stringify(v));
+  /* départ, échelles à plusieurs, objets et passage vers le large : jamais à portée des rochers ni de la ligne du pêcheur */
+  const pres = await page.evaluate(() => { const S = window.__spot(), F = window.__FISH, bad = []; const lg = (x, z) => { const ux = F.hx - F.bx, uz = F.hz - F.bz, k = Math.max(0, Math.min(1, ((x - F.bx) * ux + (z - F.bz) * uz) / (ux * ux + uz * uz))); return Math.hypot(x - F.bx - ux * k, z - F.bz - uz * k); };
+    for (const x of [-40, ...S.slots.map(x => x - 0.9), 40]) { for (let z = 3; z > -180; z -= 3) if (S.rock(x, z) < 12 || lg(x, z) < 12) bad.push([x, z]); if (S.d(x, 2.6) < 25 || S.rock(x, -10) < 25 || lg(x, -10) < 25) bad.push('échelle ' + x); }
+    if (new Set(S.slots).size !== 8 || S.slots.some(x => x % 8)) bad.push('échelles mal espacées'); for (let d = 0; d < 200; d++) { const D = window.__dockDefiOf('carnon-' + new Date(Date.now() + d * 864e5).toISOString().slice(0, 10)); for (const [x, z] of [D.buoy, D.lost, [-24, D.padz], [24, D.padz]]) if (S.rock(x, z) < 8 || S.d(x, z) < 12 || lg(x, z) < 6) bad.push([d, x, z]); } return bad; });
   assert(!pres.length, 'obstacle à portée du départ ou de la sortie : ' + JSON.stringify(pres.slice(0, 6)));
-  await page.locator('#test').click(); await page.waitForFunction(() => window.__dockTest() && window.__dockTest().takeoff, null, { timeout: 20000 });
-  assert(await page.evaluate(() => { const t = window.__dockTest(); return !t.defi && !t.lb && !t.duo && !window.__dockDEFI(); }), 'la partie à Carnon est comptée dans le défi');
-  const sortie = await page.evaluate(() => { const t = window.__dockTest(); t.lastFall = ''; for (let z = -6; z > -150; z -= 6) { window.__dockFly(-0.9, z, 0); window.__dockStep(1, 16); if (t.lastFall) return t.lastFall + ' à z = ' + z; } return ''; }); assert(!sortie, 'chute en sortant tout droit entre les digues : ' + sortie);
+  mock.vus.length = 0; await page.locator('#duob').click(); await page.waitForFunction(() => window.__dockTest() && window.__dockTest().takeoff, null, { timeout: 20000 });
+  assert(await page.evaluate(() => { const D = window.__dockDEFI(), j = new Date().toISOString().slice(0, 10), C = window.__dockDefiOf('carnon-' + j), M = window.__dockDefiOf(j); return D.lieu === 'carnon' && D.seed === C.seed && D.seed !== M.seed && D.wave === C.wave && !window.__dockTest().duo; }), 'la partie doit avoir la mer du jour de Carnon, pas celle de Maguelone');
+  const sortie = await page.evaluate(() => { const t = window.__dockTest(); t.lastFall = ''; for (let z = -6; z > -150; z -= 6) { window.__dockFly(-0.9, z, 0); window.__dockStep(1, 17); if (t.lastFall) return t.lastFall + ' à z = ' + z; } return ''; }); assert(!sortie, 'chute en sortant tout droit entre les digues : ' + sortie);
   /* tout droit dans chaque digue, depuis le large puis depuis la baie */
-  for (const [x, z, h] of [[-110, -84, Math.PI], [130, -84, Math.PI], [100, -56, 0]]) { const c = await page.evaluate(([x, z, h]) => { const t = window.__dockTest(); t.swim = t.crashA = null; t.lastFall = ''; const n = t.falls; window.__dockFly(x, z, h); for (let i = 0; i < 120 && !t.lastFall; i++) { t.v = Math.max(t.v, t.vl * 1.4); t.h = h; window.__dockStep(1, 33); } return [t.lastFall, t.falls - n, +window.__spot().rock(t.x, t.z).toFixed(1)]; }, [x, z, h]);
+  for (const [x, z, h] of [[-110, -84, Math.PI], [130, -84, Math.PI], [100, -56, 0]]) { const c = await page.evaluate(([x, z, h]) => { const t = window.__dockTest(); t.swim = t.crashA = null; t.lastFall = ''; const n = t.falls; window.__dockFly(x, z, h); for (let i = 0; i < 240 && !t.lastFall; i++) { t.v = Math.max(t.v, t.vl * 1.4); t.h = h; window.__dockStep(1, 17); } return [t.lastFall, t.falls - n, +window.__spot().rock(t.x, t.z).toFixed(1)]; }, [x, z, h]);
     assert(c[0] === 'rock' && c[1] === 1, 'pas de chute contre la digue en ' + [x, z] + ' : ' + JSON.stringify(c)); }
-  await page.evaluate(() => { const t = window.__dockTest(); t.swim = t.crashA = null; window.__dockFly(0, -120, 0.4); const now = performance.now(); Object.assign(t, { manual: true, mt0: now - 121000, score: 41000 }); }); await page.waitForSelector('#endc:not(.hide)', { timeout: 30000 });
-  assert(!await page.locator('#elb .emini, #elb .eform').count() && !envois.length, 'un score de Carnon part au classement : ' + envois); const rec = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('dock-best') || '{}'))); assert(rec.length === 1 && / @carnon$/.test(rec[0]), 'le record de Carnon écrase celui de Maguelone : ' + rec);
+  await page.evaluate(() => { const t = window.__dockTest(); t.swim = t.crashA = null; }); await play(page, 41000); await waitLbo(page, /Score envoyé/);
+  assert(!await page.locator('#elb .emini .prof').count() && !await page.evaluate(() => localStorage.getItem('dock-lb-streak')), 'la Prof Foil ou la série du défi se mêlent au classement de Carnon');
+  assert(mock.vus.some(x => x === 'POST /carnon/score') && !mock.vus.some(x => /^POST \/(start|score)$/.test(x)), 'mauvaise adresse : ' + mock.vus);
+  assert([...mock.scores.carnon.values()].some(x => x.pseudo === moi && x.score >= 41000) && ![...mock.scores[''].values()].some(x => x.pseudo === moi), 'le score de Carnon est au classement de Maguelone');
+  const rec = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('dock-best') || '{}'))); assert(rec.length === 1 && / @carnon$/.test(rec[0]), 'le record de Carnon écrase celui de Maguelone : ' + rec);
+  await page.locator('#elb .esee').click(); await page.waitForFunction(p => document.querySelector('#lbl li.me') && /Carnon/.test(document.getElementById('lbt').textContent) && document.getElementById('lbl').textContent.includes(p), moi, { timeout: 10000 }); await page.locator('#lbx').click();
   await page.locator('#emenu').click(); await page.locator('#spotb').click(); await page.locator('#spmag').click(); await page.waitForFunction(() => !window.__spot());
   const apres = await page.evaluate(() => { const s = window.__scene.children.length, F = window.__FISH; return JSON.stringify([s, F.bx, F.bz, F.hx, F.hz]); }); assert(apres === avant, 'Maguelone n\'est pas remis comme avant : ' + avant + ' puis ' + apres);
-  await page.evaluate(() => window.__dockDefiStart()); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.defi; }, null, { timeout: 20000 });
+  await page.evaluate(() => window.__dockDefiStart()); await page.waitForFunction(() => { const t = window.__dockTest(), D = window.__dockDEFI(); return t && t.defi && !D.lieu && D.seed === window.__dockDefiOf(D.day).seed; }, null, { timeout: 20000 });
   /* défi quitté tout de suite, puis Carnon : le bandeau « Défi du jour » ne doit pas suivre */
-  await page.waitForSelector('#dban:not(.off)', { state: 'attached', timeout: 10000 }); await page.evaluate(() => document.getElementById('tback').click()); await page.waitForFunction(() => !window.__dockTest()); await page.evaluate(() => window.__spotSet('carnon')); await page.waitForFunction(() => window.__spot(), null, { timeout: 30000 });
+  await page.waitForSelector('#dban:not(.off)', { state: 'attached', timeout: 10000 }); await page.evaluate(() => document.getElementById('tback').click()); await page.waitForFunction(() => !window.__dockTest()); await page.evaluate(() => window.__spotSet('carnon')); await auCarnon(page);
   assert(await page.evaluate(() => document.getElementById('dban').classList.contains('off')), 'le bandeau du défi reste affiché à Carnon'); await done(ctx, page);
+});
+test('Carnon avec un serveur qui ne le connaît pas : solo, record gardé ici, rien n\'est envoyé au classement de Maguelone', async () => {
+  const ctx = await newCtx('carnon-vieux', { width: 900, height: 600 }), page = await ctx.newPage(), moi = 'vieux.serveur'; ctx.panneVoulue = /WebSocket/;   /* le site local répond 404 à /c, comme l'ancien serveur */
+  await ctx.addInitScript(p => { try { localStorage.setItem('dock-lb-pseudo', p); localStorage.setItem('dock-duo-vu', '1'); } catch (e) {} }, moi); mock.opt.carnon = false;
+  try { await open(page, { lang: 'fr', mode: 'carve', duosrv: SITE.replace('http', 'ws') }); await choisirCarnon(page); await page.waitForTimeout(800); assert(!await page.locator('#lbb').isVisible(), 'le bouton du classement reste là alors que Carnon n\'en a pas');
+    mock.vus.length = 0; const t0 = Date.now(); await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && !t.duo && window.__dockDEFI().lieu === 'carnon'; }, null, { timeout: 20000 }); console.log('      repli en solo en ' + (Date.now() - t0) + ' ms');
+    await page.evaluate(() => { const t = window.__dockTest(); window.__dockFly(0, -120, 0.4); const now = t.fN !== undefined ? t.fN : performance.now(); Object.assign(t, { manual: true, mt0: now - 121000, score: 39000 }); }); await page.waitForSelector('#endc:not(.hide)', { timeout: 30000 }); await page.waitForTimeout(1200);
+    assert(!await page.locator('#elb .emini, #elb .eform').count() && !mock.vus.some(x => /^POST/.test(x)), 'une partie de Carnon a été envoyée : ' + mock.vus); assert(![...mock.scores[''].values()].some(x => x.pseudo === moi), 'score de Carnon au classement de Maguelone');
+    assert(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('dock-best') || '{}')).some(k => / @carnon$/.test(k))), 'record local de Carnon perdu');
+  } finally { mock.opt.carnon = true; } await done(ctx, page);
+});
+test('Carnon à plusieurs : salle à part, échelles sûres, invitation qui ouvre le bon spot, jamais une salle de Maguelone', async () => {
+  const ctx = await newCtx('carnon-duo', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); await ctx.addInitScript(() => { try { localStorage.setItem('dock-carnon', '1'); } catch (e) {} }); const R = await relais(ctx);
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); assert(R.urls.join() === '/q', 'Maguelone : ' + R.urls); await page.locator('#tback').click(); await page.waitForFunction(() => !window.__dockTest());
+  await page.locator('.duop button').last().click(); await choisirCarnon(page); assert(await page.evaluate(() => !window.__DUO.on), 'on reste dans la salle de Maguelone en changeant de spot'); await page.locator('#duob').click(); await enVol(page, true);
+  assert(R.urls.join() === '/q,/c', 'chemins demandés : ' + R.urls); const s = await page.evaluate(() => ({ spot: window.__dockDEFI().lieu, duo: window.__dockDEFI().duo, la: !!window.__spot() })); assert(s.spot === 'carnon' && s.duo && s.la, 'partie à plusieurs hors de Carnon : ' + JSON.stringify(s));
+  await page.locator('#tback').click(); await page.waitForFunction(() => !window.__dockTest()); await page.locator('.duop button', { hasText: 'Inviter' }).click(); const lien = await page.locator('.duop input').inputValue(); assert(/duo=testeau2/.test(lien) && /spot=carnon/.test(lien), 'lien d\'invitation sans le spot : ' + lien);
+  /* invité qui n'a jamais joué : le lien ouvre Carnon et sa salle */
+  const ctx2 = await newCtx('carnon-invite', { width: 900, height: 600 }), ami = await ctx2.newPage(), R2 = await relais(ctx2); await ami.goto(lien.replace('duo=', 'debug=1&mute=1&duo=')); await ami.waitForSelector('#boot', { state: 'detached', timeout: 60000 }); await auCarnon(ami); await ami.waitForFunction(() => window.__DUO && window.__DUO.code === 'testeau2', null, { timeout: 20000 });
+  assert(R2.urls.join() === '/c/testeau2', 'invité dans la mauvaise salle : ' + R2.urls); await done(ctx2, ami);
+  /* une réponse qui n'annonce pas Carnon n'est jamais acceptée */
+  await page.locator('.duop button').last().click(); R.sansSpot = true; await page.locator('#duob').click(); await enVol(page, false); assert(await page.evaluate(() => !window.__DUO.on && window.__dockDEFI().lieu === 'carnon'), 'salle de Maguelone acceptée à Carnon');
+  await done(ctx, page);
 });
 
 /* ---------- les autres pages du simulateur, dans chaque langue ---------- */
