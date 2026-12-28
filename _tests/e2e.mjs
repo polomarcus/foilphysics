@@ -1014,8 +1014,27 @@ test('à plusieurs : pseudo changé puis oublié, les autres le savent tout de s
   await page.evaluate(() => document.getElementById('lbb').click()); await page.locator('#lbr .lbwho .lk').first().click(); await page.locator('#lbr .lbwho input').fill('@apres.x'); await page.locator('#lbr .lbwho button').click(); await page.waitForTimeout(200); assert(/avant\.x,apres\.x$/.test(dits()), 'changement pas annoncé : ' + dits());
   await page.locator('#lbr .lbwho .lk').nth(1).click(); await page.waitForTimeout(200); assert(/apres\.x,$/.test(dits()), 'oubli pas annoncé : ' + dits()); await done(ctx, page);
 });
+test('Carnon au garage : la digue est derrière le foil, chaque chose reprend sa place au départ puis au retour, dessin léger', async () => {
+  const ctx = await newCtx('carnon-garage', { width: 900, height: 600 }), page = await ctx.newPage(); await ctx.addInitScript(() => { try { localStorage.setItem('dock-carnon', '1'); localStorage.setItem('dock-duo-vu', '1'); } catch (e) {} });
+  await open(page, { lang: 'fr', mode: 'carve' }); await choisirCarnon(page); const ou = () => page.evaluate(() => { const s = window.__spot(); return s && { x: s.root.position.x, digue: s.rock(0, -45) }; });
+  await page.waitForFunction(() => window.__spot().root.position.x === -88, null, { timeout: 10000 }); const g = await ou(); assert(g.digue < 0, 'au garage, la digue doit être devant la caméra : ' + JSON.stringify(g));
+  await page.evaluate(() => window.__dockDefiStart()); await page.waitForFunction(() => window.__spot().root.position.x === 0 && window.__dockTest(), null, { timeout: 10000 }); const d = await ou(); assert(d.digue > 40, 'au départ, l\'ouverture (x = 0) doit être libre : ' + JSON.stringify(d));
+  assert(await page.evaluate(() => Math.abs(window.__cam.position.x - 88) < 40), 'la caméra n\'a pas suivi le décor au départ : ' + await page.evaluate(() => window.__cam.position.x));
+  /* le public de la digue lève les bras quand on passe devant, et se calme quand on est loin */
+  const joie = () => page.evaluate(() => window.__spot().joie.value), vole = (x, z) => page.evaluate(([a, b]) => { const t = window.__dockTest(); t.swim = t.crashA = null; window.__dockFly(a, b, 0); }, [x, z]);
+  await vole(0, -190); await page.waitForTimeout(300); await vole(0, -190); assert(await joie() < 0.35, 'le public applaudit sans personne devant : ' + await joie());
+  await vole(64, -46); await page.waitForFunction(() => window.__spot().joie.value > 0.5, null, { timeout: 15000 });
+  const r = await page.evaluate(() => new Promise(ok => { const g = window.__gl; g.info.autoReset = false; g.info.reset(); requestAnimationFrame(() => requestAnimationFrame(() => { const i = g.info.render, o = { appels: i.calls, tri: i.triangles }; g.info.autoReset = true; ok(o); })); })); console.log('      deux images : ' + JSON.stringify(r)); assert(r.appels > 10 && r.appels < 240 && r.tri < 1200000, 'Carnon dessine trop de choses : ' + JSON.stringify(r));
+  await page.locator('#tback').click(); await page.waitForFunction(() => !window.__dockTest() && window.__spot().root.position.x === -88, null, { timeout: 15000 });
+  await page.evaluate(() => window.__spotSet('')); await page.waitForFunction(() => !window.__spot(), null, { timeout: 15000 }); await done(ctx, page);
+});
+test('à plusieurs : 3 messages de position par seconde au plus, 4 relevés chacun (quota gratuit du serveur)', async () => {
+  const ctx = await newCtx('debit', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx); await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true);
+  await page.waitForTimeout(600); const n0 = R.corps.length, t0 = Date.now(); await page.waitForTimeout(4000); const L = R.corps.slice(n0).filter(m => m.k === 's'), s = (Date.now() - t0) / 1000; console.log('      ' + (L.length / s).toFixed(2) + ' messages par seconde');
+  assert(L.length > 0 && L.length / s < 3.6, L.length + ' messages en ' + s + ' s'); assert(L.every(m => m.a.length === 4 || m.a.length === 1), 'relevés par message (4 au plus, limite du serveur et des anciennes versions) : ' + L.map(m => m.a.length)); await done(ctx, page);
+});
 test('Carnon avec un serveur multijoueur qui ne le connaît pas : solo', async () => {
-  const ctx = await newCtx('carnon-vieux', { width: 900, height: 600 }), page = await ctx.newPage(), moi = 'vieux.serveur'; ctx.panneVoulue = /WebSocket/;   /* le site local répond 404 à /c, comme l'ancien serveur */
+  const ctx = await newCtx('carnon-vieux', { width: 900, height: 600 }), page = await ctx.newPage(), moi = 'vieux.serveur'; ctx.panneVoulue = /WebSocket|establish a connection to the server at ws:/;   /* le site local répond 404 à /c, comme l'ancien serveur (Firefox le dit avec sa propre phrase) */
   await ctx.addInitScript(p => { try { localStorage.setItem('dock-lb-pseudo', p); localStorage.setItem('dock-duo-vu', '1'); } catch (e) {} }, moi);
   { await open(page, { lang: 'fr', mode: 'carve', duosrv: SITE.replace('http', 'ws') }); await choisirCarnon(page);
     mock.vus.length = 0; const t0 = Date.now(); await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && !t.duo && window.__dockDEFI().lieu === 'carnon'; }, null, { timeout: 20000 }); console.log('      repli en solo en ' + (Date.now() - t0) + ' ms');
