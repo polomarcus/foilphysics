@@ -171,8 +171,11 @@ test('accueil du site : langue du navigateur (5 langues), et le choix du menu ga
   const HOME = SITE + '/' + (existsSync(path.join(ROOT, 'accueil.html')) ? 'accueil.html' : '');
   for (const [locale, h1, game] of [['en-GB', 'simulator', '/en/dock.html'], ['es-ES', 'simulador', '/es/dock.html'], ['it-IT', 'simulatore', '/it/dock.html'], ['de-DE', 'Pumpfoil-Simulator', '/de/dock.html'], ['pt-PT', 'simulator', '/en/dock.html'], ['fr-FR', 'simulateur', '/dock.html'], ['fr-CA', 'simulateur', '/dock.html']]) {
     const c = await browser.newContext({ locale }); await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort()); const p = await c.newPage(); await p.goto(HOME + '?utm=x'); await p.waitForFunction(() => document.querySelector('#s0 h1') && document.querySelector('#s0 h1').textContent);
-    const r = await p.evaluate(() => ({ h1: document.querySelector('#s0 h1').textContent, game: document.querySelector('.nav .jeu').href, q: location.search }));
+    const r = await p.evaluate(() => ({ h1: document.querySelector('#s0 h1').textContent, game: document.querySelector('.nav .jeu').href, q: location.search, par: document.querySelector('[data-t=par]').textContent }));
     assert(r.h1.includes(h1) && r.game === SITE + game && r.q === '?utm=x', locale + ' : ' + JSON.stringify(r));
+    assert(r.par === ({ es: 'Por polofoil y', it: 'Di polofoil e', de: 'Von polofoil und', fr: 'Par polofoil et' }[locale.slice(0, 2)] || 'By polofoil and') + ' Piouz - Foil House', 'signature ' + locale + ' : ' + r.par);
+    /* le texte traduit est aussi dans le HTML des copies (moteurs de recherche, aperçus) */
+    const L2 = locale.slice(0, 2); if (['en', 'es', 'it', 'de'].includes(L2)) { const src = await (await c.request.get(SITE + '/' + L2 + '/')).text(); assert(src.includes('data-t="par">' + r.par), 'signature pas traduite dans le HTML de /' + L2 + '/'); }
     if (locale === 'en-GB') { assert(await p.locator('.nav > .langs a[data-l=fr]').getAttribute('href') === '../?lang=fr', 'lien FR'); await p.evaluate(() => { document.querySelector('.nav > .langs').addEventListener('click', e => e.preventDefault()); document.querySelector('.nav > .langs a[data-l=fr]').click(); });
       await p.goto(HOME); await p.waitForTimeout(500); assert(/simulateur/.test(await p.locator('#s0 h1').textContent()), 'le choix FR n\'est pas gardé'); }
     await c.close();
