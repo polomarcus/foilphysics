@@ -2822,7 +2822,8 @@ function lbEnd(sc, air){ const E = $('elb'); E.innerHTML = ''; E.className = 'el
   const no = mk('button', 'eno', T.lbNoRank || 'Jouer sans classement'), on = mk('button', 'eno', T.lbJoin || '🏆 Participer au classement'); no.type = on.type = 'button';
   /* pseudo de la maison (foilhouse, piouz…) : champ « code maison », mémorisé avec le pseudo */
   const cd = mk('input', 'ecode'); cd.type = 'password'; cd.autocomplete = 'off'; cd.maxLength = 64; cd.placeholder = T.lbCode || 'code maison'; cd.setAttribute('aria-label', cd.placeholder); cd.title = T.lbEReserved || ''; cd.value = lbGet('dock-lb-code');
-  const codeUp = () => { cd.style.display = pseudoReserved(inp.value, PRULES) ? '' : 'none'; }; codeUp(); inp.addEventListener('input', codeUp);
+  const codeUp = () => { cd.style.display = 'none'; };   /* pseudo libre : plus de code à saisir */
+  codeUp(); inp.addEventListener('input', codeUp);
   cd.addEventListener('keydown', e => { e.stopPropagation(); if(e.key === 'Enter') bt.click(); }); cd.addEventListener('keyup', e => e.stopPropagation());
   form.append(inp, cd, bt, sm, lbPrivacyEl(), no); E.append(board, cmp, stl, form, out, see);
   /* refus du pseudo : mémorisé (aucun envoi), réversible ici ou depuis le classement */
@@ -2850,7 +2851,7 @@ function lbEnd(sc, air){ const E = $('elb'); E.innerHTML = ''; E.className = 'el
   const top = () => lbFetch('/top?day=' + day + '&n=20');
   const send = async () => { const p = pseudoClean(inp.value); if(pseudoCheck(inp.value, PRULES)){ out.className = 'lbo'; out.textContent = T.lbBadPseudo || ''; inp.focus(); return; }
     const fail = e => { form.style.display = ''; codeUp(); out.className = 'lbo'; out.textContent = lbErr(e); if(!board.children.length) preview(); };
-    const house = pseudoReserved(p, PRULES); if(house && !cd.value){ fail('reserved'); cd.focus(); return; }
+    const house = false;
     const tk = L.tk; if(!tk || tk.err){ fail(tk ? tk.err : L.noTk ? 'no_ticket' : 'offline'); return; }
     bt.disabled = true; out.className = 'lbo'; out.textContent = '…';
     const r = await lbFetch('/score', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(Object.assign({pseudo: p, tok: lbTok(), sid: tk.sid, sig: tk.sig, t0: tk.t0}, house ? {code: cd.value} : {}, body))});
