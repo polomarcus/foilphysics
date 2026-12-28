@@ -20,7 +20,8 @@ const NAMES = {fr: [['Mulet', 'Poulpe', 'Goéland', 'Oursin', 'Loup de mer', 'Cr
 const YEAH = {fr: ['YEAH!!!', 'AWESOME!', 'TROP STYLÉ !', 'YIHAAA !', 'ÇA GLISSE !', 'ÉNORME !'], en: ['YEAH!!!', 'AWESOME!', 'YEEEW!', 'SO SICK!', 'NICE ONE!', 'LET\'S GO!'], es: ['YEAH!!!', 'AWESOME!', '¡QUÉ ESTILO!', '¡TOMA YA!', '¡VAMOS!', '¡BRUTAL!'], it: ['YEAH!!!', 'AWESOME!', 'CHE STILE!', 'GRANDE!', 'VAI COSÌ!', 'SPETTACOLO!'], de: ['YEAH!!!', 'AWESOME!', 'MEGA!', 'STARK!', 'WAHNSINN!', 'LÄUFT!']};
 const SRV = 'wss://dock-duel.foilhouse.workers.dev', LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const WAVES = [0.5, 1, 1.75, 2.5], P = ['pel', 'neck', 'face', 'look', 'fL', 'fR', 'toeL', 'toeR', 'kL', 'kR', 'hL', 'hR', 'eL', 'eR'];
-const DOCK = 0, FLY = 1, FALL = 2, SWIM = 3, POSE = 24, SLOT_X = [0, 8, -8, 16, -16, 24, -24, 32], TINT = ['#ea580c', '#7c3aed', '#16a34a', '#db2777', '#ca8a04', '#2563eb', '#dc2626', '#0d9488'];
+/* SLOT_X : les échelles, toutes du côté opposé au pêcheur (sa ligne va de x = -24 sur la plage à x = -14 au large) */
+const DOCK = 0, FLY = 1, FALL = 2, SWIM = 3, POSE = 24, SLOT_X = [0, 8, 16, 24, 32, 40, 48, 56], TINT = ['#ea580c', '#7c3aed', '#16a34a', '#db2777', '#ca8a04', '#2563eb', '#dc2626', '#0d9488'];
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), r3 = v => Math.round(v*1000)/1000, num = (v, m) => typeof v === 'number' && Math.abs(v) <= m, isId = v => typeof v === 'string' && /^[a-z0-9]{6,10}$/.test(v);
 
 /* reconnexion automatique (5 essais) ; close 4001 = refusé, 4002 = fenêtre oubliée, 4003 = remplacé */
