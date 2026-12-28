@@ -520,7 +520,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
 <link rel="preload" href="assets/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css?v=20261228a">
-<link rel="stylesheet" href="pages.css?v=20261229e">
+<link rel="stylesheet" href="pages.css?v=20261230a">
 <script type="importmap">{"imports":{"three":"/assets/three/three.module.min.js","three/addons/":"/assets/three/jsm/"}}</script>
 <script>window.PIN_COL = ['#ff8a55', '#7fd0ff', '#ffe066', '#8ff0b0', '#e3a6ff', '#ff9ec4', '#5fe3d0', '#ffffff'];</script>
 </head>
@@ -1083,23 +1083,28 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
 
   function tornado(c, v0){
     const rows = [];
-    const test = (lab, mut) => {
+    const test = (lab, mut, k) => {
       const c2 = Object.assign({}, c); mut(c2);
       const r = vmax(c2);
       const d = (isNaN(v0) || isNaN(r.v)) ? NaN : (r.v - v0)*3.6;
-      rows.push([lab, d]);
+      rows.push([lab, d, k]);
     };
-    test(t('Aile croisière (1500 · moyen)','Cruise wing (1500 · medium)'), x=>{ x.S=0.15; x.cd0=0.013; x.clMax=1.10; x.b=Math.max(x.b,0.90); });
-    test(t('Profil actuel → moyen','Current → medium profile'),                  x=>{ x.cd0=0.013; x.clMax=1.10; });
-    test(t('Stab actuel → 100','Current stab → 100'),                      x=>{ x.As=0.040; });
-    test(t('Stab actuel → 200','Current stab → 200'),                      x=>{ x.As=0.080; });
-    test(t('Mât → 19 mm (Fatty)','Mast → 19 mm (Fatty)'),                  x=>{ x.Am=0.085; });
-    test(t('Envergure +15 cm','Span +15 cm'),                              x=>{ x.b+=0.15; });
-    test(t('Envergure −15 cm','Span −15 cm'),                              x=>{ x.b=Math.max(0.45, x.b-0.15); });
-    if(!$('i-straps').checked) test(t('Straps (si pieds libres)','Straps (if strapless)'), x=>{ x.straps=1.20; });
-    test(t('Sprint +100 W','Sprint +100 W'),                               x=>{ x.P+=100; });
-    test(t('Poids −5 kg','Weight −5 kg'),                                  x=>{ x.W-=5*G; });
+    test(t('Aile croisière (1500 · moyen)','Cruise wing (1500 · medium)'), x=>{ x.S=0.15; x.cd0=0.013; x.clMax=1.10; x.b=Math.max(x.b,0.90); }, 'aile');
+    test(t('Profil actuel → moyen','Current → medium profile'),                  x=>{ x.cd0=0.013; x.clMax=1.10; }, 'prof');
+    test(t('Stab actuel → 100','Current stab → 100'),                      x=>{ x.As=0.040; }, 's100');
+    test(t('Stab actuel → 200','Current stab → 200'),                      x=>{ x.As=0.080; }, 's200');
+    test(t('Mât → 19 mm (Fatty)','Mast → 19 mm (Fatty)'),                  x=>{ x.Am=0.085; }, 'mat');
+    test(t('Envergure +15 cm','Span +15 cm'),                              x=>{ x.b+=0.15; }, 'bp');
+    test(t('Envergure −15 cm','Span −15 cm'),                              x=>{ x.b=Math.max(0.45, x.b-0.15); }, 'bm');
+    if(!$('i-straps').checked) test(t('Straps (si pieds libres)','Straps (if strapless)'), x=>{ x.straps=1.20; }, 'straps');
+    test(t('Sprint +100 W','Sprint +100 W'),                               x=>{ x.P+=100; }, 'watt');
+    test(t('Poids −5 kg','Weight −5 kg'),                                  x=>{ x.W-=5*G; }, 'poids');
 
+    if(!window.FIG3 || !window.FIG3.ref){   // les cartes : référence 800 W · 75 kg, lame de 700 cm² (100 cm, stab 50, mât 16 mm), en km/h
+      const B0 = {S:0.07, b:1, cd0:0.008, clMax:0.62, As:0.020, Am:0.065, P:800, W:75*G, straps:1}, V = m => vmax(Object.assign({}, c, B0, m)).v*3.6;
+      window.FIG3 = Object.assign(window.FIG3 || {}, {ref: {base: V({}), aile: V({S:0.15, cd0:0.013, clMax:1.10}), s200: V({As:0.080}), bp: V({b:1.15}), straps: V({straps:1.20}), p2: V({P:1600}), leger: V({W:65*G, P:65*10.67}), lourd: V({W:90*G, P:90*10.67})}});
+    }
+    if(!isNaN(v0)) window.FIG3 = Object.assign(window.FIG3 || {}, {gains: {v0, c: {b: c.b, S: c.S, As: c.As, Am: c.Am}, rows: rows.map(([lab, d, k], i) => ({lab, d, k, i})).filter(r => !isNaN(r.d))}});   // cartes3d.js : le changement montré sur le foil
     const mx = Math.max(...rows.map(r=>Math.abs(r[1])||0), 0.5);
     $('o-tornado').innerHTML =
       '<div class="sb-axis"><span>' + t('← plus lent','← slower') + '</span><span>' + t('plus vite →','faster →') + '</span></div>' +
@@ -1388,6 +1393,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   const WT = 80*GG, SF = 0.075, KP = SF*0.009 + 0.0006;
   const WINGS = [{ar:8, col:'#f59e0b'}, {ar:14, col:'#38bdf8'}].map(w => Object.assign(w, {b:Math.sqrt(w.ar*SF)}));
   const dI = (w,v) => WT*WT/(0.5*RHO*v*v*Math.PI*w.b*w.b*EE), dP = v => 0.5*RHO*v*v*KP;
+  window.FIG3 = Object.assign(window.FIG3 || {}, {vmax: {W: WINGS, dI, dP}});   // cartes3d.js : mêmes formules
   const FH = 176;
   function drawVmax(c, now){
     const w0 = c.clientWidth; if(!w0) return;
@@ -2455,6 +2461,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
 })();
 </script>
 <script src="site.js?v=20261229c"></script>
-<script type="module" src="pages3d.js?v=20261229f"></script>
+<script type="module" src="pages3d.js?v=20261230a"></script>
+<script type="module" src="cartes3d.js?v=20261230a"></script>
 </body>
 </html>

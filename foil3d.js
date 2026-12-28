@@ -3,7 +3,7 @@
    Illustration seulement : aucun chiffre du site n'est calculé dans ce fichier.
    Repère : x = droite, y = haut, z = arrière (le nez est vers -z), en mètres. */
 import * as THREE from 'three';
-import {makeRider} from './rider3d.js?v=20261229b';
+import {makeRider} from './rider3d.js?v=20261230a';
 import {makeGear, wingShape, wingPaint} from './dock-foil.js?v=20261229c';
 
 const lerp = (a, b, k) => a + (b - a)*k, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = k => k*k*(3 - 2*k), V3 = (...a) => new THREE.Vector3(...a);
@@ -80,7 +80,8 @@ export function makeSea(cv, {small = false} = {}){
   /* recul selon la forme de l'écran : une aile tient en largeur sur un téléphone debout */
   S.zoom = free => { const a = S.W/S.H; return free ? 1.1 : S.tall() ? clamp(0.86/a, 1.2, 1.95)*(S.H < 740 ? 1.42 : 1) : a < 1.3 ? 1.12 : 1; };
   /* gold : le rider est éclairé par le couchant au-dessus de l'eau, par le bleu quand la surface passe au-dessus de lui */
-  S.draw = t => { T.value = CALM ? 12 : t; S.gold.value = U.uAir.value > 0.5 ? 1 : 1 - ease(clamp((U.uLine.value - 0.55)/0.4)); WET.value = 1 - U.uAir.value*0.999; dust.visible = U.uAir.value < 0.5 && U.uLine.value > 1; if(!CALM) dust.position.y = (t*0.03) % 1; S.frame(); fill.position.copy(cam.position); fill.target.position.copy(S.look); gl.render(sc, cam); };
+  S.draw = t => { T.value = CALM ? 12 : t; S.gold.value = U.uAir.value > 0.5 ? 1 : 1 - ease(clamp((U.uLine.value - 0.55)/0.4)); WET.value = S.mi ? 1 : 1 - U.uAir.value*0.999;   /* mi : mi-air mi-eau, chaque pièce est mouillée sous la surface seulement */
+    dust.visible = (S.mi || U.uAir.value < 0.5) && U.uLine.value > 1; if(!CALM) dust.position.y = (t*0.03) % 1; S.frame(); fill.position.copy(cam.position); fill.target.position.copy(S.look); gl.render(sc, cam); };
   /* niveau de l'eau à l'écran pour une surface à la hauteur y du décor, et l'inverse (pour savoir ce qui est mouillé) */
   S.lineAt = y => 1 - S.at(V3(0, y, 0))[1]/S.H; S.line = v => { U.uLine.value = v; const a = S.lineAt(0), b = S.lineAt(1); SURF.value = v > 1.05 ? 99 : v < 0 ? -99 : (v - a)/(b - a); };
   /* position à l'écran d'un point 3D (pixels du canevas), et rectangle d'un objet */
@@ -94,14 +95,14 @@ export function selBox(host){ const e = document.createElement('div'); e.classNa
 
 /* ---------- les tableaux ----------
    Chaque tableau : g (groupe), cam (position, visée, focale), sx/sy (décalage pour laisser la place au texte), up(t, w) à chaque image, w = présence de 0 à 1 */
-const gearOf = (S, w, stab, flat) => { const g = new THREE.Group(), G = makeGear({foil: g, dz: -0.2, mob: S.small}); G.set(w.br, w.n, w.b, w.S, stab); for(const k of ['board', 'mast', 'hard', 'wing', 'stab']) wet(G[k].material, k === 'wing' ? flat : ZERO); G.home = {}; for(const k of ['board', 'mast', 'hard', 'wing', 'stab']) G.home[k] = G[k].position.clone();
+export const gearOf = (S, w, stab, flat = ZERO) => { const g = new THREE.Group(), G = makeGear({foil: g, dz: -0.2, mob: S.small}); G.set(w.br, w.n, w.b, w.S, stab); for(const k of ['board', 'mast', 'hard', 'wing', 'stab']) wet(G[k].material, k === 'wing' ? flat : ZERO); G.home = {}; for(const k of ['board', 'mast', 'hard', 'wing', 'stab']) G.home[k] = G[k].position.clone();
   /* la platine et ses vis tiennent au mât, pas au fuselage : sinon elle glisse le long du mât sur la vue éclatée */
   const H = G.hard.geometry, P = H.attributes.position, pick = top => { const q = new THREE.BufferGeometry(); for(const n in H.attributes){ const A = H.attributes[n], out = []; for(let i = 0; i < P.count; i += 3) if((P.getY(i) > -0.4) === top) for(let j = 0; j < 3*A.itemSize; j++) out.push(A.array[i*A.itemSize + j]); q.setAttribute(n, new THREE.Float32BufferAttribute(out, A.itemSize)); } return q; };
   G.plate = new THREE.Mesh(pick(true), G.hard.material); G.plate.position.copy(G.home.hard).sub(G.home.mast); G.mast.add(G.plate); G.hard.geometry = pick(false); return {g, G}; };
 const OUT = {board: [0, 0.3, 0], mast: [0, 0.06, 0], hard: [0, -0.1, 0], wing: [0, -0.12, -0.42], stab: [0, -0.06, 0.34]};
 export const explode = (G, e) => { for(const k in OUT) G[k].position.set(...G.home[k].toArray().map((v, i) => v + OUT[k][i]*e)); };
 
-const golden = S => { const R = makeRider({mob: S.small}); R.g.traverse(o => { const u = o.material && o.material.userData.U; if(u) u.uGold = S.gold; }); return R; };
+export const golden = S => { const R = makeRider({mob: S.small}); R.g.traverse(o => { const u = o.material && o.material.userData.U; if(u) u.uGold = S.gold; }); return R; };
 export const SCENES = {
   /* vue de coupe : la planche et le rider au sec, l'aile dans l'eau. carve : il enchaîne les virages */
   coupe(S, w, {carve = false, stab = 150} = {}){ const {g, G} = gearOf(S, w, stab, S.flat || (S.flat = {value: 0})), piv = new THREE.Group(), R = golden(S); g.add(R.g); piv.add(g);
