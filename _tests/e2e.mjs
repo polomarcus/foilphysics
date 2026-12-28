@@ -361,9 +361,9 @@ for (const [w, h] of [[750, 342], [568, 320]]) test('tactile ' + w + 'x' + h + '
 
 /* capture d'un joueur (23/12) : défi lancé depuis l'accueil, puis retour : la Prof et le garage s'affichaient l'un sur l'autre et cachaient « Tester dans la vague » */
 test('à plusieurs : même mer, l\'autre rider est affiché, chrono personnel, départ de l\'autre', async () => {
-  const ctx = await newCtx('plusieurs', { width: 900, height: 600 }), page = await ctx.newPage(), got = []; let sock = null;
+  const ctx = await newCtx('plusieurs', { width: 900, height: 600 }), page = await ctx.newPage(), got = []; let sock = null, file = null;
   /* faux relais en mémoire, avec un faux joueur qui renvoie nos propres positions décalées de 3 m (une deuxième fenêtre 3D serait trop lourde en rendu logiciel) */
-  await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { sock = ws; const say = o => ws.send(JSON.stringify(o)), rd = { at: Date.now() - 60000, seed: 7, H: 1 };
+  await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { sock = ws; const say = o => { const x = JSON.stringify(o); if (file && o.k === 's') file.push(x); else ws.send(x); }, rd = { at: Date.now() - 60000, seed: 7, H: 1 };
     say({ k: 'room', room: 'testeau2', me: 'moimoi22', slot: 1, cc: 'FR', now: Date.now(), rd, ps: [{ id: 'fauxfaux', nm: 3, cc: 'IT', p: 'Testeur.Foil', d: { b: 'Inconnue', w: 'X' }, best: 50 }] });
     ws.onMessage(msg => { const m = JSON.parse(msg); got.push(m.k); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'play') say({ k: 'go', rd });
       else if (m.k === 's') say({ k: 's', f: 'fauxfaux', a: m.a.map(p => p.map((v, i) => i === 3 || i === 9 ? v + 3 : v)) }); }); });
@@ -375,6 +375,11 @@ test('à plusieurs : même mer, l\'autre rider est affiché, chrono personnel, d
   assert((await page.evaluate(() => window.__dockTest().fT)) > 1055, 'la mer commune n\'est pas reprise en route');
   assert((await page.locator('#ntime').textContent()) === '2:00', 'le chrono n\'est pas personnel');
   await page.waitForFunction(() => [...window.__DUO.ps.values()].some(q => q.opp && q.V.foil.visible), null, { timeout: 30000 });
+  /* réseau bloqué 0,6 s, puis tout arrive d'un coup : la marge de l'autre rider s'allonge en douceur (12 % au plus), il ne se met pas au ralenti */
+  await page.waitForTimeout(1500); const marge = page.evaluate(() => new Promise(ok => { const p = [...window.__DUO.ps.values()][0], L = [], t0 = performance.now(), f = () => { const t = performance.now(); L.push([t, p.delay]); if (t - t0 < 3500) return requestAnimationFrame(f);
+    let pire = 0; for (let i = 0; i < L.length; i++) { const k = L.findIndex(q => q[0] >= L[i][0] + 300); if (k > 0) pire = Math.max(pire, (L[k][1] - L[i][1]) / (L[k][0] - L[i][0])); } ok({ pire, hausse: Math.max(...L.map(q => q[1])) - L[0][1], images: L.length }); }; f(); }));
+  file = []; await page.waitForTimeout(600); { const q = file; file = null; for (const x of q) sock.send(x); } const lent = await marge;
+  assert(lent.hausse > 20 && lent.pire < 0.15, 'un paquet en retard ralentit trop l\'autre rider : ' + JSON.stringify(lent));
   sock.send(JSON.stringify({ k: 'out', id: 'fauxfaux' })); await page.waitForFunction(() => window.__DUO.ps.size === 0, null, { timeout: 15000 });
   assert(got.includes('s'), 'aucune position envoyée');
   assert(await page.evaluate(() => { const D = window.__dockDEFI(), t = window.__dockTest(), O = window.__dockDefiOf(new Date().toISOString().slice(0, 10)); return D.duo && D.seed === O.seed && D.wave === O.wave && t.defi === D.day && !!t.lb; }), 'la partie multijoueur doit être le défi du jour, comptée au classement');
@@ -769,6 +774,17 @@ test('rider : enchaîner les carves tourne vraiment et rapporte des points', asy
   await done(ctx, page);
 });
 
+test('rider : sur un écran à 120 Hz, aucune image répétée (rider et caméra avancent à chaque image)', async () => {
+  const { ctx, page } = await enMer('rider-120hz');
+  /* l'heure donnée au jeu avance de 1/120 s par image, quelle que soit la vitesse de la machine */
+  const r = await page.evaluate(() => new Promise(ok => { const vrai = window.requestAnimationFrame.bind(window); let T = 0, serie = 0, vu = -1;
+    window.requestAnimationFrame = f => vrai(t => { if (!T) T = t; if (t !== vu) { vu = t; T += 1000 / 120; } f(T); });
+    window.__dockFly(0, -60, 0); const cam = window.__cam, rid = window.__RID.g || window.__RID.root || window.__RID, o = rid.isObject3D ? rid : null, P = () => { const c = cam.position, m = o ? (o.updateWorldMatrix(true, false), o.matrixWorld.elements) : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; return [c.x, c.y, c.z, m[12], m[13], m[14]]; };
+    let av = P(), n = 0, camFige = 0, ridFige = 0; const f = () => { const p = P(); if (++serie > 150) { n++; if (p[0] === av[0] && p[1] === av[1] && p[2] === av[2]) camFige++; if (o && p[3] === av[3] && p[4] === av[4] && p[5] === av[5]) ridFige++; } av = p; if (n >= 120) { window.requestAnimationFrame = vrai; return ok({ n, camFige, ridFige, rider: !!o, vol: !window.__dockTest().swim }); } window.requestAnimationFrame(f); }; window.requestAnimationFrame(f); }));
+  assert(r.vol && r.rider, 'le rider devrait voler : ' + JSON.stringify(r)); assert(r.camFige <= 3 && r.ridFige <= 3, 'images répétées : ' + JSON.stringify(r));
+  await done(ctx, page);
+});
+
 /* ---------- les autres pages du simulateur, dans chaque langue ---------- */
 test('autres pages : langue du navigateur à la 1re visite, menu qui ne cache pas le titre sur téléphone couché, sections au clavier', async () => {
   for (const [locale, att] of [['fr-FR', 'fr'], ['en-GB', 'en'], ['es-ES', 'es'], ['it-IT', 'it'], ['de-DE', 'en']]) { const c = await browser.newContext({ locale, viewport: { width: 812, height: 375 } }); await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort());
@@ -776,6 +792,29 @@ test('autres pages : langue du navigateur à la 1re visite, menu qui ne cache pa
       const m = await p.evaluate(() => [document.querySelector('.topbar').getBoundingClientRect().bottom, document.querySelector('h1').getBoundingClientRect().top]); assert(m[0] <= m[1], f + ' : menu ' + m[0] + ', titre ' + m[1]);
       if (f === 'vitesse' && att === 'fr') { const t = p.locator('.fold > h3, .fold > h2').first(); await t.focus(); await p.keyboard.press('Enter'); assert((await t.getAttribute('aria-expanded')) === 'true' && await p.evaluate(() => !!document.querySelector('.fold.open')), 'Entrée n\'ouvre pas la section'); }
       await p.close(); } await c.close(); }
+});
+test('autres pages : ailes choisies gardées dans l\'adresse, carte à l\'écran, toutes les langues proposées', async () => {
+  const c = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1440, height: 900 } }); await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort());
+  for (const f of ['vitesse', 'long-distance', 'carve']) { const p = await c.newPage(); await p.goto(SITE + '/' + f + '.html#atlas-takoon/pump-pro-1150+axis-fireball-1350'); const n = k => p.waitForFunction(k => document.querySelectorAll('#atl-pins thead .pin-n').length === k, k, { timeout: 15000 }).catch(() => { throw new Error(f + ' : ' + k + ' aile(s) attendue(s) dans la comparaison'); });
+    await n(2); await p.waitForFunction(() => { const m = document.querySelector('#atl-scroll').getBoundingClientRect(); return m.top > 0 && m.top < innerHeight*0.45; }, null, { timeout: 8000 }).catch(() => { throw new Error(f + ' : la carte n\'est pas à l\'écran'); });
+    assert((await p.locator('.topbar .langs a').allTextContents()).join(' ') === 'FR EN ES IT', f + ' : langues absentes du menu');
+    await p.locator('.pin-x').first().click(); await n(1); const h = await p.evaluate(() => location.hash); assert(h === '#atlas-takoon/axis-fireball-1350', f + ' : adresse ' + h); await p.close(); }
+  await c.close();
+  /* téléphone : une marque choisie ne repousse pas la carte hors de l'écran */
+  const m = await browser.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 } }); await m.route(/goatcounter|gc\.zgo\.at/, r => r.abort());
+  for (const f of ['vitesse', 'long-distance', 'carve']) { const p = await m.newPage(); await p.goto(SITE + '/' + f + '.html#atlas-takoon'); await p.waitForFunction(() => { const r = document.querySelector('#atl-scroll').getBoundingClientRect(); return r.top > 0 && r.top < innerHeight*0.6; }, null, { timeout: 8000 }).catch(() => { throw new Error(f + ' : carte hors de l\'écran sur téléphone'); }); await p.close(); }
+  await m.close();
+});
+test('autres pages : lisibles sans JavaScript dans leur langue, description entière sur Google, image de partage présente, rien ne bouge au chargement', async () => {
+  const P = [['vitesse', 'fr'], ['long-distance', 'fr'], ['en/speed', 'en'], ['es/principiante', 'es'], ['it/lunga-distanza', 'it'], ['it/carve', 'it']];
+  const sans = await browser.newContext({ javaScriptEnabled: false }), avec = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1440, height: 900 } }); for (const c of [sans, avec]) await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort());
+  await avec.addInitScript(() => { window.__CLS = 0; try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__CLS += e.value; }).observe({ type: 'layout-shift', buffered: true }); } catch (e) {} });
+  await Promise.all(P.map(async ([f, l]) => { const p = await sans.newPage(); await p.goto(SITE + '/' + f + '.html', { waitUntil: 'domcontentloaded' });
+    const r = { lang: await p.locator('html').getAttribute('lang'), menu: await p.locator('.tb-nav').first().textContent(), d: await p.locator('meta[name=description]').getAttribute('content'), img: await p.locator('meta[property="og:image"]').getAttribute('content') };
+    assert(r.lang === l && (l === 'fr' || !/Débuter|Longue distance|Vitesse/.test(r.menu)), f + ' : HTML pas dans sa langue : ' + JSON.stringify(r)); assert(r.d.length <= 160, f + ' : description trop longue (' + r.d.length + ')');
+    const g = await fetch(SITE + '/' + r.img.split('/').pop()); assert(g.ok && /jpeg/.test(g.headers.get('content-type')), f + ' : image de partage absente ' + r.img); await p.close(); }));
+  if (CHROME) for (const f of ['vitesse', 'debutant', 'long-distance']) { const p = await avec.newPage(); await p.goto(SITE + '/' + f + '.html'); await p.waitForTimeout(1500); const v = await p.evaluate(() => window.__CLS); assert(v < 0.05, f + ' : la page bouge au chargement (' + v.toFixed(3) + ')'); await p.close(); }
+  await sans.close(); await avec.close();
 });
 for (const [l, pages] of [['fr', ['carve', 'vitesse', 'long-distance', 'debutant', 'formules', 'pump-simulator', 'foilhouse']], ['en', ['en/carve', 'en/speed', 'en/long-distance', 'en/beginner']], ['es', ['es/carve', 'es/velocidad', 'es/larga-distancia', 'es/principiante']], ['it', ['it/carve', 'it/velocita', 'it/lunga-distanza', 'it/principiante']]]) test('autres pages [' + l + '] : aucune erreur, aucun fichier absent, rien d\'« undefined », pas de débordement sur téléphone', async () => {
   const ctx = await newCtx('pages-' + l, { width: 1280, height: 800 }), page = await ctx.newPage(), bad = []; page.on('response', r => { if (r.url().startsWith(SITE) && r.status() >= 400 && !/favicon/.test(r.url())) bad.push(r.status() + ' ' + r.url()); });

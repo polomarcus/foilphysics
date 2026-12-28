@@ -20,7 +20,8 @@ const NAMES = {fr: [['Mulet', 'Poulpe', 'Goéland', 'Oursin', 'Loup de mer', 'Cr
 const YEAH = {fr: ['YEAH!!!', 'AWESOME!', 'TROP STYLÉ !', 'YIHAAA !', 'ÇA GLISSE !', 'ÉNORME !'], en: ['YEAH!!!', 'AWESOME!', 'YEEEW!', 'SO SICK!', 'NICE ONE!', 'LET\'S GO!'], es: ['YEAH!!!', 'AWESOME!', '¡QUÉ ESTILO!', '¡TOMA YA!', '¡VAMOS!', '¡BRUTAL!'], it: ['YEAH!!!', 'AWESOME!', 'CHE STILE!', 'GRANDE!', 'VAI COSÌ!', 'SPETTACOLO!'], de: ['YEAH!!!', 'AWESOME!', 'MEGA!', 'STARK!', 'WAHNSINN!', 'LÄUFT!']};
 const SRV = 'wss://dock-duel.foilhouse.workers.dev', LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const WAVES = [0.5, 1, 1.75, 2.5], P = ['pel', 'neck', 'face', 'look', 'fL', 'fR', 'toeL', 'toeR', 'kL', 'kR', 'hL', 'hR', 'eL', 'eR'];
-const DOCK = 0, FLY = 1, FALL = 2, SWIM = 3, POSE = 24, SLOT_X = [0, 8, -8, 16, -16, 24, -24, 32], TINT = ['#ea580c', '#7c3aed', '#16a34a', '#db2777', '#ca8a04', '#2563eb', '#dc2626', '#0d9488'];
+/* SLOT_X : les échelles, toutes du côté opposé au pêcheur (sa ligne va de x = -24 sur la plage à x = -14 au large) */
+const DOCK = 0, FLY = 1, FALL = 2, SWIM = 3, POSE = 24, SLOT_X = [0, 8, 16, 24, 32, 40, 48, 56], TINT = ['#ea580c', '#7c3aed', '#16a34a', '#db2777', '#ca8a04', '#2563eb', '#dc2626', '#0d9488'];
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), r3 = v => Math.round(v*1000)/1000, num = (v, m) => typeof v === 'number' && Math.abs(v) <= m, isId = v => typeof v === 'string' && /^[a-z0-9]{6,10}$/.test(v);
 
 /* reconnexion automatique (5 essais) ; close 4001 = refusé, 4002 = fenêtre oubliée, 4003 = remplacé */
@@ -132,7 +133,8 @@ body.duo.playing:not(.duofin) .duoe,body.duo.playing:not(.duofin) .duos{display:
   /* ---------- affichage lissé ---------- */
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), lp = (a, b, k) => a + (b - a)*k;
   function show(p, time, dt){ const B = p.buf, V = p.V, F = V.foil, hu = V.h; if(!B.length || performance.now() - p.seen > 8000){ V.show(false); p.opp = null; return; }
-    const delay = Math.min(650, Math.max(160, p.lag + p.gap + 15)); p.delay = p.delay ? lp(p.delay, delay, 1 - Math.exp(-dt*2)) : delay; const s = shared() - p.delay; let i = B.length - 1; while(i > 0 && B[i][0] > s) i--;
+    const delay = Math.min(650, Math.max(160, p.lag + p.gap + 15)); p.delay = p.delay ? p.delay + Math.max(-50*dt, Math.min(120*dt, (delay - p.delay)*(1 - Math.exp(-dt*2)))) : delay;   /* un paquet tardif allonge la marge en douceur : l'autre rider ne ralentit jamais de plus de 12 % (avant : jusqu'à 60 %) */
+    const s = shared() - p.delay; let i = B.length - 1; while(i > 0 && B[i][0] > s) i--;
     const a = B[i], b = B[i + 1] || a, h = b[0] - a[0], over = !B[i + 1], k = over ? 0 : Math.max(0, Math.min(1, (s - a[0])/h)), ex = over ? Math.min(0.25, Math.max(0, (s - a[0])/1000)) : 0;
     const vel = (j, n) => { const u = B[Math.max(0, n - 1)], w = B[Math.min(B.length - 1, n + 1)]; return w === u || w[1] !== u[1] ? 0 : (w[j] - u[j])/(w[0] - u[0]); };
     const cur = j => { if(over) return a[j] + (a[1] === FLY ? vel(j, i)*ex*1000 : 0); if(a[1] !== b[1]) return lp(a[j], b[j], k); const k2 = k*k, k3 = k2*k; return (2*k3 - 3*k2 + 1)*a[j] + (k3 - 2*k2 + k)*h*vel(j, i) + (3*k2 - 2*k3)*b[j] + (k3 - k2)*h*vel(j, i + 1); };
