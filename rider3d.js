@@ -1,6 +1,6 @@
 /* FABRIQUÉ par tools/rider3d.py à partir de dock.html : ne pas modifier à la main. Le rider du jeu, pour l'accueil et les pages. */
 import * as THREE from 'three';
-import {attachSkin, setLow} from './dock-corps.js?v=20261228s';
+import {attachSkin, setLow} from './dock-corps.js?v=20261228t';
 function makeHuman(tenue){
   const g = new THREE.Group(), torso = new THREE.Group(), head = new THREE.Group(); g.add(torso, head);
   const limb = (L1, L2) => { const a = new THREE.Group(), b = new THREE.Group(), e = new THREE.Group(); g.add(a); a.add(b); b.position.y = -L1; b.add(e); e.position.y = -L2; return {a, b, e, L1, L2}; };
@@ -41,6 +41,14 @@ let TURN_S = 0;  /* bascule d'un virage à l'autre, lissée : vitesse de changem
 let ARM_S = 0;   // balancier des bras lissé : +1 devant (mains jointes à la poitrine), −1 derrière le dos, 0 le long du corps
 const FOOT_B = 0.09, FOOT_F = -0.46;   // z des pieds sur la planche : arrière juste derrière le mât (z = 0,05), avant vers le nez
 const HU = new THREE.Vector3(), HF = new THREE.Vector3(), HT = new THREE.Vector3();
+/* geste mesuré image par image : flexion à 20 % du cycle, corps étiré à 60 %, puis les genoux replient tout de suite pour préparer l'appui suivant. Bras : un pump sur deux devant, l'autre derrière, ils pendent pendant la flexion */
+const GESTE = {dt: 560, sq: [[0, 0.5], [0.2, 0.95], [0.54, -0.5], [0.6, -0.5], [1, 0.5], [2, 0]], arm: [[0, 0.3], [0.17, 0], [0.54, 1], [0.62, 1], [1, 0.3], [1.9, 0]],
+  at(L, u){ if(u >= L[L.length - 1][0]) return 0; let i = 1; while(L[i][0] < u) i++; const a = L[i - 1], b = L[i]; return a[1] + (b[1] - a[1])*sstep((u - a[0])/(b[0] - a[0])); },
+  /* temps entre deux pumps du joueur : le geste prend son rythme */
+  pump(gap){ if(gap < 1100) this.dt += (Math.max(400, Math.min(820, gap)) - this.dt)*0.6; else this.dt = 560; }};
+/* départ de l'échelle Piouz : accroupi, mains sur les bords de la planche (1), puis il se relève (0) */
+let SOL_S = 0; const SOL = {pel: [-0.24, 0.6, -0.12], neck: [0.17, 0.8, -0.35], hL: [0.03, 0.12, -0.66], hR: [0.21, 0.1, -0.2], eL: [0.3, 0.2, -1], eR: [0.6, 0.1, 0.8], look: [0.3, -0.35, -1], kL: [1, 0.1, -0.7], kR: [1, 0.1, 0.1]};
+function solPose(p, k, x, y, z){ for(const n in SOL){ const o = n === 'pel' || n === 'neck' || n === 'hL' || n === 'hR', a = SOL[n]; p[n].lerp(HU.set(a[0] + (o ? x : 0), a[1] + (o ? y : 0), a[2] + (o ? z : 0)), k); } }
 function riderPose(sq, pb, bk, press, t){ const p = RID.p, c = Math.max(-0.6, Math.min(1, sq || 0)), toe = Math.min(1, Math.max(0, -bk)), heel = Math.min(1, Math.max(0, bk)), ext = sstep(Math.max(0, -c)/0.4)*(1 - 0.7*sstep(toe + heel)), g = sstep(toe + heel);
   // 🧍 retour Paul : au repos le rider est DROIT, jambes tendues (pas de flexion) ; les genoux ne plient QUE pendant le pump (flexion) et se tendent à l'extension
   /* 🦵 retour Paul 2026-12-22 : flexion du pump bien plus marquée (0,19 → 0,36), plafonnée quand elle s'ajoute au carve */
@@ -54,7 +62,7 @@ function riderPose(sq, pb, bk, press, t){ const p = RID.p, c = Math.max(-0.6, Ma
   p.neck.set(p.pel.x + 0.05 + 0.36*Math.max(0, c) + 0.1*heel - 0.22*toe, p.pel.y + 0.5 - 0.08*Math.max(0, c), p.pel.z + 0.05 - 0.05*press - 0.1*Math.max(0, c));
   p.face.set(1, 0, -0.8 - 0.45*heel + 0.15*toe - 0.3*TURN_S); p.look.set(0.35 - 0.75*heel + 0.45*toe - 0.3*TURN_S, -0.08 - 0.06*g, -1);
   /* 🏀 retour Paul 2026-12-22 : fin du pump = extension COMPLÈTE, comme un dunk. Le bassin passe de « bas et derrière » à « haut et devant ». Le pied avant reste TOUJOURS à plat : c'est la jambe avant tendue qui limite la hauteur du bassin. La jambe arrière se tend aussi, et seul son talon se lève */
-  { const zE = -0.285; p.neck.x += ext*(0.06 - p.neck.x); p.neck.y += ext*(1.5 - p.neck.y); p.neck.z += ext*(zE - 0.02 - p.neck.z); p.pel.x += ext*(0.01 - p.pel.x); p.pel.y += ext*(1 - p.pel.y); p.pel.z += ext*(zE - p.pel.z);
+  { const zE = -0.285; p.neck.x += ext*(0.12 - p.neck.x); p.neck.y += ext*(1.5 - p.neck.y); p.neck.z += ext*(zE - 0.02 - p.neck.z); p.pel.x += ext*(0.01 - p.pel.x); p.pel.y += ext*(1 - p.pel.y); p.pel.z += ext*(zE - p.pel.z);
     /* axe des hanches : même calcul que makeHuman (H.apply) */
     HU.copy(p.neck).sub(p.pel).normalize(); HF.copy(p.face).addScaledVector(HU, -p.face.dot(HU)).normalize().negate(); HT.crossVectors(HU, HF).normalize();
     const reach = (sd, F, L) => Math.sqrt(Math.max(0.01, L*L - Math.pow(p.pel.x + sd*0.095*HT.x - F.x, 2) - Math.pow(p.pel.z + sd*0.095*HT.z - F.z, 2)));
@@ -71,7 +79,7 @@ function riderPose(sq, pb, bk, press, t){ const p = RID.p, c = Math.max(-0.6, Ma
   const shx = p.neck.x, shy = p.neck.y - 0.05, shz = p.neck.z, lf = LIFT_S;
   p.hL.set(0.1, p.pel.y - 0.1 + 0.04*pb, p.pel.z - 0.25); p.hR.set(0, p.pel.y - 0.12 + 0.04*pb, p.pel.z + 0.23);
   const arm = (H, k, f, o, y) => { H.x += k*(shx + f*bx + o*sx - H.x); H.y += k*(shy + y - H.y); H.z += k*(shz + f*bz + o*sz - H.z); };
-  arm(p.hL, ab, -0.06, -0.40, -0.40 + 0.04*lf); arm(p.hR, ab, -0.38, 0.41, -0.37 + 0.15*lf);   /* bras arrière presque tendu et haut derrière, bras avant plus bas : vidéos @polofoil de juillet */
+  arm(p.hL, ab, -0.27, -0.44, -0.33 + 0.10*lf); arm(p.hR, ab, -0.36, 0.43, -0.37 + 0.15*lf);   /* bras arrière presque tendu et haut derrière, bras avant plus bas : vidéos @polofoil de juillet */
   arm(p.hL, af, 0.43, -0.12, -0.31 + 0.09*lf); arm(p.hR, af, 0.41, 0.12, -0.31 + 0.09*lf);
   /* virage : main = épaule + décalage (x vers les orteils, y vers le haut, z vers le tail). Talons : bras avant tendu à hauteur d'épaule, main arrière devant le ventre ; orteils : main avant basse vers l'eau, main arrière ouverte derrière */
   { const slx = shx - 0.186*sx, slz = shz - 0.186*sz, srx = shx + 0.186*sx, srz = shz + 0.186*sz, n = W/Math.max(1e-6, wh + wt + wT), h = wh*n, o = wt*n, T = wT*n, m = 1 - W;
@@ -81,6 +89,7 @@ function riderPose(sq, pb, bk, press, t){ const p = RID.p, c = Math.max(-0.6, Ma
     const lift = (H, x, z) => { const dy = H.y - shy, l = Math.hypot(H.x - x, dy, H.z - z) || 1; return sstep(1.25*(1 - Math.max(0, -dy)/l)); }, kL = lift(p.hL, slx, slz), kR = lift(p.hR, srx, srz);
     p.eL.set(-1 + 0.6*kL, -0.25 - 0.9*kL, 0.2 - 0.2*kL); p.eR.set(-1 + 0.6*kR, -0.25 - 0.9*kR, -0.2 + 0.2*kR);
 p.eL.lerp(HU.set(-0.35*sx - 0.3*bx, -1, -0.35*sz - 0.3*bz), af); p.eR.lerp(HU.set(0.35*sx - 0.3*bx, -1, 0.35*sz - 0.3*bz), af); }   /* bras devant : coudes vers le bas, à peine ouverts */
+  if(SOL_S > 0.001) solPose(p, SOL_S, 0, 0, 0);
   RID.apply(); }   // coudes vers l'arrière du corps (bras qui pendent : un axe presque vertical rendait l'IK instable, bras levés)
 /* t : temps · bk : gîte (−1 … 1). Cycle de pump de 1,2 s ; les bras balancent un pump sur deux devant, l'autre derrière */
 let last = 0, b0 = 0; const move = (t, bk = 0) => { const a = t*5.236, c = Math.cos(a), k = 1 - 0.8*Math.min(1, Math.abs(bk)*1.6), dt = Math.max(0.001, Math.min(0.1, t - last)); last = t; ARM_S = Math.sin(a/2)*k; LIFT_S = Math.max(0, -c)*k; TURN_S += (Math.max(-1, Math.min(1, (bk - b0)/dt/1.8)) - TURN_S)*(1 - Math.exp(-dt*7)); b0 = bk; riderPose((c > 0 ? 0.8*c : 0.5*c)*k, Math.max(0, c)*k, bk, 0, t); };

@@ -47,7 +47,7 @@ const ARM = curve([[0, 0.040], [0.06, 0.0465], [0.13, 0.0465], [0.2, 0.041], [0.
 const LEG = curve([[0, 0.079, 0, -0.013], [0.1, 0.081, -0.004, -0.009], [0.2, 0.076, -0.01, -0.003], [0.32, 0.063, -0.009, 0], [0.43, 0.0525, -0.004, 0], [0.5, 0.0515, 0.007, 0.001], [0.57, 0.0565, 0.015, 0.004], [0.66, 0.0485, 0.012, 0.002], [0.76, 0.037, 0.003, 0], [0.82, 0.0355, 0, 0], [0.85, 0.0375, 0, 0]]);
 const HEM = 0.315, TAIL = 0.035;   // bas du short (sous la hanche) et bas du maillot (sous le bassin)
 function sdBody(x, y, z, wear){ const ax = Math.abs(x), Y = y - PEL, yc = Math.max(-0.13, Math.min(0.62, Y));
-  const TO = wear && TETE && yc > 0.42 ? TORSE : TORSO, a = TO(yc, 1), b = TO(yc, 2), cz = TO(yc, 3), q = Math.hypot(ax/a, (z - cz)/b); let d = (q - 1)*Math.min(a, b); if(Y !== yc) d = Math.hypot(Math.max(d, 0), Y - yc);
+  const TO = wear && yc > 0.42 ? TORSE : TORSO, a = TO(yc, 1), b = TO(yc, 2), cz = TO(yc, 3), q = Math.hypot(ax/a, (z - cz)/b); let d = (q - 1)*Math.min(a, b); if(Y !== yc) d = Math.hypot(Math.max(d, 0), Y - yc);
   d = smin(d, ell(ax - 0.070, Y - 0.365, z + 0.076, 0.074, 0.056, 0.032), 0.06);            // pectoraux
   d = smin(d, ell(ax - 0.082, Y - 0.36, z - 0.07, 0.06, 0.085, 0.034), 0.05);               // omoplates
   d = smin(d, ell(ax - 0.060, Y + 0.05, z - 0.042, 0.070, 0.072, 0.056), 0.05);             // fessiers
@@ -87,9 +87,8 @@ function sdHand(x, y, z){ let d = cap(x, y, z, 0, 0.03, 0, 0, -0.012, 0, 0.0225,
 /* chausson (cheville à l'origine, orteils vers −z, semelle à y = −0,071) : le haut est une boule centrée sur la cheville, cachée sous la jambe, donc jamais de trou quand le pied pivote */
 function sdFoot(x, y, z){ let d = Math.hypot(x, y, z) - 0.0345; d = smin(d, ell(x, y + 0.044, z - 0.026, 0.0315, 0.0285, 0.036), 0.03);
   d = smin(d, cap(x, y, z, 0, -0.020, -0.012, 0.003, -0.051, -0.098, 0.0325, 0.0215), 0.03); d = smin(d, ell(x - 0.002, y + 0.055, z + 0.112, 0.0425, 0.0190, 0.056), 0.028); return smax(d, -(y + 0.071), 0.009); }
-/* ---------- 🙂 nouvelle tête, à l'essai : ?tete=a (yeux visibles) ou ?tete=b (lunettes miroir), en local seulement, retenu d'une page à l'autre ; ?tete=0 : tête actuelle ----------
+/* ---------- 🙂 tête du rider (choix de Paul, 2026-12-28) ----------
    Des pièces de vrai volume (globes, paupières, nez, dents, lèvres, oreilles, mèches) au lieu de traits peints à plat, toujours dans le même appel de dessin. */
-const TETE = (() => { try { if(!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return ''; const q = (/[?&]tete=(\w)/.exec(location.search) || [])[1]; if(q) sessionStorage.setItem('tete', q); const t = q || sessionStorage.getItem('tete'); return t === 'a' || t === 'b' ? t : ''; } catch(e){ return ''; } })();
 const EY = [0.0300, 0.0200, -0.0605], ER = 0.0255;   // centre et rayon de l'œil
 /* le visage sans la bouche : haut, étroit au menton, un peu de travers ; le nez est la pièce maîtresse */
 function sdFace(x, y, z, nez = true){ x -= 0.05*Math.min(0, y + 0.03); const ax = Math.abs(x); let d = ell(x, y - 0.036, z - 0.014, 0.0735, 0.080, 0.090);
@@ -125,11 +124,11 @@ function teteParts(){ const L = [], q = LOW ? 0.88 : 1, N = n => Math.max(4, Mat
   { const nu = N(28), nv = N(13), C = [0, -0.012, -0.082], g = 0.014, ao = [], M = sheet(nu, nv, 8, (u, v) => { const a = 2*Math.PI*u, f = (1.72 - 0.42*Math.max(0, Math.sin(a)))*v + 1e-3, D = [Math.sin(f)*Math.cos(a), Math.sin(f)*Math.sin(a), -Math.cos(f)]; let r = 0.002; for(let t = 0; t < 24; t++){ const d = sdFace(C[0] + D[0]*r, C[1] + D[1]*r, C[2] + D[2]*r); if(d > -1e-4) break; r = Math.min(0.046, r - d*0.92); } return [C[0] + D[0]*r, C[1] + D[1]*r, C[2] + D[2]*r + (v > 0.99 ? 0.0010 : 0)]; }, {wrap: true}); M.rp = M.pos;
     for(let i = 0; i < M.pos.length; i += 3){ const [x, y, z] = M.pos.slice(i, i + 3), h = 0.001, f0 = sdFace(x, y, z), n = nrm([sdFace(x + h, y, z) - f0, sdFace(x, y + h, z) - f0, sdFace(x, y, z + h) - f0]); M.nor[i] = n[0]; M.nor[i + 1] = n[1]; M.nor[i + 2] = n[2]; ao.push(Math.max(0, Math.min(1, sdFace(x + n[0]*g, y + n[1]*g, z + n[2]*g)/g))); } M.ao = ao; L.push(M); }
   for(const s of [-1, 1]){ const E = [s*EY[0], EY[1], EY[2]], sph = (a, e, r) => [E[0] + r*Math.sin(a), E[1] + r*Math.cos(a)*Math.sin(e), E[2] - r*Math.cos(a)*Math.cos(e)];
-    if(TETE === 'a'){ L.push(sheet(N(14), N(12), 9, (u, v) => sph((u - 0.5)*3.0, (v - 0.5)*2.6, ER), {flip: true, rp: (u, v) => { const p = sph((u - 0.5)*3.0, (v - 0.5)*2.6, 1); return [p[0] - E[0], p[1] - E[1], p[2] - E[2]]; }}));
+    { L.push(sheet(N(14), N(12), 9, (u, v) => sph((u - 0.5)*3.0, (v - 0.5)*2.6, ER), {flip: true, rp: (u, v) => { const p = sph((u - 0.5)*3.0, (v - 0.5)*2.6, 1); return [p[0] - E[0], p[1] - E[1], p[2] - E[2]]; }}));
       /* paupières épaisses : charnière aux coins de l'œil ; celle du haut tombe un peu vers l'extérieur (détendu, sûr de lui) */
       const hi = u => 0.49 + 0.06*s*(u - 0.5) + (s > 0 ? 0.06 : 0), lo = u => -0.68 + 0.12*Math.sin(Math.PI*u), lid = (E0, E1, z) => L.push(sheet(N(14), 5, 16, (u, v) => { const k = Math.min(1, v/0.72), roll = Math.max(0, (v - 0.72)/0.28), a = (u - 0.5)*3.06, e = E0 + (E1(u) - E0)*k + (E1(u) > 0 ? -1 : 1)*0.035*roll; return sph(a, e, ER*((E0 > 0 ? 1.105 : 1.035) - (E0 > 0 ? 0.115 : 0.045)*roll*roll)); }, {flip: E0 < 0, rp: (u, v) => [u, v, z]})); lid(1.62, hi, 1); lid(-1.62, lo, 0); }
     /* sourcils fins, haut placés, en arc joyeux ; l'un plus haut que l'autre */
-    if(TETE === 'a'){ const by = s > 0 ? 0.0045 : 0, B = t => { const x = s*(0.0125 + 0.0400*t), y = 0.0478 + by + 0.0095*Math.sin(Math.PI*Math.min(1, 0.16 + 0.80*t)) + 0.0015*t; return [x, y, Math.min(onFace(x, y), E[2] - 0.0100 + 0.35*Math.max(0, Math.abs(x) - 0.034)) - 0.0022]; }; L.push(tube(12, N(9), 6, B, t => 0.0050*Math.sqrt(Math.sin(Math.PI*(0.14 + 0.82*t))), t => 0.0034, () => [0, 0.2, -1], {k: 2})); }
+    { const by = s > 0 ? 0.0045 : 0, B = t => { const x = s*(0.0125 + 0.0400*t), y = 0.0478 + by + 0.0095*Math.sin(Math.PI*Math.min(1, 0.16 + 0.80*t)) + 0.0015*t; return [x, y, Math.min(onFace(x, y), E[2] - 0.0100 + 0.35*Math.max(0, Math.abs(x) - 0.034)) - 0.0022]; }; L.push(tube(12, N(9), 6, B, t => 0.0050*Math.sqrt(Math.sin(Math.PI*(0.14 + 0.82*t))), t => 0.0034, () => [0, 0.2, -1], {k: 2})); }
     /* oreilles décollées : pavillon creux, bord roulé */
     const d = [0.70*s, 0, 0.714], n = [0.714*s, 0, -0.70], O = [s*0.0645, -0.004, 0.006]; L.push(sheet(N(16), 9, 17, (u, v) => { const a = 2*Math.PI*u, w = v*2, r = w < 1 ? w : 1 - (w - 1)*(0.25 + 0.30*(w - 1)), F = w < 1 ? 0.0085*Math.pow(r, 3) - 0.002*Math.exp(-Math.pow((r - 0.45)/0.2, 2)) : 0.0085 - 0.0215*Math.pow(w - 1, 0.8), X = r*(0.0165 + 0.0025*Math.sin(a))*Math.cos(a) + 0.0125, Y = r*0.0285*Math.sin(a) - 0.0035*r*Math.cos(a); return [0, 1, 2].map(k => O[k] + d[k]*X + (k === 1 ? Y : 0) + n[k]*F); }, {wrap: true, flip: s < 0, rp: (u, v) => [v*2, u, 0]})); }
   /* bouche : fond sombre et langue, rangée de dents, lèvres en relief */
@@ -149,15 +148,8 @@ function teteParts(){ const L = [], q = LOW ? 0.88 : 1, N = n => Math.max(4, Mat
     const A = Math.PI; for(const [a, l, w, f] of [[A - 0.06, 0.108, 0.019, 0.028], [A - 0.40, 0.122, 0.018, 0.020], [A - 0.74, 0.104, 0.019, 0.036], [A - 1.08, 0.114, 0.016, 0.026], [A - 1.42, 0.080, 0.013, 0.022], [A + 0.30, 0.092, 0.020, 0.036], [A + 0.66, 0.118, 0.018, 0.022], [A + 1.00, 0.098, 0.018, 0.034], [A + 1.36, 0.076, 0.013, 0.024]]) m(a, l, w, f); for(const [a, l, w, f] of [[A - 0.22, 0.138, 0.022, 0.012], [A + 0.12, 0.128, 0.022, 0.018], [A - 0.58, 0.132, 0.021, 0.014], [A + 0.48, 0.140, 0.022, 0.010], [A - 0.92, 0.124, 0.019, 0.014], [A + 0.84, 0.130, 0.020, 0.012], [A - 1.27, 0.104, 0.015, 0.010], [A + 1.20, 0.110, 0.016, 0.014]]) m(a, l, w, f, 1);
     /* mèches du front et des tempes */
     const fr = (P, w) => L.push(tube(12, N(8), 6, bez(...P), t => w*Math.pow(Math.max(0, 1 - Math.pow(t, 2.2)), 0.8) + 0.0003, t => 0.0050*(1 - 0.8*t), p => nrm([p[0]*0.8, 0.02, p[2]]), {k: 0.13*(L.length % 7)}));
-fr([[-0.006, 0.074, -0.070], [-0.016, 0.066, -0.086], [-0.034, 0.066, -0.088], TETE === 'a' ? [-0.052, 0.050, -0.072] : [-0.050, 0.060, -0.082]], 0.0088); if(TETE === 'a'){ fr([[-0.030, 0.072, -0.066], [-0.048, 0.062, -0.074], [-0.066, 0.052, -0.058], [-0.070, 0.022, -0.046]], 0.0090); } fr([[0.016, 0.074, -0.070], [0.008, 0.066, -0.087], [-0.008, 0.068, -0.092], [-0.024, 0.060, -0.086]], 0.0076); fr([[0.040, 0.072, -0.062], [0.054, 0.062, -0.070], [0.068, 0.050, -0.054], [0.072, 0.018, -0.044]], 0.0088); }
-  if(TETE === 'b') L.push(...lunettes());
+fr([[-0.006, 0.074, -0.070], [-0.016, 0.066, -0.086], [-0.034, 0.066, -0.088], [-0.052, 0.050, -0.072]], 0.0088); { fr([[-0.030, 0.072, -0.066], [-0.048, 0.062, -0.074], [-0.066, 0.052, -0.058], [-0.070, 0.022, -0.046]], 0.0090); } fr([[0.016, 0.074, -0.070], [0.008, 0.066, -0.087], [-0.008, 0.068, -0.092], [-0.024, 0.060, -0.086]], 0.0076); fr([[0.040, 0.072, -0.062], [0.054, 0.062, -0.070], [0.068, 0.050, -0.054], [0.072, 0.018, -0.044]], 0.0088); }
   return L; }
-/* lunettes de sport : un seul verre miroir enveloppant, monture, branches */
-function lunettes(){ const L = [], q = LOW ? 0.8 : 1, nu = Math.round(28*q), A = 1.28, P = (a, y) => { const k = 1 - 0.10*Math.pow(Math.abs((y - 0.022)/0.03), 2); return [0.0785*Math.sin(a)*(0.96 + 0.04*k), y, -0.004 - 0.0935*Math.cos(a)*k*(1 - 0.02*Math.cos(6*a))]; };
-  const top = a => 0.0490 - 0.0060*Math.pow(Math.abs(a)/A, 3) - 0.0020*Math.cos(a*3), bot = a => { const s = Math.abs(a)/A; return -0.0045 + 0.0205*Math.exp(-Math.pow(a/0.20, 2)) + 0.026*Math.pow(s, 4); };
-  L.push(sheet(nu, 5, 14, (u, v) => { const a = (2*u - 1)*A; return P(a, bot(a) + (top(a) - bot(a))*v); }, {flip: true, rp: (u, v) => [u, v, 0]}));
-  L.push(tube(15, 2*nu, 5, t => { const h = t < 0.5, a = h ? (4*t - 1)*A : (3 - 4*t)*A; return P(a, h ? top(a) : bot(a)); }, () => 0.0028, () => 0.0026, () => [0, 0, -1], {rp: () => [0.5, 0, 0]}));
-  for(const s of [-1, 1]) L.push(tube(15, 6, 5, bez(P(s*A, 0.034), [s*0.0785, 0.034, -0.012], [s*0.0775, 0.032, 0.005], [s*0.0745, 0.026, 0.022]), () => 0.0062, () => 0.0022, () => [s, 0, 0], {rp: () => [0.5, 0, 0]})); return L; }
 const TETE_FN = `
   float pt2(vec2 p, float r){ vec2 i = floor(p), f = fract(p) - 0.5; float h = hs1(i); vec2 o = vec2(h, fract(h*17.3)) - 0.5; return (1.0 - smoothstep(r, r + 0.10 + fwidth(p.x), length(f - o*0.6)))*step(0.45, fract(h*7.7)); }
   void tete(vec3 sk, inout vec3 col, inout float ro, inout float me, inout float rim){ vec3 p = vRp; float ax = abs(p.x); vec3 rose = sk*vec3(1.12, 0.66, 0.58);
@@ -180,9 +172,6 @@ const TETE_FN = `
     else if(vZ < 15.5){ col = mix(vec3(0.030, 0.034, 0.042), vec3(0.055), p.x); ro = 0.55; }
     else if(vZ < 16.5){ col = mix(sk*vec3(1.0, 0.92, 0.88), sk*vec3(0.98, 0.76, 0.69), smoothstep(0.45, 0.75, p.y)); float ls = smoothstep(0.80, 0.90, p.y); col = mix(col, vec3(0.030, 0.018, 0.014), ls*p.z); ro = 0.5; rim = 0.1; }
     else { col = mix(sk*vec3(0.92, 0.50, 0.42), mix(sk, rose, 0.45), smoothstep(0.25, 0.85, p.x)); ro = 0.55; rim = 0.14; } }`;
-
-/* verre miroir : le couchant s'y reflète, quel que soit l'éclairage de la page */
-const MIROIR = ` if(vZ > 13.75 && vZ < 14.5){ vec3 rr = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix); float h = rr.y + 0.05*sin(rr.x*5.0); vec3 m = mix(vec3(0.03, 0.10, 0.30), vec3(0.95, 0.30, 0.06), smoothstep(-0.45, 0.02, h)); m = mix(m, vec3(1.0, 0.62, 0.16), smoothstep(0.0, 0.16, h)*(1.0 - smoothstep(0.16, 0.34, h))); m = mix(m, vec3(0.62, 0.14, 0.34), smoothstep(0.24, 0.50, h)); m = mix(m, vec3(0.10, 0.16, 0.50), smoothstep(0.46, 0.85, h)); totalEmissiveRadiance += m*0.85; } `;
 
 /* ---------- maillages (calculés une fois), un numéro de matière par pièce ---------- */
 const Z = {suit: 0, wear: 0, hand: 1, foot: 2, head: 3, helmet: 4, lens: 5, hair: 6, mane: 6, strap: 7}, CACHE = {};
@@ -222,7 +211,7 @@ function buildGeo(list){ const P = [], N = [], RP = [], ZN = [], SI = [], SW = [
       const lg = (1 - arm)*stp(0.035, -0.115, Y), wd = 0.002 + 0.055*(1 - stp(0.09, 0.17, -Y)), sd = stp(-wd, wd, x); for(const [B, k] of [[8, 1 - sd], [12, sd]]) w.push([B, lg*k*(1 - kn)*(1 - tw)], [B + 1, lg*k*(1 - kn)*tw], [B + 2, lg*k*kn]); w.push([0, Math.max(0, 1 - arm - lg)]); const hd = 0.5*stp(0.52, 0.62, Y)*(1 - arm); return hd ? [[1, hd], [0, 1 - hd]] : w; }
     w.push([L, leg*(1 - kn)*(1 - tw)], [L + 1, leg*(1 - kn)*tw], [L + 2, leg*kn]);
     const hd = 0.5*stp(0.52, 0.62, Y)*(1 - arm); w.push([1, hd], [0, Math.max(0, 1 - arm - leg - hd)]); return w; }, occ(BF, 0.022));
-  const NT = TETE && W, HS = NT ? 1.06 : 0.94;   /* nouvelle tête : mains un peu plus grandes, pour l'accord */
+  const NT = W, HS = NT ? 1.06 : 0.94;   /* nouvelle tête : mains un peu plus grandes, pour l'accord */
   for(const s of [-1, 1]){ add(G.hand(), Z.hand, new THREE.Matrix4().makeTranslation(s*(SHX + D0[0]*(UA + FA)), SHY + D0[1]*(UA + FA), 0).multiply(R0(s)).scale(new THREE.Vector3(HS, HS, HS)), s < 0, () => [[B_ARM(s) + 2, 1]], AO.hand);
     add(G.foot(), Z.foot, new THREE.Matrix4().makeTranslation(s*HIPX, PEL - TH - SN, 0), s < 0, () => [[B_LEG(s) + 3, 1]], AO.foot); }
   const HM = new THREE.Matrix4().makeTranslation(0, HEADY + (W ? 0.010 : 0), 0); if(W) HM.scale(new THREE.Vector3(1.05, 1.05, 1.05));   /* rider : tête un rien plus grande, façon film d'animation (pas les autres : leurs chapeaux sont à la taille d'origine) */ if(NT){ HM.makeTranslation(0, HEADY + 0.055, 0).scale(new THREE.Vector3(1.22, 1.22, 1.22)); for(const m of piece('tete', teteParts)) add(m, m.zone, HM, false, (x, y, z) => { const c = m.sw ? 0.45*stp(-0.04, -0.12, y) : m.cou ? stp(-0.070, -0.112, y)*stp(-0.045, -0.018, z) : 0; return [[1, 1 - c], [0, c]]; }); }
@@ -247,7 +236,7 @@ const SKIN_FN = `
       h += (1.0 - arm)*0.0013*exp(-pow((yL - 0.44)/0.05, 2.0))*sin(yL*170.0 + 1.2*sin(an*2.0))*smoothstep(-0.02, 0.03, p.z); h += 0.0010*smoothstep(0.72, 0.80, yL)*sin(yL*210.0 + sin(an*2.0)); }
     else if(vZ > 1.5 && vZ < 2.5 && uCut.z < 0.5) h = 0.0010*exp(-pow((p.z + 0.035)/0.03, 2.0))*sin(p.z*230.0 + p.y*90.0)*smoothstep(-0.05, -0.02, p.y);
     return h; }
-  ${TETE ? TETE_FN : ''}
+  ${TETE_FN}
   void paint(out vec3 col, out float ro, out float me, out float rim){ vec3 p = vRp; float ax = abs(p.x); ro = 0.7; me = 0.0; rim = 0.0; col = cSkin;
     vec3 sk = cSkin*(0.94 + 0.06*vRn.y);
     if(vZ < 0.5){ float Y = p.y - ${PEL.toFixed(2)}, t = (ax - ${SHX.toFixed(2)})*0.70711 - (p.y - ${SHY.toFixed(3)})*0.70711, lat = -(ax - ${SHX.toFixed(2)})*0.70711 - (p.y - ${SHY.toFixed(3)})*0.70711, arm = step(0.0, t)*step(-0.05, Y)*step(lat, 0.085);
@@ -271,7 +260,7 @@ const SKIN_FN = `
       col = mix(leg, top, max(w1, arm)); col = mix(col, vec3(0.03), ln(Y - yw, 0.004)*(1.0 - arm)*(0.8 - 0.3*wear)); col *= 1.0 - 0.45*wear*bx(yw - 0.035, yw, Y)*(1.0 - arm);
       ro = mix(0.78, 0.6, max(w1, arm)*suit); ro = mix(ro, 0.42, kn*suit); rim = 0.16 + 0.1*suit; if(wear > 0.5){ ro = mix(mix(0.62, 0.92, sht), 0.80, max(w1, arm)); ro = mix(ro, 0.62, wst*arm); rim = 0.13; col *= 0.97 + 0.06*hs1(floor(p.xy*900.0 + p.z*700.0))*(1.0 - smoothstep(0.0006, 0.0016, fwidth(p.y))); }
       /* peau nue au-delà des manches et des jambes, au-dessus du col */
-      float bare = max(max(up(uCut.x, t)*arm, up(uCut.y, yL)*(1.0 - arm)), up(0.545 + ${TETE ? '0.06*step(1.5, uOpt.x)' : '0.0'} + 0.12*p.z, Y)*step(ax, 0.12)); col = mix(col, sk, bare); ro = mix(ro, 0.62, bare); rim = mix(rim, 0.1, bare); }
+      float bare = max(max(up(uCut.x, t)*arm, up(uCut.y, yL)*(1.0 - arm)), up(0.545 + 0.06*step(1.5, uOpt.x) + 0.12*p.z, Y)*step(ax, 0.12)); col = mix(col, sk, bare); ro = mix(ro, 0.62, bare); rim = mix(rim, 0.1, bare); }
     else if(vZ < 1.5){ col = sk*mix(vec3(1.0), vec3(1.05, 0.9, 0.86), smoothstep(-0.09, -0.13, p.y)); ro = 0.6; rim = 0.1; if(uOpt.x > 0.5 && p.x < 0.0){ col = mix(col, vec3(0.05), bx(0.006, 0.03, p.y)); ro = mix(ro, 0.3, bx(0.006, 0.03, p.y)); } }
     else if(vZ < 2.5){ if(uCut.z > 0.5){ col = sk; ro = 0.65; } else { col = cShoe; float sole = 1.0 - up(-0.0575, p.y); col = mix(col, cShoe*0.6, max(ln(p.z + 0.085 + 0.6*(p.y + 0.05), 0.0012), ln(p.y + 0.040 - 0.10*(p.z + 0.03), 0.0012))*0.8); col = mix(col, cAcc, bx(-0.070, -0.052, p.z + 0.5*p.y)*up(-0.045, p.y)*min(uOpt.x, 1.0)); col = mix(col, vec3(0.045), sole); ro = mix(0.72, 0.9, sole); } rim = 0.1; }
     else if(vZ < 3.5){ float cheek = exp(-dot(vec2(ax - 0.045, p.y + 0.018), vec2(ax - 0.045, p.y + 0.018))*2200.0); col = sk + vec3(0.060, 0.006, 0.002)*cheek*(0.4 + sk.r); ro = 0.56; rim = 0.12;
@@ -290,7 +279,7 @@ const SKIN_FN = `
       vec2 q = vec2((ax - 0.045)/0.0075, (p.z + 0.01)/0.026), q2 = vec2((ax - 0.045)/0.0065, (p.z - 0.052)/0.02); float ve = max(1.0 - up(1.0, dot(q, q)), 1.0 - up(1.0, dot(q2, q2)))*up(0.07, p.y); col = mix(col, vec3(0.03), ve); ro = mix(ro, 0.8, ve); }
     else if(vZ < 5.5){ float g = smoothstep(-0.012, 0.032, p.y); col = mix(vec3(0.02, 0.05, 0.075), vec3(0.05, 0.02, 0.03), g); ro = 0.08; me = 0.75; rim = 0.45; }
     else if(vZ < 6.5){ float s = hs1(floor(vec2(p.x*420.0 + 40.0*sin(p.z*25.0), 0.0))); float an = atan(p.x, p.z), st = 0.5 + 0.5*sin(an*46.0 + p.y*60.0 + 5.0*sin(p.y*22.0)); col = mix(cHair*(0.62 + 0.4*s), min(cHair*1.55 + 0.03, vec3(1.0)), st*smoothstep(0.05, -0.10, p.y)*0.65 + 0.12*st); ro = 0.66; rim = 0.18; }
-    else if(vZ < 7.5){ col = vec3(0.04); ro = 0.7; } ${TETE ? 'else tete(sk, col, ro, me, rim);' : ''} }`;
+    else if(vZ < 7.5){ col = vec3(0.04); ro = 0.7; } else tete(sk, col, ro, me, rim); }`;
 export function skinMat(o){ const c = v => { const k = new THREE.Color(v); return {value: new THREE.Vector3(k.r, k.g, k.b)}; };   // couleurs converties en linéaire
   const m = new THREE.MeshStandardMaterial({color: '#ffffff', roughness: 0.7}), U = m.userData.U = {cTop: c(o.top), cLeg: c(o.leg), cAcc: c(o.acc || '#14a3c2'), cSkin: c(o.skin || '#d99a72'), cShoe: c(o.shoe || '#e3e6e9'), cHat: c(o.hat || '#f1f3f5'), cHair: c(o.hair || '#3a2a1f'), cEye: c(o.eye || '#6b4a2a'),
     uCut: {value: new THREE.Vector4(o.sleeve === undefined ? 9 : o.sleeve, o.short === undefined ? 9 : o.short, o.barefoot ? 1 : 0, o.beard || 0)}, uOpt: {value: new THREE.Vector4(o.suit === false ? 0 : o.helmet && o.shorts !== false ? 2 : 1, o.loose || 0, o.back === undefined ? -9 : o.back, o.band === false ? 0 : 1)}, uBack: {value: o.backTex || null}, uGold: {value: 0}};   // uGold : lumière du couchant (pages du site), 0 dans le jeu
@@ -307,9 +296,9 @@ export function skinMat(o){ const c = v => { const k = new THREE.Color(v); retur
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         if(uGold > 0.0){ vec3 wn = inverseTransformDirection(normal, viewMatrix), am = mix(vec3(0.50, 0.33, 0.30), vec3(1.05, 0.84, 0.74), 0.5 + 0.5*wn.y); reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, diffuseColor.rgb*am*0.80, uGold); reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(1.22, 0.96, 0.76), uGold); reflectedLight.indirectSpecular *= mix(vec3(1.0), vec3(1.0, 0.74, 0.60), uGold); reflectedLight.directSpecular *= mix(vec3(1.0), vec3(1.0, 0.85, 0.7), uGold);
           float e = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 1.7)*clamp(0.25 + dot(normal, vec3(-0.62, 0.42, -0.66)), 0.0, 1.0); totalEmissiveRadiance += vec3(1.0, 0.56, 0.26)*(0.40 + pC)*e*2.6*uGold; }`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0); totalEmissiveRadiance += (pC*0.8 + 0.16)*fr*pRim; if(vZ > 2.75 && vZ < 3.5 || vZ > 0.75 && vZ < 1.5' + (TETE ? ' || vZ > 7.75 && vZ < 8.5 || vZ > 15.75' : '') + ') totalEmissiveRadiance += pC*vec3(0.11, 0.045, 0.02);' + (TETE === 'b' ? MIROIR : '') + ' }'); };
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0); totalEmissiveRadiance += (pC*0.8 + 0.16)*fr*pRim; if(vZ > 2.75 && vZ < 3.5 || vZ > 0.75 && vZ < 1.5 || vZ > 7.75 && vZ < 8.5 || vZ > 15.75) totalEmissiveRadiance += pC*vec3(0.11, 0.045, 0.02); }'); };
   if(!LOW) m.defines.RELIEF = 1;   /* plis au pixel : pas sur téléphone, et seulement de près ailleurs */
-  m.customProgramCacheKey = () => 'corps7' + TETE + (LOW ? 'l' : ''); return m; }
+  m.customProgramCacheKey = () => 'corps7' + (LOW ? 'l' : ''); return m; }
 
 /* pose → os. H : la marionnette (repères et cinématique inverse dans dock.html) */
 export function attachSkin(H, o){ const list = []; if(o.helmet) list.push('helmet', 'strap'); if(o.hairOn) list.push('hair'); if(o.mane) list.push('mane'); if(o.glasses) list.push('lens'); if(o.helmet && o.shorts !== false) list.push('wear');
