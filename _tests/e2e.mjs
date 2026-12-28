@@ -106,9 +106,12 @@ async function clickable(page, sels, label, min = 1) {
   await page.waitForTimeout(700);
   const r = await page.evaluate(sels => { const bad = [], seen = []; for (const sel of sels) for (const e of document.querySelectorAll(sel)) {
     const b = e.getBoundingClientRect(), cs = getComputedStyle(e); if (b.width < 4 || b.height < 4 || cs.display === 'none' || cs.visibility !== 'visible' || e.closest('.hide')) continue;
+    /* carte penchée (skewX) : le rectangle droit autour du bouton a des coins vides, on ramène chaque point dans la vraie forme du bouton */
+    let M = new DOMMatrix(); for (let p = e; p && p !== document.body; p = p.parentElement) { const tr = getComputedStyle(p).transform; if (tr !== 'none') M = new DOMMatrix(tr).multiply(M); } const pente = Math.abs(M.b) < 1e-6 && M.d ? M.c / M.d : 0, larg = b.width - Math.abs(pente) * b.height;
     let n = 0, ok = 0; const by = {}; for (let i = 1; i < 10; i++) for (let j = 1; j < 6; j++) { const x = b.left + b.width * i / 10, y = b.top + b.height * j / 6; if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
       /* coins arrondis (boutons ronds ou en pilule) : un point hors de la forme visible ne compte pas */
-      const rr = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, b.width / 2, b.height / 2), qx = Math.max(0, Math.abs(x - b.left - b.width / 2) - (b.width / 2 - rr)), qy = Math.max(0, Math.abs(y - b.top - b.height / 2) - (b.height / 2 - rr));
+      const dx = Math.abs(x - b.left - b.width / 2 - pente * (y - b.top - b.height / 2)); if (pente && dx > larg / 2 - 1) continue;
+      const rr = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, larg / 2, b.height / 2), qx = Math.max(0, dx - (larg / 2 - rr)), qy = Math.max(0, Math.abs(y - b.top - b.height / 2) - (b.height / 2 - rr));
       if (rr && qx * qx + qy * qy > (rr - 1) * (rr - 1)) continue; n++;
       const t = document.elementFromPoint(x, y); if (t && (t === e || e.contains(t))) ok++; else { const p = t && (t.closest('[id]') || t); const k = p ? (p.id ? '#' + p.id : p.tagName) + '.' + String(p.className).split(' ')[0] : 'rien'; by[k] = (by[k] || 0) + 1; } }
     seen.push(sel); if (n && ok < n) bad.push(sel + ' ' + Math.round(100 * ok / n) + ' % (couvert par ' + JSON.stringify(by) + ')'); } return { bad, seen: seen.length }; }, sels);
@@ -379,7 +382,8 @@ test('à plusieurs : même mer, l\'autre rider est affiché, chrono personnel, d
     let pire = 0, im = 0; for (let i = 1; i < L.length; i++) im = Math.max(im, L[i][0] - L[i - 1][0]);   /* l'heure lue ici et celle du jeu diffèrent d'une image au plus : sur une machine lente (7 images par seconde) cela comptait pour un ralentissement */
     for (let i = 0; i < L.length; i++) { const k = L.findIndex(q => q[0] >= L[i][0] + 600); if (k > 0) pire = Math.max(pire, (L[k][1] - L[i][1]) / (L[k][0] - L[i][0] + im)); } ok({ pire, im, hausse: Math.max(...L.map(q => q[1])) - L[0][1], images: L.length }); }; f(); }));
   file = []; await page.waitForTimeout(600); { const q = file; file = null; for (const x of q) sock.send(x); } const lent = await marge;
-  assert(lent.hausse > 20 && lent.pire < 0.13, 'un paquet en retard ralentit trop l\'autre rider : ' + JSON.stringify(lent));
+  /* la hausse dépend du nombre d'images (pas de temps du jeu plafonné) : sous 10 images par seconde elle ne se mesure pas ; le ralentissement, lui, est toujours contrôlé */
+  assert((lent.hausse > 20 || lent.images < 35 && lent.hausse > 0) && lent.pire < 0.13, 'un paquet en retard ralentit trop l\'autre rider : ' + JSON.stringify(lent));
   sock.send(JSON.stringify({ k: 'out', id: 'fauxfaux' })); await page.waitForFunction(() => window.__DUO.ps.size === 0, null, { timeout: 15000 });
   assert(got.includes('s'), 'aucune position envoyée');
   assert(await page.evaluate(() => { const D = window.__dockDEFI(), t = window.__dockTest(), O = window.__dockDefiOf(new Date().toISOString().slice(0, 10)); return D.duo && D.seed === O.seed && D.wave === O.wave && t.defi === D.day && !!t.lb; }), 'la partie multijoueur doit être le défi du jour, comptée au classement');
@@ -396,6 +400,25 @@ test('à plusieurs : départ en un clic dès la 2e fois, et en solo si le serveu
   await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && !t.duo; }, null, { timeout: 20000 });
   assert(await page.evaluate(() => !!window.__dockDEFI() && !window.__dockDEFI().duo), 'le solo de secours doit être le défi du jour');
   await done(ctx, page);
+});
+
+/* un premier score vient d'être publié : au départ suivant, les autres voient le vrai nom, sans recharger la page */
+test('à plusieurs : le nom du classement est donné à la connexion, et dès le départ qui suit le premier score publié', async () => {
+  for (const connu of [true, false]) { const ctx = await newCtx('nom-' + connu, { width: 900, height: 600 }), page = await ctx.newPage(), dits = []; let faits = 0;
+    await ctx.addInitScript(c => { localStorage.setItem('dock-duo-vu', '1'); if (c) { localStorage.setItem('dock-lb-pseudo', 'vrai.nom'); localStorage.setItem('dock-lb-tok', 'jetondetestjetondetest01'); } }, connu);
+    await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { const say = o => ws.send(JSON.stringify(o)); say({ k: 'room', room: 'testeau2', me: 'moimoi22', slot: 0, cc: 'FR', now: Date.now(), rd: null, ps: [] });
+      ws.onMessage(msg => { const m = JSON.parse(msg); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'me') { dits.push(m.p); say({ k: 'nom', id: 'moimoi22', p: m.p }); } else if (m.k === 'play') { faits++; say({ k: 'go', rd: { at: Date.now() + 200, seed: 7, H: 1 } }); } }); });
+    await open(page, { lang: 'fr', mode: 'carve', duosrv: 'ws://localhost:9' }); await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.duo && t.fN !== undefined && t.lb && t.lb.tk; }, null, { timeout: 20000 });
+    assert(dits.join() === (connu ? 'vrai.nom' : ''), 'nom donné à la connexion : « ' + dits.join() + ' » (connu : ' + connu + ')');
+    if (!connu) await page.evaluate(() => { localStorage.setItem('dock-lb-pseudo', 'tout.neuf'); localStorage.setItem('dock-lb-tok', 'jetondetestjetondetest02'); });
+    await play(page, 43000); await page.locator('#eagain').click(); for (let i = 0; i < 60 && faits < 2; i++) await page.waitForTimeout(100);
+    assert(faits === 2 && dits.join() === (connu ? 'vrai.nom' : 'tout.neuf'), 'au départ suivant : « ' + dits.join() + ' », départs : ' + faits); await done(ctx, page); }
+});
+
+test('carte de fin sur une petite fenêtre d\'ordinateur : rien ne sort de l\'écran, les boutons se cliquent sans défiler', async () => {
+  for (const [w, h] of [[900, 600], [1280, 620], [500, 780]]) { const ctx = await newCtx('fin-petit-' + w, { width: w, height: h }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' }); await page.evaluate(() => document.getElementById('test').click()); await play(page, 43000); await page.waitForTimeout(700);
+    const r = await page.evaluate(() => { const c = document.getElementById('endc'), b = c.getBoundingClientRect(), fil = document.getElementById('ofeed'), f = fil && fil.offsetWidth ? fil.getBoundingClientRect() : null, gene = !!f && f.right > b.left + 20 && f.bottom > b.top && f.top < b.bottom, vu = [...c.querySelectorAll('.erow button')].filter(e => e.offsetWidth).map(e => { const q = e.getBoundingClientRect(), t = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return e.id + ':' + (t && e.contains(t) ? 'ok' : 'caché'); }); c.scrollTop = 0; const t = document.getElementById('etitle').getBoundingClientRect(); return { haut: Math.round(b.top), bas: Math.round(innerHeight - b.bottom), titre: Math.round(t.top), gene, vu }; });
+    assert(r.haut >= 0 && r.bas >= 0 && r.titre >= 0, w + '×' + h + ' : la carte dépasse : ' + JSON.stringify(r)); assert(!r.gene, w + '×' + h + ' : les objectifs passent sur la carte'); assert(r.vu.length >= 2 && r.vu.every(x => x.endsWith('ok')), w + '×' + h + ' : bouton inaccessible : ' + JSON.stringify(r)); await done(ctx, page); }
 });
 
 /* pannes du serveur multijoueur : la partie en cours continue et son score est publié au classement du jour (faux relais et faux classement) */
@@ -760,7 +783,8 @@ test('ordinateur : pas de flèches en double, objectif fait affiché 4 s', async
   assert(await page.locator('#tkeys kbd').count() === 0, 'touches répétées en haut au départ');
   assert(/␣/.test(await page.locator('#tp').textContent()), 'la barre d\'espace doit être indiquée sur le bouton du bas');
   /* durée mesurée dans la page, de l'apparition au retrait */
-  await page.evaluate(() => { window.__of = []; const vu = new Map(); new MutationObserver(l => l.forEach(m => { m.addedNodes.forEach(n => vu.set(n, performance.now())); m.removedNodes.forEach(n => vu.has(n) && window.__of.push(Math.round(performance.now() - vu.get(n)))); })).observe(document.getElementById('ofeed'), { childList: true });
+  await page.evaluate(() => { window.__of = []; const vu = new Map(), F = document.getElementById('ofeed'), pose = F.prepend; F.prepend = function (n) { vu.set(n, performance.now()); return pose.call(this, n); };   /* l'instant exact de l'affichage : l'observateur n'est prévenu qu'après l'image en cours, jusqu'à 0,5 s plus tard sur une machine lente */
+    new MutationObserver(l => l.forEach(m => { m.removedNodes.forEach(n => vu.has(n) && window.__of.push(Math.round(performance.now() - vu.get(n)))); })).observe(document.getElementById('ofeed'), { childList: true });
     const t = window.__dockTest(); window.__dockFly(t.x || 0, (t.z || 0) - 12, 0.4); Object.assign(t, { manual: true, mt0: performance.now(), score: 5200 }); });
   await page.waitForFunction(() => window.__of.length, null, { timeout: 45000 }); const ms = await page.evaluate(() => window.__of[0]);
   assert(ms >= 3500 && ms < 9000, 'objectif fait affiché ' + ms + ' ms au lieu de 4 s environ');
@@ -856,6 +880,14 @@ test('rider : départ de l\'échelle Piouz accroupi, mains sur la planche, puis 
     const f = () => { if (!t.takeoff) { const R = window.__RID, w = o => R.g.worldToLocal(o.getWorldPosition(o.position.clone())); R.g.updateMatrixWorld(true); L.push([p.neck.y, Math.max(p.hL.y, p.hR.y), Math.min(...[R.lL, R.lR].map(j => { const h = w(j.a), g = w(j.b), f = w(j.e); return g.x - (h.x + f.x) / 2; }))]); } if (++n > 400) return ko(new Error('pas de décollage')); if (L.length < 30) return requestAnimationFrame(f); ok({ cou0: L[1][0], mains0: L[1][1], cou1: L[29][0], mains1: L[29][1], genou: Math.min(...L.map(q => q[2])), v: t.v }); }; requestAnimationFrame(f); }));
   assert(r.cou0 < 0.95 && r.mains0 < 0.23, 'il devrait être accroupi, mains sur la planche : ' + JSON.stringify(r)); assert(r.genou > 0, 'un genou plie du mauvais côté pendant le relevé : ' + JSON.stringify(r)); assert(r.cou1 > 1.25 && r.mains1 > 0.5 && r.v > 0, 'il devrait se relever : ' + JSON.stringify(r));
   await done(ctx, page);
+});
+
+test('après le décollage : le message dit que les pumps ne fatiguent pas, c\'est vrai, et il tient sur un téléphone', async () => {
+  const MOT = { fr: /fatigue pas/, en: /no energy/, es: /no cansa/, it: /non stanca/, de: /keine Kraft/ };
+  for (const lang of Object.keys(MOT)) { const ctx = await newCtx('energie-' + lang, { width: 390, height: 780 }), page = await ctx.newPage(); await open(page, { lang, mode: 'carve' });
+    await page.evaluate(() => document.getElementById('test').click()); await page.waitForFunction(() => window.__dockTest(), null, { timeout: 20000 });
+    const r = await page.evaluate(() => { const t = window.__dockTest(); window.__dockFly(0, -60, 0.4); Object.assign(t, { manual: true, pumpUp: null, sta: 60, speedUp: { target: 99, el: 0 } }); return new Promise(ok => { let n = 0; const f = () => { if (++n < 4) return requestAnimationFrame(f); const e = document.getElementById('pcue'), b = e.getBoundingClientRect(); document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true })); ok({ txt: e.textContent, on: e.classList.contains('on'), g: b.left, d: innerWidth - b.right, sta: t.sta, pumps: t.pumps }); }; requestAnimationFrame(f); }); });
+    assert(r.on && MOT[lang].test(r.txt) && /km\/h/.test(r.txt), lang + ' : message absent ou pas clair : ' + JSON.stringify(r)); assert(r.g >= 0 && r.d >= 0, lang + ' : le message déborde : ' + JSON.stringify(r)); assert(r.pumps > 0 && r.sta >= 60, lang + ' : le pump a coûté de l\'énergie : ' + JSON.stringify(r)); await done(ctx, page); }
 });
 
 test('atlas : dans la vue superposée, chaque aile a son nom, et son numéro est posé sur son propre contour', async () => {
