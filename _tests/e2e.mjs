@@ -39,7 +39,7 @@ const site = http.createServer(async (req, res) => {
   } catch (e) { res.writeHead(404); res.end(); } });
 site.listen(P0 + 1, '127.0.0.1');
 /* faux classement public : code maison factice tiré à chaque passage */
-const mock = createMock(), CODE = mock.code; await mock.listen(P0);
+const mock = createMock(); await mock.listen(P0);
 await waitUp(SITE + '/dock.html'); await waitUp(LB + '/top');
 
 /* ---------- navigateur ---------- */
@@ -223,14 +223,10 @@ test('défi : carte de fin (classement intégré, comparaison, série 🔥, comp
   await noGhost(page, 'carte de fin');
 });
 
-test('défi : pseudo réservé, code faux refusé, bon code accepté (« Score envoyé »)', async () => {
+test('défi : pseudo libre, aucun code demandé (« Score envoyé »)', async () => {
   const page = shared.page, E = page.locator('#elb');
   await E.locator('.eform input:not(.ecode)').fill('foilhouse');
-  await page.waitForSelector('#elb .ecode', { state: 'visible', timeout: 3000 });
-  await E.locator('.ecode').fill('faux-code');
-  await E.locator('.eform > button:not(.eno)').first().click();
-  await waitLbo(page, /Code maison incorrect/);
-  await E.locator('.ecode').fill(CODE);
+  assert(!(await E.locator('.ecode').isVisible()), 'le jeu demande encore un code');
   await E.locator('.eform > button:not(.eno)').first().click();
   await waitLbo(page, /Score envoyé/);
   await clickable(page, END_BTNS, 'carte de fin après envoi accepté', 4);
@@ -261,7 +257,7 @@ test('défi : score invraisemblable refusé avec un message clair', async () => 
   await noGhost(page, 'carte de fin après refus');
   await page.locator('#elb .eno').click();
   await clickable(page, END_BTNS, 'carte de fin, jouer sans classement', 4);
-  for (const b of ['#eshare', '#eagain', '#emenu']) await page.click(b, { trial: true, timeout: 3000 });
+  for (const b of ['#eshare', '#eagain', '#emenu']) await page.click(b, { trial: true, timeout: 12000 });   /* machine lente : 3 s ne suffisaient pas toujours à Safari */
   await page.click('#emenu');
   await page.waitForSelector('#endc.hide', { state: 'attached', timeout: 5000 });
   await done(shared, page);
@@ -369,9 +365,10 @@ test('à plusieurs : même mer, l\'autre rider est affiché, chrono personnel, d
   await page.waitForFunction(() => [...window.__DUO.ps.values()].some(q => q.opp && q.V.foil.visible), null, { timeout: 30000 });
   /* réseau bloqué 0,6 s, puis tout arrive d'un coup : la marge de l'autre rider s'allonge en douceur (12 % au plus), il ne se met pas au ralenti */
   await page.waitForTimeout(1500); const marge = page.evaluate(() => new Promise(ok => { const p = [...window.__DUO.ps.values()][0], L = [], t0 = performance.now(), f = () => { const t = performance.now(); L.push([t, p.delay]); if (t - t0 < 3500) return requestAnimationFrame(f);
-    let pire = 0; for (let i = 0; i < L.length; i++) { const k = L.findIndex(q => q[0] >= L[i][0] + 300); if (k > 0) pire = Math.max(pire, (L[k][1] - L[i][1]) / (L[k][0] - L[i][0])); } ok({ pire, hausse: Math.max(...L.map(q => q[1])) - L[0][1], images: L.length }); }; f(); }));
+    let pire = 0, im = 0; for (let i = 1; i < L.length; i++) im = Math.max(im, L[i][0] - L[i - 1][0]);   /* l'heure lue ici et celle du jeu diffèrent d'une image au plus : sur une machine lente (7 images par seconde) cela comptait pour un ralentissement */
+    for (let i = 0; i < L.length; i++) { const k = L.findIndex(q => q[0] >= L[i][0] + 600); if (k > 0) pire = Math.max(pire, (L[k][1] - L[i][1]) / (L[k][0] - L[i][0] + im)); } ok({ pire, im, hausse: Math.max(...L.map(q => q[1])) - L[0][1], images: L.length }); }; f(); }));
   file = []; await page.waitForTimeout(600); { const q = file; file = null; for (const x of q) sock.send(x); } const lent = await marge;
-  assert(lent.hausse > 20 && lent.pire < 0.15, 'un paquet en retard ralentit trop l\'autre rider : ' + JSON.stringify(lent));
+  assert(lent.hausse > 20 && lent.pire < 0.13, 'un paquet en retard ralentit trop l\'autre rider : ' + JSON.stringify(lent));
   sock.send(JSON.stringify({ k: 'out', id: 'fauxfaux' })); await page.waitForFunction(() => window.__DUO.ps.size === 0, null, { timeout: 15000 });
   assert(got.includes('s'), 'aucune position envoyée');
   assert(await page.evaluate(() => { const D = window.__dockDEFI(), t = window.__dockTest(), O = window.__dockDefiOf(new Date().toISOString().slice(0, 10)); return D.duo && D.seed === O.seed && D.wave === O.wave && t.defi === D.day && !!t.lb; }), 'la partie multijoueur doit être le défi du jour, comptée au classement');
