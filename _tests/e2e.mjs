@@ -269,7 +269,7 @@ test('défi : score invraisemblable refusé avec un message clair', async () => 
   await noGhost(page, 'carte de fin après refus');
   await page.locator('#elb .eno').click();
   await clickable(page, END_BTNS, 'carte de fin, jouer sans classement', 4);
-  for (const b of ['#eshare', '#eagain', '#emenu']) await page.click(b, { trial: true, timeout: 3000 });
+  for (const b of ['#eshare', '#eagain', '#emenu']) await page.click(b, { trial: true, timeout: 12000 });   /* machine lente : 3 s ne suffisaient pas toujours à Safari */
   await page.click('#emenu');
   await page.waitForSelector('#endc.hide', { state: 'attached', timeout: 5000 });
   await done(shared, page);
@@ -377,9 +377,10 @@ test('à plusieurs : même mer, l\'autre rider est affiché, chrono personnel, d
   await page.waitForFunction(() => [...window.__DUO.ps.values()].some(q => q.opp && q.V.foil.visible), null, { timeout: 30000 });
   /* réseau bloqué 0,6 s, puis tout arrive d'un coup : la marge de l'autre rider s'allonge en douceur (12 % au plus), il ne se met pas au ralenti */
   await page.waitForTimeout(1500); const marge = page.evaluate(() => new Promise(ok => { const p = [...window.__DUO.ps.values()][0], L = [], t0 = performance.now(), f = () => { const t = performance.now(); L.push([t, p.delay]); if (t - t0 < 3500) return requestAnimationFrame(f);
-    let pire = 0; for (let i = 0; i < L.length; i++) { const k = L.findIndex(q => q[0] >= L[i][0] + 300); if (k > 0) pire = Math.max(pire, (L[k][1] - L[i][1]) / (L[k][0] - L[i][0])); } ok({ pire, hausse: Math.max(...L.map(q => q[1])) - L[0][1], images: L.length }); }; f(); }));
+    let pire = 0, im = 0; for (let i = 1; i < L.length; i++) im = Math.max(im, L[i][0] - L[i - 1][0]);   /* l'heure lue ici et celle du jeu diffèrent d'une image au plus : sur une machine lente (7 images par seconde) cela comptait pour un ralentissement */
+    for (let i = 0; i < L.length; i++) { const k = L.findIndex(q => q[0] >= L[i][0] + 600); if (k > 0) pire = Math.max(pire, (L[k][1] - L[i][1]) / (L[k][0] - L[i][0] + im)); } ok({ pire, im, hausse: Math.max(...L.map(q => q[1])) - L[0][1], images: L.length }); }; f(); }));
   file = []; await page.waitForTimeout(600); { const q = file; file = null; for (const x of q) sock.send(x); } const lent = await marge;
-  assert(lent.hausse > 20 && lent.pire < 0.15, 'un paquet en retard ralentit trop l\'autre rider : ' + JSON.stringify(lent));
+  assert(lent.hausse > 20 && lent.pire < 0.13, 'un paquet en retard ralentit trop l\'autre rider : ' + JSON.stringify(lent));
   sock.send(JSON.stringify({ k: 'out', id: 'fauxfaux' })); await page.waitForFunction(() => window.__DUO.ps.size === 0, null, { timeout: 15000 });
   assert(got.includes('s'), 'aucune position envoyée');
   assert(await page.evaluate(() => { const D = window.__dockDEFI(), t = window.__dockTest(), O = window.__dockDefiOf(new Date().toISOString().slice(0, 10)); return D.duo && D.seed === O.seed && D.wave === O.wave && t.defi === D.day && !!t.lb; }), 'la partie multijoueur doit être le défi du jour, comptée au classement');
@@ -782,6 +783,27 @@ test('rider : sur un écran à 120 Hz, aucune image répétée (rider et caméra
     window.__dockFly(0, -60, 0); const cam = window.__cam, rid = window.__RID.g || window.__RID.root || window.__RID, o = rid.isObject3D ? rid : null, P = () => { const c = cam.position, m = o ? (o.updateWorldMatrix(true, false), o.matrixWorld.elements) : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; return [c.x, c.y, c.z, m[12], m[13], m[14]]; };
     let av = P(), n = 0, camFige = 0, ridFige = 0; const f = () => { const p = P(); if (++serie > 150) { n++; if (p[0] === av[0] && p[1] === av[1] && p[2] === av[2]) camFige++; if (o && p[3] === av[3] && p[4] === av[4] && p[5] === av[5]) ridFige++; } av = p; if (n >= 120) { window.requestAnimationFrame = vrai; return ok({ n, camFige, ridFige, rider: !!o, vol: !window.__dockTest().swim }); } window.requestAnimationFrame(f); }; window.requestAnimationFrame(f); }));
   assert(r.vol && r.rider, 'le rider devrait voler : ' + JSON.stringify(r)); assert(r.camFige <= 3 && r.ridFige <= 3, 'images répétées : ' + JSON.stringify(r));
+  await done(ctx, page);
+});
+
+/* temps du jeu imposé (1/30 s par image) : même geste mesuré sur une machine rapide ou lente */
+const PAS30 = () => { const vrai = window.requestAnimationFrame.bind(window); let T = 0, vu = -1; window.requestAnimationFrame = f => vrai(t => { if (!T) T = t; if (t !== vu) { vu = t; T += 1000 / 30; } f(T); }); };
+test('rider : le pump ne se fige jamais (flexion, extension, les genoux replient), bras une fois devant, une fois derrière', async () => {
+  const { ctx, page } = await enMer('rider-pump'); await page.evaluate(PAS30);
+  const r = await page.evaluate(() => new Promise(ok => { window.__dockFly(0, -60, 0); const t = window.__dockTest(), p = window.__RID.p, L = [], key = d => dispatchEvent(new KeyboardEvent(d, { key: ' ', code: 'Space', bubbles: true })); t.sta = 100; let n = 0;
+    const f = () => { if (n % 17 === 0) { key('keydown'); key('keyup'); } if (n > 50) L.push([p.pel.y, p.hR.x - p.neck.x, p.fL.y]); if (++n < 160) return requestAnimationFrame(f);
+      let fige = 0, k = 0; for (let i = 1; i < L.length; i++) { k = Math.abs(L[i][0] - L[i - 1][0]) < 0.004 ? k + 1 : 0; fige = Math.max(fige, k); } const h = L.map(q => q[0]), m = L.map(q => q[1]);
+      ok({ fige, bas: Math.min(...h), haut: Math.max(...h), devant: Math.max(...m), derriere: Math.min(...m), piedAvant: Math.max(...L.map(q => q[2])), vol: !t.swim }); }; requestAnimationFrame(f); }));
+  assert(r.vol && r.haut - r.bas > 0.2, 'flexion trop faible : ' + JSON.stringify(r)); assert(r.fige <= 4, 'le rider se fige entre deux pumps : ' + JSON.stringify(r));
+  assert(r.devant > 0.2 && r.derriere < 0, 'pas de balancier des bras : ' + JSON.stringify(r)); assert(r.piedAvant < 0.08, 'le pied avant décolle de la planche : ' + JSON.stringify(r));
+  await done(ctx, page);
+});
+test('rider : départ de l\'échelle Piouz accroupi, mains sur la planche, puis il se relève', async () => {
+  const ctx = await newCtx('rider-depart', { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' });
+  await page.evaluate(() => document.getElementById('test').click()); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.takeoff; }, null, { timeout: 20000 }); await page.evaluate(PAS30);
+  const r = await page.evaluate(() => new Promise((ok, ko) => { const t = window.__dockTest(), p = window.__RID.p, L = []; t.takeoff.phase = 'run'; t.takeoff.step = 2; t.takeoff.hits = [1, 1, 1, 1]; let n = 0;
+    const f = () => { if (!t.takeoff) L.push([p.neck.y, Math.max(p.hL.y, p.hR.y)]); if (++n > 400) return ko(new Error('pas de décollage')); if (L.length < 30) return requestAnimationFrame(f); ok({ cou0: L[1][0], mains0: L[1][1], cou1: L[29][0], mains1: L[29][1], v: t.v }); }; requestAnimationFrame(f); }));
+  assert(r.cou0 < 0.95 && r.mains0 < 0.2, 'il devrait être accroupi, mains sur la planche : ' + JSON.stringify(r)); assert(r.cou1 > 1.25 && r.mains1 > 0.5 && r.v > 0, 'il devrait se relever : ' + JSON.stringify(r));
   await done(ctx, page);
 });
 
