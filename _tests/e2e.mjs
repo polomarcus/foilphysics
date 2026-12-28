@@ -106,9 +106,12 @@ async function clickable(page, sels, label, min = 1) {
   await page.waitForTimeout(700);
   const r = await page.evaluate(sels => { const bad = [], seen = []; for (const sel of sels) for (const e of document.querySelectorAll(sel)) {
     const b = e.getBoundingClientRect(), cs = getComputedStyle(e); if (b.width < 4 || b.height < 4 || cs.display === 'none' || cs.visibility !== 'visible' || e.closest('.hide')) continue;
+    /* carte penchée (skewX) : le rectangle droit autour du bouton a des coins vides, on ramène chaque point dans la vraie forme du bouton */
+    let M = new DOMMatrix(); for (let p = e; p && p !== document.body; p = p.parentElement) { const tr = getComputedStyle(p).transform; if (tr !== 'none') M = new DOMMatrix(tr).multiply(M); } const pente = Math.abs(M.b) < 1e-6 && M.d ? M.c / M.d : 0, larg = b.width - Math.abs(pente) * b.height;
     let n = 0, ok = 0; const by = {}; for (let i = 1; i < 10; i++) for (let j = 1; j < 6; j++) { const x = b.left + b.width * i / 10, y = b.top + b.height * j / 6; if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
       /* coins arrondis (boutons ronds ou en pilule) : un point hors de la forme visible ne compte pas */
-      const rr = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, b.width / 2, b.height / 2), qx = Math.max(0, Math.abs(x - b.left - b.width / 2) - (b.width / 2 - rr)), qy = Math.max(0, Math.abs(y - b.top - b.height / 2) - (b.height / 2 - rr));
+      const dx = Math.abs(x - b.left - b.width / 2 - pente * (y - b.top - b.height / 2)); if (pente && dx > larg / 2 - 1) continue;
+      const rr = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, larg / 2, b.height / 2), qx = Math.max(0, dx - (larg / 2 - rr)), qy = Math.max(0, Math.abs(y - b.top - b.height / 2) - (b.height / 2 - rr));
       if (rr && qx * qx + qy * qy > (rr - 1) * (rr - 1)) continue; n++;
       const t = document.elementFromPoint(x, y); if (t && (t === e || e.contains(t))) ok++; else { const p = t && (t.closest('[id]') || t); const k = p ? (p.id ? '#' + p.id : p.tagName) + '.' + String(p.className).split(' ')[0] : 'rien'; by[k] = (by[k] || 0) + 1; } }
     seen.push(sel); if (n && ok < n) bad.push(sel + ' ' + Math.round(100 * ok / n) + ' % (couvert par ' + JSON.stringify(by) + ')'); } return { bad, seen: seen.length }; }, sels);
@@ -379,7 +382,8 @@ test('à plusieurs : même mer, l\'autre rider est affiché, chrono personnel, d
     let pire = 0, im = 0; for (let i = 1; i < L.length; i++) im = Math.max(im, L[i][0] - L[i - 1][0]);   /* l'heure lue ici et celle du jeu diffèrent d'une image au plus : sur une machine lente (7 images par seconde) cela comptait pour un ralentissement */
     for (let i = 0; i < L.length; i++) { const k = L.findIndex(q => q[0] >= L[i][0] + 600); if (k > 0) pire = Math.max(pire, (L[k][1] - L[i][1]) / (L[k][0] - L[i][0] + im)); } ok({ pire, im, hausse: Math.max(...L.map(q => q[1])) - L[0][1], images: L.length }); }; f(); }));
   file = []; await page.waitForTimeout(600); { const q = file; file = null; for (const x of q) sock.send(x); } const lent = await marge;
-  assert(lent.hausse > 20 && lent.pire < 0.13, 'un paquet en retard ralentit trop l\'autre rider : ' + JSON.stringify(lent));
+  /* la hausse dépend du nombre d'images (pas de temps du jeu plafonné) : sous 10 images par seconde elle ne se mesure pas ; le ralentissement, lui, est toujours contrôlé */
+  assert((lent.hausse > 20 || lent.images < 35 && lent.hausse > 0) && lent.pire < 0.13, 'un paquet en retard ralentit trop l\'autre rider : ' + JSON.stringify(lent));
   sock.send(JSON.stringify({ k: 'out', id: 'fauxfaux' })); await page.waitForFunction(() => window.__DUO.ps.size === 0, null, { timeout: 15000 });
   assert(got.includes('s'), 'aucune position envoyée');
   assert(await page.evaluate(() => { const D = window.__dockDEFI(), t = window.__dockTest(), O = window.__dockDefiOf(new Date().toISOString().slice(0, 10)); return D.duo && D.seed === O.seed && D.wave === O.wave && t.defi === D.day && !!t.lb; }), 'la partie multijoueur doit être le défi du jour, comptée au classement');
@@ -413,8 +417,8 @@ test('à plusieurs : le nom du classement est donné à la connexion, et dès le
 
 test('carte de fin sur une petite fenêtre d\'ordinateur : rien ne sort de l\'écran, les boutons se cliquent sans défiler', async () => {
   for (const [w, h] of [[900, 600], [1280, 620], [500, 780]]) { const ctx = await newCtx('fin-petit-' + w, { width: w, height: h }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' }); await page.evaluate(() => document.getElementById('test').click()); await play(page, 43000); await page.waitForTimeout(700);
-    const r = await page.evaluate(() => { const c = document.getElementById('endc'), b = c.getBoundingClientRect(), vu = [...c.querySelectorAll('.erow button')].filter(e => e.offsetWidth).map(e => { const q = e.getBoundingClientRect(), t = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return e.id + ':' + (t && e.contains(t) ? 'ok' : 'caché'); }); c.scrollTop = 0; const t = document.getElementById('etitle').getBoundingClientRect(); return { haut: Math.round(b.top), bas: Math.round(innerHeight - b.bottom), titre: Math.round(t.top), vu }; });
-    assert(r.haut >= 0 && r.bas >= 0 && r.titre >= 0, w + '×' + h + ' : la carte dépasse : ' + JSON.stringify(r)); assert(r.vu.length >= 2 && r.vu.every(x => x.endsWith('ok')), w + '×' + h + ' : bouton inaccessible : ' + JSON.stringify(r)); await done(ctx, page); }
+    const r = await page.evaluate(() => { const c = document.getElementById('endc'), b = c.getBoundingClientRect(), fil = document.getElementById('ofeed'), f = fil && fil.offsetWidth ? fil.getBoundingClientRect() : null, gene = !!f && f.right > b.left + 20 && f.bottom > b.top && f.top < b.bottom, vu = [...c.querySelectorAll('.erow button')].filter(e => e.offsetWidth).map(e => { const q = e.getBoundingClientRect(), t = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return e.id + ':' + (t && e.contains(t) ? 'ok' : 'caché'); }); c.scrollTop = 0; const t = document.getElementById('etitle').getBoundingClientRect(); return { haut: Math.round(b.top), bas: Math.round(innerHeight - b.bottom), titre: Math.round(t.top), gene, vu }; });
+    assert(r.haut >= 0 && r.bas >= 0 && r.titre >= 0, w + '×' + h + ' : la carte dépasse : ' + JSON.stringify(r)); assert(!r.gene, w + '×' + h + ' : les objectifs passent sur la carte'); assert(r.vu.length >= 2 && r.vu.every(x => x.endsWith('ok')), w + '×' + h + ' : bouton inaccessible : ' + JSON.stringify(r)); await done(ctx, page); }
 });
 
 /* pannes du serveur multijoueur : la partie en cours continue et son score est publié au classement du jour (faux relais et faux classement) */
