@@ -106,9 +106,12 @@ async function clickable(page, sels, label, min = 1) {
   await page.waitForTimeout(700);
   const r = await page.evaluate(sels => { const bad = [], seen = []; for (const sel of sels) for (const e of document.querySelectorAll(sel)) {
     const b = e.getBoundingClientRect(), cs = getComputedStyle(e); if (b.width < 4 || b.height < 4 || cs.display === 'none' || cs.visibility !== 'visible' || e.closest('.hide')) continue;
+    /* carte penchée (skewX) : le rectangle droit autour du bouton a des coins vides, on ramène chaque point dans la vraie forme du bouton */
+    let M = new DOMMatrix(); for (let p = e; p && p !== document.body; p = p.parentElement) { const tr = getComputedStyle(p).transform; if (tr !== 'none') M = new DOMMatrix(tr).multiply(M); } const pente = Math.abs(M.b) < 1e-6 && M.d ? M.c / M.d : 0, larg = b.width - Math.abs(pente) * b.height;
     let n = 0, ok = 0; const by = {}; for (let i = 1; i < 10; i++) for (let j = 1; j < 6; j++) { const x = b.left + b.width * i / 10, y = b.top + b.height * j / 6; if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
       /* coins arrondis (boutons ronds ou en pilule) : un point hors de la forme visible ne compte pas */
-      const rr = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, b.width / 2, b.height / 2), qx = Math.max(0, Math.abs(x - b.left - b.width / 2) - (b.width / 2 - rr)), qy = Math.max(0, Math.abs(y - b.top - b.height / 2) - (b.height / 2 - rr));
+      const dx = Math.abs(x - b.left - b.width / 2 - pente * (y - b.top - b.height / 2)); if (pente && dx > larg / 2 - 1) continue;
+      const rr = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, larg / 2, b.height / 2), qx = Math.max(0, dx - (larg / 2 - rr)), qy = Math.max(0, Math.abs(y - b.top - b.height / 2) - (b.height / 2 - rr));
       if (rr && qx * qx + qy * qy > (rr - 1) * (rr - 1)) continue; n++;
       const t = document.elementFromPoint(x, y); if (t && (t === e || e.contains(t))) ok++; else { const p = t && (t.closest('[id]') || t); const k = p ? (p.id ? '#' + p.id : p.tagName) + '.' + String(p.className).split(' ')[0] : 'rien'; by[k] = (by[k] || 0) + 1; } }
     seen.push(sel); if (n && ok < n) bad.push(sel + ' ' + Math.round(100 * ok / n) + ' % (couvert par ' + JSON.stringify(by) + ')'); } return { bad, seen: seen.length }; }, sels);
@@ -379,7 +382,8 @@ test('à plusieurs : même mer, l\'autre rider est affiché, chrono personnel, d
     let pire = 0, im = 0; for (let i = 1; i < L.length; i++) im = Math.max(im, L[i][0] - L[i - 1][0]);   /* l'heure lue ici et celle du jeu diffèrent d'une image au plus : sur une machine lente (7 images par seconde) cela comptait pour un ralentissement */
     for (let i = 0; i < L.length; i++) { const k = L.findIndex(q => q[0] >= L[i][0] + 600); if (k > 0) pire = Math.max(pire, (L[k][1] - L[i][1]) / (L[k][0] - L[i][0] + im)); } ok({ pire, im, hausse: Math.max(...L.map(q => q[1])) - L[0][1], images: L.length }); }; f(); }));
   file = []; await page.waitForTimeout(600); { const q = file; file = null; for (const x of q) sock.send(x); } const lent = await marge;
-  assert(lent.hausse > 20 && lent.pire < 0.13, 'un paquet en retard ralentit trop l\'autre rider : ' + JSON.stringify(lent));
+  /* la hausse dépend du nombre d'images (pas de temps du jeu plafonné) : sous 10 images par seconde elle ne se mesure pas ; le ralentissement, lui, est toujours contrôlé */
+  assert((lent.hausse > 20 || lent.images < 35 && lent.hausse > 0) && lent.pire < 0.13, 'un paquet en retard ralentit trop l\'autre rider : ' + JSON.stringify(lent));
   sock.send(JSON.stringify({ k: 'out', id: 'fauxfaux' })); await page.waitForFunction(() => window.__DUO.ps.size === 0, null, { timeout: 15000 });
   assert(got.includes('s'), 'aucune position envoyée');
   assert(await page.evaluate(() => { const D = window.__dockDEFI(), t = window.__dockTest(), O = window.__dockDefiOf(new Date().toISOString().slice(0, 10)); return D.duo && D.seed === O.seed && D.wave === O.wave && t.defi === D.day && !!t.lb; }), 'la partie multijoueur doit être le défi du jour, comptée au classement');
@@ -396,6 +400,25 @@ test('à plusieurs : départ en un clic dès la 2e fois, et en solo si le serveu
   await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && !t.duo; }, null, { timeout: 20000 });
   assert(await page.evaluate(() => !!window.__dockDEFI() && !window.__dockDEFI().duo), 'le solo de secours doit être le défi du jour');
   await done(ctx, page);
+});
+
+/* un premier score vient d'être publié : au départ suivant, les autres voient le vrai nom, sans recharger la page */
+test('à plusieurs : le nom du classement est donné à la connexion, et dès le départ qui suit le premier score publié', async () => {
+  for (const connu of [true, false]) { const ctx = await newCtx('nom-' + connu, { width: 900, height: 600 }), page = await ctx.newPage(), dits = []; let faits = 0;
+    await ctx.addInitScript(c => { localStorage.setItem('dock-duo-vu', '1'); if (c) { localStorage.setItem('dock-lb-pseudo', 'vrai.nom'); localStorage.setItem('dock-lb-tok', 'jetondetestjetondetest01'); } }, connu);
+    await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { const say = o => ws.send(JSON.stringify(o)); say({ k: 'room', room: 'testeau2', me: 'moimoi22', slot: 0, cc: 'FR', now: Date.now(), rd: null, ps: [] });
+      ws.onMessage(msg => { const m = JSON.parse(msg); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'me') { dits.push(m.p); say({ k: 'nom', id: 'moimoi22', p: m.p }); } else if (m.k === 'play') { faits++; say({ k: 'go', rd: { at: Date.now() + 200, seed: 7, H: 1 } }); } }); });
+    await open(page, { lang: 'fr', mode: 'carve', duosrv: 'ws://localhost:9' }); await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.duo && t.fN !== undefined && t.lb && t.lb.tk; }, null, { timeout: 20000 });
+    assert(dits.join() === (connu ? 'vrai.nom' : ''), 'nom donné à la connexion : « ' + dits.join() + ' » (connu : ' + connu + ')');
+    if (!connu) await page.evaluate(() => { localStorage.setItem('dock-lb-pseudo', 'tout.neuf'); localStorage.setItem('dock-lb-tok', 'jetondetestjetondetest02'); });
+    await play(page, 43000); await page.locator('#eagain').click(); for (let i = 0; i < 60 && faits < 2; i++) await page.waitForTimeout(100);
+    assert(faits === 2 && dits.join() === (connu ? 'vrai.nom' : 'tout.neuf'), 'au départ suivant : « ' + dits.join() + ' », départs : ' + faits); await done(ctx, page); }
+});
+
+test('carte de fin sur une petite fenêtre d\'ordinateur : rien ne sort de l\'écran, les boutons se cliquent sans défiler', async () => {
+  for (const [w, h] of [[900, 600], [1280, 620], [500, 780]]) { const ctx = await newCtx('fin-petit-' + w, { width: w, height: h }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' }); await page.evaluate(() => document.getElementById('test').click()); await play(page, 43000); await page.waitForTimeout(700);
+    const r = await page.evaluate(() => { const c = document.getElementById('endc'), b = c.getBoundingClientRect(), fil = document.getElementById('ofeed'), f = fil && fil.offsetWidth ? fil.getBoundingClientRect() : null, gene = !!f && f.right > b.left + 20 && f.bottom > b.top && f.top < b.bottom, vu = [...c.querySelectorAll('.erow button')].filter(e => e.offsetWidth).map(e => { const q = e.getBoundingClientRect(), t = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return e.id + ':' + (t && e.contains(t) ? 'ok' : 'caché'); }); c.scrollTop = 0; const t = document.getElementById('etitle').getBoundingClientRect(); return { haut: Math.round(b.top), bas: Math.round(innerHeight - b.bottom), titre: Math.round(t.top), gene, vu }; });
+    assert(r.haut >= 0 && r.bas >= 0 && r.titre >= 0, w + '×' + h + ' : la carte dépasse : ' + JSON.stringify(r)); assert(!r.gene, w + '×' + h + ' : les objectifs passent sur la carte'); assert(r.vu.length >= 2 && r.vu.every(x => x.endsWith('ok')), w + '×' + h + ' : bouton inaccessible : ' + JSON.stringify(r)); await done(ctx, page); }
 });
 
 /* pannes du serveur multijoueur : la partie en cours continue et son score est publié au classement du jour (faux relais et faux classement) */
@@ -436,10 +459,10 @@ test('à plusieurs, parties à la suite : « Encore », retour au garage, puis �
 
 /* faux relais en mémoire : R.recus = messages du jeu, R.sock = liaison en cours, R.departs = départs ; opts.rd : mer donnée au départ */
 async function relais(ctx) {
-  const R = { recus: [], departs: 0, liaisons: 0, sock: null, rd: null }; R.dis = o => R.sock.send(typeof o === 'string' ? o : JSON.stringify(o));
+  const R = { recus: [], corps: [], muet: false, departs: 0, liaisons: 0, sock: null, rd: null }; R.dis = o => R.sock.send(typeof o === 'string' ? o : JSON.stringify(o));
   await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { R.sock = ws; R.liaisons++; const say = o => ws.send(JSON.stringify(o));
     say({ k: 'room', room: 'testeau2', me: 'moimoi22', slot: 0, cc: 'FR', now: Date.now(), rd: R.rd, ps: [{ id: 'fauxfaux', nm: 3, cc: 'IT', d: { b: 'Inconnue', w: 'X' }, best: 0 }] });
-    ws.onMessage(msg => { const m = JSON.parse(msg); R.recus.push(m.k); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'play') { R.departs++; R.rd = R.rd || { at: Date.now() + 200, seed: 7, H: 1 }; say({ k: 'go', rd: R.rd }); } }); });
+    ws.onMessage(msg => { const m = JSON.parse(msg); R.recus.push(m.k); R.corps.push(m); if (R.muet) return; if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'play') { R.departs++; R.rd = R.rd || { at: Date.now() + 200, seed: 7, H: 1 }; say({ k: 'go', rd: R.rd }); } }); });
   return R;
 }
 const dejaVu = ctx => ctx.addInitScript(() => { try { localStorage.setItem('dock-duo-vu', '1'); } catch (e) {} });
@@ -678,6 +701,38 @@ test('garage : 60 ailes à la suite, aucun « undefined » ni « NaN » affiché
   assert(!r.bad.length, 'texte cassé : ' + r.bad.slice(0, 5).join(' | ')); assert(r.vus >= 5, 'les ailes ne changent pas (' + r.vus + ')'); await done(ctx, page);
 });
 
+/* relecture du 28/12 */
+test('à plusieurs, retour d\'un autre onglet bien après la fin : la durée envoyée reste celle d\'une partie, le score est accepté', async () => {
+  const ctx = await newCtx('onglet-cache', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); await relais(ctx); let envoi = null;
+  await ctx.addInitScript(() => localStorage.setItem('dock-lb-pseudo', 'onglet.cache')); page.on('request', r => { if (r.method() === 'POST' && r.url() === LB + '/score') envoi = JSON.parse(r.postData()); });
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); await page.waitForFunction(() => window.__dockTest().lb.tk);
+  await page.evaluate(() => { const t = window.__dockTest(); window.__dockFly(t.x || 0, (t.z || 0) - 12, 0.4); Object.assign(t, { manual: true, mt0: t.fN - 165000, score: 30000, pumps: 120, turns: 20, airT: 98 }); });
+  await waitLbo(page, /Score envoyé/, 30000); assert(envoi && envoi.dur === 120, 'durée envoyée : ' + (envoi && envoi.dur)); await done(ctx, page);
+});
+test('à plusieurs, connexion figée sans être fermée : « Encore » part en solo au bout de 5 s au lieu de ne rien faire', async () => {
+  const ctx = await newCtx('fige', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); await play(page, 43000); R.muet = true;
+  await page.locator('#eagain').click(); await enVol(page, false, 25000); await done(ctx, page);
+});
+test('à plusieurs, coupure pile à la fin : le score du plan d\'eau est redit après la reconnexion', async () => {
+  const ctx = await newCtx('fin-coupee', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); await play(page, 43000); const dit = R.corps.filter(m => m.k === 'fin').map(m => m.s); R.corps.length = 0;
+  await R.sock.close({ code: 1011 }); for (let i = 0; i < 150 && !R.corps.some(m => m.k === 'fin'); i++) await page.waitForTimeout(100);
+  assert(dit.length === 1 && R.corps.filter(m => m.k === 'fin').map(m => m.s).join() === dit.join(), 'score non redit : ' + JSON.stringify([dit, R.corps.map(m => m.k)])); await done(ctx, page);
+});
+test('à plusieurs, « Jouer sans classement » : le nom enregistré n\'est pas donné aux autres', async () => {
+  const ctx = await newCtx('sans-nom', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
+  await ctx.addInitScript(() => { localStorage.setItem('dock-lb-pseudo', 'reste.cache'); localStorage.setItem('dock-lb-tok', 'jetondetestjetondetest01'); localStorage.setItem('dock-lb-off', '1'); });
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); assert(!R.recus.includes('me'), 'le nom est parti quand même'); await done(ctx, page);
+});
+test('à plusieurs, passage par la Prof avant de partir : l\'aile choisie est gardée, et c\'est celle que voient les autres', async () => {
+  const ctx = await newCtx('aile-gardee', { width: 1100, height: 700 }), page = await ctx.newPage(), R = await relais(ctx);
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await page.waitForFunction(() => window.__DUO && window.__DUO.code, null, { timeout: 20000 });
+  for (let i = 0; i < 3; i++) await page.evaluate(() => document.getElementById('next').click()); const nom = () => page.evaluate(() => document.getElementById('wn').innerText.trim()), choisie = await nom();
+  await page.evaluate(() => document.getElementById('back').click()); await page.waitForSelector('#dlg:not(.hide)'); await page.locator('.duop .m').click(); await enVol(page, true);
+  const dit = R.corps.find(m => m.k === 'play'); assert(await nom() === choisie, 'aile changée : ' + choisie + ' → ' + await nom()); assert(dit && choisie.toLowerCase().includes(dit.d.w.toLowerCase()), 'les autres voient ' + (dit && dit.d.w) + ' au lieu de ' + choisie); await done(ctx, page);
+});
+
 test('score final : les objectifs validés à la fin comptent (carte, partie et classement identiques)', async () => {
   const ctx = await newCtx('score-final', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); await relais(ctx); let envoi = null;
   await ctx.addInitScript(() => localStorage.setItem('dock-lb-pseudo', 'score.final')); page.on('request', r => { if (r.method() === 'POST' && r.url() === LB + '/score') envoi = JSON.parse(r.postData()); });
@@ -872,6 +927,38 @@ test('après le décollage : le message dit que les pumps ne fatiguent pas, c\'e
     assert(r.on && MOT[lang].test(r.txt) && /km\/h/.test(r.txt), lang + ' : message absent ou pas clair : ' + JSON.stringify(r)); assert(r.g >= 0 && r.d >= 0, lang + ' : le message déborde : ' + JSON.stringify(r)); assert(r.pumps > 0 && r.sta >= 60, lang + ' : le pump a coûté de l\'énergie : ' + JSON.stringify(r)); await done(ctx, page); }
 });
 
+test('site : lien partagé avec deux ailes, les vignettes 3D se dessinent à chaque ouverture', async () => {
+  for (const f of ['long-distance', 'vitesse', 'carve']) { const ctx = await newCtx('vignettes-' + f, { width: 1300, height: 850 }), page = await ctx.newPage();
+    /* le navigateur annonce parfois « caché » puis « visible » dans le même paquet : c'est le dernier qui compte */
+    await page.addInitScript(() => { const O = IntersectionObserver; window.IntersectionObserver = class extends O { constructor(f, o) { super((l, me) => f([{ isIntersecting: !l[l.length - 1].isIntersecting, target: l[0].target }, ...l], me), o); } }; });
+    await page.goto(SITE + '/' + f + '.html#atlas/takoon-flow-1200+axis-surge-1150', { waitUntil: 'load' }); await page.waitForSelector('.pin-3d canvas', { timeout: 20000 });
+    await page.waitForFunction(() => { const l = [...document.querySelectorAll('.pin-3d canvas')]; return l.length >= 2 && l.every(c => { const k = document.createElement('canvas'); k.width = k.height = 40; const x = k.getContext('2d'); x.drawImage(c, 0, 0, 40, 40); const d = x.getImageData(0, 0, 40, 40).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return n > 20; }); }, null, { timeout: 15000 }).catch(() => { throw new Error(f + ' : vignettes 3D vides'); });
+    await done(ctx, page); }
+});
+test('site : le retour arrière retire les ailes choisies, comme l\'adresse', async () => {
+  for (const f of ['carve', 'vitesse', 'long-distance']) { const ctx = await newCtx('retour-' + f, { width: 1300, height: 850 }), page = await ctx.newPage(); await page.goto(SITE + '/' + f + '.html', { waitUntil: 'load' }); await page.waitForTimeout(500);
+    const n = () => page.locator('.pin-tbl thead th .pin-x, .pin-3d').count(); for (const vide of ['', '#atlas']) { await page.evaluate(() => { location.hash = '#atlas/takoon-flow-1200'; }); await page.waitForSelector('.pin-3d', { timeout: 15000 });
+      if (vide) await page.evaluate(() => { location.hash = '#atlas'; }); else await page.goBack(); await page.waitForTimeout(600); assert(await n() === 0, f + ' : l\'aile reste affichée après « ' + (vide || 'retour') + ' »'); } await done(ctx, page); }
+});
+test('site : cartes et conseils à déplier au clavier', async () => {
+  for (const [f, sels] of [['carve', ['.cards .card .k', '.tips .tip b', '#sim > h3']], ['vitesse', ['#verdict .cards .card .k']]]) { const ctx = await newCtx('clavier-' + f, { width: 1300, height: 850 }), page = await ctx.newPage(); await page.goto(SITE + '/en/' + (f === 'vitesse' ? 'speed' : f) + '.html', { waitUntil: 'load' }); await page.waitForTimeout(600);
+    for (const s of sels) { const l = page.locator(s).first(), o = () => l.evaluate(e => [e.tabIndex, e.getAttribute('role'), e.getAttribute('aria-expanded'), e.closest('.card, .tip, #sim').classList.contains('open')].join()); assert(await o() === '0,button,false,false', f + ' ' + s + ' : ' + await o()); await l.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(60); assert(await o() === '0,button,true,true', f + ' ' + s + ' ne s\'ouvre pas : ' + await o()); await page.keyboard.press('Space'); await page.waitForTimeout(60); assert(await o() === '0,button,false,false', f + ' ' + s + ' ne se referme pas'); }
+    const fr = await page.evaluate(() => [...document.querySelectorAll('[aria-label]')].map(e => e.getAttribute('aria-label')).filter(x => /plein écran|partager|vague|dièdre|^vue$/i.test(x))); assert(!fr.length, 'étiquettes restées en français : ' + fr); await done(ctx, page); }
+});
+test('site, téléphone : Débuter en espagnol et en italien sans texte coupé, Formules avec son choix de niveau visible', async () => {
+  for (const [l, p] of [['es', 'debutant.html?lang=es'], ['it', 'debutant.html?lang=it']]) { const ctx = await newCtx('debut-' + l, { width: 360, height: 780 }), page = await ctx.newPage(); await page.goto(SITE + '/' + p, { waitUntil: 'load' }); await page.waitForFunction(() => { const s = [...document.querySelectorAll('.piece')]; return s.length === 5 && s.every(e => e.textContent && e.style.transform); }, null, { timeout: 20000 });
+    const r = await page.evaluate(() => ({ piece: Math.max(...[...document.querySelectorAll('.piece')].map(e => e.getBoundingClientRect().right)) - innerWidth, rec: [...document.querySelectorAll('#o-rec .rec')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.innerText) })); assert(r.piece <= 0 && !r.rec.length, l + ' : ' + JSON.stringify(r)); await done(ctx, page); }
+  const ctx = await newCtx('formules-tel', { width: 390, height: 780 }), page = await ctx.newPage(); await page.goto(SITE + '/formules.html?lang=en', { waitUntil: 'load' }); await page.evaluate(() => scrollTo(0, 1800)); await page.waitForTimeout(400);
+  const v = await page.evaluate(() => { const e = document.querySelector('.lvl'), b = e.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 4, b.top + 6); return { colle: b.top < 80, vu: e.contains(t), jeu: document.querySelector('.tb-jeu').textContent }; }); assert(v.vu, 'choix du niveau caché sous le menu'); assert(/The game/.test(v.jeu), 'bouton du jeu : ' + v.jeu); await done(ctx, page);
+});
+test('atlas : dans la vue superposée, chaque aile a son nom, et son numéro est posé sur son propre contour', async () => {
+  for (const w of [1500, 390]) { const ctx = await newCtx('superpose-' + w, { width: w, height: 900 }), page = await ctx.newPage(); await page.goto(SITE + '/en/carve.html#atlas-f-one/eagle-1290+jam-1400+sushi-1020', { waitUntil: 'load' }); await page.waitForSelector('.sup .sup-l li');
+    const r = await page.evaluate(() => { const L = [...document.querySelectorAll('.sup-l li')], c = e => getComputedStyle(e).backgroundColor, svg = document.querySelector('.sup svg'), P = [...svg.querySelectorAll('path')], q = (p, x, y) => { let m = 1e9; const M = p.getScreenCTM(), n = p.getTotalLength(); for (let i = 0; i <= 600; i++) { const a = p.getPointAtLength(n * i / 600).matrixTransform(M); m = Math.min(m, Math.hypot(a.x - x, a.y - y)); } return m; };
+      const B = [...document.querySelectorAll('.sup-v b')].map(b => { const k = b.getBoundingClientRect(), x = k.left + k.width / 2, y = k.top + k.height / 2, d = P.map(p => [p.dataset.i, q(p, x, y)]).sort((m, n) => m[1] - n[1]); return { i: b.dataset.i, pres: d[0], x, y }; });
+      return { noms: L.map(e => e.querySelector('strong').textContent), memes: L.every((e, i) => c(e.querySelector('b')) === c(document.querySelector('.sup-v b[data-i="' + i + '"]')) && c(e.querySelector('b')) === getComputedStyle(document.querySelectorAll('.pin-tbl thead th')[i]).borderTopColor), B, ecart: Math.min(...B.flatMap((m, i) => B.slice(i + 1).map(n => Math.hypot(m.x - n.x, m.y - n.y)))), large: document.querySelector('.sup').scrollWidth - document.querySelector('.sup').clientWidth }; });
+    assert(r.noms.join() === 'F-One Eagle 1290,F-One Jam 1400,F-One Sushi 1020', w + ' : noms absents de la légende : ' + r.noms); assert(r.memes, w + ' : la couleur change entre la légende, le dessin et le tableau'); assert(r.B.every(b => b.i === b.pres[0] && b.pres[1] < 4), w + ' : un numéro n\'est pas sur son contour : ' + JSON.stringify(r.B)); assert(r.ecart > 20, w + ' : deux numéros se chevauchent : ' + r.ecart); assert(r.large <= 0, w + ' : la vue déborde'); await done(ctx, page); }
+});
+
 /* ---------- les autres pages du simulateur, dans chaque langue ---------- */
 test('rider : au pump et en virage, les mains ne traversent ni les jambes ni le ventre, et le coude ne plie jamais à l\'envers', async () => {
   const ctx = await newCtx('bras', { width: 900, height: 600 }), page = await ctx.newPage(); await page.goto(SITE + '/index.html', { waitUntil: 'load' });
@@ -910,6 +997,16 @@ test('autres pages : ailes choisies gardées dans l\'adresse, carte à l\'écran
   const m = await browser.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 } }); await m.route(/goatcounter|gc\.zgo\.at/, r => r.abort());
   for (const f of ['vitesse', 'long-distance', 'carve']) { const p = await m.newPage(); await p.goto(SITE + '/' + f + '.html#atlas-takoon'); await p.waitForFunction(() => { const r = document.querySelector('#atl-scroll').getBoundingClientRect(); return r.top > 0 && r.top < innerHeight*0.6; }, null, { timeout: 8000 }).catch(() => { throw new Error(f + ' : carte hors de l\'écran sur téléphone'); }); await p.close(); }
   await m.close();
+});
+/* retours de Paul le 28/12 : carte trop allongée sans aile choisie, et l'aile en 3D qui disparaissait dès la deuxième */
+test('atlas : même taille de carte avec 0, 1 ou 3 ailes, et chaque aile en 3D dans le tableau', async () => {
+  const c = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1600, height: 900 } }); await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort());
+  for (const f of ['vitesse', 'long-distance', 'carve']) { const p = await c.newPage(), T = []; for (const h of ['', '/takoon-flow-1200', '/takoon-flare-1400+gong-veloce-dw-xl+takoon-pump-pro-1550']) { await p.goto('about:blank'); await p.goto(SITE + '/' + f + '.html#atlas' + h); const n = h ? h.split('+').length : 0;
+      await p.waitForFunction(n => document.querySelectorAll('#atl-pins thead .pin-n').length === n && document.querySelector('.atl-vide'), n, { timeout: 15000 }); await p.waitForTimeout(500);
+      const r = await p.evaluate(() => { const q = document.getElementById('atl-cv').getBoundingClientRect(), gl = !document.documentElement.classList.contains('nogl') && !document.body.classList.contains('nogl'); return { w: Math.round(q.width), ratio: q.width/q.height, gl, vide: !!document.querySelector('.atl-vide').offsetHeight, vues: [...document.querySelectorAll('#atl-pins canvas.w3d')].filter(c => c.clientHeight > 50).length }; });
+      assert(r.ratio < 2.2, f + h + ' : carte trop allongée ' + r.ratio.toFixed(2)); assert(r.vide === !n, f + h + ' : invitation'); if (r.gl) assert(r.vues === n, f + h + ' : ' + r.vues + ' vues 3D pour ' + n + ' ailes'); T.push(r.w); }
+    assert(Math.max(...T) - Math.min(...T) < 20, f + ' : la carte change de largeur ' + T); await p.close(); }
+  await c.close();
 });
 test('autres pages : lisibles sans JavaScript dans leur langue, description entière sur Google, image de partage présente, rien ne bouge au chargement', async () => {
   const P = [['vitesse', 'fr'], ['long-distance', 'fr'], ['en/speed', 'en'], ['es/principiante', 'es'], ['it/lunga-distanza', 'it'], ['it/carve', 'it']];
