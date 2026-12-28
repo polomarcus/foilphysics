@@ -1,6 +1,8 @@
 /* Menus, titres et boutons : sans émoji devant, dans toutes les langues (les cartes et les fiches gardent les leurs, qui servent de repères) */
 (function(){ var Q = '.tb-tab, .tb-menu a, .tb-more summary, #xp-btn, .h1b, h1, h2, h3, h3 a, .tl-go a, .tl-fold, .tunebtn, .expertbtn, details.fold > summary, .deep summary, .disclaimer, .preset-btn, .k, [data-i18n="deb-cta"], .atl-view button', RE = /^[\s\u200d\ufe0f\u20e3\p{Extended_Pictographic}\p{Emoji_Modifier}]+(?=\S)/u, busy = false;
   function clean(){ if(busy) return; busy = true; document.querySelectorAll(Q).forEach(function(e){ var w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), n; while((n = w.nextNode())){ if(!n.data.trim()) continue; if(/^\s*\p{Extended_Pictographic}/u.test(n.data)){ var r = n.data.replace(RE, ''); if(r === n.data) r = ''; n.data = r; if(!r.trim()) continue; } break; } }); setTimeout(function(){ busy = false; }, 0); }
+  /* français : pas de « ? » ni de « : » tout seul en début de ligne */
+  var clean0 = clean; clean = function(){ if(!busy && document.documentElement.lang === 'fr') document.querySelectorAll('h1, h2, h3, h4, .lede, .deep summary').forEach(function(e){ var w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), n; while((n = w.nextNode())){ var r = n.data.replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0'); if(r !== n.data) n.data = r; } }); clean0(); };
   clean(); var again = 0; new MutationObserver(function(){ if(busy || again) return; again = requestAnimationFrame(function(){ again = 0; clean(); }); }).observe(document.body, {childList: true, subtree: true}); })();
 /* Menu : replié sur téléphone, collé en haut une fois qu'on défile */
 (function(){ var n = document.querySelector('.topbar'), b = n && n.querySelector('.tb-burger'); if(!n) return;
@@ -10,3 +12,13 @@
 /* Carte des ailes : redessinée quand sa place change (polices chargées, panneau de droite) */
 (function(){ var c = document.getElementById('atl-scroll'); if(!c || !window.ResizeObserver) return; var w = 0, q = 0, go = function(){ clearTimeout(q); q = setTimeout(function(){ dispatchEvent(new Event('resize')); }, 80); };
   new ResizeObserver(function(){ if(Math.abs(c.clientWidth - w) > 4){ w = c.clientWidth; go(); } }).observe(c); if(document.fonts) document.fonts.ready.then(go); addEventListener('load', go); })();
+
+/* langues : toutes visibles dans le menu, vrais liens vers la page dans chaque langue ; le menu déroulant d'origine garde la main sur le changement */
+(function(){ var sel = document.getElementById('lang-btn'); if(!sel) return; var N = {fr: 'Français', en: 'English', es: 'Español', it: 'Italiano'}, box = document.createElement('span'); box.className = 'langs'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', sel.getAttribute('aria-label'));
+  [].forEach.call(sel.options, function(o){ var a = document.createElement('a'), h = document.querySelector('link[hreflang="' + o.value + '"]'); a.textContent = o.value.toUpperCase(); a.lang = o.value; a.title = N[o.value] || ''; a.dataset.l = o.value; a.href = h ? new URL(h.href).pathname : '?lang=' + o.value; a.addEventListener('click', function(e){ if(e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); if(sel.value === o.value) return; sel.value = o.value; sel.dispatchEvent(new Event('change', {bubbles: true})); }); box.appendChild(a); });
+  function on(){ var l = document.documentElement.lang; box.querySelectorAll('a').forEach(function(a){ var k = a.dataset.l === l; a.classList.toggle('on', k); if(k) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); }
+  sel.after(box); sel.classList.add('cache'); sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true'); on(); new MutationObserver(on).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']}); })();
+
+/* lien direct vers la carte : elle finit de se mettre en page après le premier défilement, on se recale une fois, sauf si la personne a déjà bougé */
+(function(){ var a = document.getElementById('atlas'), moved = false; if(!a || !/^#atlas/.test(location.hash)) return; ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function(e){ addEventListener(e, function(){ moved = true; }, {passive: true, once: true}); });
+  function go(){ if(!moved) scrollTo({top: a.getBoundingClientRect().top + scrollY - (innerWidth > 900 ? 60 : 54), behavior: 'instant'}); } addEventListener('load', function(){ setTimeout(go, 250); setTimeout(go, 900); }); })();

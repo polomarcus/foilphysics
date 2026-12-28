@@ -525,6 +525,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
 <link rel="stylesheet" href="../site.css?v=20261228a">
 <link rel="stylesheet" href="../pages.css?v=20261228a">
 <script type="importmap">{"imports":{"three":"/assets/three/three.module.min.js","three/addons/":"/assets/three/jsm/"}}</script>
+<script>window.PIN_COL = ['#ff8a55', '#7fd0ff', '#ffe066', '#8ff0b0', '#e3a6ff', '#ff9ec4', '#5fe3d0', '#ffffff'];</script>
 </head>
 <body>
 <a class="skip" href="#contenu" onclick="event.preventDefault();var m=document.getElementById('contenu');m.setAttribute('tabindex','-1');m.focus();m.scrollIntoView();">Aller au contenu / Skip to content</a>
@@ -1644,7 +1645,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     const xA = px(VA.B0) - (X1 - X0)/(nI - 1)/2, yA = py(VA.S1) - (Y1 - Y0)/(nJ - 1)/2, wA = (X1 - X0)*nI/(nI - 1), hA = (Y1 - Y0)*nJ/(nJ - 1);
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     c.drawImage(img, xA, yA, wA, hA);
-    if('filter' in c){ c.filter = 'blur('+(narrow ? 3 : 4)*(VA.z || 1)+'px)'; c.drawImage(img, xA, yA, wA, hA); c.filter = 'none'; }
+    if('filter' in c){ c.filter = 'blur('+Math.max(narrow ? 3 : 4, wA/90)+'px)'; c.drawImage(img, xA, yA, wA, hA); c.filter = 'none'; }
     c.restore();
     c.save(); c.beginPath(); c.rect(X0, Y0, X1 - X0, Y1 - Y0); c.clip(); c.strokeStyle = 'rgba(148,163,184,.55)'; c.lineWidth = 1;
     [VA.AR0, VA.AR1].forEach(A => { c.beginPath(); for(let bb = VA.B0; bb <= VA.B1; bb += 1) c[bb === VA.B0 ? 'moveTo' : 'lineTo'](px(bb), py(bb*bb/A)); c.stroke(); });
@@ -1777,6 +1778,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
       let fIn = true;
       if(VA.focus && VA.focus !== 'none'){ const ar = bb*bb/ss; fIn = ar >= VA.AR0 && ar <= VA.AR1 && vaEval(bb, ss, kg).k === VA.focus; pts[pts.length - 1].focus = fIn; }
       if(!fIn) c.globalAlpha = .18;
+      if(!VA.sel.length && !VIDEO){ c.globalAlpha *= VA.pins.length ? .4 : .8; dotPath(c, 0, x, y, narrow ? 3.2 : 3.6); c.fillStyle = '#eef6ff'; c.fill(); c.lineWidth = 1; c.strokeStyle = '#03123f'; c.stroke(); c.globalAlpha = 1; return; }
       dotDraw(c, multi ? act.indexOf(B) % 4 : 0, x, y, narrow ? 4.2 : VIDEO ? (VA.focus && fIn ? 4.6 : 3.8) : 5, few ? famCol[f] : B.c, narrow ? 1.5 : 2);   // forme par marque en comparaison
       c.globalAlpha = 1;
     }));
@@ -2038,7 +2040,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     const sc = $('atl-scroll'), cv = $('atl-cv'), tip = $('atl-tip'), pe = $('atl-pins'), S = K.st, ZMAX = 4;
     S.z = 1; S.pins = []; S.w = 0; S.full = false; S.lastH = 0;
     const phone = innerWidth < 560;   // téléphone : par défaut, zones + points seulement (les lignes s'ajoutent d'un toucher)
-    S.lay = {}; (K.layers || []).forEach(([k, , , onPhone]) => { S.lay[k] = VIDEO || !phone || !!onPhone; });
+    S.lay = {}; (K.layers || []).forEach(([k, , , onPhone]) => { S.lay[k] = VIDEO || k !== 'ar' && (!phone || !!onPhone); });
     const box = sc.closest('.atl-box'), lay = $('atl-lay');
     const layUI = () => { if(lay) lay.innerHTML = '<span>'+t('Lignes :','Lines:')+'</span>'+(K.layers || []).map(([k, fr, en]) => '<button type="button" data-lay="'+k+'" aria-pressed="'+S.lay[k]+'" class="'+(S.lay[k] ? 'on' : '')+'">'+(S.lay[k] ? '✓ ' : '')+t(fr, en)+'</button>').join(''); };
     if(lay) lay.addEventListener('click', e => { const b = e.target.closest('[data-lay]'); if(!b) return; S.layTouched = true; S.lay[b.dataset.lay] = !S.lay[b.dataset.lay]; K.redraw(); window.gcEv && gcEv('carte/lignes-'+b.dataset.lay); });
@@ -2181,7 +2183,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
       let i = S.pins.findIndex(q => same(q, p));
       used();
       if(i < 0 && window.gcEv) gcEv('fiche/'+p.wing.n, 'Fiche épinglée : '+p.wing.n);   // quelles ailes on regarde de près
-      if(i < 0){ S.pins.push({n: p.wing.n, b: p.b, S: p.S}); if(S.pins.length > 8) S.pins.shift(); i = S.pins.length - 1; K.redraw(); }
+      if(i < 0){ S.pins.push({n: p.wing.n, b: p.b, S: p.S}); if(S.pins.length > 8) S.pins.shift(); i = S.pins.length - 1; K.redraw(); if(K.hash) K.hash(); }
       const el = pe && pe.querySelector('.pin-card[data-i="'+i+'"]'); if(!el) return;
       el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
       // la fiche doit se voir sans perdre la carte : on ne défile que si elle est sous l'écran, juste assez
@@ -2191,7 +2193,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     if(pe) pe.addEventListener('click', e => {
       const so = e.target.closest('[data-sort]'); if(so){ S.sort = so.dataset.sort; K.redraw(); window.gcEv && gcEv('carte/tri-'+(S.sort || 'ajout')); return; }
       const x = e.target.closest('[data-pin]'), tr = e.target.closest('[data-try-pin]');
-      if(x){ const v = x.dataset.pin; S.pins = v === 'all' ? [] : S.pins.filter((q, i) => i !== +v); K.redraw(); }
+      if(x){ const v = x.dataset.pin; S.pins = v === 'all' ? [] : S.pins.filter((q, i) => i !== +v); K.redraw(); if(K.hash) K.hash(); }
       else if(tr){ const q = S.pins[+tr.dataset.tryPin]; if(!q) return; window.gcEv && gcEv('essayer'+(tr.dataset.slot ? '-aile-'+tr.dataset.slot : '')+'/'+q.n, 'Essayer : '+q.n); if(S.full) full(false); K.tryIt(q.b, q.S, tr.dataset.slot || undefined, q.n); }   // plein écran : on en sort, sinon le simulateur reste caché dessous
     });
     // qualité 0 → 1 d'un chiffre : couleur rouge → jaune → vert, et barre de la même longueur (la couleur n'est jamais seule)
@@ -2204,12 +2206,15 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
       layUI(); rotTxt();
       const rings = S.pins.map(q => [px(q.b), py(q.S)]), used = [];
       S.pins.forEach((q, i) => { const [x, y] = rings[i];
-        c.beginPath(); c.arc(x, y, 9, 0, 7); c.lineWidth = 5; c.strokeStyle = '#03123f'; c.stroke(); c.lineWidth = 2.5; c.strokeStyle = '#fff'; c.stroke();
-        // pastille numérotée : dans le coin libre (pas sur une autre pastille ni un autre anneau)
-        const offs = [[11, -11], [-11, -11], [11, 11], [-11, 11], [0, -16], [16, 0], [-16, 0], [0, 16]];
-        const [ox, oy] = offs.find(([a, b2]) => !used.some(([u, v]) => Math.hypot(u - x - a, v - y - b2) < 17) && !rings.some(([u, v], j) => j !== i && Math.hypot(u - x - a, v - y - b2) < 12)) || offs[0];
-        const bx = x + ox, by = y + oy; used.push([bx, by]); c.beginPath(); c.arc(bx, by, 8, 0, 7); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#03123f'; c.stroke();
-        c.fillStyle = '#03123f'; c.font = '900 11px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(String(i + 1), bx, by + 4); });
+        const pc = window.PIN_COL[i % 8]; c.beginPath(); c.arc(x, y, 7, 0, 7); c.fillStyle = pc; c.fill(); c.lineWidth = 2.5; c.strokeStyle = '#03123f'; c.stroke();
+        // étiquette « 1 Axis Fireball 1350 » : première place libre autour du point ; trop serré : le numéro seul
+        c.font = '800 12px system-ui, sans-serif'; const nr = String(i + 1), R = px(1e4) > 0 ? S.w*(S.z || 1) : 0, tw = c.measureText(q.n).width;
+        const hit = (bx, by, w) => bx < 2 || by < 2 || bx + w > (R || 1e9) - 2 || used.some(u => bx < u[0] + u[2] + 3 && bx + w + 3 > u[0] && by < u[1] + 21 && by + 21 > u[1]) || rings.some(([u, v]) => u + 9 > bx && u - 9 < bx + w && v + 9 > by && v - 9 < by + 18);
+        const at = w => [[x + 12, y - 9], [x - 12 - w, y - 9], [x + 6, y - 28], [x + 6, y + 11], [x - 6 - w, y - 28], [x - 6 - w, y + 11]].find(([a, b]) => !hit(a, b, w));
+        let w = tw + 28, pos = at(w), nm = true; if(!pos){ w = 18; nm = false; pos = at(w) || [x + 6, y - 26]; } const [bx, by] = pos; used.push([bx, by, w]);
+        c.beginPath(); if(c.roundRect) c.roundRect(bx, by, w, 18, 9); else c.rect(bx, by, w, 18); c.fillStyle = nm ? '#03123f' : pc; c.fill(); c.lineWidth = 1.5; c.strokeStyle = nm ? pc : '#03123f'; c.stroke();
+        c.beginPath(); c.arc(bx + 9, by + 9, 8, 0, 7); c.fillStyle = pc; c.fill(); c.textAlign = 'center'; c.font = '900 11px system-ui, sans-serif'; c.fillStyle = '#03123f'; c.fillText(nr, bx + 9, by + 13);
+        if(nm){ c.textAlign = 'left'; c.font = '800 12px system-ui, sans-serif'; c.fillStyle = '#fff'; c.fillText(q.n, bx + 21, by + 13.5); } });
       if(!pe) return;
       pe.innerHTML = !S.pins.length ? '' : (S.pins.length > 1 ? '<div class="pin-bar"><span>📌 '+S.pins.length+' '+t('ailes épinglées · touche-en d\'autres pour comparer','pinned wings · tap more to compare')+'</span><button type="button" data-pin="all">'+t('Tout fermer','Close all')+' ×</button></div>' : '')
         + (() => {
@@ -2233,10 +2238,11 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
             S._tbl = (K.mini ? '<div class="pin-set" role="group" aria-label="'+t('Tes réglages','Your settings')+'">'+K.mini()+'</div>' : '')
               + (S.pins.length < 2 ? '' : '<div class="pin-sort" role="group" aria-label="'+t('Trier les ailes comparées','Sort the compared wings')+'">'+t('Trier :','Sort:')
               + [['', t('ajout','added')], ['b', t('envergure','span')], ['S', t('surface','area')], ['ar', 'AR']].map(([k, l]) => '<button type="button" data-sort="'+k+'" aria-pressed="'+((S.sort || '') === k)+'" class="'+((S.sort || '') === k ? 'on' : '')+'">'+l+'</button>').join('')+'</div>')
+              + (S.pins.length < 2 ? '' : '<div class="sup"></div>')
               + '<div class="pin-tblw"><table class="pin-tbl'+(S.pins.length < 2 ? ' one' : '')+'"><caption class="vh">'+t('Comparaison des ailes épinglées','Pinned wings compared')+'</caption><thead><tr><td></td>'
               + ord.map(i => { const q = S.pins[i], f = K.info(q.b, q.S, q.n), L = window.foilLink && window.foilLink(q.n, K.page);
                   const nm = L ? '<a href="'+L.u+'" target="_blank" rel="noopener" data-w="'+q.n+'">'+q.n.replace(/ (\S+)$/, '&nbsp;$1')+window.wlTail(L)+'</a>' : q.n;
-                  return '<th scope="col" style="'+(f.zc ? 'border-top:4px solid '+f.zc+';' : '')+(f.col ? 'box-shadow:inset 0 0 0 2px '+f.col+';' : '')+'"><button type="button" class="pin-x" data-pin="'+i+'" aria-label="'+t('Retirer de la comparaison','Remove from comparison')+'">×</button><span class="pin-n">'+(i + 1)+'</span>'+nm+'</th>'; }).join('')+'</tr></thead><tbody>'
+                  return '<th scope="col" style="'+(f.zc ? 'border-top:4px solid '+f.zc+';' : '')+(f.col ? 'box-shadow:inset 0 0 0 2px '+f.col+';' : '')+'"><button type="button" class="pin-x" data-pin="'+i+'" aria-label="'+t('Retirer de la comparaison','Remove from comparison')+'">×</button><span class="pin-n" style="background:'+window.PIN_COL[i % 8]+'">'+(i + 1)+'</span>'+nm+'</th>'; }).join('')+'</tr></thead><tbody>'
               + '<tr class="pin-3d"><th scope="row">'+t('Forme','Shape')+'<small>'+t('même échelle','same scale')+'</small></th>'+ord.map(i => { const q = S.pins[i]; return '<td><canvas class="w3d" role="img" data-b="'+q.b+'" data-s="'+q.S+'" data-n="'+q.n.replace(/"/g, '')+'" aria-label="'+t('Forme de l\'aile','Wing shape')+' '+q.n.replace(/"/g, '')+'"></canvas></td>'; }).join('')+'</tr>'
               + F[0].map((r0, j) => '<tr><th scope="row">'+r0.k+'</th>'+ord.map(i => cell(F[i][j], j)).join('')+'</tr>').join('')
               + '<tr><th scope="row"></th>'+ord.map(i => { const q = S.pins[i]; return '<td>'+(K.canTry(q.b, q.S) ? (K.slots || [['', t('l\'essayer','try it')]]).map(([sl, lab]) => '<button type="button" class="pin-try" data-try-pin="'+i+'" data-slot="'+sl+'">▶ '+lab+'</button>').join('') : '')+'</td>'; }).join('')+'</tr>'
@@ -2393,10 +2399,14 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   // 🔗 lien direct par marque : vitesse.html#atlas-axis, #atlas-alpine-foil… (même format que la page carve)
   function vaSlug(B){ return B.n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
   function vaHash(){ const sl = VA.sel.map(k => vaSlug(VA_BRANDS.find(x => x.k === k))), h = VA.full ? '#carte' : '#atlas';   // #carte = plein écran (lien partageable)
-    try{ history.replaceState(null, '', location.pathname + location.search + (sl.length ? h+'-'+sl.join('+') : h)); }catch(e){} }
-  function vaFromHash(){ const m = /^#(atlas|carte)(?:-(.+))?$/.exec(location.hash); if(!m) return; const ks = (m[2] || '').split('+').map(sl => (VA_BRANDS.find(x => vaSlug(x) === sl) || {}).k).filter(Boolean);
+    try{ history.replaceState(null, '', location.pathname + location.search + (sl.length ? h+'-'+sl.join('+') : h) + ((VA.pins || []).length ? '/'+VA.pins.map(pinSlug).join('+') : '')); }catch(e){} }
+  function wSlug(n){ return vaSlug({n: n.replace(/\+/g, ' plus')}); }
+  function pinSlug(q){ const B = VA_BRANDS.find(B => q.n.indexOf(B.n+' ') === 0); return wSlug(B && VA.sel.includes(B.k) ? q.n.slice(B.n.length + 1) : q.n); }
+  function pinsFrom(s, ks){ return (s || '').split('+').map(x => { for(const own of [true, false]) for(const B of VA_BRANDS){ if(own && !ks.includes(B.k)) continue; for(const w of B.w) if(wSlug(own ? w[0] : B.n+' '+w[0]) === x) return {n: B.n+' '+w[0], b: w[1], S: w[2]}; } return null; }).filter(Boolean).slice(0, 8); }
+  function vaFromHash(){ const m = /^#(atlas|carte)(?:-([^\/]+))?(?:\/(.+))?$/.exec(location.hash); if(!m) return; const ks = (m[2] || '').split('+').map(sl => (VA_BRANDS.find(x => vaSlug(x) === sl) || {}).k).filter(Boolean);
+    VA.pins = pinsFrom(m[3], ks);
     if(m[1] === 'carte'){ VA.sel = ks; vaBrandsUI(); if(!VA.full && VA.kit) VA.kit.full(true); else vaDraw(); return; }
-    if(!ks.length) return;
+    if(!ks.length && !VA.pins.length) return;
     VA.sel = ks; vaBrandsUI(); vaDraw(); const sec = $('atlas'); if(sec) setTimeout(() => sec.scrollIntoView(), 50); }
 })();
 </script>

@@ -579,6 +579,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
 <link rel="stylesheet" href="../site.css?v=20261228a">
 <link rel="stylesheet" href="../pages.css?v=20261228a">
 <script type="importmap">{"imports":{"three":"/assets/three/three.module.min.js","three/addons/":"/assets/three/jsm/"}}</script>
+<script>window.PIN_COL = ['#ff8a55', '#7fd0ff', '#ffe066', '#8ff0b0', '#e3a6ff', '#ff9ec4', '#5fe3d0', '#ffffff'];</script>
 </head>
 <body>
 <a class="skip" href="#contenu" onclick="event.preventDefault();var m=document.getElementById('contenu');m.setAttribute('tabindex','-1');m.focus();m.scrollIntoView();">Aller au contenu / Skip to content</a>
@@ -2210,7 +2211,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     ATL.sel = ks; atlBrandsUI(); if(ATL.args) drawAtlas(...ATL.args);
     // lien avec des ailes → directement le tableau de comparaison (#atl-pins), sinon le haut de la carte ; −70 px : barre du haut.
     // Deux passes : la carte et ses polices finissent de se dessiner après le premier défilement (la page bouge encore).
-    const sec = pins.length ? $('atl-pins') : $('atlas');
+    const sec = $('atlas');
     const go = () => { if(sec) scrollTo({top: sec.getBoundingClientRect().top + scrollY - 70}); };
     if(sec){ setTimeout(go, 60); setTimeout(go, 700); }
   }
@@ -2525,7 +2526,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
         pts[pts.length - 1].focus = fIn; }
       c.globalAlpha = fIn ? 1 : .18;
       // toutes marques : points neutres, plus petits, semi-transparents (audit dataviz : 15 couleurs de marque = confettis + points empilés)
-      if(!ATL.sel.length && !VIDEO){ c.globalAlpha *= .75; dotPath(c, 0, x, y, G.narrow ? 3.2 : 3.8); c.fillStyle = '#eef6ff'; c.fill(); c.lineWidth = 1; c.strokeStyle = '#03123f'; c.stroke(); c.globalAlpha = 1; return; }
+      if(!ATL.sel.length && !VIDEO){ c.globalAlpha *= (ATL.pins || []).length ? .4 : .8; dotPath(c, 0, x, y, G.narrow ? 3.2 : 3.8); c.fillStyle = '#eef6ff'; c.fill(); c.lineWidth = 1; c.strokeStyle = '#03123f'; c.stroke(); c.globalAlpha = 1; return; }
       dotDraw(c, multi ? act.indexOf(B) % 4 : 0, x, y, G.narrow ? 4.2 : VIDEO ? (ATL.focus && fIn ? 4.6 : 3.8) : 5, few ? famCol[f] : B.c, G.narrow ? 1.5 : 2);   // forme par marque en comparaison
       c.globalAlpha = 1;
     }));
@@ -2732,7 +2733,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     const sc = $('atl-scroll'), cv = $('atl-cv'), tip = $('atl-tip'), pe = $('atl-pins'), S = K.st, ZMAX = 4;
     S.z = 1; S.pins = []; S.w = 0; S.full = false; S.lastH = 0;
     const phone = innerWidth < 560;   // téléphone : par défaut, zones + points seulement (les lignes s'ajoutent d'un toucher)
-    S.lay = {}; (K.layers || []).forEach(([k, , , onPhone]) => { S.lay[k] = VIDEO || !phone || !!onPhone; });
+    S.lay = {}; (K.layers || []).forEach(([k, , , onPhone]) => { S.lay[k] = VIDEO || k !== 'ar' && (!phone || !!onPhone); });
     const box = sc.closest('.atl-box'), lay = $('atl-lay');
     const layUI = () => { if(lay) lay.innerHTML = '<span>'+t('Lignes :','Lines:')+'</span>'+(K.layers || []).map(([k, fr, en]) => '<button type="button" data-lay="'+k+'" aria-pressed="'+S.lay[k]+'" class="'+(S.lay[k] ? 'on' : '')+'">'+(S.lay[k] ? '✓ ' : '')+t(fr, en)+'</button>').join(''); };
     if(lay) lay.addEventListener('click', e => { const b = e.target.closest('[data-lay]'); if(!b) return; S.layTouched = true; S.lay[b.dataset.lay] = !S.lay[b.dataset.lay]; K.redraw(); window.gcEv && gcEv('carte/lignes-'+b.dataset.lay); });
@@ -2898,12 +2899,15 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
       layUI(); rotTxt();
       const rings = S.pins.map(q => [px(q.b), py(q.S)]), used = [];
       S.pins.forEach((q, i) => { const [x, y] = rings[i];
-        c.beginPath(); c.arc(x, y, 9, 0, 7); c.lineWidth = 5; c.strokeStyle = '#03123f'; c.stroke(); c.lineWidth = 2.5; c.strokeStyle = '#fff'; c.stroke();
-        // pastille numérotée : dans le coin libre (pas sur une autre pastille ni un autre anneau)
-        const offs = [[11, -11], [-11, -11], [11, 11], [-11, 11], [0, -16], [16, 0], [-16, 0], [0, 16]];
-        const [ox, oy] = offs.find(([a, b2]) => !used.some(([u, v]) => Math.hypot(u - x - a, v - y - b2) < 17) && !rings.some(([u, v], j) => j !== i && Math.hypot(u - x - a, v - y - b2) < 12)) || offs[0];
-        const bx = x + ox, by = y + oy; used.push([bx, by]); c.beginPath(); c.arc(bx, by, 8, 0, 7); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#03123f'; c.stroke();
-        c.fillStyle = '#03123f'; c.font = '900 11px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(String(i + 1), bx, by + 4); });
+        const pc = window.PIN_COL[i % 8]; c.beginPath(); c.arc(x, y, 7, 0, 7); c.fillStyle = pc; c.fill(); c.lineWidth = 2.5; c.strokeStyle = '#03123f'; c.stroke();
+        // étiquette « 1 Axis Fireball 1350 » : première place libre autour du point ; trop serré : le numéro seul
+        c.font = '800 12px system-ui, sans-serif'; const nr = String(i + 1), R = px(1e4) > 0 ? S.w*(S.z || 1) : 0, tw = c.measureText(q.n).width;
+        const hit = (bx, by, w) => bx < 2 || by < 2 || bx + w > (R || 1e9) - 2 || used.some(u => bx < u[0] + u[2] + 3 && bx + w + 3 > u[0] && by < u[1] + 21 && by + 21 > u[1]) || rings.some(([u, v]) => u + 9 > bx && u - 9 < bx + w && v + 9 > by && v - 9 < by + 18);
+        const at = w => [[x + 12, y - 9], [x - 12 - w, y - 9], [x + 6, y - 28], [x + 6, y + 11], [x - 6 - w, y - 28], [x - 6 - w, y + 11]].find(([a, b]) => !hit(a, b, w));
+        let w = tw + 28, pos = at(w), nm = true; if(!pos){ w = 18; nm = false; pos = at(w) || [x + 6, y - 26]; } const [bx, by] = pos; used.push([bx, by, w]);
+        c.beginPath(); if(c.roundRect) c.roundRect(bx, by, w, 18, 9); else c.rect(bx, by, w, 18); c.fillStyle = nm ? '#03123f' : pc; c.fill(); c.lineWidth = 1.5; c.strokeStyle = nm ? pc : '#03123f'; c.stroke();
+        c.beginPath(); c.arc(bx + 9, by + 9, 8, 0, 7); c.fillStyle = pc; c.fill(); c.textAlign = 'center'; c.font = '900 11px system-ui, sans-serif'; c.fillStyle = '#03123f'; c.fillText(nr, bx + 9, by + 13);
+        if(nm){ c.textAlign = 'left'; c.font = '800 12px system-ui, sans-serif'; c.fillStyle = '#fff'; c.fillText(q.n, bx + 21, by + 13.5); } });
       if(!pe) return;
       pe.innerHTML = !S.pins.length ? '' : (S.pins.length > 1 ? '<div class="pin-bar"><span>📌 '+S.pins.length+' '+t('ailes épinglées · touche-en d\'autres pour comparer','pinned wings · tap more to compare')+'</span><button type="button" data-pin="all">'+t('Tout fermer','Close all')+' ×</button></div>' : '')
         + (() => {
@@ -2927,10 +2931,11 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
             S._tbl = (K.mini ? '<div class="pin-set" role="group" aria-label="'+t('Tes réglages','Your settings')+'">'+K.mini()+'</div>' : '')
               + (S.pins.length < 2 ? '' : '<div class="pin-sort" role="group" aria-label="'+t('Trier les ailes comparées','Sort the compared wings')+'">'+t('Trier :','Sort:')
               + [['', t('ajout','added')], ['b', t('envergure','span')], ['S', t('surface','area')], ['ar', 'AR']].map(([k, l]) => '<button type="button" data-sort="'+k+'" aria-pressed="'+((S.sort || '') === k)+'" class="'+((S.sort || '') === k ? 'on' : '')+'">'+l+'</button>').join('')+'</div>')
+              + (S.pins.length < 2 ? '' : '<div class="sup"></div>')
               + '<div class="pin-tblw"><table class="pin-tbl'+(S.pins.length < 2 ? ' one' : '')+'"><caption class="vh">'+t('Comparaison des ailes épinglées','Pinned wings compared')+'</caption><thead><tr><td></td>'
               + ord.map(i => { const q = S.pins[i], f = K.info(q.b, q.S, q.n), L = window.foilLink && window.foilLink(q.n, K.page);
                   const nm = L ? '<a href="'+L.u+'" target="_blank" rel="noopener" data-w="'+q.n+'">'+q.n.replace(/ (\S+)$/, '&nbsp;$1')+window.wlTail(L)+'</a>' : q.n;
-                  return '<th scope="col" style="'+(f.zc ? 'border-top:4px solid '+f.zc+';' : '')+(f.col ? 'box-shadow:inset 0 0 0 2px '+f.col+';' : '')+'"><button type="button" class="pin-x" data-pin="'+i+'" aria-label="'+t('Retirer de la comparaison','Remove from comparison')+'">×</button><span class="pin-n">'+(i + 1)+'</span>'+nm+'</th>'; }).join('')+'</tr></thead><tbody>'
+                  return '<th scope="col" style="'+(f.zc ? 'border-top:4px solid '+f.zc+';' : '')+(f.col ? 'box-shadow:inset 0 0 0 2px '+f.col+';' : '')+'"><button type="button" class="pin-x" data-pin="'+i+'" aria-label="'+t('Retirer de la comparaison','Remove from comparison')+'">×</button><span class="pin-n" style="background:'+window.PIN_COL[i % 8]+'">'+(i + 1)+'</span>'+nm+'</th>'; }).join('')+'</tr></thead><tbody>'
               + '<tr class="pin-3d"><th scope="row">'+t('Forme','Shape')+'<small>'+t('même échelle','same scale')+'</small></th>'+ord.map(i => { const q = S.pins[i]; return '<td><canvas class="w3d" role="img" data-b="'+q.b+'" data-s="'+q.S+'" data-n="'+q.n.replace(/"/g, '')+'" aria-label="'+t('Forme de l\'aile','Wing shape')+' '+q.n.replace(/"/g, '')+'"></canvas></td>'; }).join('')+'</tr>'
               + F[0].map((r0, j) => '<tr><th scope="row">'+r0.k+'</th>'+ord.map(i => cell(F[i][j], j)).join('')+'</tr>').join('')
               + '<tr><th scope="row"></th>'+ord.map(i => { const q = S.pins[i]; return '<td>'+(K.canTry(q.b, q.S) ? (K.slots || [['', t('l\'essayer','try it')]]).map(([sl, lab]) => '<button type="button" class="pin-try" data-try-pin="'+i+'" data-slot="'+sl+'">▶ '+lab+'</button>').join('') : '')+'</td>'; }).join('')+'</tr>'
