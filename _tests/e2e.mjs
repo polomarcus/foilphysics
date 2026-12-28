@@ -777,6 +777,18 @@ test('autres pages : langue du navigateur à la 1re visite, menu qui ne cache pa
       if (f === 'vitesse' && att === 'fr') { const t = p.locator('.fold > h3, .fold > h2').first(); await t.focus(); await p.keyboard.press('Enter'); assert((await t.getAttribute('aria-expanded')) === 'true' && await p.evaluate(() => !!document.querySelector('.fold.open')), 'Entrée n\'ouvre pas la section'); }
       await p.close(); } await c.close(); }
 });
+test('autres pages : ailes choisies gardées dans l\'adresse, carte à l\'écran, toutes les langues proposées', async () => {
+  const c = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1440, height: 900 } }); await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort());
+  for (const f of ['vitesse', 'long-distance', 'carve']) { const p = await c.newPage(); await p.goto(SITE + '/' + f + '.html#atlas-takoon/pump-pro-1150+axis-fireball-1350'); const n = k => p.waitForFunction(k => document.querySelectorAll('#atl-pins thead .pin-n').length === k, k, { timeout: 15000 }).catch(() => { throw new Error(f + ' : ' + k + ' aile(s) attendue(s) dans la comparaison'); });
+    await n(2); await p.waitForFunction(() => { const m = document.querySelector('#atl-scroll').getBoundingClientRect(); return m.top > 0 && m.top < innerHeight*0.45; }, null, { timeout: 8000 }).catch(() => { throw new Error(f + ' : la carte n\'est pas à l\'écran'); });
+    assert((await p.locator('.topbar .langs a').allTextContents()).join(' ') === 'FR EN ES IT', f + ' : langues absentes du menu');
+    await p.locator('.pin-x').first().click(); await n(1); const h = await p.evaluate(() => location.hash); assert(h === '#atlas-takoon/axis-fireball-1350', f + ' : adresse ' + h); await p.close(); }
+  await c.close();
+  /* téléphone : une marque choisie ne repousse pas la carte hors de l'écran */
+  const m = await browser.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 } }); await m.route(/goatcounter|gc\.zgo\.at/, r => r.abort());
+  for (const f of ['vitesse', 'long-distance', 'carve']) { const p = await m.newPage(); await p.goto(SITE + '/' + f + '.html#atlas-takoon'); await p.waitForFunction(() => { const r = document.querySelector('#atl-scroll').getBoundingClientRect(); return r.top > 0 && r.top < innerHeight*0.6; }, null, { timeout: 8000 }).catch(() => { throw new Error(f + ' : carte hors de l\'écran sur téléphone'); }); await p.close(); }
+  await m.close();
+});
 for (const [l, pages] of [['fr', ['carve', 'vitesse', 'long-distance', 'debutant', 'formules', 'pump-simulator', 'foilhouse']], ['en', ['en/carve', 'en/speed', 'en/long-distance', 'en/beginner']], ['es', ['es/carve', 'es/velocidad', 'es/larga-distancia', 'es/principiante']], ['it', ['it/carve', 'it/velocita', 'it/lunga-distanza', 'it/principiante']]]) test('autres pages [' + l + '] : aucune erreur, aucun fichier absent, rien d\'« undefined », pas de débordement sur téléphone', async () => {
   const ctx = await newCtx('pages-' + l, { width: 1280, height: 800 }), page = await ctx.newPage(), bad = []; page.on('response', r => { if (r.url().startsWith(SITE) && r.status() >= 400 && !/favicon/.test(r.url())) bad.push(r.status() + ' ' + r.url()); });
   await ctx.route(u => !/^(localhost|127\.0\.0\.1)$/.test(new URL(u).hostname), r => r.fulfill({ status: 200, body: '' }));   /* rien d'extérieur pendant ce test */

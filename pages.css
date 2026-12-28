@@ -66,7 +66,7 @@ main details.deep{overflow:clip;} main details.deep .sslide{scroll-margin-top:13
 /* ---------- la carte des ailes : tout l'écran sous le menu. Ordinateur : légende et fiches à droite. Téléphone : bord à bord, fiches dans un volet en bas ---------- */
 main #atlas{width:100vw; max-width:none; margin-inline:calc(50% - 50vw); padding:14px max(20px,env(safe-area-inset-left)) 0; box-sizing:border-box; scroll-margin-top:60px;}
 #atlas > h3{font-size:clamp(2rem,2.7vw,2.5rem) !important; margin:0 0 10px !important;} #atlas > .lede{display:none;} #atlas .atl-box{max-width:none; padding:8px;}
-#atlas :is(.atl-list,.atl-fam,.atl-info,.pw-box,.eco-box,.atl-rank){width:100%; max-width:1140px; margin-inline:auto;}
+#atlas :is(.atl-list,.atl-fam,.atl-info,#pw-box,#eco-box,.atl-rank){width:100%; max-width:1140px; margin-inline:auto;}
 .atl-box:not(.full) ~ .atl-pins .pin-set{display:none;} .pin-tbl thead th{width:50%;} .pin-tbl tbody th, .pin-tbl thead td{width:1%;} .pin-tbl td{position:relative;} .pin-tbl td[style*="--qc"]{padding-right:28px;} .pin-tbl .pt-star{position:absolute; top:7px; right:9px;} .pin-tbl tbody th{font-size:.9rem;} .w3d{min-width:112px;}
 @media(min-width:1100px){
   /* aucune aile choisie : la carte prend toute la largeur ; dès la première, les fiches s'ouvrent à droite */
@@ -78,7 +78,7 @@ main #atlas{width:100vw; max-width:none; margin-inline:calc(50% - 50vw); padding
 }
 @media(min-width:1400px){ #atlas > h3{grid-row:1; justify-self:start; align-self:center;} #atlas:not(:has(> .atl-view)) > .rc-row{grid-row:1; justify-self:end; align-self:center; max-width:calc(100% - 430px); margin:0 0 6px;} }
 @media(max-width:900px){
-  main #atlas{padding:12px 0 0; scroll-margin-top:54px;} #atlas > :is(h3,.rc-row,.atl-brands,.atl-bdd,.wing-pick,.atl-view,.atl-list,.win-leg,.atl-fam,.atl-info,.pw-box,.eco-box,.atl-rank){box-sizing:border-box; margin-inline:16px; width:auto;}
+  main #atlas{padding:12px 0 0; scroll-margin-top:54px;} #atlas > :is(h3,.rc-row,.atl-brands,.atl-bdd,.wing-pick,.atl-view,.atl-list,.win-leg,.atl-fam,.atl-info,#pw-box,#eco-box,.atl-rank){box-sizing:border-box; margin-inline:16px; width:auto;}
   #atlas > h3{font-size:min(7.6vw,2.3rem) !important; white-space:nowrap; margin:0 16px 8px !important;} #atlas > .rc-row{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:0 0 8px; padding-inline:16px;} #atlas > .rc-row > *{flex:none;} #atlas .atl-lay > *{flex:none; white-space:nowrap;} #atlas .rc-mini{display:flex; flex-wrap:nowrap; justify-content:flex-start; } #atlas .rc-mini > *{flex:none;} #atlas .atl-bdd{margin-bottom:6px;}
   #atlas .atl-box:not(.full){display:flex; flex-direction:column; border-radius:0; padding:4px 0 8px;} .atl-box:not(.full) .atl-tools{order:3; margin:8px 16px 0;} .atl-box:not(.full) .atl-tools .atl-zb{position:absolute; top:6px; right:10px;} .atl-box:not(.full) .atl-zb > :not(#atl-zf){display:none;} .atl-box:not(.full) .atl-lay{min-height:48px; margin:0 70px 4px 16px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;}
   #atlas > .atl-pins:not(:empty){position:sticky; bottom:0; z-index:20; display:block; box-sizing:border-box; margin:0; max-height:42svh; overflow:auto; overscroll-behavior:contain; padding:18px 10px calc(10px + env(safe-area-inset-bottom)); background:var(--fond2); border-radius:14px 14px 0 0; box-shadow:0 -10px 30px rgba(2,12,44,.6);} #atlas > .atl-pins::before{content:''; position:absolute; left:50%; top:7px; width:44px; height:4px; margin-left:-22px; border-radius:2px; background:var(--doux);}
@@ -93,7 +93,8 @@ main #atlas{width:100vw; max-width:none; margin-inline:calc(50% - 50vw); padding
 .topbar .langs{display:inline-flex; align-items:center;} .topbar .langs a{padding:13px 7px; text-decoration:none;} .topbar .langs a.on{text-decoration:underline; text-underline-offset:5px; text-decoration-thickness:2px;} .topbar select#lang-btn.cache{position:absolute; width:1px; height:1px; min-height:0; padding:0; overflow:hidden; clip-path:inset(50%); pointer-events:none;} @media(max-width:900px){.topbar .langs a{padding-inline:12px;}}
 
 /* conseils et légende d'une marque : sous la carte, pour qu'elle reste à l'écran quand on choisit une marque */
-@media(min-width:1100px){ #atlas > .atl-fam{grid-row:21; margin-top:12px;} #atlas > .atl-info{grid-row:22;} #atlas > .win-leg{grid-row:23;} #atlas > .atl-list{grid-row:24;} }
+@media(min-width:1100px){ #atlas > .atl-fam{grid-row:21; margin-top:12px;} #atlas > .atl-info{grid-row:22;} #atlas > .win-leg{grid-row:21;} #atlas > .atl-fam{grid-row:22;} #atlas > .atl-info{grid-row:23;} #atlas > .atl-list{grid-row:24;}
+  #atlas > #pw-box{grid-row:25;} #atlas > #eco-box{grid-row:26;} #atlas > .atl-rank{grid-row:27;} }
 
 /* Débuter : les cinq pièces en 3D, à faire tourner */
 .anat.cache3d{display:none;} .anat3d{position:relative; height:clamp(340px,52vh,480px); margin:0 0 22px; border-radius:10px; overflow:hidden; background:linear-gradient(#f3bd93 0 42%,#071d5c 42%); cursor:grab; touch-action:pan-y; user-select:none; -webkit-user-select:none;} .anat3d:active{cursor:grabbing;} .anat3d canvas, .anat3d > svg{position:absolute; inset:0; width:100%; height:100%;} .anat3d canvas{z-index:1;} .anat3d > svg{z-index:2; pointer-events:none;} .anat3d line{stroke:#fff; stroke-width:1.5;} .anat3d line.on{stroke:var(--bouee); stroke-width:2.5;}

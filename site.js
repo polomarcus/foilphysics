@@ -22,3 +22,6 @@
 /* lien direct vers la carte : elle finit de se mettre en page après le premier défilement, on se recale une fois, sauf si la personne a déjà bougé */
 (function(){ var a = document.getElementById('atlas'), moved = false; if(!a || !/^#atlas/.test(location.hash)) return; ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function(e){ addEventListener(e, function(){ moved = true; }, {passive: true, once: true}); });
   function go(){ if(!moved) scrollTo({top: a.getBoundingClientRect().top + scrollY - (innerWidth > 900 ? 60 : 54), behavior: 'instant'}); } addEventListener('load', function(){ setTimeout(go, 250); setTimeout(go, 900); }); })();
+
+/* marque choisie : ses graphiques et conseils s'affichent sous la carte, jamais entre les réglages et elle (tous les écrans) */
+(function(){ var l = document.getElementById('atl-list'); if(!l || !document.querySelector('#atlas > .atl-box')) return; var a = l; ['atl-fam', 'atl-info', 'pw-box', 'eco-box'].forEach(function(k){ var e = document.getElementById(k); if(e && e.parentNode === l.parentNode){ a.after(e); a = e; } }); })();
