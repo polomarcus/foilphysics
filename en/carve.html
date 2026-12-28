@@ -18,7 +18,7 @@ window.seoLang = function(l){ var M_L = function(x){ return ['en','es','it'].ind
   if(!c){ c = document.createElement('link'); c.rel = 'canonical'; document.head.appendChild(c); }   // canonique posée par le script (jamais en dur) : toujours celle de la langue de l'adresse
   if(d) d.setAttribute('content', M.d); c.setAttribute('href', M.u); };
 seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   // dès le chargement, d'après /en/… ou ?lang=</script>
-<script src="../lang/xl.js?v=20261228a"></script>
+<script src="../lang/xl.js?v=20261229a"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Pump foil carving: which wing turns best?">
 <meta property="og:description" content="Map of 300+ pump foil and surf foil wings: maneuverability, glide, take-off speed, for your weight and your wave. Compare them and find your carving wing.">
@@ -2119,7 +2119,8 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     const go = () => { if(sec) scrollTo({top: sec.getBoundingClientRect().top + scrollY - 70}); };
     if(sec){ setTimeout(go, 60); setTimeout(go, 700); }
   }
-  addEventListener('hashchange', atlFromHash);
+  /* retour arrière jusqu'à l'adresse nue ou « #atlas » : les ailes et marques choisies s'en vont aussi */
+  addEventListener('hashchange', () => { if(!/^#?(atlas)?$/.test(location.hash)) return atlFromHash(); if(!ATL.pins.length && !ATL.sel.length) return; ATL.pins = []; ATL.sel = []; atlBrandsUI(); if(ATL.args) drawAtlas(...ATL.args); if(!location.hash) history.replaceState(null, '', location.pathname + location.search); });
   // repère logique ≈ largeur réelle (380-600) : sur téléphone les textes gardent une taille lisible
   // téléphone (largeur < 520 px) : repère plus haut que large → les ailes de surf respirent ; ordi : 600 × 400
   // 🎬 ?video=1 (vidéo Insta) : repère plus petit → textes ~1,5× plus gros une fois agrandis ; pas de noms posés sur la carte
@@ -3006,7 +3007,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
       + (withWave ? '<span class="rc"><button type="button" data-rc="st-" aria-label="'+t('stab plus petit','smaller stab')+'">−</button><b>🪶 stab '+$('i-stab').value+' cm²</b><button type="button" data-rc="st+" aria-label="'+t('stab plus grand','bigger stab')+'">+</button></span>' : '')
       + seg('lv:', [['1', t('progression','learning')], ['2', t('confirmé','experienced')], ['3', t('expert','expert')]], lv)
       + '<div class="lvl-x">'+lvlDesc(lv)+'</div>'
-      + (withWave ? seg('h:', [['0.5', '0,5 m'], ['1', '1 m'], ['1.75', '1,5-2 m']], waveH()) + surfCtl(false) : '');
+      + (withWave ? seg('h:', [['0.5', t('0,5 m','0.5 m')], ['1', '1 m'], ['1.75', t('1,5-2 m','1.5-2 m')]], waveH()) + surfCtl(false) : '');
   }
   // à quoi correspond chaque niveau : un test simple et honnête (pompage continu sur le plat, aile ~1100 cm²)
   // repères du modèle à ~80 kg : progression ~1 min sur une 1 900 · confirmé ~3 min sur une RSX Carve 1100 · expert sans limite
@@ -3394,7 +3395,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   document.addEventListener('pointerdown', function(e){ var li = e.target.closest && e.target.closest('li[data-nm]'); if(li) gcEv('choix-aile/' + li.getAttribute('data-nm')); }, true);
 })();
 </script>
-<script src="../site.js?v=20261229b"></script>
-<script type="module" src="../pages3d.js?v=20261229e"></script>
+<script src="../site.js?v=20261229c"></script>
+<script type="module" src="../pages3d.js?v=20261229f"></script>
 </body>
 </html>
