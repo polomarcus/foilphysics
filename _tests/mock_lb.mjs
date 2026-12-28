@@ -2,6 +2,7 @@
 // Il ne reproduit PAS le vrai serveur : pas de vérification fine des parties, seuils larges et génériques, tout en mémoire.
 // Il fait juste ce qu'il faut pour l'interface : ticket signé, pseudos (règles et pseudos réservés lus dans dock.html), refus d'un score absurde,
 // meilleur score du jour, rang, série de jours, champion d'hier, record, classements jour, semaine et tout temps, données de démo.
+// Spot du jour : un seul classement ; option lieu ('' = Maguelone, 'carnon') = celui du jour, un score joué ailleurs est refusé (bad_spot).
 // Secret de signature, clé admin et code maison : factices, tirés au hasard à chaque lancement (option : LB_RESERVED_CODE).
 // Option locale : LB_LIMITS=/chemin/hors/depot.json pour appliquer d'autres seuils (scoreMax, minElapsed en ms, maxElapsed en ms, startsPerDay, pseudosPerIp).
 import http from 'node:http';
@@ -66,6 +67,7 @@ export function createMock(opt = {}) {
 
   function post(b, ip) {
     if (!b || typeof b !== 'object' || b.mode !== 'defi') return no('bad_mode');
+    if ((b.spot || '') !== (opt.lieu || '')) return no('bad_spot');
     if (b.day !== day()) return no('bad_day');
     const sc = Number(b.score);
     if (!Number.isFinite(sc) || sc < 0 || sc > lim.scoreMax) return no('implausible');
@@ -97,10 +99,12 @@ export function createMock(opt = {}) {
     return [200, { ok: true, demo: names.length }];
   }
 
+  const vus = [];   /* requêtes reçues, pour les tests */
   const server = http.createServer((req, res) => {
     const o = req.headers.origin || '', u = new URL(req.url, 'http://localhost');
     const out = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o) ? o : 'http://localhost', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' }); res.end(obj ? JSON.stringify(obj) : ''); };
     if (req.method === 'OPTIONS') return out(204);
+    vus.push(req.method + ' ' + u.pathname);
     if (req.method === 'GET' && u.pathname === '/top') return out(...top(u.searchParams));
     if (req.method !== 'POST') return out(404, { ok: false, err: 'not_found' });
     let raw = ''; req.on('data', c => { raw += c; if (raw.length > 200000) req.destroy(); });
@@ -113,7 +117,7 @@ export function createMock(opt = {}) {
       out(404, { ok: false, err: 'not_found' });
     });
   });
-  return { server, code: CODE, limits: lim, listen: port => new Promise(r => server.listen(port, '127.0.0.1', r)), close: () => new Promise(r => server.close(r)) };
+  return { server, vus, scores, opt, code: CODE, limits: lim, listen: port => new Promise(r => server.listen(port, '127.0.0.1', r)), close: () => new Promise(r => server.close(r)) };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
