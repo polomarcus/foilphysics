@@ -714,6 +714,12 @@ test('ordinateur : défi lancé depuis l\'accueil, retour au garage sans la Prof
   await done(ctx, page);
 });
 
+/* vu en préparant une vidéo : « Introduction to Pump Foiling » sortait de l'écran sur téléphone */
+test('accueil, première diapo : le titre tient sur un téléphone dans les 5 langues', async () => {
+  for (const w of [360, 390]) { const ctx = await newCtx('diapo' + w, { width: w, height: 780 }), page = await ctx.newPage();
+    for (const l of ['', 'en/', 'es/', 'it/', 'de/']) { await page.goto(SITE + '/' + l + '?diapo' + (l ? '' : '&lang=fr'), { waitUntil: 'domcontentloaded' }); const r = await page.evaluate(() => { const e = document.getElementById('dt'), q = document.createRange(); q.selectNodeContents(e); return [e.textContent, Math.round(q.getBoundingClientRect().right), innerWidth]; }); assert(r[1] <= r[2] - 8, 'titre coupé à ' + w + ' px : ' + r.join(' ')); }
+    await ctx.close(); } });
+
 /* signalé par Paul le 28/12 : la RSX 1400 G2 n'avait pas la bonne forme. Les contours viennent maintenant des vues de dessus des fabricants */
 test('ailes : envergure, surface et contour de chacune, et formes relevées sur les vraies', async () => {
   const ctx = await newCtx('formes'), page = await ctx.newPage(); await page.goto(SITE + '/index.html', { waitUntil: 'load' }); await page.waitForFunction(() => window.FOIL_WINGS);
