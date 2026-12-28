@@ -59,10 +59,10 @@ main .sec{color:#0a1638; text-shadow:none !important;} main .btn.sec:hover{backg
 @media(min-width:900px){#s1 p{max-width:400px !important;}}
 /* dernière diapo */
 .fin{position:relative; z-index:6; background:#fff; color:#000; font-family:var(--bureau); min-height:100vh; min-height:100svh; padding:9vh 6vw 16vh; border-bottom:5vh solid var(--bleu);} .fin h2{font:400 clamp(2rem,4.2vw,3.6rem)/1.15 var(--bureau); letter-spacing:0; text-shadow:none;} .fin ul{margin:7vh 0 0; padding-left:1.2em; font-size:clamp(1.2rem,2.2vw,1.9rem); line-height:1.35;} .fin li{margin-bottom:.55em;} .fin a{color:#0563c1;} .fin .pied{position:absolute; left:6vw; right:3vw; bottom:3vh; display:flex; justify-content:space-between; font-size:1rem; color:#595959;}
-@media(max-width:900px),(max-aspect-ratio:1){ main section{padding-bottom:max(12vh,78px);} #s1{padding-top:86px;} #s1 .aide{color:#fff;} main section > *{max-width:none;} main p{font-size:1.1rem; margin-top:14px;} .acts{margin-top:20px;} #s0, #s3{padding-top:70px; padding-bottom:5vh;} #s3{padding-bottom:78px;} main section > h1, main section > h2{max-width:none;} h1{font-size:min(14.5vw,5.4rem);} h2{font-size:min(14.5vw,5.4rem);} #s0 > div, #s3 > div:not(.gite){max-width:none;} .gite{margin:10px 0 auto;} .gite b{font-size:25vw;} .gite span{margin-top:8px;} .diapo ul{top:22%;} .diapo .fig{right:10%; width:80%; top:58%; height:14%;} .diapo .cap{right:10%; width:80%; top:75%;} .diapo .t{font-size:min(7.6vw,3rem);} #s5{padding-bottom:9vh;} .pieces span{font-size:.95rem;} .pieces span::before{width:26px;} .pieces span{margin-left:40px;} }
+@media(max-width:900px),(max-aspect-ratio:1){ main section{padding-bottom:max(12vh,78px);} #s1{padding-top:86px;} #s1 .aide{color:#fff;} main section > *{max-width:none;} main p{font-size:1.1rem; margin-top:14px;} .acts{margin-top:20px;} #s0, #s3{padding-top:70px; padding-bottom:5vh;} #s3{padding-bottom:78px;} main section > h1, main section > h2{max-width:none;} h1{font-size:min(14.5vw,5.4rem);} h2{font-size:min(14.5vw,5.4rem);} #s0 > div, #s3 > div:not(.gite){max-width:none;} .gite{margin:10px 0 auto;} .gite b{font-size:25vw;} .gite span{margin-top:8px;} .diapo ul{top:22%;} .diapo .fig{right:10%; width:80%; top:58%; height:14%;} .diapo .cap{right:10%; width:80%; top:75%;} .diapo .t{font-size:min(6.8vw,3rem);} #s5{padding-bottom:9vh;} .pieces span{font-size:.95rem;} .pieces span::before{width:26px;} .pieces span{margin-left:40px;} }
 @media(max-height:520px){ main section{padding-top:58px !important; padding-bottom:18px !important;} main h1,main h2{font-size:2.5rem !important; max-width:46vw !important;} main p{font-size:1rem; margin-top:8px;} #s0 p, #s3 p, #s1 .aide{display:none;} main section > *{max-width:46vw;} .acts{margin-top:12px;} }
 </style>
-<script src="/ailes.js?v=20261227"></script>
+<script src="/ailes.js?v=20261229c"></script>
 </head>
 <body>
 <div class="diapo" id="diapo" aria-hidden="true"><div class="t" id="dt">Introduction au pump foil</div>
@@ -113,7 +113,7 @@ document.getElementById('nb').textContent = TX.nb.replace('{n}', (window.FOIL_WI
 </script>
 <script type="module">
 import * as THREE from 'three';
-import {makeSea, SCENES, ALL, findWing, selBox, explode, hasGL, CALM, decor} from '/foil3d.js?v=20261229b';
+import {makeSea, SCENES, ALL, findWing, selBox, explode, hasGL, CALM, decor} from '/foil3d.js?v=20261229c';
 const $ = id => document.getElementById(id), B = document.body, cv = $('mer'), lerp = (a, b, k) => a + (b - a)*k, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (a, b, v) => { const k = cl((v - a)/(b - a)); return k*k*(3 - 2*k); };
 const done = () => { B.classList.remove('intro'); B.classList.add('vu'); try{ localStorage.setItem('fh-diapo', Date.now()); }catch(e){} };
 $('encore').addEventListener('click', e => { e.preventDefault(); try{ localStorage.removeItem('fh-diapo'); }catch(x){} history.replaceState(null, '', location.pathname + '?diapo'); scrollTo(0, 0); location.reload(); });

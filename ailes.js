@@ -8,10 +8,10 @@ window.FOIL_WINGS = [{k:'alp', n:'Alpine Foil', c:'#f472b6', w:[['RSX Carve 700'
       ['Fireball 1250',125,1133],['Fireball 1350',135,1309],['Fireball 1500',150,1313],['Fireball 1750',175,1525],
       ['Tempo 1090',109,746],
       ['ART Pro 951',95,768],['ART Pro 1001',100,845],['ART Pro 1051',105,932],['ART Pro 1121',112,1088],['ART Pro 1201',120,1318],['ART Pro 1401',140,1647],   // ajout 16 oct. 2026 d'après selectyourfoil.com (modèles 2023+, ≥ 750 cm²)
-      ['ART v2 879',88,790],['ART v2 939',94,900],['ART v2 999',100,1038],['ART v2 1099',110,1197],
-      ['Spitfire 720',72,815],['Spitfire 780',78,902],['Spitfire 840',84,1006],['Spitfire 900',90,1099],['Spitfire 960',96,1196],['Spitfire 1030',103,1308],['Spitfire 1100',110,1423],['Spitfire 1180',118,1554],
+      ['ART v2 879',88,790],['ART v2 939',94,900],['ART v2 999',100,1026],['ART v2 1099',110,1197],
+      ['Spitfire 720',72,815],['Spitfire 780',78,902],['Spitfire 840',84,1006],['Spitfire 900',90,1080],['Spitfire 960',96,1196],['Spitfire 1030',103,1308],['Spitfire 1100',110,1423],['Spitfire 1180',118,1554],
       ['PNG v2 1200',120,1800],['PNG v2 1300',130,1632],['PNG v2 1400',140,1783]]},
-    {k:'gng', n:'GONG', c:'#fde047', w:[['Sirus L',116,1450],['Sirus XL',136,1700],['Sirus XXL',156,2000],['Sirus 3XL',186,2400],['Sirus 5XL',249,3100],   // fiche GONG (oct. 2026) : plus de taille M
+    {k:'gng', n:'GONG', c:'#fde047', w:[['Sirus L',116,1450],['Sirus XL',136,1700],['Sirus XXL',156,1940],['Sirus 3XL',186,2313],['Sirus 5XL',249,3100],   // fiche GONG (oct. 2026) : plus de taille M
       
       ['Supra Trail XL',135,1250],['Supra Trail XXL',148,1500],['Supra Trail 3XL',160,1750],['Supra Trail 4XL',171,2000],['Supra Trail 5XL',181,2250],
       ['Trail L',125,1660],['Trail XL',135,1940],['Trail XXL',145,2240],
