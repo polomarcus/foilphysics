@@ -78,10 +78,8 @@ export function createMock(opt = {}) {
     const el = Date.now() - b.t0;
     if (el < lim.minElapsed) return no('too_short');
     if (el > lim.maxElapsed) return no('too_old');
-    const pseudo = F.pseudoClean(b.pseudo), pkey = F.pkeyOf(pseudo), house = F.pseudoReserved(pseudo, F.R);
-    if (house && !same(b.code, CODE)) return no(typeof b.code === 'string' && b.code ? 'bad_code' : 'reserved', 403);
+    const pseudo = F.pseudoClean(b.pseudo), pkey = F.pkeyOf(pseudo);
     const key = b.day + '|' + pkey, old = scores.get(key);
-    if (old && old.tok !== b.tok && !house) return no('pseudo_taken', 409);
     const pk = ip + '|' + b.day, set = ipp.get(pk) || new Set();
     if (!set.has(pkey) && set.size >= lim.pseudosPerIp) return no('too_many_pseudos', 429);
     if (used.has(b.sid)) return no('token_used', 409);
