@@ -897,6 +897,16 @@ test('autres pages : ailes choisies gardées dans l\'adresse, carte à l\'écran
   for (const f of ['vitesse', 'long-distance', 'carve']) { const p = await m.newPage(); await p.goto(SITE + '/' + f + '.html#atlas-takoon'); await p.waitForFunction(() => { const r = document.querySelector('#atl-scroll').getBoundingClientRect(); return r.top > 0 && r.top < innerHeight*0.6; }, null, { timeout: 8000 }).catch(() => { throw new Error(f + ' : carte hors de l\'écran sur téléphone'); }); await p.close(); }
   await m.close();
 });
+/* retours de Paul le 28/12 : carte trop allongée sans aile choisie, et l'aile en 3D qui disparaissait dès la deuxième */
+test('atlas : même taille de carte avec 0, 1 ou 3 ailes, et chaque aile en 3D dans le tableau', async () => {
+  const c = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1600, height: 900 } }); await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort());
+  for (const f of ['vitesse', 'long-distance', 'carve']) { const p = await c.newPage(), T = []; for (const h of ['', '/takoon-flow-1200', '/takoon-flare-1400+gong-veloce-dw-xl+takoon-pump-pro-1550']) { await p.goto('about:blank'); await p.goto(SITE + '/' + f + '.html#atlas' + h); const n = h ? h.split('+').length : 0;
+      await p.waitForFunction(n => document.querySelectorAll('#atl-pins thead .pin-n').length === n && document.querySelector('.atl-vide'), n, { timeout: 15000 }); await p.waitForTimeout(500);
+      const r = await p.evaluate(() => { const q = document.getElementById('atl-cv').getBoundingClientRect(), gl = !document.documentElement.classList.contains('nogl') && !document.body.classList.contains('nogl'); return { w: Math.round(q.width), ratio: q.width/q.height, gl, vide: !!document.querySelector('.atl-vide').offsetHeight, vues: [...document.querySelectorAll('#atl-pins canvas.w3d')].filter(c => c.clientHeight > 50).length }; });
+      assert(r.ratio < 2.2, f + h + ' : carte trop allongée ' + r.ratio.toFixed(2)); assert(r.vide === !n, f + h + ' : invitation'); if (r.gl) assert(r.vues === n, f + h + ' : ' + r.vues + ' vues 3D pour ' + n + ' ailes'); T.push(r.w); }
+    assert(Math.max(...T) - Math.min(...T) < 20, f + ' : la carte change de largeur ' + T); await p.close(); }
+  await c.close();
+});
 test('autres pages : lisibles sans JavaScript dans leur langue, description entière sur Google, image de partage présente, rien ne bouge au chargement', async () => {
   const P = [['vitesse', 'fr'], ['long-distance', 'fr'], ['en/speed', 'en'], ['es/principiante', 'es'], ['it/lunga-distanza', 'it'], ['it/carve', 'it']];
   const sans = await browser.newContext({ javaScriptEnabled: false }), avec = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1440, height: 900 } }); for (const c of [sans, avec]) await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort());
