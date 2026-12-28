@@ -353,9 +353,9 @@ for (const [w, h] of [[750, 342], [568, 320]]) test('tactile ' + w + 'x' + h + '
 
 /* capture d'un joueur (23/12) : défi lancé depuis l'accueil, puis retour : la Prof et le garage s'affichaient l'un sur l'autre et cachaient « Tester dans la vague » */
 test('à plusieurs : même mer, l\'autre rider est affiché, chrono personnel, départ de l\'autre', async () => {
-  const ctx = await newCtx('plusieurs', { width: 900, height: 600 }), page = await ctx.newPage(), got = []; let sock = null;
+  const ctx = await newCtx('plusieurs', { width: 900, height: 600 }), page = await ctx.newPage(), got = []; let sock = null, file = null;
   /* faux relais en mémoire, avec un faux joueur qui renvoie nos propres positions décalées de 3 m (une deuxième fenêtre 3D serait trop lourde en rendu logiciel) */
-  await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { sock = ws; const say = o => ws.send(JSON.stringify(o)), rd = { at: Date.now() - 60000, seed: 7, H: 1 };
+  await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { sock = ws; const say = o => { const x = JSON.stringify(o); if (file && o.k === 's') file.push(x); else ws.send(x); }, rd = { at: Date.now() - 60000, seed: 7, H: 1 };
     say({ k: 'room', room: 'testeau2', me: 'moimoi22', slot: 1, cc: 'FR', now: Date.now(), rd, ps: [{ id: 'fauxfaux', nm: 3, cc: 'IT', p: 'Testeur.Foil', d: { b: 'Inconnue', w: 'X' }, best: 50 }] });
     ws.onMessage(msg => { const m = JSON.parse(msg); got.push(m.k); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'play') say({ k: 'go', rd });
       else if (m.k === 's') say({ k: 's', f: 'fauxfaux', a: m.a.map(p => p.map((v, i) => i === 3 || i === 9 ? v + 3 : v)) }); }); });
@@ -367,6 +367,11 @@ test('à plusieurs : même mer, l\'autre rider est affiché, chrono personnel, d
   assert((await page.evaluate(() => window.__dockTest().fT)) > 1055, 'la mer commune n\'est pas reprise en route');
   assert((await page.locator('#ntime').textContent()) === '2:00', 'le chrono n\'est pas personnel');
   await page.waitForFunction(() => [...window.__DUO.ps.values()].some(q => q.opp && q.V.foil.visible), null, { timeout: 30000 });
+  /* réseau bloqué 0,6 s, puis tout arrive d'un coup : la marge de l'autre rider s'allonge en douceur (12 % au plus), il ne se met pas au ralenti */
+  await page.waitForTimeout(1500); const marge = page.evaluate(() => new Promise(ok => { const p = [...window.__DUO.ps.values()][0], L = [], t0 = performance.now(), f = () => { const t = performance.now(); L.push([t, p.delay]); if (t - t0 < 3500) return requestAnimationFrame(f);
+    let pire = 0; for (let i = 0; i < L.length; i++) { const k = L.findIndex(q => q[0] >= L[i][0] + 300); if (k > 0) pire = Math.max(pire, (L[k][1] - L[i][1]) / (L[k][0] - L[i][0])); } ok({ pire, hausse: Math.max(...L.map(q => q[1])) - L[0][1], images: L.length }); }; f(); }));
+  file = []; await page.waitForTimeout(600); { const q = file; file = null; for (const x of q) sock.send(x); } const lent = await marge;
+  assert(lent.hausse > 20 && lent.pire < 0.15, 'un paquet en retard ralentit trop l\'autre rider : ' + JSON.stringify(lent));
   sock.send(JSON.stringify({ k: 'out', id: 'fauxfaux' })); await page.waitForFunction(() => window.__DUO.ps.size === 0, null, { timeout: 15000 });
   assert(got.includes('s'), 'aucune position envoyée');
   assert(await page.evaluate(() => { const D = window.__dockDEFI(), t = window.__dockTest(), O = window.__dockDefiOf(new Date().toISOString().slice(0, 10)); return D.duo && D.seed === O.seed && D.wave === O.wave && t.defi === D.day && !!t.lb; }), 'la partie multijoueur doit être le défi du jour, comptée au classement');
@@ -758,6 +763,17 @@ test('rider : pomper garde la vitesse et coûte de l\'énergie ; sans pomper, on
 test('rider : enchaîner les carves tourne vraiment et rapporte des points', async () => {
   const { ctx, page } = await enMer('rider-carve'); const droit = await vole(page, 5000, true, 0), carve = await vole(page, 5000, true, 1200);
   assert(carve.cap > 0.5 && droit.cap < 0.2, 'le rider ne tourne pas : ' + JSON.stringify({ droit, carve })); assert(carve.score > droit.score, 'carver ne rapporte pas plus que filer droit : ' + JSON.stringify({ droit, carve }));
+  await done(ctx, page);
+});
+
+test('rider : sur un écran à 120 Hz, aucune image répétée (rider et caméra avancent à chaque image)', async () => {
+  const { ctx, page } = await enMer('rider-120hz');
+  /* l'heure donnée au jeu avance de 1/120 s par image, quelle que soit la vitesse de la machine */
+  const r = await page.evaluate(() => new Promise(ok => { const vrai = window.requestAnimationFrame.bind(window); let T = 0, serie = 0, vu = -1;
+    window.requestAnimationFrame = f => vrai(t => { if (!T) T = t; if (t !== vu) { vu = t; T += 1000 / 120; } f(T); });
+    window.__dockFly(0, -60, 0); const cam = window.__cam, rid = window.__RID.g || window.__RID.root || window.__RID, o = rid.isObject3D ? rid : null, P = () => { const c = cam.position, m = o ? (o.updateWorldMatrix(true, false), o.matrixWorld.elements) : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; return [c.x, c.y, c.z, m[12], m[13], m[14]]; };
+    let av = P(), n = 0, camFige = 0, ridFige = 0; const f = () => { const p = P(); if (++serie > 150) { n++; if (p[0] === av[0] && p[1] === av[1] && p[2] === av[2]) camFige++; if (o && p[3] === av[3] && p[4] === av[4] && p[5] === av[5]) ridFige++; } av = p; if (n >= 120) { window.requestAnimationFrame = vrai; return ok({ n, camFige, ridFige, rider: !!o, vol: !window.__dockTest().swim }); } window.requestAnimationFrame(f); }; window.requestAnimationFrame(f); }));
+  assert(r.vol && r.rider, 'le rider devrait voler : ' + JSON.stringify(r)); assert(r.camFige <= 3 && r.ridFige <= 3, 'images répétées : ' + JSON.stringify(r));
   await done(ctx, page);
 });
 

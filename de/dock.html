@@ -2962,13 +2962,21 @@ function swellTick(dt){ if(test.duo) return; const S = test.sw || (test.sw = def
   if(Math.abs(S.to - S.h) > 1e-3){ S.h += Math.sign(S.to - S.h)*Math.min(Math.abs(S.to - S.h), dt*0.25); seaU.H.value = 2*S.h; test.swM = swGain(S.h); } }
 /* Défi du jour : physique à pas fixe de 1/60 s (le score ne dépend plus des fps : 30, 60, 120 Hz donnent la même partie pour les mêmes entrées).
    Hors défi : un pas par image, comme avant. */
-function stepTest(now){ if(!test.defi || VID){ testFrame(now); return; }
+/* fluidité : 60 pas par seconde ne tombent jamais juste avec l'écran (à 120 Hz une image sur deux répétait la précédente, à 60 Hz une sur dix environ).
+   On affiche donc l'état entre les deux derniers pas, au plus 1/60 s en arrière. Seul l'affichage change : lsBack() remet l'état exact avant le pas suivant. ?lisse=0 pour comparer. */
+const LISSE = {on: !VID && !/[?&]lisse=0/.test(location.search), t: 0, L: [foil, cam, runner, swimmer].map(o => ({o, p0: new THREE.Vector3(), q0: new THREE.Quaternion(), v0: false, p: new THREE.Vector3(), q: new THREE.Quaternion(), e: new THREE.Euler(), vu: new THREE.Vector3(), on: false}))};
+function lsBack(){ for(const s of LISSE.L) if(s.on){ s.on = false; if(s.o.position.equals(s.vu)){ s.o.position.copy(s.p); s.o.rotation.set(s.e.x, s.e.y, s.e.z); } } }   /* déplacé entre-temps par autre chose (retour au garage...) : on n'y touche pas */
+function lsSave(){ for(const s of LISSE.L){ s.p0.copy(s.o.position); s.q0.copy(s.o.quaternion); s.v0 = s.o.visible; } }
+function lsShow(k){ LISSE.t = test.fT - (1 - k)/60;
+  for(const s of LISSE.L){ const o = s.o; if(!o.visible || !s.v0 || s.p0.distanceToSquared(o.position) > 1) continue;   /* changement de lieu ou de plan : pas de glissade */
+    s.p.copy(o.position); s.q.copy(o.quaternion); s.e.copy(o.rotation); o.position.lerpVectors(s.p0, s.p, k); o.quaternion.slerpQuaternions(s.q0, s.q, k); s.vu.copy(o.position); s.on = true; } }
+function stepTest(now){ if(!test.defi || VID){ testFrame(now); return; } if(LISSE.on) lsBack();
   /* temps de jeu = temps réel + fOff, avec la même origine (DEFI_G0) pour tous : mêmes calculs flottants d'une partie à l'autre */
   const H = 1000/60; if(test.fN === undefined){ test.fOff = DEFI_G0 - (test.duo ? DEFI.t0 : now); shiftT(test.fOff); test.fN = DEFI_G0 - H; test.fT = 1000; test.t0 = DEFI_G0; test.last = DEFI_G0 - H; if(test.duo){ const l = Math.max(0, Math.floor((now - DEFI.t0)/H)); test.fN += l*H; test.last += l*H; test.fT += l/60; } if(test.takeoff) test.takeoff.t0 = test.fN + H; }
   const g = now + test.fOff; let n = 0; if(test.lb && !test.lb.t0) test.lb.t0 = test.fN + H;
-  while(g - test.fN >= H && n < 8){ if(test.rp) rpApply(test.rp); if(test.autoFly && test.takeoff) test.autoFly(); test.fN += H; test.fT += 1/60; clock.elapsedTime = test.fT; testFrame(test.fN); n++; if(window.__TR) window.__TR.push(window.__TRF ? window.__TRF(test, keys) : [Math.round(test.fN - (test.lb && test.lb.t0 || 0)), +test.x.toFixed(4), +test.z.toFixed(4), +(test.v || 0).toFixed(4), keys.l ? 1 : 0, keys.r ? 1 : 0, keys.f ? 1 : 0, test.pumps, test.sta, +(test.h || 0).toFixed(4)]); }
+  while(g - test.fN >= H && n < 8){ if(test.rp) rpApply(test.rp); if(test.autoFly && test.takeoff) test.autoFly(); if(LISSE.on) lsSave(); test.fN += H; test.fT += 1/60; clock.elapsedTime = test.fT; testFrame(test.fN); n++; if(window.__TR) window.__TR.push(window.__TRF ? window.__TRF(test, keys) : [Math.round(test.fN - (test.lb && test.lb.t0 || 0)), +test.x.toFixed(4), +test.z.toFixed(4), +(test.v || 0).toFixed(4), keys.l ? 1 : 0, keys.r ? 1 : 0, keys.f ? 1 : 0, test.pumps, test.sta, +(test.h || 0).toFixed(4)]); }
   if(n === 8 && g - test.fN >= H){ if(test.duo){ const k = Math.floor((g - test.fN)/H); test.fN += k*H; test.fT += k/60; test.last = test.fN; } else test.fOff -= g - test.fN - H; }   /* à plusieurs : la mer et le chrono sont communs, on rattrape au lieu de ralentir */
-  clock.elapsedTime = test.fT; }
+  clock.elapsedTime = test.fT; if(LISSE.on) lsShow(Math.max(0, Math.min(1, (now + test.fOff - test.fN)/H))); }
 const DEFI_G0 = 1e6;
 /* pause (téléphone à tourner, onglet figé) : tous les chronos de la partie glissent d'autant, le temps de jeu reste continu */
 function shiftT(d){ ['mt0', 't0', 'beat0', 'fN', 'last', 'lastPump', 'exitT', 'bEnd', 'lastPop', 'popT', 'emptyPop'].forEach(k => { if(typeof test[k] === 'number' && test[k]) test[k] += d; });
@@ -3383,12 +3391,12 @@ function duoStart(c){ if(test) endTest(true); if(!$('dlg').classList.contains('h
   DEFI = Object.assign({day, duo: true, t0: c.t0, prev, rng: null, brand: BR[bi].n, wing: current()[0]}, D); defiApply(D); RUN_X = -0.9 + c.dx; piouz.position.x = c.dx; startTest(); gc('plusieurs'); }
 /* en Carve, on joue en ligne par défaut ; le solo ne sert que de secours (serveur plein ou qui ne répond pas) */
 function duoBtn(){ const b = $('duob'); if(!b) return; const on = MODE === 'carve'; b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; }
-const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261228a', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], shirt0: piouzFit(0).top, touch: TOUCH, who: () => ({p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}), prep: () => { audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
+const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261228b', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], shirt0: piouzFit(0).top, touch: TOUCH, who: () => ({p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}), prep: () => { audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
   actor: () => rider.visible ? RID : runner.visible ? RUN : swimmer.visible ? SWM : null, test: () => test, mode: () => MODE, wing: () => ({brand: BR[bi].n, w: current()}), wave: () => ST.H, brand: n => BR.find(b => b.n === n), start: duoStart, solo: () => { if(test) endTest(true); playTest(); }, pump: () => pump(), beat: s => beatHit(s)}); if(DOCK_DBG) window.__DUO = DUO; return DUO; }).catch(e => { duoLoad.p = null; throw e; }));
 if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); duoLoad().then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 gl.setAnimationLoop(now => {
   const dt = clock.getDelta(); if(DBG_HOLD) clock.elapsedTime -= dt; if(VID && VID.warp) clock.elapsedTime += dt*(VID.warp - 1);   // vidéo « défi » : accéléré   // en pause debug la houle est figée elle aussi (sinon la mer continue de bouger sous des objets figés)
-  const t = clock.elapsedTime; seaU.t.value = t; sky.material.uniforms.t.value = t; seaU.cam.value.copy(cam.position);
+  let t = clock.elapsedTime; seaU.t.value = t; sky.material.uniforms.t.value = t; seaU.cam.value.copy(cam.position);
   sea.position.x = Math.round(cam.position.x/SEA_CELL)*SEA_CELL; sea.position.z = Math.round(cam.position.z/SEA_CELL)*SEA_CELL; sky.position.set(cam.position.x, 0, cam.position.z);
   if(!test || test.done || test.swim || test.takeoff || test.crashA) windSnd(0);
   if(test && !test.duo && document.body.classList.contains('rotating')){ const d = now - (test.lastRaf || now); if(test.defi && test.fN !== undefined) test.fOff -= d; else { shiftT(d); test.last = now; } }   // 📱 écran « tourne ton téléphone » : partie en pause
@@ -3402,6 +3410,7 @@ gl.setAnimationLoop(now => {
     foil.position.y = SHOW_Y + foilLift + 0.04*Math.sin(t*1.6); turn.rotation.x = 0.3;   // vitrine penchée vers la caméra (retour Paul : on voyait l'aile en tranche)
     if(pop > 0){ pop = Math.max(0, pop - dt*2.5); const s = 1 + 0.06*Math.sin(pop*Math.PI); foil.scale.setScalar(s); ring.material.emissive = ring.material.emissive || new THREE.Color(); ring.material.emissive.setRGB(pop*0.6, pop*0.45, 0); }
     ctl.update(); garageFit(intro); }
+  if(test && LISSE.t){ t = LISSE.t; seaU.t.value = t; sky.material.uniforms.t.value = t; seaU.cam.value.copy(cam.position); } LISSE.t = 0;   /* la mer au même instant que le rider */
   if(test) garageFit(true);
   // 🔍 caméra d'étude de la posture (outil, ?posecam=side|front|nose) : filme le rider comme les photos de référence (side = de face côté orteils, front = depuis le nez, nose = 3/4 avant)
   if(EGG){ if(EGG_GO && test && test.takeoff) test.eggGo = false; if(EGG_GO && test && test.manual && !test.eggGo && !test.takeoff && !test.pumpUp){ test.eggGo = true; test.v = test.vl*1.6; test.sta = 100; test.x = 150*Math.sin(EGG_AN); test.z = DOCK_END - 150*Math.cos(EGG_AN); test.h = Math.abs(EGG_AN) === 1 ? -EGG_AN : 0; } EGG.tick(test, now, t, dt); }
