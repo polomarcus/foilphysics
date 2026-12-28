@@ -455,10 +455,10 @@ test('à plusieurs, parties à la suite : « Encore », retour au garage, puis �
 
 /* faux relais en mémoire : R.recus = messages du jeu, R.sock = liaison en cours, R.departs = départs ; opts.rd : mer donnée au départ */
 async function relais(ctx) {
-  const R = { recus: [], departs: 0, liaisons: 0, sock: null, rd: null }; R.dis = o => R.sock.send(typeof o === 'string' ? o : JSON.stringify(o));
+  const R = { recus: [], corps: [], muet: false, departs: 0, liaisons: 0, sock: null, rd: null }; R.dis = o => R.sock.send(typeof o === 'string' ? o : JSON.stringify(o));
   await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { R.sock = ws; R.liaisons++; const say = o => ws.send(JSON.stringify(o));
     say({ k: 'room', room: 'testeau2', me: 'moimoi22', slot: 0, cc: 'FR', now: Date.now(), rd: R.rd, ps: [{ id: 'fauxfaux', nm: 3, cc: 'IT', d: { b: 'Inconnue', w: 'X' }, best: 0 }] });
-    ws.onMessage(msg => { const m = JSON.parse(msg); R.recus.push(m.k); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'play') { R.departs++; R.rd = R.rd || { at: Date.now() + 200, seed: 7, H: 1 }; say({ k: 'go', rd: R.rd }); } }); });
+    ws.onMessage(msg => { const m = JSON.parse(msg); R.recus.push(m.k); R.corps.push(m); if (R.muet) return; if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'play') { R.departs++; R.rd = R.rd || { at: Date.now() + 200, seed: 7, H: 1 }; say({ k: 'go', rd: R.rd }); } }); });
   return R;
 }
 const dejaVu = ctx => ctx.addInitScript(() => { try { localStorage.setItem('dock-duo-vu', '1'); } catch (e) {} });
@@ -695,6 +695,38 @@ test('garage : 60 ailes à la suite, aucun « undefined » ni « NaN » affiché
   const ctx = await newCtx('ailes-suite', { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' });
   const r = await page.evaluate(async () => { const vus = new Set(), bad = []; for (let i = 0; i < 60; i++) { const n = document.getElementById('next'); n.click(); await new Promise(z => setTimeout(z, 30)); const t = document.body.innerText; vus.add((document.getElementById('name') || document.body).innerText); const m = /[^\n]*(undefined|NaN|\[object)[^\n]*/.exec(t); if (m) bad.push(m[0].slice(0, 120)); } return { vus: vus.size, bad: [...new Set(bad)] }; });
   assert(!r.bad.length, 'texte cassé : ' + r.bad.slice(0, 5).join(' | ')); assert(r.vus >= 5, 'les ailes ne changent pas (' + r.vus + ')'); await done(ctx, page);
+});
+
+/* relecture du 28/12 */
+test('à plusieurs, retour d\'un autre onglet bien après la fin : la durée envoyée reste celle d\'une partie, le score est accepté', async () => {
+  const ctx = await newCtx('onglet-cache', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); await relais(ctx); let envoi = null;
+  await ctx.addInitScript(() => localStorage.setItem('dock-lb-pseudo', 'onglet.cache')); page.on('request', r => { if (r.method() === 'POST' && r.url() === LB + '/score') envoi = JSON.parse(r.postData()); });
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); await page.waitForFunction(() => window.__dockTest().lb.tk);
+  await page.evaluate(() => { const t = window.__dockTest(); window.__dockFly(t.x || 0, (t.z || 0) - 12, 0.4); Object.assign(t, { manual: true, mt0: t.fN - 165000, score: 30000, pumps: 120, turns: 20, airT: 98 }); });
+  await waitLbo(page, /Score envoyé/, 30000); assert(envoi && envoi.dur === 120, 'durée envoyée : ' + (envoi && envoi.dur)); await done(ctx, page);
+});
+test('à plusieurs, connexion figée sans être fermée : « Encore » part en solo au bout de 5 s au lieu de ne rien faire', async () => {
+  const ctx = await newCtx('fige', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); await play(page, 43000); R.muet = true;
+  await page.locator('#eagain').click(); await enVol(page, false, 25000); await done(ctx, page);
+});
+test('à plusieurs, coupure pile à la fin : le score du plan d\'eau est redit après la reconnexion', async () => {
+  const ctx = await newCtx('fin-coupee', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); await play(page, 43000); const dit = R.corps.filter(m => m.k === 'fin').map(m => m.s); R.corps.length = 0;
+  await R.sock.close({ code: 1011 }); for (let i = 0; i < 150 && !R.corps.some(m => m.k === 'fin'); i++) await page.waitForTimeout(100);
+  assert(dit.length === 1 && R.corps.filter(m => m.k === 'fin').map(m => m.s).join() === dit.join(), 'score non redit : ' + JSON.stringify([dit, R.corps.map(m => m.k)])); await done(ctx, page);
+});
+test('à plusieurs, « Jouer sans classement » : le nom enregistré n\'est pas donné aux autres', async () => {
+  const ctx = await newCtx('sans-nom', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
+  await ctx.addInitScript(() => { localStorage.setItem('dock-lb-pseudo', 'reste.cache'); localStorage.setItem('dock-lb-tok', 'jetondetestjetondetest01'); localStorage.setItem('dock-lb-off', '1'); });
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); assert(!R.recus.includes('me'), 'le nom est parti quand même'); await done(ctx, page);
+});
+test('à plusieurs, passage par la Prof avant de partir : l\'aile choisie est gardée, et c\'est celle que voient les autres', async () => {
+  const ctx = await newCtx('aile-gardee', { width: 1100, height: 700 }), page = await ctx.newPage(), R = await relais(ctx);
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await page.waitForFunction(() => window.__DUO && window.__DUO.code, null, { timeout: 20000 });
+  for (let i = 0; i < 3; i++) await page.evaluate(() => document.getElementById('next').click()); const nom = () => page.evaluate(() => document.getElementById('wn').innerText.trim()), choisie = await nom();
+  await page.evaluate(() => document.getElementById('back').click()); await page.waitForSelector('#dlg:not(.hide)'); await page.locator('.duop .m').click(); await enVol(page, true);
+  const dit = R.corps.find(m => m.k === 'play'); assert(await nom() === choisie, 'aile changée : ' + choisie + ' → ' + await nom()); assert(dit && choisie.toLowerCase().includes(dit.d.w.toLowerCase()), 'les autres voient ' + (dit && dit.d.w) + ' au lieu de ' + choisie); await done(ctx, page);
 });
 
 test('score final : les objectifs validés à la fin comptent (carte, partie et classement identiques)', async () => {
