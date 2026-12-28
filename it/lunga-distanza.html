@@ -19,8 +19,8 @@ window.seoLang = function(l){ var M_L = function(x){ return ['en','es','it'].ind
   if(!c){ c = document.createElement('link'); c.rel = 'canonical'; document.head.appendChild(c); }   // canonique posée par le script (jamais en dur) : toujours celle de la langue de l'adresse
   if(d) d.setAttribute('content', M.d); c.setAttribute('href', M.u); };
 seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   // dès le chargement, d'après /en/… ou ?lang=</script>
-<script src="../lang/xl.js?v=20261228a"></script>
-<script src="../lang/it.js?v=20261228a"></script><script>if(XL.data.it) XL.use('it');</script>
+<script src="../lang/xl.js?v=20261229a"></script>
+<script src="../lang/it.js?v=20261229a"></script><script>if(XL.data.it) XL.use('it');</script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Pump foil: comparatore di ali per la lunga distanza">
 <meta property="og:description" content="Quale ala da pump foil va più lontano? Confronta due ali: watt, Wh/km, allungamento, apertura alare. Calcolatore gratuito, più di 300 ali, in base al tuo peso.">
@@ -3613,7 +3613,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     ['sub1', 'sub2'].forEach(k => { const el = $(k); if(el) new MutationObserver(duelSum).observe(el, {childList: true, subtree: true, characterData: true}); });
     new MutationObserver(duelSum).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
     duelSum();
-    ldDraw(); ldFromHash(); addEventListener('hashchange', ldFromHash);
+    ldDraw(); ldFromHash(); /* retour arrière jusqu'à l'adresse nue ou « #atlas » : les ailes et marques choisies s'en vont aussi */ addEventListener('hashchange', () => { if(location.hash) return ldFromHash(); if(!(LA.pins || []).length && !LA.sel.length) return; LA.pins = []; LA.sel = []; ldBrandsUI(); ldDraw(); history.replaceState(null, '', location.pathname + location.search); });
   })();
 
 })();
@@ -3667,7 +3667,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   document.addEventListener('pointerdown', function(e){ var li = e.target.closest && e.target.closest('li[data-nm]'); if(li) gcEv('choix-aile/' + li.getAttribute('data-nm')); }, true);
 })();
 </script>
-<script src="../site.js?v=20261229b"></script>
-<script type="module" src="../pages3d.js?v=20261229e"></script>
+<script src="../site.js?v=20261229c"></script>
+<script type="module" src="../pages3d.js?v=20261229f"></script>
 </body>
 </html>
