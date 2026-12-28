@@ -858,6 +858,14 @@ test('rider : départ de l\'échelle Piouz accroupi, mains sur la planche, puis 
   await done(ctx, page);
 });
 
+test('atlas : dans la vue superposée, chaque aile a son nom, et son numéro est posé sur son propre contour', async () => {
+  for (const w of [1500, 390]) { const ctx = await newCtx('superpose-' + w, { width: w, height: 900 }), page = await ctx.newPage(); await page.goto(SITE + '/en/carve.html#atlas-f-one/eagle-1290+jam-1400+sushi-1020', { waitUntil: 'load' }); await page.waitForSelector('.sup .sup-l li');
+    const r = await page.evaluate(() => { const L = [...document.querySelectorAll('.sup-l li')], c = e => getComputedStyle(e).backgroundColor, svg = document.querySelector('.sup svg'), P = [...svg.querySelectorAll('path')], q = (p, x, y) => { let m = 1e9; const M = p.getScreenCTM(), n = p.getTotalLength(); for (let i = 0; i <= 600; i++) { const a = p.getPointAtLength(n * i / 600).matrixTransform(M); m = Math.min(m, Math.hypot(a.x - x, a.y - y)); } return m; };
+      const B = [...document.querySelectorAll('.sup-v b')].map(b => { const k = b.getBoundingClientRect(), x = k.left + k.width / 2, y = k.top + k.height / 2, d = P.map(p => [p.dataset.i, q(p, x, y)]).sort((m, n) => m[1] - n[1]); return { i: b.dataset.i, pres: d[0], x, y }; });
+      return { noms: L.map(e => e.querySelector('strong').textContent), memes: L.every((e, i) => c(e.querySelector('b')) === c(document.querySelector('.sup-v b[data-i="' + i + '"]')) && c(e.querySelector('b')) === getComputedStyle(document.querySelectorAll('.pin-tbl thead th')[i]).borderTopColor), B, ecart: Math.min(...B.flatMap((m, i) => B.slice(i + 1).map(n => Math.hypot(m.x - n.x, m.y - n.y)))), large: document.querySelector('.sup').scrollWidth - document.querySelector('.sup').clientWidth }; });
+    assert(r.noms.join() === 'F-One Eagle 1290,F-One Jam 1400,F-One Sushi 1020', w + ' : noms absents de la légende : ' + r.noms); assert(r.memes, w + ' : la couleur change entre la légende, le dessin et le tableau'); assert(r.B.every(b => b.i === b.pres[0] && b.pres[1] < 4), w + ' : un numéro n\'est pas sur son contour : ' + JSON.stringify(r.B)); assert(r.ecart > 20, w + ' : deux numéros se chevauchent : ' + r.ecart); assert(r.large <= 0, w + ' : la vue déborde'); await done(ctx, page); }
+});
+
 /* ---------- les autres pages du simulateur, dans chaque langue ---------- */
 test('rider : au pump et en virage, les mains ne traversent ni les jambes ni le ventre, et le coude ne plie jamais à l\'envers', async () => {
   const ctx = await newCtx('bras', { width: 900, height: 600 }), page = await ctx.newPage(); await page.goto(SITE + '/index.html', { waitUntil: 'load' });
@@ -896,6 +904,16 @@ test('autres pages : ailes choisies gardées dans l\'adresse, carte à l\'écran
   const m = await browser.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 } }); await m.route(/goatcounter|gc\.zgo\.at/, r => r.abort());
   for (const f of ['vitesse', 'long-distance', 'carve']) { const p = await m.newPage(); await p.goto(SITE + '/' + f + '.html#atlas-takoon'); await p.waitForFunction(() => { const r = document.querySelector('#atl-scroll').getBoundingClientRect(); return r.top > 0 && r.top < innerHeight*0.6; }, null, { timeout: 8000 }).catch(() => { throw new Error(f + ' : carte hors de l\'écran sur téléphone'); }); await p.close(); }
   await m.close();
+});
+/* retours de Paul le 28/12 : carte trop allongée sans aile choisie, et l'aile en 3D qui disparaissait dès la deuxième */
+test('atlas : même taille de carte avec 0, 1 ou 3 ailes, et chaque aile en 3D dans le tableau', async () => {
+  const c = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1600, height: 900 } }); await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort());
+  for (const f of ['vitesse', 'long-distance', 'carve']) { const p = await c.newPage(), T = []; for (const h of ['', '/takoon-flow-1200', '/takoon-flare-1400+gong-veloce-dw-xl+takoon-pump-pro-1550']) { await p.goto('about:blank'); await p.goto(SITE + '/' + f + '.html#atlas' + h); const n = h ? h.split('+').length : 0;
+      await p.waitForFunction(n => document.querySelectorAll('#atl-pins thead .pin-n').length === n && document.querySelector('.atl-vide'), n, { timeout: 15000 }); await p.waitForTimeout(500);
+      const r = await p.evaluate(() => { const q = document.getElementById('atl-cv').getBoundingClientRect(), gl = !document.documentElement.classList.contains('nogl') && !document.body.classList.contains('nogl'); return { w: Math.round(q.width), ratio: q.width/q.height, gl, vide: !!document.querySelector('.atl-vide').offsetHeight, vues: [...document.querySelectorAll('#atl-pins canvas.w3d')].filter(c => c.clientHeight > 50).length }; });
+      assert(r.ratio < 2.2, f + h + ' : carte trop allongée ' + r.ratio.toFixed(2)); assert(r.vide === !n, f + h + ' : invitation'); if (r.gl) assert(r.vues === n, f + h + ' : ' + r.vues + ' vues 3D pour ' + n + ' ailes'); T.push(r.w); }
+    assert(Math.max(...T) - Math.min(...T) < 20, f + ' : la carte change de largeur ' + T); await p.close(); }
+  await c.close();
 });
 test('autres pages : lisibles sans JavaScript dans leur langue, description entière sur Google, image de partage présente, rien ne bouge au chargement', async () => {
   const P = [['vitesse', 'fr'], ['long-distance', 'fr'], ['en/speed', 'en'], ['es/principiante', 'es'], ['it/lunga-distanza', 'it'], ['it/carve', 'it']];

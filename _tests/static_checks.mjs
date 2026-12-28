@@ -1,6 +1,6 @@
 // Contrôles statiques du Dock (rapides, sans navigateur) : node _tests/static_checks.mjs (ne lisent que les fichiers publics du site)
 // Chaque contrôle protège d'un piège déjà rencontré : voir le message de chaque échec.
-import { existsSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -111,6 +111,12 @@ check('pas de « trail.visible = true »', !/trail\.visible\s*=\s*true/.test(htm
 
 /* 8. blocs partagés client/serveur présents (test.py vérifie qu'ils sont identiques) */
 check('blocs DEFI-RULES et PSEUDO-RULES présents dans dock.html', /DEFI-RULES-START[\s\S]+DEFI-RULES-END/.test(html) && /PSEUDO-RULES-START[\s\S]+PSEUDO-RULES-END/.test(html));
+
+/* 9. images de partage (WhatsApp, Instagram…) : présentes, 1200 × 630, et assez légères pour être affichées en grand (WhatsApp ignore les images lourdes) */
+{ const P = ['', 'en/', 'es/', 'it/', 'de/'].flatMap(d => readdirSync(path.join(ROOT, d)).filter(f => f.endsWith('.html')).map(f => d + f)), bad = new Set(); let n = 0;
+  for (const f of P) { const m = read(f).match(/og:image" content="https:\/\/simulator\.foil-house\.com\/([\w-]+\.jpg)/); if (!m) continue; n++; const q = path.join(ROOT, m[1]); if (!existsSync(q)) { bad.add(m[1] + ' absente'); continue; }
+    const b = readFileSync(q); let i = 2, w = 0, h = 0; while (i < b.length) { const k = b[i + 1]; if (k >= 0xc0 && k <= 0xc3) { h = b.readUInt16BE(i + 5); w = b.readUInt16BE(i + 7); break; } i += 2 + b.readUInt16BE(i + 2); } if (w !== 1200 || h !== 630 || b.length > 300000) bad.add(m[1] + ' ' + w + '×' + h + ' ' + b.length + ' octets'); }
+  check('images de partage : ' + n + ' pages, 1200 × 630, moins de 300 Ko', n > 20 && !bad.size, [...bad].join(', ')); }
 
 console.log(`\n${passes} OK, ${fails} échec(s)`);
 process.exit(fails ? 1 : 0);
