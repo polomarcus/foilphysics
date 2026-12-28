@@ -60,3 +60,27 @@ main .atl-ln button, main .atl-tools button, main .atl-tools span, main .atl-bhi
 main details.deep{overflow:clip;} main details.deep .sslide{scroll-margin-top:136px;}
 /* Nos formules : son menu n'a pas de lien vers le jeu, on montre le bouton */
 .topbar:not(:has(.tb-nav [href*="dock"])) .tb-jeu{display:inline-flex; align-items:center;}
+/* comparateur : la forme de chaque aile, sur fond papier */
+.pin-3d th small{display:block; font-size:.78rem; font-weight:500; color:var(--doux);} .pin-tbl .pin-3d td{padding:8px 9px;} .w3d{display:block; width:100%; min-width:150px; height:120px; background:linear-gradient(#fff,#dbe8f7); border-radius:8px;} .nogl .pin-3d{display:none;}
+@media(max-width:700px){.w3d{min-width:124px; height:86px;}}
+/* ---------- la carte des ailes : tout l'écran sous le menu. Ordinateur : légende et fiches à droite. Téléphone : bord à bord, fiches dans un volet en bas ---------- */
+main #atlas{width:100vw; max-width:none; margin-inline:calc(50% - 50vw); padding:14px max(20px,env(safe-area-inset-left)) 0; box-sizing:border-box; scroll-margin-top:60px;}
+#atlas > h3{font-size:clamp(2rem,2.7vw,2.5rem) !important; margin:0 0 10px !important;} #atlas > .lede{display:none;} #atlas .atl-box{max-width:none; padding:8px;}
+#atlas :is(.atl-list,.atl-fam,.atl-info,.pw-box,.eco-box,.atl-rank){width:100%; max-width:1140px; margin-inline:auto;}
+.atl-box:not(.full) ~ .atl-pins .pin-set{display:none;} .pin-tbl thead th{width:50%;} .pin-tbl tbody th, .pin-tbl thead td{width:1%;} .pin-tbl td{position:relative;} .pin-tbl td[style*="--qc"]{padding-right:28px;} .pin-tbl .pt-star{position:absolute; top:7px; right:9px;} .pin-tbl tbody th{font-size:.9rem;} .w3d{min-width:112px;}
+@media(min-width:1100px){
+  /* aucune aile choisie : la carte prend toute la largeur ; dès la première, les fiches s'ouvrent à droite */
+  #atlas{display:grid; grid-template-columns:minmax(0,1fr) 0; grid-auto-rows:auto;} #atlas:has(> .atl-pins:not(:empty)){grid-template-columns:minmax(0,1fr) clamp(380px,29vw,480px); column-gap:18px;} #atlas > *{grid-column:1 / -1;} #atlas .atl-brands{flex-wrap:nowrap;} #atlas > #atl-bhint{display:none;}
+  #atlas > .atl-box{grid-column:1; grid-row:20; margin:0; align-self:start;} #atlas > .atl-pins:not(:empty){grid-column:2; grid-row:20; margin:0; align-self:start; max-height:calc(100vh - 210px); overflow:auto; overscroll-behavior:contain; display:block;}
+  #atlas > .win-leg{grid-row:21; justify-content:flex-start; margin:12px 0 0; font-size:.95rem;} #atlas > .atl-list{grid-row:22; margin-top:14px;} #atlas > .wing-pick{grid-row:3; justify-self:start; margin:0 0 6px;} #atlas > .atl-view{grid-row:3; justify-self:end; margin:0 0 6px;} #atlas > .atl-brands{grid-row:4;}
+  /* page carve : titre, recherche et choix de la vue sur une seule ligne, réglages dessous */
+  #atlas:has(> .atl-view) > h3{grid-row:1; justify-self:start; align-self:center;} #atlas > .wing-pick{grid-row:1; justify-self:center; align-self:center; flex-wrap:nowrap; margin:0 0 6px 90px; width:auto;} #atlas > .wing-pick label{white-space:nowrap;} #atlas > .wing-pick .wp-box{width:clamp(170px,17vw,260px);} #atlas > .atl-view{grid-row:1; align-self:center;} #atlas:has(> .atl-view) > .rc-row{grid-row:3; justify-self:start; max-width:none; justify-content:flex-start;}
+}
+@media(min-width:1400px){ #atlas > h3{grid-row:1; justify-self:start; align-self:center;} #atlas:not(:has(> .atl-view)) > .rc-row{grid-row:1; justify-self:end; align-self:center; max-width:calc(100% - 430px); margin:0 0 6px;} }
+@media(max-width:900px){
+  main #atlas{padding:12px 0 0; scroll-margin-top:54px;} #atlas > :is(h3,.rc-row,.atl-brands,.atl-bdd,.wing-pick,.atl-view,.atl-list,.win-leg,.atl-fam,.atl-info,.pw-box,.eco-box,.atl-rank){box-sizing:border-box; margin-inline:16px; width:auto;}
+  #atlas > h3{font-size:min(7.6vw,2.3rem) !important; white-space:nowrap; margin:0 16px 8px !important;} #atlas > .rc-row{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:0 0 8px; padding-inline:16px;} #atlas > .rc-row > *{flex:none;} #atlas .atl-lay > *{flex:none; white-space:nowrap;} #atlas .rc-mini{display:flex; flex-wrap:nowrap; justify-content:flex-start; } #atlas .rc-mini > *{flex:none;} #atlas .atl-bdd{margin-bottom:6px;}
+  #atlas .atl-box:not(.full){display:flex; flex-direction:column; border-radius:0; padding:4px 0 8px;} .atl-box:not(.full) .atl-tools{order:3; margin:8px 16px 0;} .atl-box:not(.full) .atl-tools .atl-zb{position:absolute; top:6px; right:10px;} .atl-box:not(.full) .atl-zb > :not(#atl-zf){display:none;} .atl-box:not(.full) .atl-lay{min-height:48px; margin:0 70px 4px 16px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;}
+  #atlas > .atl-pins:not(:empty){position:sticky; bottom:0; z-index:20; display:block; box-sizing:border-box; margin:0; max-height:42svh; overflow:auto; overscroll-behavior:contain; padding:18px 10px calc(10px + env(safe-area-inset-bottom)); background:var(--fond2); border-radius:14px 14px 0 0; box-shadow:0 -10px 30px rgba(2,12,44,.6);} #atlas > .atl-pins::before{content:''; position:absolute; left:50%; top:7px; width:44px; height:4px; margin-left:-22px; border-radius:2px; background:var(--doux);}
+  #atlas > .atl-pins .pin-sort{display:none;} #atlas > .atl-pins .pin-tbl.one{width:100%;} .pin-tbl th, .pin-tbl td{padding:7px;} .pin-tbl tbody th{font-size:.84rem;} .w3d{min-width:96px;}
+}

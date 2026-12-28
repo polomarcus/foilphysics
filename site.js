@@ -7,3 +7,6 @@
   function pin(){ n.classList.toggle('pin', scrollY > 60); } addEventListener('scroll', pin, {passive: true}); pin();
   if(!b) return; function open(v){ n.classList.toggle('open', v); b.setAttribute('aria-expanded', v); } b.addEventListener('click', function(){ open(!n.classList.contains('open')); });
   document.addEventListener('click', function(e){ if(!n.contains(e.target)) open(false); }); document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && n.classList.contains('open')){ open(false); b.focus(); } }); })();
+/* Carte des ailes : redessinée quand sa place change (polices chargées, panneau de droite) */
+(function(){ var c = document.getElementById('atl-scroll'); if(!c || !window.ResizeObserver) return; var w = 0, q = 0, go = function(){ clearTimeout(q); q = setTimeout(function(){ dispatchEvent(new Event('resize')); }, 80); };
+  new ResizeObserver(function(){ if(Math.abs(c.clientWidth - w) > 4){ w = c.clientWidth; go(); } }).observe(c); if(document.fonts) document.fonts.ready.then(go); addEventListener('load', go); })();

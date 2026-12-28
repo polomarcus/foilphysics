@@ -1,6 +1,6 @@
 /* 3D des pages intérieures, chargée après le reste : le bandeau, les noms des cinq pièces (Débuter) et le face à face (Longue distance) */
 import * as THREE from 'three';
-import {hero, makeSea, wingMesh, vortex, findWing, selBox, ALL, hasGL, CALM} from './foil3d.js?v=20261228a';
+import {hero, makeSea, wingMesh, dryWing, vortex, findWing, selBox, ALL, hasGL, CALM} from './foil3d.js?v=20261228a';
 const box = document.querySelector('.hero3d'), H = box && hero(box);
 if(H && box.dataset.scene === 'debut'){ const N = {fr: ['Planche', 'Mât', 'Fuselage', 'Aile avant', 'Stab'], en: ['Board', 'Mast', 'Fuselage', 'Front wing', 'Stabiliser'], es: ['Tabla', 'Mástil', 'Fuselaje', 'Ala delantera', 'Estabilizador'], it: ['Tavola', 'Albero', 'Fusoliera', 'Ala anteriore', 'Stabilizzatore']}, L = N.fr.map(() => { const s = document.createElement('span'); s.className = 'piece'; s.setAttribute('aria-hidden', 'true'); box.append(s); return s; });
   box.onframe = (S, o) => { const n = N[document.documentElement.lang] || N.fr; L.forEach((s, i) => { const r = S.rect(o.G[['board', 'mast', 'hard', 'wing', 'stab'][i]]); if(s.textContent !== n[i]) s.textContent = n[i]; s.style.transform = `translate(${(r.x + r.w*[1, 0.75, 0.9, 0.96, 1][i]).toFixed(1)}px,${(r.y + r.h*[0.5, 0.45, 0.93, 0.86, 0.5][i] - 9).toFixed(1)}px)`; }); }; }
@@ -25,4 +25,18 @@ if(F && hasGL()){
     S.line(1.12); S.draw(t); box.forEach((b, i) => { b.fit(S.rect(W[i].m), tall ? 7 : 11); b.show(1); }); if(!CALM) go(); }, go = () => { if(!raf) raf = requestAnimationFrame(tick); };
   new IntersectionObserver(e => { on = e[0].isIntersecting; go(); }, {rootMargin: '100px'}).observe(st); addEventListener('resize', go); document.addEventListener('visibilitychange', go);
   let q = 0; const later = () => { clearTimeout(q); q = setTimeout(sync, 60); }; for(const e of ['input', 'change', 'click']) document.addEventListener(e, later); new MutationObserver(later).observe(document.getElementById('duel-sum'), {childList: true, subtree: true}); new MutationObserver(later).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']}); sync();
+}
+
+/* ---------- comparateur : la forme de chaque aile épinglée, toutes à la même échelle. Un seul rendu 3D partagé, recopié dans chaque case ---------- */
+const PINS = document.getElementById('atl-pins');
+if(PINS && hasGL()){
+  let gl = null, sc, cam, raf = 0, last = 0, seen = false; const M = new Map(), piv = new THREE.Group();
+  const init = () => { gl = new THREE.WebGLRenderer({antialias: true, alpha: true}); gl.toneMapping = THREE.ACESFilmicToneMapping; sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#ffffff', '#8a96a3', 2.8), piv); const L = new THREE.DirectionalLight('#ffffff', 2.4); L.position.set(-1.2, 2, 3); sc.add(L); cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 12); cam.position.z = 4; };
+  /* une dizaine d'ailes gardées en mémoire, les plus anciennes sont libérées */
+  const wing = c => { const {b, s, n} = c.dataset, k = n + b + '/' + s; let m = M.get(k); if(!m){ m = dryWing(findWing(n, +b, +s), +b, +s); const g = m.geometry; g.computeBoundingBox(); m.position.z = -(g.boundingBox.min.z + g.boundingBox.max.z)/2; } M.delete(k); M.set(k, m); while(M.size > 10){ const [o, x] = M.entries().next().value; M.delete(o); x.geometry.dispose(); x.material.map.dispose(); x.material.dispose(); } return m; };
+  const draw = t => { const C = [...PINS.querySelectorAll('canvas.w3d')]; if(!C.length) return false; if(!gl) init(); const dpr = Math.min(2, devicePixelRatio || 1), W = Math.min(...C.map(c => c.clientWidth)), top = Math.max(...C.map(c => +c.dataset.b))/100; if(!W) return true; const k = top*1.06/W;   /* mètres par pixel */
+    piv.rotation.set(Math.PI/2 - 0.5 - (CALM ? 0 : 0.22*Math.sin(t*0.8)), 0, 0); piv.rotation.y = CALM ? 0 : 0.16*Math.sin(t*0.55);
+    for(const c of C){ const w = c.clientWidth, h = c.clientHeight, x = Math.round(w*dpr), y = Math.round(h*dpr); if(c.width !== x || c.height !== y){ c.width = x; c.height = y; } gl.setPixelRatio(1); gl.setSize(x, y, false); cam.left = -w*k/2; cam.right = w*k/2; cam.top = h*k/2; cam.bottom = -h*k/2; cam.updateProjectionMatrix(); const m = wing(c); piv.clear(); piv.add(m); gl.render(sc, cam); const g = c.getContext('2d'); g.clearRect(0, 0, x, y); g.drawImage(gl.domElement, 0, 0); } return true; };
+  const tick = ms => { raf = 0; if(!seen || document.hidden) return; if(ms - last > 30){ last = ms; if(!draw(ms/1000)) return; } if(!CALM) raf = requestAnimationFrame(tick); }, go = () => { if(!raf) raf = requestAnimationFrame(tick); };
+  new IntersectionObserver(e => { seen = e[0].isIntersecting; go(); }, {rootMargin: '80px'}).observe(PINS); new MutationObserver(() => { if(seen && PINS.querySelector('canvas.w3d')){ draw(last/1000); go(); } }).observe(PINS, {childList: true}); addEventListener('resize', go); document.addEventListener('visibilitychange', go);
 }

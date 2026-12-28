@@ -9,6 +9,6 @@ for (const [fr, d] of Object.entries(SLUG)) for (const [l, f] of Object.entries(
   /* ES / IT : dictionnaire chargé avant la page, sinon la carte reste en anglais */
   if (l !== 'en' && existsSync(path.join(ROOT, c)) && !read(c).split('</head>')[0].includes('lang/' + l + '.js')) late.push(c + ' (dictionnaire pas chargé dans le <head>)'); }
 for (const l of ['en', 'es', 'it', 'de']) same('dock.html', l + '/dock.html');
-same('index.html', 'en/index.html');
+for (const l of ['en', 'es', 'it', 'de']) same('index.html', l + '/index.html');
 console.log(late.length ? 'ÉCHEC copies par langue à refaire (tools/i18n-pages.py) :\n  ' + late.join('\n  ') : 'OK    ' + n + ' copies par langue à jour');
 process.exit(late.length ? 1 : 0);

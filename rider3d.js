@@ -84,4 +84,4 @@ p.eL.lerp(HU.set(-0.35*sx - 0.3*bx, -1, -0.35*sz - 0.3*bz), af); p.eR.lerp(HU.se
   RID.apply(); }   // coudes vers l'arrière du corps (bras qui pendent : un axe presque vertical rendait l'IK instable, bras levés)
 /* t : temps · bk : gîte (−1 … 1). Cycle de pump de 1,2 s ; les bras balancent un pump sur deux devant, l'autre derrière */
 let last = 0, b0 = 0; const move = (t, bk = 0) => { const a = t*5.236, c = Math.cos(a), k = 1 - 0.8*Math.min(1, Math.abs(bk)*1.6), dt = Math.max(0.001, Math.min(0.1, t - last)); last = t; ARM_S = Math.sin(a/2)*k; LIFT_S = Math.max(0, -c)*k; TURN_S += (Math.max(-1, Math.min(1, (bk - b0)/dt/1.8)) - TURN_S)*(1 - Math.exp(-dt*7)); b0 = bk; riderPose((c > 0 ? 0.8*c : 0.5*c)*k, Math.max(0, c)*k, bk, 0, t); };
-RID.g.position.y = 0.036; move(0); return {g: RID.g, move}; }
+RID.g.position.y = 0.030; move(0); return {g: RID.g, move}; }

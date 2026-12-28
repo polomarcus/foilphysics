@@ -878,7 +878,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
 <body>
 <a class="skip" href="#contenu" onclick="event.preventDefault();var m=document.getElementById('contenu');m.setAttribute('tabindex','-1');m.focus();m.scrollIntoView();">Aller au contenu / Skip to content</a>
 <nav class="topbar" aria-label="Navigation">
-  <a class="marque" href="../?lang=it">Foil House</a>
+  <a class="marque" href="./">Foil House</a>
   <a class="tb-tab tb-jeu" href="../dock.html?lang=it" data-i18n="tb-dock">🎮 Le jeu : Le Dock</a>
   <button type="button" class="tb-burger" aria-expanded="false">Menu</button>
   <div class="tb-nav">
@@ -3272,7 +3272,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     const used = () => { if(seen) return; seen = true; try{ localStorage.setItem('lcw-atl-hint', '1'); }catch(e){} };
     const hEl = $('atl-hint'); if(hEl) hEl.addEventListener('click', e => { if(e.target.closest('.hint-i')){ S.hintOpen = !S.hintOpen; hint(); } });
     const hint = () => { const h = $('atl-hint'); if(h) h.innerHTML = seen && !S.hintOpen ? '<button type="button" class="hint-i" aria-label="'+t('Comment utiliser la carte','How to use the map')+'">ⓘ</button>' : (seen ? '<button type="button" class="hint-i hint-x" aria-label="'+t('Fermer','Close')+'">×</button> ' : '') + (matchMedia('(hover: hover)').matches
-      ? t('👆 <b>clique une aile</b> : sa fiche s\'affiche sous la carte · 🔍 <b>+</b> ou ctrl + molette pour zoomer','👆 <b>click a wing</b>: its card shows below the map · 🔍 <b>+</b> or ctrl + wheel to zoom')
+      ? t('👆 <b>clique une aile</b> : sa fiche s\'ouvre · 🔍 <b>+</b> ou ctrl + molette pour zoomer','👆 <b>click a wing</b>: its card opens · 🔍 <b>+</b> or ctrl + wheel to zoom')
       : t('👆 <b>touche une aile</b> → sa fiche<br>🤏 <b>pince</b> pour zoomer','👆 <b>tap a wing</b> → its card<br>🤏 <b>pinch</b> to zoom')); };
     const zl = () => { $('atl-zl').textContent = num(S.z, S.z % 1 ? 1 : 0)+'×'; $('atl-zm').disabled = $('atl-z1').disabled = S.z <= 1; $('atl-zp').disabled = S.z >= ZMAX;
       sc.classList.toggle('zoomed', S.z > 1); };
@@ -3458,6 +3458,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
               + ord.map(i => { const q = S.pins[i], f = K.info(q.b, q.S, q.n), L = window.foilLink && window.foilLink(q.n, K.page);
                   const nm = L ? '<a href="'+L.u+'" target="_blank" rel="noopener" data-w="'+q.n+'">'+q.n.replace(/ (\S+)$/, '&nbsp;$1')+window.wlTail(L)+'</a>' : q.n;
                   return '<th scope="col" style="'+(f.zc ? 'border-top:4px solid '+f.zc+';' : '')+(f.col ? 'box-shadow:inset 0 0 0 2px '+f.col+';' : '')+'"><button type="button" class="pin-x" data-pin="'+i+'" aria-label="'+t('Retirer de la comparaison','Remove from comparison')+'">×</button><span class="pin-n">'+(i + 1)+'</span>'+nm+'</th>'; }).join('')+'</tr></thead><tbody>'
+              + '<tr class="pin-3d"><th scope="row">'+t('Forme','Shape')+'<small>'+t('même échelle','same scale')+'</small></th>'+ord.map(i => { const q = S.pins[i]; return '<td><canvas class="w3d" role="img" data-b="'+q.b+'" data-s="'+q.S+'" data-n="'+q.n.replace(/"/g, '')+'" aria-label="'+t('Forme de l\'aile','Wing shape')+' '+q.n.replace(/"/g, '')+'"></canvas></td>'; }).join('')+'</tr>'
               + F[0].map((r0, j) => '<tr><th scope="row">'+r0.k+'</th>'+ord.map(i => cell(F[i][j], j)).join('')+'</tr>').join('')
               + '<tr><th scope="row"></th>'+ord.map(i => { const q = S.pins[i]; return '<td>'+(K.canTry(q.b, q.S) ? (K.slots || [['', t('l\'essayer','try it')]]).map(([sl, lab]) => '<button type="button" class="pin-try" data-try-pin="'+i+'" data-slot="'+sl+'">▶ '+lab+'</button>').join('') : '')+(K.game ? '<a class="pin-game" href="'+K.game(q)+'">🎮 '+t('en jeu','play it')+'</a>' : '')+'</td>'; }).join('')+'</tr>'
               + '</tbody></table></div>'; } else S._tbl = '';
@@ -3499,8 +3500,9 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
       const w0 = sc.clientWidth || 600; if(S.z <= 1 || !S.w || Math.abs(w0 - S.w) > 20) S.w = w0;
       // plein écran : la carte remplit la hauteur dispo (ratio) ; sinon le cadre zoomé garde la hauteur de la carte à 1×
       let ratio; if(S.full){ S.lastH = sc.clientHeight; ratio = Math.max(.45, Math.min(1.2, S.lastH/S.w)); }   // pas plus haute que large ×1,2 : sinon les courbes s'écrasent (portrait)
-      else if(S.z <= 1) sc.style.height = ''; else { const G1 = geo(S.w, 1); sc.style.height = Math.round(S.w*G1.H/G1.W)+'px'; }
-      const G = geo(S.w, S.z, ratio, S.full), cssW = S.w*S.z, cssH = cssW*G.H/G.W;
+      else { const A = $('atlas').getBoundingClientRect(), big = innerWidth >= 1100, tl = box.querySelector('.atl-tools'), h = innerHeight - (innerWidth > 900 ? 64 : 58) - (sc.getBoundingClientRect().top - A.top) - (big ? 20 : tl.offsetHeight + 14); ratio = Math.max(big ? .34 : .62, Math.min(1.2, Math.max(h, 340)/S.w)); }
+      if(S.full); else if(S.z <= 1) sc.style.height = ''; else { const G1 = geo(S.w, 1, ratio, innerWidth >= 1100); sc.style.height = Math.round(S.w*G1.H/G1.W)+'px'; }
+      const G = geo(S.w, S.z, ratio, S.full || innerWidth >= 1100), cssW = S.w*S.z, cssH = cssW*G.H/G.W;
       const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(14e6/(cssW*cssH)));
       cv.style.width = S.z > 1 ? Math.round(cssW)+'px' : ''; cv.style.aspectRatio = G.W+' / '+G.H;
       if(S.full){ cv.style.width = Math.round(cssW)+'px'; cv.style.height = Math.round(cssH)+'px'; } else cv.style.height = '';   // plein écran : taille exacte en px (sinon certains téléphones étiraient la carte)
@@ -3786,7 +3788,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
       const f = info(p.b, p.S, p.wing && p.wing.n);
       const pi = p.wing ? LA.pins.findIndex(q => q.n === p.wing.n && Math.abs(q.b - p.b) < .01 && q.S === p.S) : -1;
       tip.style.background = ''; tip.style.borderColor = '';
-      tip.innerHTML = f.html + (p.wing ? '<div class="tt-c">'+(pi >= 0 ? t('📌 épinglée (fiche n° '+(pi + 1)+' sous la carte)','📌 pinned (card #'+(pi + 1)+' below the map)') : t('clic : épingler sa fiche (+ lien officiel)','click: pin its card (+ official link)'))+'</div>' : '');
+      tip.innerHTML = f.html + (p.wing ? '<div class="tt-c">'+(pi >= 0 ? t('📌 épinglée (fiche n° '+(pi + 1)+')','📌 pinned (card #'+(pi + 1)+')') : t('clic : épingler sa fiche (+ lien officiel)','click: pin its card (+ official link)'))+'</div>' : '');
       tip.style.left = '0px'; tip.hidden = false;
       const tw = tip.offsetWidth, th = tip.offsetHeight;
       tip.style.left = Math.max(0, Math.min(p.w - tw, p.x + 14 + tw > p.w ? p.x - tw - 14 : p.x + 14))+'px';
