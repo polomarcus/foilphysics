@@ -631,6 +631,11 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   @media (min-width:761px) and (min-height:521px) and (any-pointer:coarse){ body:not(.touch) .beat{bottom:calc(124px + env(safe-area-inset-bottom));} }
   @supports (width:1cqw){ #beat .lane{container-type:inline-size;} #beat .note{--n:min(36px, 6.8cqw, 100cqh); width:var(--n); height:var(--n); margin-left:calc(var(--n)/-2); top:calc(50% - var(--n)/2); box-sizing:border-box;}
     #beat .note.hop{--w:min(58px, 10.8cqw); width:var(--w); margin-left:calc(var(--w)/-2);} #beat .note.hop::after{font-size:min(.8rem, 3.6cqw);} }
+  /* FENETRES-MOYENNES : le message du garage passe sous le bandeau (il était caché derrière) ; la barre d'énergie rétrécit au lieu de glisser sous le bouton son */
+  body.indock:not(.playing) .toast{top:calc(var(--ban, 124px) + 14px); z-index:9; width:max-content; max-width:min(440px, 90vw); border-radius:16px; text-align:center;}
+  body:not(.touch) .tmid{min-width:0;} body:not(.touch) .tmid > b{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%;} body:not(.touch) .thud{min-width:0;} body:not(.touch) .tst{flex:0 1 300px; width:auto; min-width:50px;} body:not(.touch) .tlab{white-space:nowrap;} .tbar button{flex:none;}
+  @media (max-width:1000px){ body:not(.touch) #tstall{display:none;} }
+  @media (max-width:760px){ body:not(.touch) #tenl{display:none;} body:not(.touch) .thud b{min-width:0;} }
 </style>
 <script>/* ?debug=1 (crochets __dock* des tests et des vidéos) : seulement en local (localhost, 127.0.0.1, [::1], *.localhost, *.test), jamais sur le vrai site */
 var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /\.(localhost|test)$/.test(location.hostname));</script>
@@ -1607,7 +1612,7 @@ const GESTE = {dt: 560, sq: [[0, 0.5], [0.2, 0.95], [0.54, -0.5], [0.6, -0.5], [
   /* temps entre deux pumps du joueur : le geste prend son rythme */
   pump(gap){ if(gap < 1100) this.dt += (Math.max(400, Math.min(820, gap)) - this.dt)*0.6; else this.dt = 560; }};
 /* départ de l'échelle Piouz : accroupi, mains sur les bords de la planche (1), puis il se relève (0) */
-let SOL_S = 0; const SOL = {pel: [-0.24, 0.6, -0.12], neck: [0.17, 0.8, -0.35], hL: [0.03, 0.12, -0.66], hR: [0.21, 0.1, -0.2], eL: [0.3, 0.2, -1], eR: [0.6, 0.1, 0.8], look: [0.3, -0.35, -1], kL: [1, 0.1, -0.7], kR: [1, 0.1, 0.1]};
+let SOL_S = 0; const SOL = {pel: [-0.26, 0.45, -0.1], neck: [0.12, 0.6, -0.36], hL: [0.2, 0.11, -0.55], hR: [0.2, 0.1, -0.12], eL: [0.3, 0.2, -1], eR: [0.6, 0.1, 0.8], look: [0.3, -0.35, -1], kL: [1, 0.1, -0.7], kR: [1, 0.1, 0.1]};
 function solPose(p, k, x, y, z){ for(const n in SOL){ const o = n === 'pel' || n === 'neck' || n === 'hL' || n === 'hR', a = SOL[n]; p[n].lerp(HU.set(a[0] + (o ? x : 0), a[1] + (o ? y : 0), a[2] + (o ? z : 0)), k); } }
 /* 💪 bras nets, juste avant l'affichage. Coude : il plie seulement vers l'avant du corps, quelle que soit la direction du bras (jamais à l'envers quand le bras part derrière). Main et avant-bras : poussés hors des cuisses, des genoux, des tibias et du ventre */
 const BRV = Array.from({length: 20}, () => new THREE.Vector3()), BRQ = new THREE.Quaternion(), BRB = new THREE.Vector3(0, -1, 0);
@@ -3438,7 +3443,7 @@ function duoStart(c){ if(test) endTest(true); if(!$('dlg').classList.contains('h
   DEFI = Object.assign({day, duo: true, t0: c.t0, prev, rng: null, brand: BR[bi].n, wing: current()[0]}, D); defiApply(D); RUN_X = -0.9 + c.dx; piouz.position.x = c.dx; startTest(); gc('plusieurs'); }
 /* en Carve, on joue en ligne par défaut ; le solo ne sert que de secours (serveur plein ou qui ne répond pas) */
 function duoBtn(){ const b = $('duob'); if(!b) return; const on = MODE === 'carve'; b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; }
-const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261228d', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], shirt0: piouzFit(0).top, touch: TOUCH, who: () => ({p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}), prep: () => { audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
+const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261228e', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], shirt0: piouzFit(0).top, touch: TOUCH, who: () => ({p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}), prep: () => { audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
   actor: () => rider.visible ? RID : runner.visible ? RUN : swimmer.visible ? SWM : null, test: () => test, mode: () => MODE, wing: () => ({brand: BR[bi].n, w: current()}), wave: () => ST.H, brand: n => BR.find(b => b.n === n), start: duoStart, solo: () => { if(test) endTest(true); playTest(); }, pump: () => pump(), beat: s => beatHit(s)}); if(DOCK_DBG) window.__DUO = DUO; return DUO; }).catch(e => { duoLoad.p = null; throw e; }));
 if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); duoLoad().then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 gl.setAnimationLoop(now => {

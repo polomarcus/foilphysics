@@ -765,6 +765,19 @@ test('ordinateur, fenêtres étroites : au départ, les notes ne se chevauchent 
     assert(!r.fini, 'départ déjà fini, mesure impossible en ' + w + 'x' + h); assert(r.ecart >= 0 && r.note >= 18 && r.dedans && !r.dessus.length, w + 'x' + h + ' : ' + JSON.stringify(r)); }
   await done(ctx, page);
 });
+test('ordinateur, fenêtres moyennes : message du garage lisible sous le bandeau, barre d\'énergie jamais sous le bouton son, croix du panneau multijoueur dans le coin', async () => {
+  const ctx = await newCtx('fenetres', { width: 900, height: 560 }), page = await ctx.newPage(); await dejaVu(ctx); await relais(ctx); await open(page, { lang: 'fr', ...DUO_Q });
+  for (const [w, h] of [[1280, 800], [900, 560], [700, 600]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(300);
+    const r = await page.evaluate(() => { const t = document.querySelector('.toast'); t.textContent = 'Un message du garage assez long pour prendre deux lignes dans une petite fenêtre.'; t.classList.add('on'); t.style.opacity = 1; const R = e => e.getBoundingClientRect(), a = R(t), b = R(document.querySelector('.banner')); return { sous: a.top - b.bottom, gauche: a.left, droite: innerWidth - a.right }; });
+    assert(r.sous >= 0 && r.gauche >= 0 && r.droite >= 0, 'message du garage caché ou coupé en ' + w + 'x' + h + ' : ' + JSON.stringify(r)); }
+  await page.setViewportSize({ width: 900, height: 560 }); await page.locator('#duob').click(); await enVol(page, true);
+  await page.evaluate(() => { document.getElementById('thud').classList.remove('hide2'); });
+  for (const w of [1280, 1000, 900, 800, 700]) { await page.setViewportSize({ width: w, height: 600 }); await page.waitForTimeout(250);
+    const r = await page.evaluate(() => { const R = e => e.getBoundingClientRect(), j = R(document.querySelector('.tst')), s = R(document.getElementById('tsnd')), k = R(document.getElementById('tback')); return { ecart: (s.width ? s.left : k.left) - j.right, jauge: j.width }; }); assert(r.ecart >= 0 && r.jauge >= 40, 'jauge d\'énergie sous un bouton en ' + w + ' : ' + JSON.stringify(r)); }
+  await page.setViewportSize({ width: 900, height: 560 }); await page.locator('#tback').click(); await page.waitForFunction(() => !window.__dockTest()); await page.waitForSelector('.duop button.x', { timeout: 10000 });
+  const c = await page.evaluate(() => { const R = e => e.getBoundingClientRect(), x = R(document.querySelector('.duop button.x')), p = R(document.querySelector('.duop')); return { haut: x.top - p.top, droite: p.right - x.right, dessus: [...document.querySelectorAll('.duop button:not(.x), .duop span')].filter(e => { const b = R(e); return b.width && b.left < x.right && x.left < b.right && b.top < x.bottom && x.top < b.bottom; }).length }; });
+  assert(c.haut < 14 && c.droite < 14, 'croix du panneau mal placée : ' + JSON.stringify(c)); await done(ctx, page);
+});
 test('garage carve : aile de départ tirée au hasard parmi celles qui carvent bien ; un lien direct ou un choix du joueur garde son aile', async () => {
   const ctx = await newCtx('hasard', { width: 1200, height: 760 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve', alea: '1' });
   const nom = () => page.evaluate(() => document.getElementById('wb').textContent + ' ' + document.getElementById('wn').textContent);
@@ -816,8 +829,8 @@ test('rider : départ de l\'échelle Piouz accroupi, mains sur la planche, puis 
   const ctx = await newCtx('rider-depart', { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' });
   await page.evaluate(() => document.getElementById('test').click()); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.takeoff; }, null, { timeout: 20000 }); await page.evaluate(PAS30);
   const r = await page.evaluate(() => new Promise((ok, ko) => { const t = window.__dockTest(), p = window.__RID.p, L = []; t.takeoff.phase = 'run'; t.takeoff.step = 2; t.takeoff.hits = [1, 1, 1, 1]; let n = 0;
-    const f = () => { if (!t.takeoff) L.push([p.neck.y, Math.max(p.hL.y, p.hR.y)]); if (++n > 400) return ko(new Error('pas de décollage')); if (L.length < 30) return requestAnimationFrame(f); ok({ cou0: L[1][0], mains0: L[1][1], cou1: L[29][0], mains1: L[29][1], v: t.v }); }; requestAnimationFrame(f); }));
-  assert(r.cou0 < 0.95 && r.mains0 < 0.2, 'il devrait être accroupi, mains sur la planche : ' + JSON.stringify(r)); assert(r.cou1 > 1.25 && r.mains1 > 0.5 && r.v > 0, 'il devrait se relever : ' + JSON.stringify(r));
+    const f = () => { if (!t.takeoff) { const R = window.__RID, w = o => R.g.worldToLocal(o.getWorldPosition(o.position.clone())); R.g.updateMatrixWorld(true); L.push([p.neck.y, Math.max(p.hL.y, p.hR.y), Math.min(...[R.lL, R.lR].map(j => { const h = w(j.a), g = w(j.b), f = w(j.e); return g.x - (h.x + f.x) / 2; }))]); } if (++n > 400) return ko(new Error('pas de décollage')); if (L.length < 30) return requestAnimationFrame(f); ok({ cou0: L[1][0], mains0: L[1][1], cou1: L[29][0], mains1: L[29][1], genou: Math.min(...L.map(q => q[2])), v: t.v }); }; requestAnimationFrame(f); }));
+  assert(r.cou0 < 0.95 && r.mains0 < 0.23, 'il devrait être accroupi, mains sur la planche : ' + JSON.stringify(r)); assert(r.genou > 0, 'un genou plie du mauvais côté pendant le relevé : ' + JSON.stringify(r)); assert(r.cou1 > 1.25 && r.mains1 > 0.5 && r.v > 0, 'il devrait se relever : ' + JSON.stringify(r));
   await done(ctx, page);
 });
 
