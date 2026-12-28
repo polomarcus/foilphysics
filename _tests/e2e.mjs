@@ -720,6 +720,12 @@ test('accueil, première diapo : le titre tient sur un téléphone dans les 5 la
     for (const l of ['', 'en/', 'es/', 'it/', 'de/']) { await page.goto(SITE + '/' + l + '?diapo' + (l ? '' : '&lang=fr'), { waitUntil: 'domcontentloaded' }); const r = await page.evaluate(() => { const e = document.getElementById('dt'), q = document.createRange(); q.selectNodeContents(e); return [e.textContent, Math.round(q.getBoundingClientRect().right), innerWidth]; }); assert(r[1] <= r[2] - 8, 'titre coupé à ' + w + ' px : ' + r.join(' ')); }
     await ctx.close(); } });
 
+/* retour de Paul le 28/12 : au saut de l'échelle, le rider était à quatre pattes, une jambe dans le plateau */
+test('départ de l\'échelle : buste relevé pendant tout le saut, mains lâchées de la planche, pied arrière au-dessus du plateau', async () => {
+  const ctx = await newCtx('saut'), page = await ctx.newPage(); await open(page, { mode: 'carve', lang: 'fr' });
+  const r = await page.evaluate(() => { const p = window.__dockH_.RUN.p, o = { buste: 9, mains: 9, pied: 9, bassin: 9 }; for (let i = 0; i <= 40; i++) { const k = i/40, ph = 3*k**1.45, d = Math.min(1, k/0.42), by = 0.95 - 1.2*d; window.__runPose('jump', k, ph, -0.38*(1 - d), by, -0.15*(1 - k)); o.buste = Math.min(o.buste, (p.neck.y - p.pel.y)/p.neck.distanceTo(p.pel)); if (k > 0.35) o.mains = Math.min(o.mains, p.hL.y - by, p.hR.y - by); if (k < 0.45) o.pied = Math.min(o.pied, p.fR.y); o.bassin = Math.min(o.bassin, p.pel.y - by); } window.__runPose('run', 0, 0); return o; });
+  assert(r.buste > 0.8 && r.mains > 0.4 && r.pied > 0.05, 'saut à quatre pattes ou pied dans le plateau ' + JSON.stringify(r)); await ctx.close(); });
+
 /* signalé par Paul le 28/12 : la RSX 1400 G2 n'avait pas la bonne forme. Les contours viennent maintenant des vues de dessus des fabricants */
 test('ailes : envergure, surface et contour de chacune, et formes relevées sur les vraies', async () => {
   const ctx = await newCtx('formes'), page = await ctx.newPage(); await page.goto(SITE + '/index.html', { waitUntil: 'load' }); await page.waitForFunction(() => window.FOIL_WINGS);
@@ -856,6 +862,14 @@ test('rider : départ de l\'échelle Piouz accroupi, mains sur la planche, puis 
     const f = () => { if (!t.takeoff) { const R = window.__RID, w = o => R.g.worldToLocal(o.getWorldPosition(o.position.clone())); R.g.updateMatrixWorld(true); L.push([p.neck.y, Math.max(p.hL.y, p.hR.y), Math.min(...[R.lL, R.lR].map(j => { const h = w(j.a), g = w(j.b), f = w(j.e); return g.x - (h.x + f.x) / 2; }))]); } if (++n > 400) return ko(new Error('pas de décollage')); if (L.length < 30) return requestAnimationFrame(f); ok({ cou0: L[1][0], mains0: L[1][1], cou1: L[29][0], mains1: L[29][1], genou: Math.min(...L.map(q => q[2])), v: t.v }); }; requestAnimationFrame(f); }));
   assert(r.cou0 < 0.95 && r.mains0 < 0.23, 'il devrait être accroupi, mains sur la planche : ' + JSON.stringify(r)); assert(r.genou > 0, 'un genou plie du mauvais côté pendant le relevé : ' + JSON.stringify(r)); assert(r.cou1 > 1.25 && r.mains1 > 0.5 && r.v > 0, 'il devrait se relever : ' + JSON.stringify(r));
   await done(ctx, page);
+});
+
+test('après le décollage : le message dit que les pumps ne fatiguent pas, c\'est vrai, et il tient sur un téléphone', async () => {
+  const MOT = { fr: /fatigue pas/, en: /no energy/, es: /no cansa/, it: /non stanca/, de: /keine Kraft/ };
+  for (const lang of Object.keys(MOT)) { const ctx = await newCtx('energie-' + lang, { width: 390, height: 780 }), page = await ctx.newPage(); await open(page, { lang, mode: 'carve' });
+    await page.evaluate(() => document.getElementById('test').click()); await page.waitForFunction(() => window.__dockTest(), null, { timeout: 20000 });
+    const r = await page.evaluate(() => { const t = window.__dockTest(); window.__dockFly(0, -60, 0.4); Object.assign(t, { manual: true, pumpUp: null, sta: 60, speedUp: { target: 99, el: 0 } }); return new Promise(ok => { let n = 0; const f = () => { if (++n < 4) return requestAnimationFrame(f); const e = document.getElementById('pcue'), b = e.getBoundingClientRect(); document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true })); ok({ txt: e.textContent, on: e.classList.contains('on'), g: b.left, d: innerWidth - b.right, sta: t.sta, pumps: t.pumps }); }; requestAnimationFrame(f); }); });
+    assert(r.on && MOT[lang].test(r.txt) && /km\/h/.test(r.txt), lang + ' : message absent ou pas clair : ' + JSON.stringify(r)); assert(r.g >= 0 && r.d >= 0, lang + ' : le message déborde : ' + JSON.stringify(r)); assert(r.pumps > 0 && r.sta >= 60, lang + ' : le pump a coûté de l\'énergie : ' + JSON.stringify(r)); await done(ctx, page); }
 });
 
 /* ---------- les autres pages du simulateur, dans chaque langue ---------- */

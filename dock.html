@@ -129,7 +129,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .pad button{border:0; border-radius:999px; padding:14px 22px; font-weight:900; font-size:1.2rem; cursor:pointer; background:rgba(11,18,34,.75); color:#fff; box-shadow:0 4px 0 rgba(0,0,0,.4);}
   .pad .pump{background:#0e7490; padding:14px 30px;} .pad .on{background:var(--amber); color:#0b1222;} .pad .pump.need{animation:pneed .5s ease-in-out infinite alternate; background:#ef4444;} .pad .steer.need{animation:pneed .32s ease-in-out infinite alternate; background:#f97316; color:#fff;} .tbar .pump{background:#0e7490;} .tbar .pump.need{animation:pneed .5s ease-in-out infinite alternate; background:#ef4444;}
   @keyframes pneed{from{transform:scale(1); box-shadow:0 0 0 0 rgba(239,68,68,.7);} to{transform:scale(1.14); box-shadow:0 0 0 10px rgba(239,68,68,0);}}
-  .pcue{position:fixed; z-index:6; left:50%; top:38%; transform:translate(-50%,-50%) scale(.6); font:900 2.6rem/1 inherit; font-family:inherit; font-style:italic; color:#fde68a; text-shadow:0 3px 0 #7c2d12, 0 0 24px rgba(239,68,68,.8); opacity:0; pointer-events:none; transition:opacity .2s, transform .2s;}
+  .pcue{position:fixed; z-index:6; left:50%; top:38%; width:max-content; max-width:min(92vw,900px); text-align:center; transform:translate(-50%,-50%) scale(.6); font:900 2.6rem/1 inherit; font-family:inherit; font-style:italic; color:#fde68a; text-shadow:0 3px 0 #7c2d12, 0 0 24px rgba(239,68,68,.8); opacity:0; pointer-events:none; transition:opacity .2s, transform .2s;}
   .pcue.on{opacity:1; transform:translate(-50%,-50%) scale(1); animation:pcue .5s ease-in-out infinite alternate;} @keyframes pcue{to{transform:translate(-50%,-50%) scale(1.12);}}
   .twhy{color:#fca5a5;}
   .prbar{position:relative; height:26px; border-radius:13px; background:rgba(255,255,255,.12); margin-top:6px;} #prz{position:absolute; top:0; bottom:0; background:rgba(34,197,94,.55); border-radius:13px;}
@@ -759,7 +759,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   var last = 0; document.addEventListener('touchend', function(e){ var n = Date.now(); if(n - last < 300 && !(e.target.closest && e.target.closest('button, a, input, select, [role=button]'))) e.preventDefault(); last = n; }, {passive: false});
   document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, {passive: false}); })();
 </script>
-<script src="dock-i18n.js?v=20261226b"></script>
+<script src="dock-i18n.js?v=20261229a"></script>
 <script src="ailes.js?v=20261229c"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -1607,7 +1607,7 @@ const GESTE = {dt: 560, sq: [[0, 0.5], [0.2, 0.95], [0.54, -0.5], [0.6, -0.5], [
   /* temps entre deux pumps du joueur : le geste prend son rythme */
   pump(gap){ if(gap < 1100) this.dt += (Math.max(400, Math.min(820, gap)) - this.dt)*0.6; else this.dt = 560; }};
 /* départ de l'échelle Piouz : accroupi, mains sur les bords de la planche (1), puis il se relève (0) */
-let SOL_S = 0; const SOL = {pel: [-0.26, 0.45, -0.1], neck: [0.12, 0.6, -0.36], hL: [0.2, 0.11, -0.55], hR: [0.2, 0.1, -0.12], eL: [0.3, 0.2, -1], eR: [0.6, 0.1, 0.8], look: [0.3, -0.35, -1], kL: [1, 0.1, -0.7], kR: [1, 0.1, 0.1]};
+let SOL_S = 0; const SOL = {pel: [-0.2, 0.46, -0.13], neck: [0.03, 0.89, -0.27], hL: [0.3, 0.62, -0.66], hR: [0.12, 0.72, 0.36], eL: [0.5, -0.6, -0.4], eR: [0.3, -0.7, 0.5], look: [0.25, -0.12, -1], kL: [1, 0.1, -0.7], kR: [1, 0.1, 0.1]};
 function solPose(p, k, x, y, z){ for(const n in SOL){ const o = n === 'pel' || n === 'neck' || n === 'hL' || n === 'hR', a = SOL[n]; p[n].lerp(HU.set(a[0] + (o ? x : 0), a[1] + (o ? y : 0), a[2] + (o ? z : 0)), k); } }
 /* 💪 bras nets, juste avant l'affichage. Coude : il plie seulement vers l'avant du corps, quelle que soit la direction du bras (jamais à l'envers quand le bras part derrière). Main et avant-bras : poussés hors des cuisses, des genoux, des tibias et du ventre */
 const BRV = Array.from({length: 20}, () => new THREE.Vector3()), BRQ = new THREE.Quaternion(), BRB = new THREE.Vector3(0, -1, 0);
@@ -1874,14 +1874,15 @@ function runnerPose(mode, k, ph, bx, by, bz){ const p = RUN.p; k = k || 0; ph = 
     p.pel.set(-0.02, 0.9 - 0.05*mv + 0.035*mv*Math.abs(sL), 0); p.neck.set(-0.07, p.pel.y + 0.5, -0.1 - 0.14*mv); p.face.set(-0.35, 0, -1); p.look.set(-0.1, -0.08, -1);
     p.fL.set(-0.1, 0.075 + lift*Math.max(0, cL), -S*sL); p.fR.set(0.1, 0.075 + lift*Math.max(0, -cL), S*sL); p.toeL.set(0, -0.5*mv*Math.max(0, cL), -1); p.toeR.set(0, -0.5*mv*Math.max(0, -cL), -1); p.kL.set(0, 0, -1); p.kR.set(0, 0, -1);
     p.gk = 1; const bb = RB.y + 0.012*mv*Math.sin(ph*2); p.hL.set(RB.x + GRIP.xL, bb + GRIP.yL + 0.006*mv*sL, RB.z + GRIP.zL); p.hR.set(RB.x + GRIP.r(), bb + GRIP.yR + 0.004*mv*sL, RB.z + GRIP.zR); p.eL.set(-0.6, -0.4, 1); p.eR.set(0.7, -0.5, 0.5); }
-  /* départ de l'échelle Piouz (vidéo de référence) : il pose la planche à l'eau devant lui en gardant les mains sur les bords, monte le pied avant, pousse sur l'échelle avec le pied arrière, et finit accroupi. ph : recul du bord de l'échelle */
-  else if(mode === 'jump'){ const b = sstep(k/0.4), fa = sstep((k - 0.06)/0.36), ra = sstep((k - 0.46)/0.48), dz = Math.min(0.62, ph + 0.12), L = 1 - b;
-    p.pel.set(-0.02, 0.86, 0); p.neck.set(-0.07, 1.34, -0.24); p.face.set(lerp(-0.35, 1, b), 0, lerp(-1, -0.8, b)); p.look.set(0, -0.2, -1); p.kL.set(b, 0, -1); p.kR.set(b, 0, -1);
-    p.hL.set(bx + GRIP.xL, by + GRIP.yL, bz + GRIP.zL); p.hR.set(bx + GRIP.r(), by + GRIP.yR, bz + GRIP.zR); p.eL.set(-0.6, -0.4, 1); p.eR.set(0.7, -0.5, 0.5); solPose(p, b, bx, by, bz);
-    p.pel.y += 0.16*b*(1 - ra); p.pel.z += 0.2*b*(1 - ra); p.neck.y += 0.08*b*(1 - ra);
-    p.fL.set(lerp(-0.1, bx, fa), lerp(0.075, by + 0.111, fa) + 0.2*Math.sin(Math.PI*fa), lerp(Math.min(0.3, ph - 0.05), bz + FOOT_F, fa));
-    p.fR.set(lerp(0.1, bx, ra), lerp(0.075, by + 0.111, ra) + 0.16*Math.sin(Math.PI*ra), lerp(dz, bz + FOOT_B, ra));
-    p.toeL.set(fa, -0.3*L, -1 + 0.4*fa); p.toeR.set(ra, -0.7*b*(1 - ra), -1 + 1.08*ra); p.gk = L; }
+  /* départ de l'échelle Piouz (retour Paul : « on dirait Gollum ») : il lâche la planche sur l'eau, pousse sur le plateau avec le pied arrière, saute buste relevé, genoux groupés, et se reçoit accroupi, bras écartés.
+     ph : recul du point d'appel ; le pied arrière reste sur le plateau tant qu'il pousse, puis passe par-dessus le bord */
+  else if(mode === 'jump'){ const dy = runner.visible ? deckY(runner.position.z + ph) - runner.position.y : 0, l = sstep(k/0.26), b = sstep((k - 0.2)/0.72), fa = sstep((k - 0.08)/0.56), ra = sstep((k - 0.24)/0.5), vol = Math.sin(Math.PI*sstep((k - 0.1)/0.8));
+    p.pel.set(-0.02, 0.86 - 0.1*Math.sin(Math.PI*sstep(k/0.2)), 0.1*l); p.neck.set(-0.07, p.pel.y + 0.485, -0.17 + 0.05*l); p.face.set(lerp(-0.35, 1, b), 0, lerp(-1, -0.8, b)); p.look.set(-0.05, -0.32, -1); p.kL.set(b, 0.15, -1); p.kR.set(b, 0.1, -1);
+    p.hL.set(lerp(bx + GRIP.xL, -0.5, l), lerp(by + GRIP.yL, 0.98, l), lerp(bz + GRIP.zL, -0.3, l)); p.hR.set(lerp(bx + GRIP.r(), 0.42, l), lerp(by + GRIP.yR, 1.02, l), lerp(bz + GRIP.zR, 0.02, l)); p.eL.set(-0.6, -0.4, 1); p.eR.set(0.7, -0.5, 0.5); solPose(p, b, bx, by, bz);
+    p.pel.y += 0.1*vol; p.neck.y += 0.1*vol; p.hL.y += 0.16*vol; p.hR.y += 0.2*vol;
+    p.fL.set(lerp(-0.1, bx, fa), lerp(0.075 + dy, by + 0.111, fa) + 0.24*Math.sin(Math.PI*fa), lerp(ph - 0.05, bz + FOOT_F, fa));
+    p.fR.set(lerp(0.1, bx, ra), lerp(0.075 + dy, by + 0.111, ra) + 0.3*Math.sin(Math.PI*ra), lerp(Math.min(0.5, ph + 0.06), bz + FOOT_B, ra));
+    p.toeL.set(fa, 0, -1 + 0.4*fa); p.toeR.set(ra, -0.75*sstep(k/0.24)*(1 - ra), -1 + 1.08*ra); p.gk = 1 - sstep(k/0.14); }
   else if(mode === 'plouf'){ const a = ph*3;
     p.pel.set(0, 0.9, 0); p.neck.set(0.04*Math.sin(a), 1.4, 0.06); p.face.set(0, 0, -1); p.look.set(0, 0.3, -1);
     p.fL.set(-0.14, 0.2 + 0.18*Math.sin(a), -0.25*Math.cos(a)); p.fR.set(0.14, 0.2 - 0.18*Math.sin(a), 0.25*Math.cos(a)); p.toeL.set(0, -0.4, -1); p.toeR.set(0, -0.4, -1); p.kL.set(0, 0, -1); p.kR.set(0, 0, -1);
