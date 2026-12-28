@@ -73,10 +73,10 @@ function plan(b, S, {n = 2, q = 0.5, tip = 0, sw = 0.74, curl = 0, cp = 4, lead 
   const c0 = 2*S/(b*I), z0 = -lead*c0, c = e => c0*f(Math.min(1, Math.abs(e))), le = e => z0 + c0*(sw*(1 - f(Math.min(1, Math.abs(e)))) + curl*Math.abs(e)**cp);
   let z1 = z0; for(let i = 0; i <= NS; i++) z1 = Math.max(z1, le(E(i)) + c(E(i))); z1 += 0.02*c0; return {c0, z0, z1, D: z1 - z0, c, le, y: (e, k) => le(e) + k*c(e) - (z0 + z1)/2}; }
 /* aile : vrai profil, bouts fins qui tombent un peu */
-function wingGeo(b, S, {t = 0.13, m = 0.025, drop = 0.03, bumps = null, ...sh} = {}){
+function wingGeo(b, S, {t = 0.13, m = 0.025, drop = 0.03, bumps = null, lite = false, ...sh} = {}){
   /* bosses du bord d'attaque : vagues douces (AFS) ou dents pointues (Horue) ; at = 1re bosse, per = écart, en demi-envergure ; moyenne nulle, donc même surface. Le centre reste lisse */
   const bump = e => { const a = Math.abs(e); if(!bumps || a < bumps.at/2 || a > 0.87) return 0; const w = Math.cos((a - bumps.at)/bumps.per*2*Math.PI); return (bumps.sharp ? (0.5 + 0.5*w)**6 - 0.2256 : w)*Math.min(1, (a - bumps.at/2)/0.03, (0.87 - a)/0.35); };
-  const NS = bumps ? 144 : 48, NC = 14, pl = plan(b, S, sh, NS), {c0, z0, z1} = pl, pos = [], uv = [], idx = [], pairs = [], row = NC + 1;
+  const NS = lite ? 14 : bumps ? 144 : 48, NC = lite ? 4 : 14, pl = plan(b, S, sh, NS), {c0, z0, z1} = pl, pos = [], uv = [], idx = [], pairs = [], row = NC + 1;
   for(const up of [1, -1]){ const o = pos.length/3;
     for(let i = 0; i <= NS; i++){ const e = -Math.cos(i/NS*Math.PI), c = pl.c(e), le = pl.le(e), y0 = -drop*b*Math.abs(e)**2.4, tt = t*(1 - 0.3*e*e), bp = bump(e);
       for(let j = 0; j <= NC; j++){ const k = (1 - Math.cos(j/NC*Math.PI))/2, z = le + k*c - bp*(bumps ? bumps.amp : 0)*c0*(1 - k)**2; pos.push(e*b/2, y0 + c*(camber(k, m) + up*thick(k, tt)*(1 + 0.22*bp*(1 - k)**2)), z); uv.push(0.5 + up*e/2, (up > 0 ? 1 : 0.5) - (z - z0)/(z1 - z0)/2); } }
@@ -350,6 +350,10 @@ function paintWing(k, br, kit, name, b, pl, o){ const W = k.width, H = k.height/
   const X = e => e*b/2, w = {...pl, o, b, nm: name, fam, size, X, slope: e => Math.atan2(pl.le(e + 0.02) - pl.le(e - 0.02), 0.04*b/2)};
   for(const i of [0, 1]) face(k, 0, i*H, W, H, b, pl.D, x => { w.T = (s, e, q, h, max, col, rot = 0, it = true) => s && text(x, s, X(e), pl.y(e, q), h, max, col, rot, it);
     if(DECO[br.k]) DECO[br.k](x, w); else { w.T(name.toUpperCase(), 0.54, 0.5, pl.D*0.2, b*0.2, '#eef1f4'); w.T(br.n.toUpperCase(), -0.54, 0.5, pl.D*0.2, b*0.2, kit.a); } }); }
+
+/* ---------- pages du site (foil3d.js) : une aile seule, avec sa vraie déco, ou sa forme allégée (le banc d'ailes de l'accueil) ---------- */
+export const wingShape = (br, name, b, S, lite) => wingGeo(b/100, S/1e4, {...wingOf(br.k, name), lite});
+export function wingPaint(geo, br, name, b, w = 2048){ const t = new THREE.CanvasTexture(canvas(w, w/4)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; paintWing(t.image, br, kitOf(br), name, b/100, geo.userData, wingOf(br.k, name)); return t; }
 
 /* ---------- montage ---------- */
 export function makeGear({foil, dz = -0.2, mob = false}){

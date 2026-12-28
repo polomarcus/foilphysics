@@ -18,8 +18,8 @@ window.seoLang = function(l){ var M_L = function(x){ return ['en','es','it'].ind
   if(!c){ c = document.createElement('link'); c.rel = 'canonical'; document.head.appendChild(c); }   // canonique posée par le script (jamais en dur) : toujours celle de la langue de l'adresse
   if(d) d.setAttribute('content', M.d); c.setAttribute('href', M.u); };
 seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   // dès le chargement, d'après /en/… ou ?lang=</script>
-<script src="../lang/xl.js?v=20261212b"></script>
-<script src="../lang/it.js?v=20261212a"></script><script>if(XL.data.it) XL.use('it');</script>
+<script src="../lang/xl.js?v=20261228a"></script>
+<script src="../lang/it.js?v=20261228a"></script><script>if(XL.data.it) XL.use('it');</script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Velocità nel pump foil: cosa rende veloce un foil?">
 <meta property="og:description" content="Simulatore di velocità per pump foil: superficie, profilo, stabilizzatore, apertura alare, straps e i tuoi watt di sprint. Calibrato su gare reali (30-38 km/h).">
@@ -38,8 +38,8 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f172a'/><rect x='9' y='33' width='82' height='13' rx='6.5' fill='%23f59e0b'/><path d='M40 54 L58 68 L40 82 M58 54 L76 68 L58 82' fill='none' stroke='%23f43f5e' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <style>
   :root{
-    --bg:#0f172a; --panel:#1e293b; --panel-2:#16213a; --line:#334155;
-    --txt:#e2e8f0; --muted:#94a3b8; --dim:#8796ab; --sky:#38bdf8;
+    --bg:#03123f; --panel:#071d5c; --panel-2:#0a2468; --line:#2a4ba6;
+    --txt:#eef6ff; --muted:#b3c8f2; --dim:#a5bdf0; --sky:#38bdf8;
   }
   *{margin:0; padding:0; box-sizing:border-box;}
   body{background:var(--bg); color:var(--txt); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; line-height:1.5; overflow-x:hidden;}
@@ -51,9 +51,9 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
 
   .topbar{position:fixed; top:0; left:0; right:0; z-index:50; display:flex; gap:8px; flex-wrap:wrap;
     justify-content:space-between; padding:8px 12px;
-    background:linear-gradient(180deg, rgba(15,23,42,.96), rgba(15,23,42,.82));
+    background:linear-gradient(180deg, rgba(3,18,63,.96), rgba(3,18,63,.82));
     -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
-    border-bottom:1px solid rgba(51,65,85,.4);}
+    border-bottom:1px solid rgba(47,83,181,.4);}
   .topbar a, .topbar button{background:var(--panel); border:1px solid var(--line); color:var(--txt);
     border-radius:999px; padding:6px 12px; font-size:.78rem; font-weight:700; text-decoration:none; cursor:pointer;}
   .topbar a:hover, .topbar button:hover{border-color:var(--sky); color:var(--sky);}
@@ -86,8 +86,8 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   header{text-align:center; padding:24px 0 8px;}
   .h1a{display:block; font-size:clamp(2rem,6vw,2.8rem); font-weight:900; letter-spacing:-.03em; line-height:1.05;}
   .h1a .hi{background:linear-gradient(100deg,#fcd34d,#f59e0b 55%,#d97706); -webkit-background-clip:text; background-clip:text; color:transparent;}
-  .h1b{display:block; font-size:1.2rem; font-weight:800; color:#cbd5e1; letter-spacing:.12em; text-transform:uppercase; margin-top:6px;}
-  .hsub{font-size:1.05rem; color:#cbd5e1; max-width:640px; margin:14px auto 0;}
+  .h1b{display:block; font-size:1.2rem; font-weight:800; color:#d6e4ff; letter-spacing:.12em; text-transform:uppercase; margin-top:6px;}
+  .hsub{font-size:1.05rem; color:#d6e4ff; max-width:640px; margin:14px auto 0;}
   .hsub b{color:var(--sky);}
 
   .tldr{text-align:center; margin:34px 0 44px;}
@@ -98,11 +98,11 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   .tl-c{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px 14px;}
   .tl-c > b{display:block; font-size:1rem; font-weight:900; color:var(--txt); margin:2px 0 4px;}
   .tl-e{font-size:1.4rem;}
-  .tl-c p{margin:0; font-size:.86rem; color:#cbd5e1; line-height:1.45;} .tl-c p b{color:#f59e0b;}
+  .tl-c p{margin:0; font-size:.86rem; color:#d6e4ff; line-height:1.45;} .tl-c p b{color:#f59e0b;}
   .tl-c small{display:block; margin-top:6px; font-size:.72rem; color:var(--dim);}
   .tl-go{display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:18px;}
   .tl-go a{text-decoration:none; font-weight:800; font-size:.9rem; padding:9px 18px; border-radius:999px; border:1.5px solid #f59e0b; color:#f59e0b;}
-  .tl-go a:first-child{background:#f59e0b; color:#0f172a;}
+  .tl-go a:first-child{background:#f59e0b; color:#03123f;}
   .tl-go a:hover{filter:brightness(1.1);}
 
   .disclaimer{color:#fcd34d; text-align:center; font-size:.78rem; margin:0 auto 34px; max-width:680px;}
@@ -164,7 +164,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   @keyframes vmFade{from{opacity:1}to{opacity:.15}}
   /* course à bouées pleine largeur (JS) */
   .sim-learn{max-width:680px; margin:0 auto 20px; background:rgba(56,189,248,.09); border:1px solid rgba(56,189,248,.28);
-    border-radius:10px; padding:10px 14px; font-size:.86rem; color:#cbd5e1; text-align:center; line-height:1.5;}
+    border-radius:10px; padding:10px 14px; font-size:.86rem; color:#d6e4ff; text-align:center; line-height:1.5;}
   .sim-learn b{color:var(--txt);}
   .race-full{width:100vw; margin-left:calc(50% - 50vw); margin-right:calc(50% - 50vw);
     padding:22px 16px 34px; margin-top:14px; text-align:center; background:var(--panel-2); border-block:1px solid var(--line);}
@@ -203,25 +203,25 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   .rf-combo-grid>div>b{display:block; font-size:.94rem; margin:2px 0;}
   .rf-combo-grid p{margin:0; font-size:.82rem; color:var(--muted); line-height:1.45;}
   .rf-combo-grid p b{color:var(--txt);}
-  .rf-combo-note{margin-top:14px; padding-top:12px; border-top:1px solid var(--line); font-size:.86rem; color:#cbd5e1; line-height:1.5;}
+  .rf-combo-note{margin-top:14px; padding-top:12px; border-top:1px solid var(--line); font-size:.86rem; color:#d6e4ff; line-height:1.5;}
   .rf-combo-note b{color:var(--txt);}
   .note-fig{background:var(--panel-2); border-radius:10px; margin-top:6px; padding:10px 12px;}
   .note-fig svg{display:block; width:100%; max-width:400px; margin:0 auto;}
   .note-fig canvas.fig-cv{display:block; width:100%; max-width:440px; margin:0 auto; aspect-ratio:360/176;}
   .nf-caps{display:flex; justify-content:center; gap:10px 22px; margin-top:8px; font-size:.78rem;
-    color:#cbd5e1; text-align:center; flex-wrap:wrap;}
+    color:#d6e4ff; text-align:center; flex-wrap:wrap;}
   .nf-caps b{color:var(--txt);}
 
   .bk{max-width:640px; margin:20px auto 0;}
   .bk-cat{font-size:.74rem; color:var(--muted); margin:10px 0 3px; font-weight:700; text-transform:uppercase; letter-spacing:.04em;}
   .bk-stack{display:flex; height:22px; border-radius:7px; overflow:hidden; margin:6px 0 12px; background:var(--panel-2);}
-  .bk-stack .seg{display:block; height:100%; font-size:.68rem; font-weight:800; color:#0f172a; text-align:center;
+  .bk-stack .seg{display:block; height:100%; font-size:.68rem; font-weight:800; color:#03123f; text-align:center;
     line-height:22px; overflow:hidden; white-space:nowrap; transition:width .6s cubic-bezier(.22,1,.36,1);}
   .bk-air-row{text-align:center; margin-top:9px;}
   .bk-air{display:inline-block; padding:3px 12px; border-radius:999px; font-size:.8rem; font-weight:800;
     color:#fcd34d; background:rgba(245,158,11,.13); border:1px solid rgba(245,158,11,.45);}
   .bkr{display:grid; grid-template-columns:auto 1fr 100px; gap:8px; align-items:center; margin:3px 0;}
-  .bkr .lab{font-size:.8rem; color:#cbd5e1; min-width:150px;}
+  .bkr .lab{font-size:.8rem; color:#d6e4ff; min-width:150px;}
   .bkr .trk{height:15px; background:var(--panel-2); border-radius:5px; overflow:hidden; display:block;}
   .bkr .fil{display:block; height:100%; border-radius:5px; transition:width .6s cubic-bezier(.22,1,.36,1);}
   .bkr .v{font-size:.8rem; font-weight:800; text-align:right; font-variant-numeric:tabular-nums;}
@@ -252,7 +252,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   .card.wide{grid-column:1/-1;}
   .card .k{font-weight:800; margin-bottom:6px; text-align:center;}
   .card .big{font-size:1.5rem; font-weight:800; text-align:center; margin:4px 0 8px; letter-spacing:-.02em;}
-  .card p{font-size:.87rem; color:#cbd5e1; line-height:1.55;}
+  .card p{font-size:.87rem; color:#d6e4ff; line-height:1.55;}
   .ok .big{color:#86efac;} .no .big{color:#fca5a5;} .meh .big{color:var(--sky);} .you .big{color:#f59e0b;}
   .apply{background:var(--sky); color:#04121f; border:none; border-radius:9px; padding:9px 16px;
     font-weight:800; cursor:pointer; font-size:.85rem;}
@@ -278,7 +278,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   .wc-btns button:hover{border-color:var(--wc-acc, #38bdf8); color:var(--wc-acc, #38bdf8);}
   .wc-tbl{width:100%; border-collapse:collapse; font-size:.76rem; margin-top:4px; font-variant-numeric:tabular-nums;}
   .wc-tbl th{color:var(--muted); font-weight:700; padding:4px 6px; border-bottom:1px solid var(--line);}
-  .wc-tbl td{padding:4px 6px; color:#cbd5e1; border-bottom:1px solid rgba(51,65,85,.5);}
+  .wc-tbl td{padding:4px 6px; color:#d6e4ff; border-bottom:1px solid rgba(47,83,181,.5);}
   .wc-tbl tr.on td{color:var(--txt); font-weight:800; background:rgba(148,163,184,.08);}
   .wc-note{font-size:.72rem; color:var(--muted); margin-top:8px; line-height:1.45;}
   .wc-tblw{overflow-x:auto; -webkit-overflow-scrolling:touch;}
@@ -311,13 +311,13 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   @keyframes wasIn{from{opacity:0; transform:translateY(-3px);} to{opacity:1; transform:none;}}
   .atl-brands{display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin:4px 0 10px;}
   .atl-brands button{display:inline-flex; align-items:center; gap:6px; background:var(--panel-2); border:1px solid var(--line); color:var(--muted); border-radius:999px; padding:5px 12px; font:inherit; font-size:.8rem; font-weight:700; cursor:pointer;}
-  .atl-brands button i{width:10px; height:10px; border-radius:50%; border:1.5px solid #0f172a; opacity:.35;}
+  .atl-brands button i{width:10px; height:10px; border-radius:50%; border:1.5px solid #03123f; opacity:.35;}
   .atl-brands button.on{color:var(--txt); border-color:#64748b;} .atl-brands button.on i{opacity:1;}
   .fhint{display:block; margin-top:4px; font-size:.72rem; line-height:1.4; color:var(--muted);}
   .atl-fam{display:flex; flex-wrap:wrap; justify-content:center; gap:4px 14px; font-size:.78rem; font-weight:700; color:var(--txt); margin:0 0 8px;}
-  .atl-fam i{display:inline-block; width:10px; height:10px; border-radius:50%; border:1.5px solid #0f172a; margin-right:5px; vertical-align:-1px;}
+  .atl-fam i{display:inline-block; width:10px; height:10px; border-radius:50%; border:1.5px solid #03123f; margin-right:5px; vertical-align:-1px;}
   .atl-info{max-width:900px; margin:0 auto 12px;} .atl-info:empty{display:none;}
-  .rring{display:inline-block; width:11px; height:11px; border-radius:50%; border:2.5px solid; margin-right:6px; vertical-align:-1px; box-shadow:0 0 0 1.5px #0f172a;}
+  .rring{display:inline-block; width:11px; height:11px; border-radius:50%; border:2.5px solid; margin-right:6px; vertical-align:-1px; box-shadow:0 0 0 1.5px #03123f;}
   .atl-fam .rleg{display:inline-flex; flex-wrap:wrap; gap:4px 12px; padding-left:12px; border-left:1px solid var(--line);} .atl-fam .rleg i{background:none!important; border-radius:50%!important; border-width:2.5px!important; width:11px; height:11px;}
   .tt-rec{font-weight:900; font-size:.74rem; text-transform:uppercase; letter-spacing:.04em; margin-bottom:3px;}
   .atl-reco{display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:14px;}
@@ -325,8 +325,8 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   .atl-reco .rc-card{display:flex; flex-direction:column; gap:6px; background:var(--panel); border:2px solid var(--line); border-radius:14px; padding:12px 14px;}
   .atl-reco .rk{font-size:.74rem; font-weight:900; text-transform:uppercase; letter-spacing:.05em;}
   .atl-reco .rn{color:var(--txt); font-weight:900; font-size:1.35rem; line-height:1.15;}
-  .atl-reco .rw{color:#cbd5e1; font-size:.85rem; line-height:1.35;}
-  .atl-reco .rd{display:flex; flex-wrap:wrap; gap:4px; font-size:.76rem; color:#cbd5e1;} .atl-reco .rd > span{background:rgba(148,163,184,.12); border-radius:999px; padding:2px 8px;}
+  .atl-reco .rw{color:#d6e4ff; font-size:.85rem; line-height:1.35;}
+  .atl-reco .rd{display:flex; flex-wrap:wrap; gap:4px; font-size:.76rem; color:#d6e4ff;} .atl-reco .rd > span{background:rgba(148,163,184,.12); border-radius:999px; padding:2px 8px;}
   .atl-reco button{margin-top:auto; align-self:flex-start; background:transparent; border:1.5px solid currentColor; border-radius:999px; padding:5px 14px; font:inherit; font-size:.82rem; font-weight:800; cursor:pointer;}
   .atl-reco button:disabled, .atl-cmp button:disabled{opacity:.35; cursor:default;}
   .atl-bhint{flex-basis:100%; text-align:center; font-size:.76rem; color:var(--muted); margin:-4px 0 10px;}
@@ -336,17 +336,17 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   .atl-cmp tr:first-child th{font-size:.95rem;} .atl-cmp th i{display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px;}
   .atl-cmp td{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 10px; vertical-align:top; min-width:130px;}
   .atl-cmp td > b{display:block; font-size:1.05rem; font-weight:900; color:var(--txt); margin-bottom:4px;}
-  .atl-cmp .rd{display:flex; flex-wrap:wrap; gap:3px; font-size:.72rem; color:#cbd5e1; margin-bottom:6px;} .atl-cmp .rd > span{background:rgba(148,163,184,.12); border-radius:999px; padding:1px 7px;}
+  .atl-cmp .rd{display:flex; flex-wrap:wrap; gap:3px; font-size:.72rem; color:#d6e4ff; margin-bottom:6px;} .atl-cmp .rd > span{background:rgba(148,163,184,.12); border-radius:999px; padding:1px 7px;}
   .atl-cmp button{background:transparent; border:1px solid #f59e0b; color:#f59e0b; border-radius:999px; padding:3px 10px; font:inherit; font-size:.74rem; font-weight:800; cursor:pointer;}
   @media(max-width:560px){ .atl-cmp td > b{font-size:.95rem;} .atl-cmp th:first-child{position:sticky; left:0; z-index:1; background:var(--bg); white-space:normal; min-width:80px; max-width:88px;} .atl-cmp td{min-width:104px; padding:8px;} .atl-cmp{border-spacing:4px;} }
-  td.cmp-none{color:var(--muted); text-align:center; vertical-align:middle;} td.cmp-rng{font-size:.74rem; color:#cbd5e1; line-height:1.4;}
+  td.cmp-none{color:var(--muted); text-align:center; vertical-align:middle;} td.cmp-rng{font-size:.74rem; color:#d6e4ff; line-height:1.4;}
   .atl-box{position:relative; max-width:900px; margin:0 auto; background:var(--panel-2); border-radius:12px; padding:8px;}
   .pw-box{max-width:900px; margin:12px auto 4px;} .pw-box:empty{display:none;} .pw-box h4{font-size:.95rem; font-weight:900; text-align:center;} .pw-box h4 small{display:block; font-size:.76rem; font-weight:600; color:var(--muted);}
   .pw-box svg{display:block; width:100%; height:auto;} .pw-box .tl{fill:var(--muted); font-size:11px;} .pw-box .tt{fill:var(--txt); font-size:11.5px; font-weight:700;}
   .eco-box{max-width:900px; margin:10px auto 6px;} .eco-box:empty{display:none;}
   .eco-box h4{font-size:.95rem; font-weight:900; text-align:center; margin-bottom:6px;} .eco-box h4 small{display:block; font-size:.76rem; font-weight:600; color:var(--muted);}
   .eco-g{display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:8px;}
-  .eco-g div{background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--c); border-radius:10px; padding:8px 10px; font-size:.8rem; color:#cbd5e1;}
+  .eco-g div{background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--c); border-radius:10px; padding:8px 10px; font-size:.8rem; color:#d6e4ff;}
   .eco-g b{color:var(--txt); font-size:.9rem;} .eco-g i{font-style:normal; color:var(--muted);}
   #atl-cv{display:block; width:100%; cursor:crosshair; touch-action:pan-x pan-y;}   /* pan-x/y : le doigt fait défiler, la pince à 2 doigts zoome la carte (pas la page) */
   /* 🔍 zoom : la carte est redessinée plus grande dans ce cadre, qui défile au doigt (ou à la souris, en glissant) */
@@ -363,9 +363,9 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   .atl-pins:empty{display:none;}
   .pin-bar{grid-column:1 / -1; display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:.8rem; color:var(--muted);}
   .pin-bar button{flex:none; white-space:nowrap; background:transparent; border:1px solid var(--line); color:var(--txt); border-radius:999px; padding:6px 12px; font:inherit; font-size:.78rem; font-weight:700; cursor:pointer;}
-  .pin-card{position:relative; background:var(--panel); border:1.5px solid var(--line); border-radius:12px; padding:10px 30px 10px 12px; font-size:.8rem; line-height:1.5; color:#cbd5e1; min-width:0; overflow-wrap:anywhere;}
+  .pin-card{position:relative; background:var(--panel); border:1.5px solid var(--line); border-radius:12px; padding:10px 30px 10px 12px; font-size:.8rem; line-height:1.5; color:#d6e4ff; min-width:0; overflow-wrap:anywhere;}
   .pin-card b{color:var(--txt);} .pin-card .tt-h{font-weight:900; color:var(--txt); font-size:.95rem; line-height:1.25; margin:0 0 3px;} .pin-card .tt-rec{font-size:.68rem;}
-  .pin-n{display:inline-block; margin-right:6px; vertical-align:2px; width:20px; height:20px; border-radius:50%; background:#fff; color:#0f172a; font-size:.72rem; font-weight:900; line-height:20px; text-align:center; box-shadow:0 0 0 2px #0f172a;}
+  .pin-n{display:inline-block; margin-right:6px; vertical-align:2px; width:20px; height:20px; border-radius:50%; background:#fff; color:#03123f; font-size:.72rem; font-weight:900; line-height:20px; text-align:center; box-shadow:0 0 0 2px #03123f;}
   .pin-x{position:absolute; top:0; right:0; width:38px; height:38px; border:0; background:none; color:var(--muted); font-size:1.35rem; line-height:1; cursor:pointer;}
   .pin-x:hover{color:var(--txt);}
   .wl{color:inherit; text-decoration:underline; text-decoration-color:#93c5fd; text-decoration-thickness:2px; text-underline-offset:3px;}
@@ -377,7 +377,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   .atl-lay:empty{display:none;}
   .atl-lay button{background:transparent; border:1px dashed var(--line); color:var(--muted); border-radius:999px; padding:5px 9px; font:inherit; font-size:.74rem; font-weight:700; cursor:pointer;}
   .atl-lay button.on{border-style:solid; border-color:#64748b; color:var(--txt); background:rgba(148,163,184,.12);}
-  .atl-choose{position:absolute; z-index:6; background:rgba(15,23,42,.98); border:1px solid #64748b; border-radius:12px; padding:4px; min-width:190px; max-width:min(280px, calc(100% - 8px)); box-shadow:0 8px 24px rgba(0,0,0,.5);}
+  .atl-choose{position:absolute; z-index:6; background:rgba(3,18,63,.98); border:1px solid #64748b; border-radius:12px; padding:4px; min-width:190px; max-width:min(280px, calc(100% - 8px)); box-shadow:0 8px 24px rgba(0,0,0,.5);}
   .atl-choose[hidden]{display:none;}
   .atl-choose .ac-h{display:flex; justify-content:space-between; align-items:center; padding:2px 2px 2px 8px; font-size:.74rem; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.04em;}
   .atl-choose .ac-h button{width:34px; height:34px; border:0; background:none; color:var(--muted); font-size:1.25rem; cursor:pointer;}
@@ -385,7 +385,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   .atl-choose .ac-l{max-height:min(50vh, 380px); overflow-y:auto; overscroll-behavior:contain;}
   .atl-choose .ac-l > button.on{cursor:default; background:rgba(148,163,184,.1);} .atl-choose .ac-l > button.on b{color:var(--muted);}
   .atl-choose .ac-l > button em{font-style:normal; font-weight:900; color:#4ade80; width:9px; flex:none;}
-  .atl-choose > button, .atl-choose .ac-l > button{display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; width:100%; min-height:42px; text-align:left; background:transparent; border:0; border-top:1px solid var(--line); color:#cbd5e1; padding:8px; font:inherit; font-size:.82rem; cursor:pointer;}
+  .atl-choose > button, .atl-choose .ac-l > button{display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; width:100%; min-height:42px; text-align:left; background:transparent; border:0; border-top:1px solid var(--line); color:#d6e4ff; padding:8px; font:inherit; font-size:.82rem; cursor:pointer;}
   .atl-choose .ac-l > button:not(.on):hover, .atl-choose > button:hover{background:rgba(148,163,184,.12);} .atl-choose .ac-l > button b{color:var(--txt);} .atl-choose .ac-l > button span{color:var(--muted); font-size:.74rem;}
   .atl-choose .ac-l > button i{width:9px; height:9px; border-radius:50%; flex:none; align-self:center;}
   /* ⛶ plein écran (classe CSS : l'API plein écran n'existe pas sur iPhone) */
@@ -417,7 +417,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   .atl-box.full .atl-pins{flex:none; display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px 8px; overflow:visible; max-height:none; margin:8px 0 0; padding:10px 2px 2px 4px;}
   html.atl-full-on, html.atl-full-on body{overflow:hidden;}
   /* 🧍 réglages résumés, collés sous la barre du haut pendant qu'on lit la carte */
-  .atl-sticky{position:fixed; left:0; right:0; z-index:45; display:flex; justify-content:center; flex-wrap:nowrap; gap:6px; overflow-x:auto; scrollbar-width:none; padding:6px 10px; background:rgba(15,23,42,.94); border-bottom:1px solid var(--line); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);}
+  .atl-sticky{position:fixed; left:0; right:0; z-index:45; display:flex; justify-content:center; flex-wrap:nowrap; gap:6px; overflow-x:auto; scrollbar-width:none; padding:6px 10px; background:rgba(3,18,63,.94); border-bottom:1px solid var(--line); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);}
   .atl-sticky[hidden]{display:none;} .atl-sticky::-webkit-scrollbar{display:none;}
   .atl-sticky > *{flex:none;} .atl-sticky .rc b{min-width:0;}
   .mini-b{background:var(--panel); border:1px solid var(--line); color:var(--txt); border-radius:999px; padding:4px 10px; font:inherit; font-size:.78rem; font-weight:700; white-space:nowrap; cursor:pointer;}
@@ -440,7 +440,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   .atl-list{max-width:900px; margin:6px auto 12px; background:var(--panel-2); border:1px solid var(--line); border-radius:12px;}
   .atl-list summary{cursor:pointer; padding:11px 14px; font-weight:800; font-size:.86rem; color:var(--txt);}
   .atl-list ul{list-style:none; margin:0; padding:0 8px 8px; max-height:60vh; overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:6px;}
-  .atl-list li{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:.8rem; line-height:1.45; color:#cbd5e1;}
+  .atl-list li{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:.8rem; line-height:1.45; color:#d6e4ff;}
   .atl-list li b{display:block; color:var(--txt);} .atl-list li a{color:inherit; text-decoration:underline; text-decoration-color:#93c5fd; text-underline-offset:2px;} .atl-list li > span{display:block;}
   .vh{position:absolute !important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0;}   /* lu par les lecteurs d'écran, invisible */
   /* fiches en lignes alignées (comparaison) : chaque fiche = sous-grille → la ligne « Glisse » est à la même hauteur partout */
@@ -479,7 +479,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     .atl-box{max-width:min(900px, calc((100vh - 250px)*1.5 + 16px));}
     #atlas .rc-row{margin-bottom:4px;} #atlas .atl-brands{margin:2px 0 6px; gap:5px;} #atlas .atl-brands button{padding:3px 10px;}
   }
-  .win-tip{position:absolute; pointer-events:none; background:rgba(15,23,42,.96); border:1px solid var(--line); border-radius:8px; padding:6px 9px; font-size:.7rem; line-height:1.45; color:#cbd5e1; text-align:left; white-space:nowrap; z-index:5; box-shadow:0 4px 14px rgba(0,0,0,.4);}
+  .win-tip{position:absolute; pointer-events:none; background:rgba(3,18,63,.96); border:1px solid var(--line); border-radius:8px; padding:6px 9px; font-size:.7rem; line-height:1.45; color:#d6e4ff; text-align:left; white-space:nowrap; z-index:5; box-shadow:0 4px 14px rgba(0,0,0,.4);}
   .win-tip b{color:var(--txt);} .win-tip .tt-h{font-weight:800; color:var(--txt); margin-bottom:2px;} .win-tip .tt-c{color:var(--muted); font-size:.64rem; margin-top:2px;}
   .win-leg{display:flex; flex-wrap:wrap; justify-content:center; gap:3px 12px; font-size:.68rem; color:var(--muted); margin:4px 0 6px;}
   .win-leg i{display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px;}
@@ -523,10 +523,16 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   .fold:not(.open){padding-bottom:0;} .fold:not(.open) > h3{margin-bottom:0;}
   .race-full.fold:not(.open){padding-bottom:22px;} .race-full.fold:not(.open) > h2{margin:0;}
 </style>
+<link rel="stylesheet" href="../site.css?v=20261228a">
+<link rel="stylesheet" href="../pages.css?v=20261228a">
+<script type="importmap">{"imports":{"three":"/assets/three/three.module.min.js","three/addons/":"/assets/three/jsm/"}}</script>
 </head>
 <body>
 <a class="skip" href="#contenu" onclick="event.preventDefault();var m=document.getElementById('contenu');m.setAttribute('tabindex','-1');m.focus();m.scrollIntoView();">Aller au contenu / Skip to content</a>
 <nav class="topbar" aria-label="Navigation">
+  <a class="marque" href="../?lang=it">Foil House</a>
+  <a class="tb-tab tb-jeu" href="../dock.html?lang=it" data-i18n="tb-dock">🎮 Le jeu : Le Dock</a>
+  <button type="button" class="tb-burger" aria-expanded="false">Menu</button>
   <div class="tb-nav">
     <a class="tb-tab" href="lunga-distanza.html" data-i18n="tb-ld">⚡ Longue distance</a>
     <span class="tb-tab on" aria-current="page" data-i18n="tb-vit">🚀 Vitesse</span>
@@ -551,19 +557,21 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
 </nav>
 <main id="contenu">
 
-  <header>
+  <div class="hero3d" data-scene="vite" data-wings="GONG Veloce XTR M"><canvas aria-hidden="true"></canvas><div class="hero-in"><header>
     <h1><span class="h1a" data-i18n="h1a">La Course aux <span class="hi">km/h</span> en pump foil</span><span class="h1b" data-i18n="h1b">🚀 qu'est-ce qui fait aller un foil vite ?</span></h1>
   </header>
+<div class="t" data-i18n="tldr-t">Pour la vitesse pure : <b>petite aile fine</b> + <b>petit stab</b><br>+ tes <b>watts de sprint</b>.</div>
+<div class="tl-go"><a href="#atlas" data-i18n="tl-go2">🗺️ Voir toutes les ailes</a><a href="#sim" data-i18n="tl-go1">🎛️ Ta vitesse max</a></div></div></div>
 
   <div class="tldr">
-    <div class="t" data-i18n="tldr-t">Pour la vitesse pure : <b>petite aile fine</b> + <b>petit stab</b><br>+ tes <b>watts de sprint</b>.</div>
+    
     <button type="button" class="tl-fold" aria-expanded="false" data-i18n="tl-fold">🪽 L'aile · 🦶 Straps + stab · ⚡ Tes watts <i>▾</i></button>
     <div class="tl-cards">
       <div class="tl-c"><span class="tl-e">🪽</span><b data-i18n="tl1-h">L'aile</b><p data-i18n="tl1-p"><b>Petite + fine = rapide</b> : moins de surface, moins de frottement.</p><small data-i18n="tl1-s">frottement ≈ surface × vitesse³</small></div>
-      <div class="tl-c"><span class="tl-e">🦶</span><b data-i18n="tl2-h">Straps + stab</b><p data-i18n="tl2-p"><b>Straps = +2 km/h</b> · stab 130 au lieu de 50 = −1,7 km/h.</p></div>
-      <div class="tl-c"><span class="tl-e">⚡</span><b data-i18n="tl3-h">Tes watts</b><p data-i18n="tl3-p"><b>2× les watts = +26 %</b> de vitesse seulement : c'est un <b>sprint</b>.</p></div>
+      <div class="tl-c"><span class="tl-e">🦶</span><b data-i18n="tl2-h">Straps + stab</b><p data-i18n="tl2-p"><b>Straps = +2 km/h</b> · stab 130 au lieu de 50 = −1,9 km/h.</p></div>
+      <div class="tl-c"><span class="tl-e">⚡</span><b data-i18n="tl3-h">Tes watts</b><p data-i18n="tl3-p"><b>2× les watts = +28 %</b> de vitesse seulement : c'est un <b>sprint</b>.</p></div>
     </div>
-    <div class="tl-go"><a href="#atlas" data-i18n="tl-go2">🗺️ Voir toutes les ailes</a><a href="#sim" data-i18n="tl-go1">🎛️ Ta vitesse max</a></div>
+    
   </div>
 
   <!-- 🗺️ ATLAS VITESSE (en tête, comme la page carve) : toutes les ailes sur la carte envergure × surface, zones course 300 m / 1 km -->
@@ -639,8 +647,8 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
         <div class="field"><label for="i-p"><span data-i18n="l-p">Tes watts (sprint ou pointe)</span> : <span class="fval" id="v-p">600</span> W</label>
           <input type="range" id="i-p" min="250" max="1600" step="10" value="600">
           <div class="wp-row">
-            <button type="button" class="wp-chip" data-w="600"><span data-i18n="wp1">🚴 sportif · 600</span></button>
-            <button type="button" class="wp-chip" data-w="800"><span data-i18n="wp2">💪 sprinteur · 800</span></button>
+            <button type="button" class="wp-chip" data-w="600"><span data-i18n="wp1">🚴 loisir · 600</span></button>
+            <button type="button" class="wp-chip" data-w="800"><span data-i18n="wp2">💪 régulier · 800</span></button>
             <button type="button" class="wp-chip" data-w="1300"><span data-i18n="wp3">🏆 pointe élite · 1 300</span></button>
           </div></div>
       </div>
@@ -693,16 +701,16 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
       peux te permettre</b> — c'est la fenêtre qui décide, pas le catalogue. Calculé pour 75 kg, sans straps.</p>
     <div class="cards">
       <div class="card meh">
-        <div class="k" data-i18n="cb1-k">Sprint ~600 W — sportif</div>
+        <div class="k" data-i18n="cb1-k">Sprint ~600 W — loisir</div>
         <div class="big">~725 cm² · 100 cm</div>
-        <p data-i18n="cb1-p">Profil fin, stab 50, mât 13 mm → <b>~27 km/h</b>, fenêtre de vol 22-27 km/h.
+        <p data-i18n="cb1-p">Profil très fin, stab 50, mât 13 mm → <b>~27 km/h</b>, fenêtre de vol 22-27 km/h.
           La lame de 550 décroche trop haut : <b>pas de fenêtre pour la lancer</b> à ces watts.</p>
         <p style="text-align:center;margin-top:12px"><button class="apply" type="button" data-c="725|100|600" data-i18n="cb-btn">⚙️ Appliquer ce combo</button></p>
       </div>
       <div class="card you">
-        <div class="k" data-i18n="cb2-k">Sprint ~800 W — très bon sprinteur</div>
+        <div class="k" data-i18n="cb2-k">Sprint ~800 W — régulier</div>
         <div class="big">~550 cm² · 88 cm</div>
-        <p data-i18n="cb2-p">Profil fin, stab 50, mât 13 mm → <b>~30 km/h</b>, fenêtre de vol 26-30 km/h.
+        <p data-i18n="cb2-p">Profil très fin, stab 50, mât 13 mm → <b>~30 km/h</b>, fenêtre de vol 26-30 km/h.
           La petite lame de ton intuition — mais elle <b>exige</b> ce moteur-là (et des straps pour viser plus haut).</p>
         <p style="text-align:center;margin-top:12px"><button class="apply" type="button" data-c="550|88|800" data-i18n="cb-btn">⚙️ Appliquer ce combo</button></p>
       </div>
@@ -712,7 +720,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   <!-- VERDICTS -->
   <section class="a-in" id="verdict">
     <h3 data-i18n="vd-h3">🧾 Le verdict, en 7 cartes</h3>
-    <p class="lede" data-i18n="vd-lede">Chiffres des cartes calculés pour une référence <b>800 W · 75 kg</b> — le tornado ci-dessus, lui, suit <b>ta</b> config.</p>
+    <p class="lede" data-i18n="vd-lede">Chiffres des cartes calculés pour une référence <b>800 W · 75 kg</b>, lame fine de 700 cm² (100 cm, stab 50) — le tornado ci-dessus, lui, suit <b>ta</b> config.</p>
     <div class="cards">
       <div class="card ok" data-i18n="vd1">
         <div class="k">✅ Ton intuition : la petite aile fine</div>
@@ -742,7 +750,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
             <line x1="285" y1="118" x2="271" y2="118" stroke="#f87171" stroke-width="3"/>
             <path d="M265 118 l9 -5 v10 Z" fill="#f87171"/>
             <text x="294" y="122" font-size="10.5" fill="#6ee7b7" data-i18n="fig-pr-s2">fend l'eau ✓</text>
-            <text x="190" y="144" text-anchor="middle" font-size="10.5" fill="#94a3b8" data-i18n="fig-pr-s3">même vitesse — frottement en v³ : chaque mm d'épaisseur se paie</text>
+            <text x="190" y="144" text-anchor="middle" font-size="10.5" fill="#b3c8f2" data-i18n="fig-pr-s3">même vitesse — frottement en v³ : chaque mm d'épaisseur se paie</text>
           </svg>
         </div>
       </div>
@@ -757,14 +765,14 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
       </div>
       <div class="card no" data-i18n="vd2">
         <div class="k">❌ « Le stab ne joue pas »</div>
-        <div class="big">stab 200 au lieu de 50 = −3,5 km/h</div>
+        <div class="big">stab 200 au lieu de 50 = −3,2 km/h</div>
         <p class="xpl">Par cm², le stab est l'appendice <b>le plus sale</b> du foil (il travaille dans l'eau perturbée,
-          souvent chargé). Un <b>stab 200 coûte ~3,5 km/h</b> face à un stab 50 — autant que changer
-          d'aile ! Même un stab 100 laisse ~1,3 km/h. Si les setups de vitesse courent tous en stab minuscule, ce n'est pas pour rien.</p>
+          souvent chargé). Un <b>stab 200 coûte ~3,2 km/h</b> face à un stab 50 — autant que changer
+          d'aile ! Même un stab 100 laisse ~1,2 km/h. Si les setups de vitesse courent tous en stab minuscule, ce n'est pas pour rien.</p>
       </div>
       <div class="card meh" data-i18n="vd3">
         <div class="k">🔄 La surprise : l'envergure aide encore</div>
-        <div class="big">+15 cm ≈ +1,4 km/h</div>
+        <div class="big">+15 cm ≈ +1,3 km/h</div>
         <p class="xpl">Même à 25 km/h, rester en l'air coûte ~10 N si l'envergure est courte. À surface égale, allonger
           l'aile réduit cette facture <b>sans ajouter de frottement</b>. La limite est ailleurs : rigidité,
           contrôle, virages — pas l'hydrodynamique.</p>
@@ -778,34 +786,34 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
       </div>
       <div class="card you" data-i18n="vd4">
         <div class="k">🫀 Le vrai plafond : ton sprint</div>
-        <div class="big">2× les watts = +26 % de Vmax</div>
-        <p class="xpl">Ta Vmax, c'est là où la courbe de puissance croise ton sprint. Doubler ton sprint ne donne que <b>+26 %</b> de Vmax. La vitesse pure est
+        <div class="big">2× les watts = +28 % de Vmax</div>
+        <p class="xpl">Ta Vmax, c'est là où la courbe de puissance croise ton sprint. Doubler ton sprint ne donne que <b>+28 %</b> de Vmax. La vitesse pure est
           d'abord un exercice de <b>sprinteur</b> — puis de matos.</p>
         <div class="note-fig" aria-hidden="true">
           <svg viewBox="0 0 360 170" role="img">
-            <defs><pattern id="vf-h1" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="7" stroke="#94a3b8" stroke-width="1" opacity=".35"/></pattern></defs>
-            <rect x="40" y="12" width="46" height="128" fill="#94a3b8" opacity=".08"/>
+            <defs><pattern id="vf-h1" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="7" stroke="#b3c8f2" stroke-width="1" opacity=".35"/></pattern></defs>
+            <rect x="40" y="12" width="46" height="128" fill="#b3c8f2" opacity=".08"/>
             <rect x="40" y="12" width="46" height="128" fill="url(#vf-h1)"/>
-            <text x="66" y="78" transform="rotate(-90 66 78)" text-anchor="middle" font-size="11" fill="#94a3b8">décrochage</text>
+            <text x="66" y="78" transform="rotate(-90 66 78)" text-anchor="middle" font-size="11" fill="#b3c8f2">décrochage</text>
             <line x1="40" y1="12" x2="40" y2="140" stroke="#64748b"/>
             <line x1="40" y1="140" x2="345" y2="140" stroke="#64748b"/>
-            <text x="40" y="154" text-anchor="middle" font-size="10" fill="#94a3b8">15</text>
-            <text x="116" y="154" text-anchor="middle" font-size="10" fill="#94a3b8">20</text>
-            <text x="192" y="154" text-anchor="middle" font-size="10" fill="#94a3b8">25</text>
-            <text x="268" y="154" text-anchor="middle" font-size="10" fill="#94a3b8">30</text>
-            <text x="344" y="154" text-anchor="middle" font-size="10" fill="#94a3b8">35</text>
-            <text x="192" y="167" text-anchor="middle" font-size="10" fill="#94a3b8">vitesse (km/h)</text>
-            <text x="35" y="143" text-anchor="end" font-size="10" fill="#94a3b8">0</text>
-            <text x="35" y="100" text-anchor="end" font-size="10" fill="#94a3b8">400</text>
-            <text x="35" y="58" text-anchor="end" font-size="10" fill="#94a3b8">800</text>
-            <text x="35" y="16" text-anchor="end" font-size="10" fill="#94a3b8">1200</text>
-            <text x="10" y="80" transform="rotate(-90 10 80)" text-anchor="middle" font-size="10" fill="#94a3b8">watts</text>
+            <text x="40" y="154" text-anchor="middle" font-size="10" fill="#b3c8f2">15</text>
+            <text x="116" y="154" text-anchor="middle" font-size="10" fill="#b3c8f2">20</text>
+            <text x="192" y="154" text-anchor="middle" font-size="10" fill="#b3c8f2">25</text>
+            <text x="268" y="154" text-anchor="middle" font-size="10" fill="#b3c8f2">30</text>
+            <text x="344" y="154" text-anchor="middle" font-size="10" fill="#b3c8f2">35</text>
+            <text x="192" y="167" text-anchor="middle" font-size="10" fill="#b3c8f2">vitesse (km/h)</text>
+            <text x="35" y="143" text-anchor="end" font-size="10" fill="#b3c8f2">0</text>
+            <text x="35" y="100" text-anchor="end" font-size="10" fill="#b3c8f2">400</text>
+            <text x="35" y="58" text-anchor="end" font-size="10" fill="#b3c8f2">800</text>
+            <text x="35" y="16" text-anchor="end" font-size="10" fill="#b3c8f2">1200</text>
+            <text x="10" y="80" transform="rotate(-90 10 80)" text-anchor="middle" font-size="10" fill="#b3c8f2">watts</text>
             <line x1="40" y1="55" x2="345" y2="55" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="6 5"/>
             <text x="92" y="48" font-size="11" fill="#f59e0b" font-weight="700">ton sprint (800 W)</text>
             <path d="M40,130 C110,118 180,100 235,76 C285,54 320,36 345,13" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
             <text x="160" y="84" text-anchor="middle" font-size="11" fill="#38bdf8">×2 vitesse = ×8 watts</text>
             <line x1="279" y1="61" x2="279" y2="140" stroke="#f59e0b" stroke-dasharray="3 4" opacity=".55"/>
-            <circle cx="279" cy="55" r="5" fill="#f59e0b" stroke="#0f172a" stroke-width="1.5"/>
+            <circle cx="279" cy="55" r="5" fill="#f59e0b" stroke="#03123f" stroke-width="1.5"/>
             <text x="286" y="94" font-size="12" fill="#f59e0b" font-weight="800">Vmax</text>
           </svg>
           <div class="nf-caps"><span>🔵 <b>P(v)</b> — puissance requise, grimpe au cube</span><span>🟠 l'intersection avec <b>ton sprint</b> = ta Vmax</span></div>
@@ -839,7 +847,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     <b style="color:var(--txt)">Modèle</b> : estimations pédagogiques, pas un banc d'essai.<span class="xpl"> Vol stabilisé (portance = poids), d'après
     <a href="https://lsegessemann.github.io/foilphysics/" target="_blank" rel="noopener">foilphysics</a> :
     <code>P(v) = [poids²/(½ρv²·π·envergure²) + ½ρv²·(surface·C_D0 + mât + fuselage + stab)] · v / η</code> ;
-    Vmax résout P(v) = ton sprint, <b>traînée aérienne du rider incluse</b> (CdA ≈ 0,45 groupé — ~90 W à 25 km/h !).
+    Vmax résout P(v) = ton sprint, <b>traînée aérienne du rider incluse</b> (CdA ≈ 0,45 groupé — ~90 W à 25 km/h, soit ~140 W à fournir).
     ρ = 1025 · span efficiency e=0,91 + trim drag (cohérent avec l'index) · η estimé (croît avec l'allongement) · fuselage court fixé · mât compté à ~55 % immergé (à Vmax tu voles haut) ·
     C_D stab et fuselage = milieux de fourchette, <b>calibrés sur les vitesses de course réelles</b> (30-38 km/h observés,
     specs Takoon Flow / GONG Veloce H — points d'ancrage : strappé sur une 600, 30 km/h ≈ 750 W · 33 ≈ 1 000 W · les ~37 km/h du champion ≈ 1 300 W en pointe) · cavitation ignorée (négligeable sous ~45 km/h : le 37 km/h du champion reste sous le seuil) · hors houle, hors départ ·
@@ -875,16 +883,16 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     'tl1-p':'<b>Small + thin = fast</b>: less area, less friction.',
     'tl1-s':'friction ≈ area × speed³',
     'tl2-h':'Straps + stab',
-    'tl2-p':'<b>Straps = +2 km/h</b> · stab 130 instead of 50 = −1.7 km/h.',
+    'tl2-p':'<b>Straps = +2 km/h</b> · stab 130 instead of 50 = −1.9 km/h.',
     'tl3-h':'Your watts',
-    'tl3-p':'<b>2× the watts = +26%</b> speed only: it\'s a <b>sprint</b>.',
+    'tl3-p':'<b>2× the watts = +28%</b> speed only: it\'s a <b>sprint</b>.',
     'tl-go1':'🎛️ Your top speed', 'tl-fold':'🪽 The wing · 🦶 Straps + stab · ⚡ Your watts <i>▾</i>',
     'tl-go2':'🗺️ See all the wings',
     'sim-h3':'🎛️ Your top speed',
     'sim-learn':'💡 <b>But top speed is only one piece</b>: a real race is won on <b>acceleration</b> and in the <b>turns</b> (handling), and over distance you <b>can\'t hold sprint watts</b> — speed drops. See “The race” just below ↓',
     'l-s':'Wing area','l-b':'Span','l-prof':'Wing profile','l-mast':'Mast','l-stab':'Stab',
     'l-w':'Weight (you + gear)','l-p':'Your watts (sprint or burst)',
-    'wp1':'🚴 sporty · 600','wp2':'💪 sprinter · 800','wp3':'🏆 elite burst · 1,300',
+    'wp1':'🚴 leisure · 600','wp2':'💪 regular · 800','wp3':'🏆 elite burst · 1,300',
     'o-p1':'Very thin — late takeoff, speed only','o-p4':'Thin — fast pumping (default)','o-p2':'Medium — all-round, carving, waves','o-p3':'Thick — very early takeoff, beginner wing','h-prof':'Brands rarely give their wing thickness. Not sure? Keep “Thin”: it\'s the setting checked against real wings.',
     'o-m1':'13 mm — thin (perf)','o-m2':'16 mm — standard','o-m3':'19 mm — big (Fatty)',
     'tor-h3':'🔬 What gains (or loses) you km/h?',
@@ -893,25 +901,25 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     'atl-h3':'<a class="h-anchor" href="#atlas">🗺️ All the wings on the map</a>',
     'atl-lede':'Your 300 m speed with each wing, for your <b>weight</b>, your <b>power</b> and your <b>stab</b>. Tap a wing to see its card.',
     'cb-lede':'Optimisation under the pump constraint: you need a <b>flight window</b> of at least ~4 km/h to pump up to speed. Result: <b>the more watts you have, the smaller the blade you can afford</b> — the window decides, not the catalogue. Computed for 75 kg, strapless.',
-    'cb1-k':'Sprint ~600 W — sporty rider',
-    'cb1-p':'Thin profile, stab 50, 13 mm mast → <b>~27 km/h</b>, flight window 22-27 km/h. The 550 blade stalls too high: <b>no window to launch it</b> at these watts.',
-    'cb2-k':'Sprint ~800 W — top sprinter',
-    'cb2-p':'Thin profile, stab 50, 13 mm mast → <b>~30 km/h</b>, flight window 26-30 km/h. The small blade of your intuition — but it <b>demands</b> that engine (and straps to aim higher).',
+    'cb1-k':'Sprint ~600 W — leisure rider',
+    'cb1-p':'Very thin profile, stab 50, 13 mm mast → <b>~27 km/h</b>, flight window 22-27 km/h. The 550 blade stalls too high: <b>no window to launch it</b> at these watts.',
+    'cb2-k':'Sprint ~800 W — regular rider',
+    'cb2-p':'Very thin profile, stab 50, 13 mm mast → <b>~30 km/h</b>, flight window 26-30 km/h. The small blade of your intuition — but it <b>demands</b> that engine (and straps to aim higher).',
     'cb-btn':'⚙️ Apply this combo',
     'vd-h3':'🧾 The verdict, in 7 cards',
     'xp-lbl':'Explanations',
-    'vd-lede':'Card figures computed for a <b>800 W · 75 kg</b> reference — the tornado above follows <b>your</b> config.',
+    'vd-lede':'Card figures computed for a <b>800 W · 75 kg</b> reference, thin 700 cm² blade (100 cm, stab 50) — the tornado above follows <b>your</b> config.',
     'vd8':'<div class="k">📐 The shim (rake): neutral for speed</div><div class="big">0° shim = less drag, higher Vmax</div><p class="xpl">The <a href="lunga-distanza.html">long-distance page</a> shims its stab <b>positive</b> to fly slowly. Speed is the opposite: tilting the wing is <b>the hand out the car window</b> — more lift but <b>more brake</b>. At 30 km/h you already have all the lift you need → <b>neutral shim</b> (even slightly negative for racers) = less drag = <b>higher Vmax</b>. The price: it <b>stalls higher</b> — the flight window closes from below.</p>',
     'vd7':'<div class="k">⚖️ Weight: double-edged</div><div class="big">heavier = more watts = faster</div><p class="xpl">For endurance, weight <b>hurts</b> (drag ∝ lift²) — hence «light = distance». But in <b>pure speed</b>, heavier = <b>more absolute power</b>: at comparable watts/kg, the heavier rider can go <b>faster in a straight line</b> and <b>launch a small wing</b> harder (drop start). In races, the big strong riders often beat the small light ones. <b>Efficiency vs raw power</b> — depends what you\'re after.</p>',
     'fig-pr-l1':'thick profile (~17%)','fig-pr-l2':'thin blade (~11%)','fig-pr-s1':'big brake (drag)','fig-pr-s2':'slices the water ✓','fig-pr-s3':'same speed — friction in v³: every mm of thickness is paid for',
     'vd-ar':'<div class="k">🏁 Where your top speed comes from</div><div class="big">area + profile, not aspect ratio</div><p>Two brakes add up: the <b style="color:#38bdf8">«lift» brake</b>, which aspect ratio reduces, and <b style="color:#fb923c">friction</b> (area + profile thickness). The first one <b>melts as you speed up</b>: flat out, only friction is left — and that is what sets your top speed.</p><div class="note-fig" aria-hidden="true"><canvas class="fig-cv" data-fig="vmax"></canvas></div><p style="margin-top:8px">Aspect ratio pays off where you go <b>slow</b>: taking off, re-accelerating out of a turn, holding on when your watts drop.</p>',
-    'vd1':'<div class="k">✅ Your intuition: the small thin wing</div><div class="big">1500 → 700 cm² ≈ +7 km/h</div><p class="xpl">Wing friction costs <b>area × v³</b>: at 25 km/h, every cm² is expensive. Going from a cruise wing (1500 cm², medium profile) to a thin 700 cm² blade ≈ <b>+7 km/h</b> at 800 W. And a small wing <b>cannot</b> fly slowly — it forces you to speed.</p><div class="note-fig" aria-hidden="true"><svg viewBox="0 0 380 150"><text x="95" y="18" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f59e0b">thick profile (~17%)</text><text x="285" y="18" text-anchor="middle" font-size="11.5" font-weight="700" fill="#38bdf8">thin blade (~11%)</text><g stroke="rgba(56,189,248,.55)" stroke-width="2" fill="none"><path class="vFlow" d="M14 52 H52 Q80 40 116 44 Q150 48 172 52" stroke-dasharray="9 8"/><path class="vFlow" d="M14 92 H52 Q80 104 116 100 Q150 96 172 92" stroke-dasharray="9 8"/></g><ellipse cx="88" cy="72" rx="38" ry="13" fill="#f59e0b"/><path d="M138 62 a7 7 0 1 1 7 7" fill="none" stroke="rgba(148,163,184,.8)" stroke-width="2"/><path d="M144 84 a6 6 0 1 0 -6 6" fill="none" stroke="rgba(148,163,184,.8)" stroke-width="2"/><line x1="88" y1="118" x2="58" y2="118" stroke="#f87171" stroke-width="5"/><path d="M50 118 l12 -7 v14 Z" fill="#f87171"/><text x="98" y="122" font-size="10.5" fill="#f87171">big brake (drag)</text><g stroke="rgba(56,189,248,.55)" stroke-width="2" fill="none"><line class="vFlow" x1="208" y1="58" x2="362" y2="58" stroke-dasharray="9 8"/><line class="vFlow" x1="208" y1="86" x2="362" y2="86" stroke-dasharray="9 8"/></g><path d="M248 72 Q285 67 322 72 Q285 76 248 72 Z" fill="#38bdf8"/><line x1="285" y1="118" x2="271" y2="118" stroke="#f87171" stroke-width="3"/><path d="M265 118 l9 -5 v10 Z" fill="#f87171"/><text x="294" y="122" font-size="10.5" fill="#6ee7b7">slices the water ✓</text><text x="190" y="144" text-anchor="middle" font-size="10.5" fill="#94a3b8">same speed — friction in v³: every mm of thickness is paid for</text></svg></div>',
-    'vd2':'<div class="k">❌ «The stab plays no role»</div><div class="big">stab 200 instead of 50 = −3.5 km/h</div><p class="xpl">Per cm², the stab is the foil\'s <b>dirtiest</b> appendage (it works in disturbed water, often loaded). A <b>stab 200 costs ~3.5 km/h</b> vs a stab 50 — as much as changing wings! Even a stab 100 leaves ~1.3 km/h. Speed setups run tiny stabs for a reason.</p>',
-    'vd3':'<div class="k">🔄 The surprise: span still helps</div><div class="big">+15 cm ≈ +1.4 km/h</div><p class="xpl">Even at 25 km/h, staying airborne costs ~10 N if the span is short. At equal area, lengthening the wing cuts that bill <b>without adding friction</b>. The limit lies elsewhere: stiffness, control, turns — not hydrodynamics.</p>',
+    'vd1':'<div class="k">✅ Your intuition: the small thin wing</div><div class="big">1500 → 700 cm² ≈ +7 km/h</div><p class="xpl">Wing friction costs <b>area × v³</b>: at 25 km/h, every cm² is expensive. Going from a cruise wing (1500 cm², medium profile) to a thin 700 cm² blade ≈ <b>+7 km/h</b> at 800 W. And a small wing <b>cannot</b> fly slowly — it forces you to speed.</p><div class="note-fig" aria-hidden="true"><svg viewBox="0 0 380 150"><text x="95" y="18" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f59e0b">thick profile (~17%)</text><text x="285" y="18" text-anchor="middle" font-size="11.5" font-weight="700" fill="#38bdf8">thin blade (~11%)</text><g stroke="rgba(56,189,248,.55)" stroke-width="2" fill="none"><path class="vFlow" d="M14 52 H52 Q80 40 116 44 Q150 48 172 52" stroke-dasharray="9 8"/><path class="vFlow" d="M14 92 H52 Q80 104 116 100 Q150 96 172 92" stroke-dasharray="9 8"/></g><ellipse cx="88" cy="72" rx="38" ry="13" fill="#f59e0b"/><path d="M138 62 a7 7 0 1 1 7 7" fill="none" stroke="rgba(148,163,184,.8)" stroke-width="2"/><path d="M144 84 a6 6 0 1 0 -6 6" fill="none" stroke="rgba(148,163,184,.8)" stroke-width="2"/><line x1="88" y1="118" x2="58" y2="118" stroke="#f87171" stroke-width="5"/><path d="M50 118 l12 -7 v14 Z" fill="#f87171"/><text x="98" y="122" font-size="10.5" fill="#f87171">big brake (drag)</text><g stroke="rgba(56,189,248,.55)" stroke-width="2" fill="none"><line class="vFlow" x1="208" y1="58" x2="362" y2="58" stroke-dasharray="9 8"/><line class="vFlow" x1="208" y1="86" x2="362" y2="86" stroke-dasharray="9 8"/></g><path d="M248 72 Q285 67 322 72 Q285 76 248 72 Z" fill="#38bdf8"/><line x1="285" y1="118" x2="271" y2="118" stroke="#f87171" stroke-width="3"/><path d="M265 118 l9 -5 v10 Z" fill="#f87171"/><text x="294" y="122" font-size="10.5" fill="#6ee7b7">slices the water ✓</text><text x="190" y="144" text-anchor="middle" font-size="10.5" fill="#b3c8f2">same speed — friction in v³: every mm of thickness is paid for</text></svg></div>',
+    'vd2':'<div class="k">❌ «The stab plays no role»</div><div class="big">stab 200 instead of 50 = −3.2 km/h</div><p class="xpl">Per cm², the stab is the foil\'s <b>dirtiest</b> appendage (it works in disturbed water, often loaded). A <b>stab 200 costs ~3.2 km/h</b> vs a stab 50 — as much as changing wings! Even a stab 100 leaves ~1.2 km/h. Speed setups run tiny stabs for a reason.</p>',
+    'vd3':'<div class="k">🔄 The surprise: span still helps</div><div class="big">+15 cm ≈ +1.3 km/h</div><p class="xpl">Even at 25 km/h, staying airborne costs ~10 N if the span is short. At equal area, lengthening the wing cuts that bill <b>without adding friction</b>. The limit lies elsewhere: stiffness, control, turns — not hydrodynamics.</p>',
     'l-straps':'🦶 Straps — you also pull on the upstroke, like clipless pedals (+~20% efficiency)',
     'vd5':'<div class="k">🦶 The game changer: straps</div><div class="big">+20% efficiency ≈ +2 km/h</div><p class="xpl">Strapless, you can only <b>push</b> — half the cycle is wasted. Strapped in, you <b>also pull on the upstroke</b>: ~+20% efficiency ≈ <b>+2 km/h</b> at equal watts — the biggest «free» gain on the page.</p>',
-    'vd4':'<div class="k">🫀 The real ceiling: your sprint</div><div class="big">2× the watts = +26% Vmax</div><p class="xpl">Your Vmax is where the power curve crosses your sprint. Doubling your sprint only gives <b>+26%</b> Vmax. Pure speed is first a <b>sprinter\'s</b> exercise — then a gear one.</p><div class="note-fig" aria-hidden="true"><svg viewBox="0 0 360 170" role="img"><defs><pattern id="vf-h1" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="7" stroke="#94a3b8" stroke-width="1" opacity=".35"/></pattern></defs><rect x="40" y="12" width="46" height="128" fill="#94a3b8" opacity=".08"/><rect x="40" y="12" width="46" height="128" fill="url(#vf-h1)"/><text x="66" y="78" transform="rotate(-90 66 78)" text-anchor="middle" font-size="11" fill="#94a3b8">stall</text><line x1="40" y1="12" x2="40" y2="140" stroke="#64748b"/><line x1="40" y1="140" x2="345" y2="140" stroke="#64748b"/><text x="40" y="154" text-anchor="middle" font-size="10" fill="#94a3b8">15</text><text x="116" y="154" text-anchor="middle" font-size="10" fill="#94a3b8">20</text><text x="192" y="154" text-anchor="middle" font-size="10" fill="#94a3b8">25</text><text x="268" y="154" text-anchor="middle" font-size="10" fill="#94a3b8">30</text><text x="344" y="154" text-anchor="middle" font-size="10" fill="#94a3b8">35</text><text x="192" y="167" text-anchor="middle" font-size="10" fill="#94a3b8">speed (km/h)</text><text x="35" y="143" text-anchor="end" font-size="10" fill="#94a3b8">0</text><text x="35" y="100" text-anchor="end" font-size="10" fill="#94a3b8">400</text><text x="35" y="58" text-anchor="end" font-size="10" fill="#94a3b8">800</text><text x="35" y="16" text-anchor="end" font-size="10" fill="#94a3b8">1200</text><text x="10" y="80" transform="rotate(-90 10 80)" text-anchor="middle" font-size="10" fill="#94a3b8">watts</text><line x1="40" y1="55" x2="345" y2="55" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="6 5"/><text x="92" y="48" font-size="11" fill="#f59e0b" font-weight="700">your sprint (800 W)</text><path d="M40,130 C110,118 180,100 235,76 C285,54 320,36 345,13" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/><text x="160" y="84" text-anchor="middle" font-size="11" fill="#38bdf8">×2 speed = ×8 watts</text><line x1="279" y1="61" x2="279" y2="140" stroke="#f59e0b" stroke-dasharray="3 4" opacity=".55"/><circle cx="279" cy="55" r="5" fill="#f59e0b" stroke="#0f172a" stroke-width="1.5"/><text x="286" y="94" font-size="12" fill="#f59e0b" font-weight="800">Vmax</text></svg><div class="nf-caps"><span>🔵 <b>P(v)</b> — required power, rises as the cube</span><span>🟠 where it crosses <b>your sprint</b> = your Vmax</span></div></div>',
-    'foot':'<b style="color:var(--txt)">Model</b>: educational estimates, not a test bench.<span class="xpl"> Steady flight (lift = weight), based on <a href="https://lsegessemann.github.io/foilphysics/" target="_blank" rel="noopener">foilphysics</a>: <code>P(v) = [weight²/(½ρv²·π·span²) + ½ρv²·(area·C_D0 + mast + fuselage + stab)] · v / η</code>; Vmax solves P(v) = your sprint, <b>rider air drag included</b> (CdA ≈ 0.45 tucked — ~90 W at 25 km/h!). ρ = 1025 · span efficiency e=0.91 + trim drag (consistent with the index) · estimated η (grows with aspect ratio) · short fuselage fixed · mast counted ~55% immersed (at Vmax you fly high) · stab & fuselage C_D mid-range, <b>calibrated on real race speeds</b> (observed 30-38 km/h, Takoon Flow / GONG Veloce H specs — anchor points: strapped on a 600, 30 km/h ≈ 750 W · 33 ≈ 1,000 W · the champion\'s ~37 km/h ≈ 1,300 W burst) · cavitation ignored (negligible below ~45 km/h: the champion\'s 37 km/h stays under the threshold) · no swell, no take-off · straps = +20% efficiency (upstroke pull, cf. the original model\'s «unstrapped» clamp).</span><br>⚡ Powered by <a href="https://piouz.org/" target="_blank" rel="noopener">Piouz</a> · 📸 <a href="https://www.instagram.com/polofoil/" target="_blank" rel="noopener">PoloFoil</a> · ⚙️ based on <a href="https://lsegessemann.github.io/foilphysics/" target="_blank" rel="noopener">foilphysics</a>'
+    'vd4':'<div class="k">🫀 The real ceiling: your sprint</div><div class="big">2× the watts = +28% Vmax</div><p class="xpl">Your Vmax is where the power curve crosses your sprint. Doubling your sprint only gives <b>+28%</b> Vmax. Pure speed is first a <b>sprinter\'s</b> exercise — then a gear one.</p><div class="note-fig" aria-hidden="true"><svg viewBox="0 0 360 170" role="img"><defs><pattern id="vf-h1" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="7" stroke="#b3c8f2" stroke-width="1" opacity=".35"/></pattern></defs><rect x="40" y="12" width="46" height="128" fill="#b3c8f2" opacity=".08"/><rect x="40" y="12" width="46" height="128" fill="url(#vf-h1)"/><text x="66" y="78" transform="rotate(-90 66 78)" text-anchor="middle" font-size="11" fill="#b3c8f2">stall</text><line x1="40" y1="12" x2="40" y2="140" stroke="#64748b"/><line x1="40" y1="140" x2="345" y2="140" stroke="#64748b"/><text x="40" y="154" text-anchor="middle" font-size="10" fill="#b3c8f2">15</text><text x="116" y="154" text-anchor="middle" font-size="10" fill="#b3c8f2">20</text><text x="192" y="154" text-anchor="middle" font-size="10" fill="#b3c8f2">25</text><text x="268" y="154" text-anchor="middle" font-size="10" fill="#b3c8f2">30</text><text x="344" y="154" text-anchor="middle" font-size="10" fill="#b3c8f2">35</text><text x="192" y="167" text-anchor="middle" font-size="10" fill="#b3c8f2">speed (km/h)</text><text x="35" y="143" text-anchor="end" font-size="10" fill="#b3c8f2">0</text><text x="35" y="100" text-anchor="end" font-size="10" fill="#b3c8f2">400</text><text x="35" y="58" text-anchor="end" font-size="10" fill="#b3c8f2">800</text><text x="35" y="16" text-anchor="end" font-size="10" fill="#b3c8f2">1200</text><text x="10" y="80" transform="rotate(-90 10 80)" text-anchor="middle" font-size="10" fill="#b3c8f2">watts</text><line x1="40" y1="55" x2="345" y2="55" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="6 5"/><text x="92" y="48" font-size="11" fill="#f59e0b" font-weight="700">your sprint (800 W)</text><path d="M40,130 C110,118 180,100 235,76 C285,54 320,36 345,13" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/><text x="160" y="84" text-anchor="middle" font-size="11" fill="#38bdf8">×2 speed = ×8 watts</text><line x1="279" y1="61" x2="279" y2="140" stroke="#f59e0b" stroke-dasharray="3 4" opacity=".55"/><circle cx="279" cy="55" r="5" fill="#f59e0b" stroke="#03123f" stroke-width="1.5"/><text x="286" y="94" font-size="12" fill="#f59e0b" font-weight="800">Vmax</text></svg><div class="nf-caps"><span>🔵 <b>P(v)</b> — required power, rises as the cube</span><span>🟠 where it crosses <b>your sprint</b> = your Vmax</span></div></div>',
+    'foot':'<b style="color:var(--txt)">Model</b>: educational estimates, not a test bench.<span class="xpl"> Steady flight (lift = weight), based on <a href="https://lsegessemann.github.io/foilphysics/" target="_blank" rel="noopener">foilphysics</a>: <code>P(v) = [weight²/(½ρv²·π·span²) + ½ρv²·(area·C_D0 + mast + fuselage + stab)] · v / η</code>; Vmax solves P(v) = your sprint, <b>rider air drag included</b> (CdA ≈ 0.45 tucked — ~90 W at 25 km/h, i.e. ~140 W of effort). ρ = 1025 · span efficiency e=0.91 + trim drag (consistent with the index) · estimated η (grows with aspect ratio) · short fuselage fixed · mast counted ~55% immersed (at Vmax you fly high) · stab & fuselage C_D mid-range, <b>calibrated on real race speeds</b> (observed 30-38 km/h, Takoon Flow / GONG Veloce H specs — anchor points: strapped on a 600, 30 km/h ≈ 750 W · 33 ≈ 1,000 W · the champion\'s ~37 km/h ≈ 1,300 W burst) · cavitation ignored (negligible below ~45 km/h: the champion\'s 37 km/h stays under the threshold) · no swell, no take-off · straps = +20% efficiency (upstroke pull, cf. the original model\'s «unstrapped» clamp).</span><br>⚡ Powered by <a href="https://piouz.org/" target="_blank" rel="noopener">Piouz</a> · 📸 <a href="https://www.instagram.com/polofoil/" target="_blank" rel="noopener">PoloFoil</a> · ⚙️ based on <a href="https://lsegessemann.github.io/foilphysics/" target="_blank" rel="noopener">foilphysics</a>'
   };
   function applyLang(l){
     if(XL.go(l)) return;   // 🔗 /en/…, /es/…, /it/… : chaque langue a son fichier (aperçu de partage traduit)
@@ -1012,7 +1020,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
         ar<8    ? {c:'#fb923c', l:t('trapu — corde large','stubby — wide chord'), d:t('porte fort mais traîne — pas un profil de vitesse','lots of lift but draggy — not a speed shape')}
       : ar<9.5  ? {c:'#a3e635', l:t('polyvalent rapide','fast all-rounder'), d:t('bon compromis vitesse / tolérance','good speed / tolerance compromise')}
       : ar<=12  ? {c:'#34d399', l:t('lame de course ✓','race blade ✓'), d:t('le standard historique des lames (AR ~10-11, type Takoon Flow / GONG Veloce H)','the historic blade standard (AR ~10-11, Takoon Flow / GONG Veloce H type)')}
-      : ar<=18  ? {c:'#34d399', l:t('lame race moderne ✓','modern race blade ✓'), d:t('la nouvelle génération en carbone haut module ose AR 15-17 (ex. Alpine RSX Ultra 930 : AR 17,2) — corde fine mais rigidité HM','the new high-modulus generation dares AR 15-17 (e.g. Alpine RSX Ultra 930: AR 17.2) — thin chord held stiff by HM carbon')}
+      : ar<=18  ? {c:'#34d399', l:t('lame race moderne ✓','modern race blade ✓'), d:t('la nouvelle génération en carbone haut module ose AR 15-17 (ex. Alpine RSX Ultra 930 : AR 17,1) — corde fine mais rigidité HM','the new high-modulus generation dares AR 15-17 (e.g. Alpine RSX Ultra 930: AR 17.1) — thin chord held stiff by HM carbon')}
       :           {c:'#fb923c', l:t('hors norme','off the charts'), d:t('au-delà du catalogue actuel — structure et ventilation limitent','beyond today\'s catalogue — structure and ventilation limit it')};
     const arPos = Math.max(0, Math.min(100, (ar-6)/12*100));  // jauge 6 → 18
     $('o-ar').innerHTML =
@@ -1053,7 +1061,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
       ['Fuselage',                                                 q*A_FUS*CDF, '#9085e9'],
       ['Stab',                                                     q*c.As*CDS, '#34d399']
     ].map(([lab,D,col]) => [lab, D*v/m.eta, col]);
-    parts.push([t('Toi dans l\'air 💨','You in the air 💨'), 0.5*RHO_AIR*CDA*v*v*v/m.eta, '#94a3b8']);
+    parts.push([t('Toi dans l\'air 💨','You in the air 💨'), 0.5*RHO_AIR*CDA*v*v*v/m.eta, '#b3c8f2']);
     const tot = parts.reduce((s,p)=>s+p[1], 0);
     const airPct = 100*parts[parts.length-1][1]/tot;
     $('o-bk').innerHTML = '<div class="bk-cat">' + t('Où partent tes ','Where your ') + num(c.P,0) +
@@ -1254,10 +1262,10 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     const a = -Math.PI*.78;
     g.strokeStyle = 'rgba(226,232,240,.55)'; g.lineWidth = 1; g.setLineDash([2,3]);
     g.beginPath(); g.moveTo(r.cx, Y0); g.lineTo(r.cx + r.R*Math.cos(a), Y0 + r.R*Math.sin(a)); g.stroke(); g.setLineDash([]);
-    txt(r === C ? tt('virage serré','tight turn') : tt('presque aussi serré','almost as tight'), r.cx, Y0 - r.R - 9, '#e2e8f0', 12, 700);
+    txt(r === C ? tt('virage serré','tight turn') : tt('presque aussi serré','almost as tight'), r.cx, Y0 - r.R - 9, '#eef6ff', 12, 700);
     // départ / arrivée (ligne droite gauche)
     const fx = r.cx - r.R, fy = Y1 - 6;
-    for(let i=0;i<6;i++) for(let j=0;j<2;j++){ g.fillStyle = (i+j) % 2 ? '#0f172a' : '#f8fafc'; g.fillRect(fx - 12 + i*4, fy + j*4, 4, 4); }
+    for(let i=0;i<6;i++) for(let j=0;j<2;j++){ g.fillStyle = (i+j) % 2 ? '#03123f' : '#f8fafc'; g.fillRect(fx - 12 + i*4, fy + j*4, 4, 4); }
     txt(r === C ? tt('🟢 carve','🟢 carve') : tt('🟠 lame de vitesse','🟠 speed blade'), r.cx, 24, r.col, 15, 800);
   }
 
@@ -1285,7 +1293,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     // le rider : épaules en travers, penché vers l'intérieur du virage (le centre est à gauche du cap)
     const off = lean*3;
     g.fillStyle = r.col; g.beginPath(); g.ellipse(0, off, 3.2, 5.6, 0, 0, 6.2832); g.fill();
-    g.fillStyle = '#0f172a'; g.beginPath(); g.arc(.8, off, 2.3, 0, 6.2832); g.fill();
+    g.fillStyle = '#03123f'; g.beginPath(); g.arc(.8, off, 2.3, 0, 6.2832); g.fill();
     g.restore();
     txt(Math.round(r.fin ? 0 : r.v) + ' km/h', p.x + (r === C ? -22 : 22), p.y + 4, '#f8fafc', 12.5, 800, r === C ? 'right' : 'left');
   }
@@ -1312,7 +1320,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
       if(r.fin) txt('🏁 ' + r.fin.toFixed(1).replace('.', EN() ? '.' : ',') + ' s', r.cx, (Y0+Y1)/2 + 6, r.col, 18, 800);
       r.kmhEl.textContent = Math.round(r.fin ? 0 : r.v);
     }
-    txt(tt('chrono ','time ') + raceT.toFixed(1).replace('.', EN() ? '.' : ',') + ' s', W/2, H - 8, '#94a3b8', 12, 700);
+    txt(tt('chrono ','time ') + raceT.toFixed(1).replace('.', EN() ? '.' : ',') + ' s', W/2, H - 8, '#b3c8f2', 12, 700);
   }
   let clock = 0;
   function tick(ts){
@@ -1394,7 +1402,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     const kmh = 12 + 23*(ph*ph*(3-2*ph)), v = kmh/3.6;
     const X0 = 58, X1 = 332;
     x.strokeStyle = '#475569'; x.lineWidth = 2; x.beginPath(); x.moveTo(X0, 22); x.lineTo(X1, 22); x.stroke();
-    lab('🐢 12', X0, 14, '#94a3b8', 9.5, 700); lab('35 km/h 🚀', X1, 14, '#94a3b8', 9.5, 700, 'right');
+    lab('🐢 12', X0, 14, '#b3c8f2', 9.5, 700); lab('35 km/h 🚀', X1, 14, '#b3c8f2', 9.5, 700, 'right');
     const mx = X0 + (kmh-12)/23*(X1-X0);
     x.fillStyle = '#f8fafc'; x.beginPath(); x.arc(mx, 22, 5.5, 0, 6.2832); x.fill();
     lab(Math.round(kmh) + ' km/h', mx, 40, '#f8fafc', 10.5, 800);
@@ -1407,11 +1415,11 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
       x.fillStyle = '#fb923c'; x.beginPath(); x.roundRect(X0 + di*SCL, y, Math.max(2, dp*SCL), 18, [0,5,5,0]); x.fill();
     });
     const gap = Math.round(100*(1 - tot[1]/tot[0]));
-    lab(tt('l’AR 14 traîne ','AR 14 drags ') + gap + tt(' % de moins',' % less'), 195, 142, gap > 15 ? '#38bdf8' : '#94a3b8', 12, 800);
+    lab(tt('l’AR 14 traîne ','AR 14 drags ') + gap + tt(' % de moins',' % less'), 195, 142, gap > 15 ? '#38bdf8' : '#b3c8f2', 12, 800);
     lab(gap > 15 ? tt('lent : le frein « porter » domine → l’allongement compte','slow: the «lift» brake dominates → AR matters')
-                 : tt('à fond : il ne reste que le frottement → même pointe','flat out: only friction is left → same top speed'), 195, 158, '#cbd5e1', 9.5, 600);
-    x.fillStyle = '#38bdf8'; x.fillRect(X0, 166, 9, 7); lab(tt('frein « porter »','«lift» brake'), X0 + 13, 173, '#cbd5e1', 9, 700, 'left');
-    x.fillStyle = '#fb923c'; x.fillRect(X0 + 118, 166, 9, 7); lab(tt('frottement (surface + profil)','friction (area + profile)'), X0 + 131, 173, '#cbd5e1', 9, 700, 'left');
+                 : tt('à fond : il ne reste que le frottement → même pointe','flat out: only friction is left → same top speed'), 195, 158, '#d6e4ff', 9.5, 600);
+    x.fillStyle = '#38bdf8'; x.fillRect(X0, 166, 9, 7); lab(tt('frein « porter »','«lift» brake'), X0 + 13, 173, '#d6e4ff', 9, 700, 'left');
+    x.fillStyle = '#fb923c'; x.fillRect(X0 + 118, 166, 9, 7); lab(tt('frottement (surface + profil)','friction (area + profile)'), X0 + 131, 173, '#d6e4ff', 9, 700, 'left');
   }
   let vt0 = 0;
   function vtick(ts){
@@ -1499,7 +1507,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   // mini-barres « 300 / 600 / 900 W → km/h » (bulle) — longueur ∝ vitesse sur une échelle commune 15-32 km/h
   const vaBars3 = (b, S, kg) => { const P0 = VA.P, out = [600, 700, 800, 900].map(P => { VA.P = P; const r = vaRace(b, S, kg, 300); return {P, v: r.stall ? 0 : 300/r.t*3.6}; }); VA.P = P0;
     return '<div class="pw-bars">'+out.map(o => { const me = o.P === P0, w = Math.max(4, Math.min(100, (o.v - 18)/(32 - 18)*100));
-      return '<div class="'+(me ? 'me' : '')+'"><span>'+o.P+' W</span><i><u style="width:'+w.toFixed(0)+'%; background:'+(me ? '#e2e8f0' : '#64748b')+'"></u></i><b>'+(o.v ? num(o.v, 1)+' km/h' : t('décroche','stalls'))+'</b></div>'; }).join('')+'</div>'; };
+      return '<div class="'+(me ? 'me' : '')+'"><span>'+o.P+' W</span><i><u style="width:'+w.toFixed(0)+'%; background:'+(me ? '#eef6ff' : '#64748b')+'"></u></i><b>'+(o.v ? num(o.v, 1)+' km/h' : t('décroche','stalls'))+'</b></div>'; }).join('')+'</div>'; };
   const vaBars = (b, S, kg) => { const lo = Math.sqrt(kg*9.81/(0.5*1025*S/1e4*1.2))*3.6*1.15;
     return '<div class="pw-bars">'+VA_PW.map((P, i) => { const v = vaVAt(b, S, kg, P), ok = v >= lo, w = Math.max(4, Math.min(100, (v - 15)/(32 - 15)*100));
       return '<div><span>'+P+' W</span><i><u style="width:'+w.toFixed(0)+'%; background:'+['#3987e5', '#6c3fc4', '#c0392b'][i]+(ok ? '' : '; opacity:.35')+'"></u></i><b>'+(ok ? num(v, 1)+' km/h' : t('ne décolle pas','no takeoff'))+'</b></div>'; }).join('')+'</div>'; };
@@ -1681,7 +1689,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     const smooth = l => { let q = l; for(let k = 0; k < 4; k++) q = q.map((p, n) => n === 0 || n === q.length - 1 ? p : [(q[n - 1][0] + 2*p[0] + q[n + 1][0])/4, (q[n - 1][1] + 2*p[1] + q[n + 1][1])/4]); return q; };
     const strokeSegs = (segs, col, w, dash) => { c.lineCap = 'round'; c.lineJoin = 'round'; const L = chain(segs).map(smooth);
       const path = () => { c.beginPath(); L.forEach(l => l.forEach((p, n) => n ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); };
-      c.setLineDash([]); c.strokeStyle = 'rgba(15,23,42,.7)'; c.lineWidth = w + 2.4; path(); c.stroke();
+      c.setLineDash([]); c.strokeStyle = 'rgba(3,18,63,.7)'; c.lineWidth = w + 2.4; path(); c.stroke();
       c.setLineDash(dash || []); c.strokeStyle = col; c.lineWidth = w; path(); c.stroke(); c.setLineDash([]); };
     c.save(); c.beginPath();
     for(let bb = VA.B0; bb <= VA.B1; bb += 1) c[bb === VA.B0 ? 'moveTo' : 'lineTo'](px(bb), py(Math.min(VA.S1 + 400, bb*bb/VA.AR0)));
@@ -1746,7 +1754,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
         bx = Math.max(X0 + tw/2 + 2, Math.min(X1 - tw/2 - 2, out ? x + tw/2 + 4 : x));   /* blanches : au bout de la ligne, sur le hachuré (hors des zones) */ VA.vBoxes.push([bx - tw/2 - 2, y - 10, tw + 4, 19]); vDraw.push([tx, tw, bx, y, k1]); });
     // étiquettes km/h dessinées APRÈS les ailes (sinon un point les cache)
     const drawVLab = () => { c.font = '900 '+(narrow ? 9.5 : 10.5)+'px system-ui, sans-serif'; c.textAlign = 'center';
-      vDraw.forEach(([tx, tw, bx, y, k1]) => { c.fillStyle = 'rgba(15,23,42,.88)'; c.strokeStyle = k1 ? '#fbbf24' : '#fff'; c.lineWidth = k1 ? 1.8 : 1.2; c.beginPath(); if(c.roundRect) c.roundRect(bx - tw/2, y - 8, tw, 15, 7); else c.rect(bx - tw/2, y - 8, tw, 15); c.fill(); c.stroke();
+      vDraw.forEach(([tx, tw, bx, y, k1]) => { c.fillStyle = 'rgba(3,18,63,.88)'; c.strokeStyle = k1 ? '#fbbf24' : '#fff'; c.lineWidth = k1 ? 1.8 : 1.2; c.beginPath(); if(c.roundRect) c.roundRect(bx - tw/2, y - 8, tw, 15, 7); else c.rect(bx - tw/2, y - 8, tw, 15); c.fill(); c.stroke();
         c.fillStyle = k1 ? '#fbbf24' : '#fff'; c.fillText(tx, bx, y + 3.5); }); };
     c.font = '800 10px system-ui, sans-serif'; c.fillStyle = '#fde68a'; c.textAlign = 'center';
     arLab.forEach(([x, A]) => c.fillText(A, x, Y0 - 5));
@@ -1754,7 +1762,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     // téléphone : « ↑ surface » est sur cette rangée (à gauche) → le titre AR passe à sa droite
     const arX = narrow ? 4 + (c.font = '600 10.5px system-ui, sans-serif', c.measureText(t('↑ surface (cm²)','↑ area (cm²)')).width) + 14 : X0; c.font = '700 10px system-ui, sans-serif';
     if(arLab.length) c.fillText(t('Aspect Ratio (AR) →','Aspect Ratio (AR) →'), arX, Y0 - 20);
-    c.font = '600 '+(narrow ? 11 : 10)+'px system-ui, sans-serif'; c.fillStyle = '#94a3b8'; c.textAlign = 'center';
+    c.font = '600 '+(narrow ? 11 : 10)+'px system-ui, sans-serif'; c.fillStyle = '#b3c8f2'; c.textAlign = 'center';
     for(let v = 80; v <= 180; v += 20) c.fillText(v, px(v), Y1 + 13);
     c.fillText(t('envergure (cm) →','span (cm) →'), (X0 + X1)/2, Y1 + 28);
     c.textAlign = 'right'; c.font = '600 '+(narrow ? 10.5 : 10)+'px system-ui, sans-serif'; for(let v = Math.ceil(VA.S0/200)*200; v <= 1800; v += 200) c.fillText(num(v, 0), X0 - 5, py(v) + 3);
@@ -1788,9 +1796,9 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
       [0, 1, 2].forEach(k => { const col = VA.PWC[k], xc = cx0 + cw*(k + .5), used = [];
         VA.eLab.filter(e => e[3] === k).sort((a, b) => a[1] - b[1]).forEach(([x, y, L]) => { if(used.some(u => Math.abs(u - y) < 11)) return; used.push(y);
           c.strokeStyle = col; c.globalAlpha = .35; c.setLineDash([1.5, 3]); c.lineWidth = 1; c.beginPath(); c.moveTo(x, y); c.lineTo(xc - 7, y); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
-          c.lineWidth = 3; c.strokeStyle = 'rgba(15,23,42,.9)'; c.strokeText(String(L), xc, y + 3.5); c.fillStyle = col; c.fillText(String(L), xc, y + 3.5); });
+          c.lineWidth = 3; c.strokeStyle = 'rgba(3,18,63,.9)'; c.strokeText(String(L), xc, y + 3.5); c.fillStyle = col; c.fillText(String(L), xc, y + 3.5); });
         c.save(); c.translate(xc, Y0 - 6); c.font = '800 '+(narrow ? 8 : 9.5)+'px system-ui, sans-serif'; c.fillStyle = col; c.fillText(String(VA_PW[k]), 0, 0); c.restore(); });
-      c.textAlign = 'right'; c.fillStyle = '#cbd5e1'; c.font = '800 '+(narrow ? 8.5 : 10)+'px system-ui, sans-serif'; c.fillText(t('km/h si tu donnes … W','km/h if you put out … W'), W - 3, Y0 - 20);
+      c.textAlign = 'right'; c.fillStyle = '#d6e4ff'; c.font = '800 '+(narrow ? 8.5 : 10)+'px system-ui, sans-serif'; c.fillText(t('km/h si tu donnes … W','km/h if you put out … W'), W - 3, Y0 - 20);
       c.restore(); }
     (VA.wLab || []).forEach(([x, y, L]) => { const tx = num(L, 0)+' W'; c.font = '800 '+(narrow ? 8.5 : 9.5)+'px system-ui, sans-serif'; const tw = c.measureText(tx).width + 8;
       const lx = Math.min(X1 - tw - 2, x - tw - 4);   // collée au bout droit de la ligne, à l'intérieur de la zone
@@ -1803,7 +1811,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     if(multi) vaCompare(act, kg); else vaInfo(few ? act[0] : null, kg, famCol);
     if((few || multi) && VA.reco) VA.reco.forEach(r => {   // recos visibles sur la carte : anneau de la couleur de la reco + emoji
       const x = px(r.b), y = py(r.S), rr = narrow ? 7 : 9;
-      c.beginPath(); c.arc(x, y, rr, 0, 7); c.lineWidth = 5; c.strokeStyle = '#0f172a'; c.stroke();
+      c.beginPath(); c.arc(x, y, rr, 0, 7); c.lineWidth = 5; c.strokeStyle = '#03123f'; c.stroke();
       c.beginPath(); c.arc(x, y, rr, 0, 7); c.lineWidth = 3; c.strokeStyle = VA_RC_C[r.e]; c.stroke();
       c.font = (narrow ? 13 : 15)+'px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(r.e, x, y - rr - 3);
     });
@@ -1851,7 +1859,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
         zoneLab(c, txt, best[0], best[1], VA_CAT[k].c);
         if(false && zt && !anchor){   // (fourchette retirée de la carte : les km/h sont sur les tirets, la fourchette est dans la légende)   // 2e ligne, plus petite : vitesse atteinte + watts que tu donnes dans cette zone
           const f0 = c.font; c.font = (narrow ? '800 9px' : '800 10.5px')+' system-ui, sans-serif'; const sw = c.measureText(zt).width, sx = Math.max(X0 + sw/2 + 2, Math.min(X1 - sw/2 - 2, best[0]));
-          c.lineWidth = 3.5; c.strokeStyle = 'rgba(15,23,42,.92)'; c.strokeText(zt, sx, best[1] + 17); c.fillStyle = '#fff'; c.fillText(zt, sx, best[1] + 17); c.font = f0;
+          c.lineWidth = 3.5; c.strokeStyle = 'rgba(3,18,63,.92)'; c.strokeText(zt, sx, best[1] + 17); c.fillStyle = '#fff'; c.fillText(zt, sx, best[1] + 17); c.font = f0;
           boxes.push([sx - sw/2 - 2, best[1] + 8, sw + 4, 12]); }
         break;
       }
@@ -1865,7 +1873,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
         const tw = c.measureText(lab).width;
         const ok = [[p.x + 7, p.y], [p.x - 7 - tw, p.y], [p.x - tw/2, p.y - 12], [p.x - tw/2, p.y + 13]].find(([lx, ly]) => lx >= X0 - 4 && lx + tw <= X1 + 4 && !hit(lx, ly, tw));
         if(!ok) return; const [lx, ly] = ok; boxes.push([lx, ly - 6, tw, 12]);
-        c.strokeStyle = 'rgba(15,23,42,.9)'; c.strokeText(lab, lx, ly + 3); c.fillStyle = '#f1f5f9'; c.fillText(lab, lx, ly + 3);
+        c.strokeStyle = 'rgba(3,18,63,.9)'; c.strokeText(lab, lx, ly + 3); c.fillStyle = '#f1f5f9'; c.fillText(lab, lx, ly + 3);
       });
     }
     VA.kit.after(c, px, py);   // 📌 repères des fiches épinglées + fiches sous la carte
@@ -1988,11 +1996,11 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     { const L = W.filter(w => w !== F).sort((a, b) => a.ly - b.ly); let last = -99; L.forEach(w => { if(w.ly - last < 12) return; last = w.ly;   // noms sans chevauchement
         h += '<text class="tl" x="'+(px(1000) + 6)+'" y="'+(w.ly + 4)+'" style="fill:'+w.c+'">'+w.n+'</text>'; }); }
     // l'aile mise en avant : courbe épaisse + 3 points étiquetés + sa vitesse à TA puissance
-    h += '<path d="'+curve(F)+'" fill="none" stroke="#0f172a" stroke-width="7"/><path d="'+curve(F)+'" fill="none" stroke="'+F.c+'" stroke-width="4"/>';
+    h += '<path d="'+curve(F)+'" fill="none" stroke="#03123f" stroke-width="7"/><path d="'+curve(F)+'" fill="none" stroke="'+F.c+'" stroke-width="4"/>';
     [...VA_PW, Pme].forEach((P, i) => { const v = vaVAt(F.b, F.S, kg, P), ok = v >= F.lo, me = i === 3;
-      h += '<circle cx="'+px(P)+'" cy="'+py(v)+'" r="'+(me ? 6 : 8)+'" fill="'+(ok ? (me ? '#fbbf24' : F.c) : '#0f172a')+'" stroke="#fff" stroke-width="2.5"/>';
-      h += '<text class="tt" x="'+px(P)+'" y="'+(py(v) - 14)+'" text-anchor="middle" style="font-size:'+(me ? 12 : 14)+'px; font-weight:900; paint-order:stroke; stroke:#0f172a; stroke-width:4px">'+(ok ? num(v, 1)+' km/h' : t('ne décolle pas','no takeoff'))+'</text>'; });
-    h += '<text class="tt" x="'+(px(1000) + 6)+'" y="'+(py(vaVAt(F.b, F.S, kg, 1000)) + 5)+'" style="font-size:14px; font-weight:900; fill:'+F.c+'; paint-order:stroke; stroke:#0f172a; stroke-width:4px">'+F.n+'</text>';
+      h += '<circle cx="'+px(P)+'" cy="'+py(v)+'" r="'+(me ? 6 : 8)+'" fill="'+(ok ? (me ? '#fbbf24' : F.c) : '#03123f')+'" stroke="#fff" stroke-width="2.5"/>';
+      h += '<text class="tt" x="'+px(P)+'" y="'+(py(v) - 14)+'" text-anchor="middle" style="font-size:'+(me ? 12 : 14)+'px; font-weight:900; paint-order:stroke; stroke:#03123f; stroke-width:4px">'+(ok ? num(v, 1)+' km/h' : t('ne décolle pas','no takeoff'))+'</text>'; });
+    h += '<text class="tt" x="'+(px(1000) + 6)+'" y="'+(py(vaVAt(F.b, F.S, kg, 1000)) + 5)+'" style="font-size:14px; font-weight:900; fill:'+F.c+'; paint-order:stroke; stroke:#03123f; stroke-width:4px">'+F.n+'</text>';
     const who = VA.sel.length ? VA.sel.map(k => (VA_BRANDS.find(B => B.k === k) || {}).n).join(' + ') : t('toutes marques (2 ailes par zone) — choisis une marque au-dessus de la carte pour voir ses ailes','all brands (2 wings per zone) — pick a brand above the map to see its wings');
     box.innerHTML = '<h4>⚡ '+t('Ta puissance → ta vitesse','Your power → your speed')+' · '+who+' <small>'+(VA.sel.length > 1 ? t('une couleur par marque · ','one colour per brand · ') : '')+(matchMedia('(hover: hover)').matches ? t('survole','hover') : t('touche','tap'))+t(' une aile sur la carte : elle s\'affiche ici avec sa vitesse à 300, 600 et 900 W (et à ta puissance, en jaune). Plus la courbe est haute, plus l\'aile va vite pour les mêmes watts.',' a wing on the map: it shows here with its speed at 300, 600 and 900 W (and at your power, in yellow). The higher the curve, the faster the wing for the same watts.')+'</small></h4>'+h+'</svg>';
   }
@@ -2019,9 +2027,9 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     else if(sh === 3){ const a = r*1.25; c.moveTo(x, y - a); c.lineTo(x + a, y); c.lineTo(x, y + a); c.lineTo(x - a, y); c.closePath(); }
     else c.arc(x, y, r, 0, 7); }
   function dotDraw(c, sh, x, y, r, col, lw){
-    dotPath(c, sh, x, y, r); c.fillStyle = col; c.fill(); c.lineWidth = lw; c.strokeStyle = '#0f172a'; c.stroke();
+    dotPath(c, sh, x, y, r); c.fillStyle = col; c.fill(); c.lineWidth = lw; c.strokeStyle = '#03123f'; c.stroke();
     dotPath(c, sh, x, y, r + lw*.5 + .6); c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.6)'; c.stroke(); }
-  const shapeIco = (sh, col) => '<svg class="shp" viewBox="-7 -7 14 14" aria-hidden="true">'+(sh === 1 ? '<rect x="-4.5" y="-4.5" width="9" height="9"' : sh === 2 ? '<polygon points="0,-5.8 5.4,3.8 -5.4,3.8"' : sh === 3 ? '<polygon points="0,-6 6,0 0,6 -6,0"' : '<circle r="5"')+' fill="'+col+'" stroke="#0f172a" stroke-width="1.5"/></svg>';
+  const shapeIco = (sh, col) => '<svg class="shp" viewBox="-7 -7 14 14" aria-hidden="true">'+(sh === 1 ? '<rect x="-4.5" y="-4.5" width="9" height="9"' : sh === 2 ? '<polygon points="0,-5.8 5.4,3.8 -5.4,3.8"' : sh === 3 ? '<polygon points="0,-6 6,0 0,6 -6,0"' : '<circle r="5"')+' fill="'+col+'" stroke="#03123f" stroke-width="1.5"/></svg>';
   // RGAA 3.2 : nom de zone en BLANC sur une pastille de la couleur de la zone assombrie (contraste ≥ 6,7:1 ; avant 3,1 à 3,9)
   function zoneLab(c, txt, x, y, col){
     const tw = c.measureText(txt).width, dk = '#'+[1, 3, 5].map(i => Math.round(parseInt(col.slice(i, i + 2), 16)*.5).toString(16).padStart(2, '0')).join('');
@@ -2197,12 +2205,12 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
       layUI(); rotTxt();
       const rings = S.pins.map(q => [px(q.b), py(q.S)]), used = [];
       S.pins.forEach((q, i) => { const [x, y] = rings[i];
-        c.beginPath(); c.arc(x, y, 9, 0, 7); c.lineWidth = 5; c.strokeStyle = '#0f172a'; c.stroke(); c.lineWidth = 2.5; c.strokeStyle = '#fff'; c.stroke();
+        c.beginPath(); c.arc(x, y, 9, 0, 7); c.lineWidth = 5; c.strokeStyle = '#03123f'; c.stroke(); c.lineWidth = 2.5; c.strokeStyle = '#fff'; c.stroke();
         // pastille numérotée : dans le coin libre (pas sur une autre pastille ni un autre anneau)
         const offs = [[11, -11], [-11, -11], [11, 11], [-11, 11], [0, -16], [16, 0], [-16, 0], [0, 16]];
         const [ox, oy] = offs.find(([a, b2]) => !used.some(([u, v]) => Math.hypot(u - x - a, v - y - b2) < 17) && !rings.some(([u, v], j) => j !== i && Math.hypot(u - x - a, v - y - b2) < 12)) || offs[0];
-        const bx = x + ox, by = y + oy; used.push([bx, by]); c.beginPath(); c.arc(bx, by, 8, 0, 7); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#0f172a'; c.stroke();
-        c.fillStyle = '#0f172a'; c.font = '900 11px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(String(i + 1), bx, by + 4); });
+        const bx = x + ox, by = y + oy; used.push([bx, by]); c.beginPath(); c.arc(bx, by, 8, 0, 7); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#03123f'; c.stroke();
+        c.fillStyle = '#03123f'; c.font = '900 11px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(String(i + 1), bx, by + 4); });
       if(!pe) return;
       pe.innerHTML = !S.pins.length ? '' : (S.pins.length > 1 ? '<div class="pin-bar"><span>📌 '+S.pins.length+' '+t('ailes épinglées · touche-en d\'autres pour comparer','pinned wings · tap more to compare')+'</span><button type="button" data-pin="all">'+t('Tout fermer','Close all')+' ×</button></div>' : '')
         + (() => {
@@ -2326,7 +2334,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
         + '<div class="'+(n ? '' : 'tt-h')+'">'+b+'&nbsp;cm · '+num(S, 0)+'&nbsp;cm² · AR&nbsp;'+num(ar, 1)+'</div>'
         // 1) le verdict d'abord, dans la couleur de la zone, avec l'écart aux plus rapides (à ta puissance)
         + (fits ? (gap => '<div style="margin-top:3px; font-weight:800; color:'+(ev.k === 's3e' ? '#ff8a7a' : '#f1f5f9')+'">'+vaT(VA_CAT[ev.k].s)
-            + (ev.k === 'start' ? '' : ev.r3.stall ? ' — '+t('décroche en virage','stalls in turns') : gap < 0.25 ? '' : ' <span style="font-weight:600; color:#cbd5e1">— '+t('à ','')+num(gap, 1)+t(' km/h des plus rapides',' km/h behind the fastest')+'</span>')+'</div>')(300/VA.best.b3*3.6 - 300/ev.r3.t*3.6) : '')
+            + (ev.k === 'start' ? '' : ev.r3.stall ? ' — '+t('décroche en virage','stalls in turns') : gap < 0.25 ? '' : ' <span style="font-weight:600; color:#d6e4ff">— '+t('à ','')+num(gap, 1)+t(' km/h des plus rapides',' km/h behind the fastest')+'</span>')+'</div>')(300/VA.best.b3*3.6 - 300/ev.r3.t*3.6) : '')
         // 2) la vitesse en sprint, MÊME mesure que la carte (moyenne sur 300 m), selon tes watts
         + (fits && !ev.r3.stall && ev.k !== 'start' ? '<div style="margin-top:5px; font-weight:800">'+t('Sprint 300 m (vitesse moyenne) :','300 m sprint (average speed):')+'</div>'+vaBars3(b, S, VA.geo.kg) : '')
         // 3) démarrage et « pomper loin »
@@ -2440,5 +2448,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   document.addEventListener('pointerdown', function(e){ var li = e.target.closest && e.target.closest('li[data-nm]'); if(li) gcEv('choix-aile/' + li.getAttribute('data-nm')); }, true);
 })();
 </script>
+<script src="../site.js?v=20261228a"></script>
+<script type="module" src="../pages3d.js?v=20261228a"></script>
 </body>
 </html>

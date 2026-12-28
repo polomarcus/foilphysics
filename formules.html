@@ -16,7 +16,7 @@ window.seoLang = function(l){ var M_L = function(x){ return ['en','es','it'].ind
   if(!c){ c = document.createElement('link'); c.rel = 'canonical'; document.head.appendChild(c); }   // canonique posée par le script (jamais en dur)
   if(d) d.setAttribute('content', M.d); c.setAttribute('href', M.u); };
 seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');</script>
-<script src="lang/xl.js?v=20261212b"></script>
+<script src="lang/xl.js?v=20261228a"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Nos formules — la physique du pump foil, expliquée">
 <meta property="og:description" content="Toutes les formules du simulateur, en mots simples ou pour physicien, et d'où vient chaque nombre.">
@@ -24,7 +24,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');</scr
 <meta name="twitter:card" content="summary">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f172a'/><text x='50' y='68' font-size='54' text-anchor='middle' fill='%23fbbf24' font-family='Georgia,serif' font-style='italic'>η</text></svg>">
 <style>
-  :root{ --bg:#0f172a; --panel:#1e293b; --panel-2:#16213a; --line:#334155; --txt:#e2e8f0; --muted:#94a3b8; --dim:#64748b; --sky:#38bdf8; --amber:#fbbf24; }
+  :root{ --bg:#03123f; --panel:#071d5c; --panel-2:#0a2468; --line:#2a4ba6; --txt:#eef6ff; --muted:#b3c8f2; --dim:#64748b; --sky:#38bdf8; --amber:#fbbf24; }
   *{margin:0; padding:0; box-sizing:border-box;}
   body{background:var(--bg); color:var(--txt); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; line-height:1.6;}
   a{color:var(--sky);}
@@ -32,7 +32,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');</scr
   .skip:focus{left:0;}
   :focus-visible{outline:2px solid var(--sky); outline-offset:2px; border-radius:4px;}
   .topbar{position:fixed; top:0; left:0; right:0; z-index:50; display:flex; gap:8px; flex-wrap:wrap; justify-content:space-between; padding:8px 12px;
-    background:linear-gradient(180deg, rgba(15,23,42,.96), rgba(15,23,42,.82)); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); border-bottom:1px solid rgba(51,65,85,.4);}
+    background:linear-gradient(180deg, rgba(3,18,63,.96), rgba(3,18,63,.82)); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); border-bottom:1px solid rgba(47,83,181,.4);}
   .topbar a, .topbar button{background:var(--panel); border:1px solid var(--line); color:var(--txt); border-radius:999px; padding:6px 12px; font-size:.78rem; font-weight:700; text-decoration:none; cursor:pointer;}
   .topbar a:hover, .topbar button:hover{border-color:var(--sky); color:var(--sky);}
   .topbar select#lang-btn{background:var(--panel); border:1px solid var(--line); color:var(--txt); border-radius:999px; padding:6px 10px; font:inherit; font-size:.78rem; font-weight:700; cursor:pointer; -webkit-appearance:none; appearance:none;}
@@ -69,8 +69,8 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');</scr
   section.fx ul{margin:8px 0 8px 20px;}
   section.fx li{margin:5px 0;}
   section.fx b{color:#f8fafc;}
-  .eq{display:block; margin:10px 0; padding:10px 12px; background:#0b1222; border:1px solid var(--line); border-radius:10px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.9rem; overflow-x:auto; white-space:nowrap;}
-  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.88em; background:#0b1222; padding:1px 5px; border-radius:5px;}
+  .eq{display:block; margin:10px 0; padding:10px 12px; background:#020c2c; border:1px solid var(--line); border-radius:10px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.9rem; overflow-x:auto; white-space:nowrap;}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.88em; background:#020c2c; padding:1px 5px; border-radius:5px;}
   .ex{margin:10px 0; padding:10px 14px; border-left:4px solid var(--amber); background:rgba(251,191,36,.07); border-radius:0 10px 10px 0;}
   table{border-collapse:collapse; width:100%; margin:10px 0; font-size:.86rem; display:block; overflow-x:auto;}
   th, td{border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top;}
@@ -79,10 +79,17 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');</scr
   body.phy .lay{display:none;} body:not(.phy) .phy{display:none;}
   footer{margin-top:30px; color:var(--muted); font-size:.85rem; text-align:center;}
 </style>
+<script src="ailes.js?v=20261227"></script>
+<link rel="stylesheet" href="site.css?v=20261228a">
+<link rel="stylesheet" href="pages.css?v=20261228a">
+<script type="importmap">{"imports":{"three":"/assets/three/three.module.min.js","three/addons/":"/assets/three/jsm/"}}</script>
 </head>
 <body>
 <a class="skip" href="#contenu" data-i18n="skip">Aller au contenu</a>
 <nav class="topbar">
+  <a class="marque" href="index.html">Foil House</a>
+  <a class="tb-tab tb-jeu" href="dock.html" data-i18n="tb-dock">🎮 Le jeu : Le Dock</a>
+  <button type="button" class="tb-burger" aria-expanded="false">Menu</button>
   <div class="tb-nav">
     <a class="tb-tab" href="long-distance.html" data-i18n="tb-ld">⚡ Longue distance</a>
     <a class="tb-tab" href="vitesse.html" data-i18n="tb-vit">🚀 Vitesse</a>
@@ -103,11 +110,13 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');</scr
   </div>
 </nav>
 <main id="contenu">
-  <header>
+  <div class="hero3d" data-scene="coupe" data-wings="Alpine Foil RSX 1400 G2"><canvas aria-hidden="true"></canvas><div class="hero-in"><header>
     <h1 data-i18n="h1">📐 Nos <span class="hi">formules</span></h1>
     <p class="hsub" data-i18n="hsub">Tout ce que calcule le simulateur, écrit en clair pour être <b>vérifié, contesté et amélioré</b>. À côté de chaque nombre, d'où il vient :</p>
     <div class="legend"><span data-i18n="lg-p">🔬 physique</span><span data-i18n="lg-m">📏 mesuré sur le terrain</span><span data-i18n="lg-e">🧪 estimé, à améliorer</span></div>
   </header>
+
+</div></div>
 
   <div class="lvl" role="group" aria-label="Niveau">
     <button type="button" id="lv-lay" class="on" aria-pressed="true" data-i18n="lv-lay">🙂 Non initié</button>
@@ -195,7 +204,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');</scr
     <h2 data-i18n="s4-h">④ Vitesse <small>la page 🚀</small></h2>
     <div class="lay" data-i18n="s4-lay">
       <p>Une course de 300 m avec deux virages. Tu donnes tout : ton seuil + ta réserve vidée sur ~40 s. Calé sur de <b>vraies courses</b> 📏 (30 à 38 km/h observés).</p>
-      <div class="ex">Même rider (75 kg, ~790 W), on change une seule chose : <b>−370 cm² d'aile → +2,2 km/h</b> · <b>stab −80 cm² → +1,8 km/h</b> · <b>straps → +1,9 km/h</b> · <b>+100 W → +1,2 km/h</b>.</div>
+      <div class="ex">Même rider (75 kg, ~790 W), on change une seule chose : <b>−370 cm² d'aile (1 100 → 730, 112 cm) → +2,1 km/h</b> · <b>stab −80 cm² (130 → 50) → +1,3 km/h</b> · <b>straps → +1,9 km/h</b> · <b>+100 W → +1,2 km/h</b>.</div>
       <p>À haute vitesse, c'est le <b>frottement</b> qui domine : moins de surface et un petit stab paient plus que l'envergure. Les straps te laissent tirer aussi en remontant 🧪 (+20 % de rendement).</p>
     </div>
     <div class="phy" data-i18n="s4-phy">
@@ -224,7 +233,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');</scr
     <div class="phy" data-i18n="s5-phy">
       <span class="eq">I<sub>roulis</sub> ∝ S · b² &nbsp;·&nbsp; maniabilité = 100 · (30 − S·b²/10⁶) / 26 − 4·max(0, AR − 12) + bonus arrière</span>
       <ul>
-        <li>S en cm², b en cm ; bornes 30 / 26 🧪 (Jam 1600 ≈ 15, RSX Carve 1100 ≈ 62). Pénalité AR et bonus arrière 🧪 : stab ≤ 90 cm² → +(90 − A)/3, au-delà −(A − 90)·15/110 ; dièdre ∩ +5 / U −5 ; fuselage (65 − L)·0,7.</li>
+        <li>S en cm², b en cm ; bornes 30 / 26 🧪 (Jam 1600 ≈ 15, RSX Carve 1100 ≈ 62) ; sous 20, le score x est comprimé : 20·e<sup>(x − 20)/100</sup> (Jam 1600 affichée ≈ 19). Pénalité AR et bonus arrière 🧪 : stab ≤ 90 cm² → +(90 − A)/6, au-delà −(A − 90)·7,5/110 ; dièdre ∩ +3 / U −3 ; fuselage (65 − L)·0,7.</li>
         <li>Croisière : <code>η = 0,72 · AR/(AR + 2) · min(1,03, (L<sub>fus</sub>/65)<sup>0,6</sup>)</code> ; η<sub>∞</sub> = 0,72 📏 calé sur RSX Carve 1100 ≈ 2 min à 85 kg (niveau « confirmé »). C<sub>D0</sub> 0,014, C<sub>stab</sub> 0,044 🧪, plancher 11 km/h.</li>
         <li>Glisse : <code>clamp(0..100, (520 − P)/2,8)</code> 🧪.</li>
         <li>Décollage : <code>v = √(W/(½ρS·1,2)) · 1,15</code> ; <code>P<sub>déc</sub> = (W·C<sub>L</sub>/(π·0,9·AR) + q(S·0,012 + 0,0008)) · v / 0,7</code> 🧪. « Poids plume » si v ≥ 16,5 km/h ou P<sub>déc</sub> ≥ 1,2·CP 📏 (calé : Sushi 740, RSX 700 trop petites à 75 kg ; DW 840 OK).</li>
@@ -296,11 +305,11 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');</scr
     's3-lay':'<p>Each wing flies at <b>its most economical speed</b>, with two safeguards:</p><ul><li>never too close to stalling (a 30% margin 🧪), otherwise one missed pump and you drop;</li><li>never below <b>13.5 km/h</b> 📏: between multi-hour records (12.7-13.6 km/h) and 20-30 min efforts timed by GPS (14-16 km/h).</li></ul><p>The map compares every wing with <b>the same gear</b> (carbon mast, standard fuselage and stab) so that only the wing changes.</p>',
     's3-phy':'<span class="eq">v<sub>cruise</sub> = max( v<sub>opt</sub>, 1.3 · v<sub>stall</sub>, 13.5 km/h )</span><ul><li>1.3 🧪 (field: a 1600 does not fly at 12 but around 14). 13.5 km/h 📏 (records: Iten 54.8 km in 4 h 02 at 13.6 km/h, Pimbel ~2 h at 13 km/h, Baudoux 44 km in 3 h 26; Paul\'s GPS tracks: 14.3-15.7 km/h over 20-30 min).</li><li>Map: mast 0.065 m² carbon, fuselage 0.045 m², stab 0.060 m²; range profile when known, otherwise C<sub>D0</sub> 0.013 / C<sub>L,max</sub> 1.3 — deliberately no estimate from AR. “Too small” if 1.3·v<sub>stall</sub> &gt; 17.5 km/h 🧪.</li><li>Wh/km = P / v. Beyond AR ~18: extrapolation (no measurement).</li></ul>',
     's4-h':'④ Speed <small>the 🚀 page</small>',
-    's4-lay':'<p>A 300 m race with two turns. You give everything: your threshold + your reserve emptied over ~40 s. Tuned on <b>real races</b> 📏 (30 to 38 km/h observed).</p><div class="ex">Same rider (75 kg, ~790 W), one change at a time: <b>−370 cm² of wing → +2.2 km/h</b> · <b>stab −80 cm² → +1.8 km/h</b> · <b>straps → +1.9 km/h</b> · <b>+100 W → +1.2 km/h</b>.</div><p>At high speed, <b>rubbing</b> dominates: less area and a small stab pay off more than span. Straps let you pull on the way up too 🧪 (+20% efficiency).</p>',
+    's4-lay':'<p>A 300 m race with two turns. You give everything: your threshold + your reserve emptied over ~40 s. Tuned on <b>real races</b> 📏 (30 to 38 km/h observed).</p><div class="ex">Same rider (75 kg, ~790 W), one change at a time: <b>−370 cm² of wing (1,100 → 730, 112 cm) → +2.1 km/h</b> · <b>stab −80 cm² (130 → 50) → +1.3 km/h</b> · <b>straps → +1.9 km/h</b> · <b>+100 W → +1.2 km/h</b>.</div><p>At high speed, <b>rubbing</b> dominates: less area and a small stab pay off more than span. Straps let you pull on the way up too 🧪 (+20% efficiency).</p>',
     's4-phy':'<span class="eq">P<sub>sprint</sub> = CP · m + W′ · m / 40 s &nbsp;·&nbsp; P = (A/v + ½ρ K v³) / (0.70 × straps)</span><ul><li>CP 2.8 / 3.5 / 4.5 W/kg, W′ 220 / 280 / 350 J/kg by level 🧪 (“regular” = original calibration).</li><li>Fixed η 0.70 and straps ×1.20 🧪; C<sub>D0</sub> 0.013, C<sub>fus</sub> 0.010, stab: 0.020 m² × 0.020 + (A<sub>stab</sub> − 0.020) × 0.012 — 📏 re-tuned on race speeds (strapped on a 600: 30 km/h ≈ 750 W, 33 ≈ 1,000 W; ~37 km/h ≈ 1,300 W peak).</li><li>Time: <code>t = 50 / (0.8·v) + (D − 50) / v</code> (2 turns × 25 m at 80% 🧪). Stalls in the turn if 0.8·v &lt; 1.2·v<sub>stall</sub>. “Won\'t take off” if √(W/(½ρS·1.2))·1.15 &gt; 17 km/h 🧪.</li><li>No trim drag and no air drag in the race (simplification). The “your top speed” simulator adds air (C<sub>D</sub>A 0.45 m², tucked rider 🧪) and cavitation is ignored below ~45 km/h 🔬.</li></ul><p class="src">Code: <code>vaRace()</code>, <code>vaP30()</code>, <code>model()</code>/<code>vmax()</code> (vitesse.html).</p>',
     's5-h':'⑤ Carve <small>the 🌊 page</small>',
     's5-lay':'<ul><li><b>Maneuverability</b> 🔬: to switch from one edge to the other, you roll the wing around its axis. It resists like <b>area × span²</b>: a short, small wing rolls fast, a big long wing is slow. The bounds of the 0-100 scale are 🧪, tuned on known wings.</li><li><b>Take-off</b> 🧪: the speed and effort needed to take off; too small for your weight, it won\'t get going by pumping.</li><li><b>Wave speed</b> 🔬: a breaking wave travels at about √(22 × height) m/s — ~17 km/h for 1 m.</li><li><b>Session</b>: cycles — ~300 m carried by the wave (you recover), then ~300 m pumping back (your reserve drains). We count how many cycles you can link.</li></ul>',
-    's5-phy':'<span class="eq">I<sub>roll</sub> ∝ S · b² &nbsp;·&nbsp; maneuverability = 100 · (30 − S·b²/10⁶) / 26 − 4·max(0, AR − 12) + rear bonus</span><ul><li>S in cm², b in cm; bounds 30 / 26 🧪 (Jam 1600 ≈ 15, RSX Carve 1100 ≈ 62). AR penalty and rear bonus 🧪: stab ≤ 90 cm² → +(90 − A)/3, above −(A − 90)·15/110; dihedral ∩ +5 / U −5; fuselage (65 − L)·0.7.</li><li>Cruise: <code>η = 0.72 · AR/(AR + 2) · min(1.03, (L<sub>fus</sub>/65)<sup>0.6</sup>)</code>; η<sub>∞</sub> = 0.72 📏 tuned on RSX Carve 1100 ≈ 2 min at 85 kg (“experienced” level). C<sub>D0</sub> 0.014, C<sub>stab</sub> 0.044 🧪, 11 km/h floor.</li><li>Glide: <code>clamp(0..100, (520 − P)/2.8)</code> 🧪.</li><li>Take-off: <code>v = √(W/(½ρS·1.2)) · 1.15</code>; <code>P<sub>to</sub> = (W·C<sub>L</sub>/(π·0.9·AR) + q(S·0.012 + 0.0008)) · v / 0.7</code> 🧪. “Featherweight” if v ≥ 16.5 km/h or P<sub>to</sub> ≥ 1.2·CP 📏 (tuned: Sushi 740, RSX 700 too small at 75 kg; DW 840 OK).</li><li>Wave 🔬: <code>v<sub>w</sub> = √(g(d + H))</code> with d ≈ 1.3·H 🧪 ⇒ <code>√(22·H)</code>. Ride 300 m at 1.3·v<sub>w</sub> 📏 (17-19 km/h measured on the face in 0.5-0.8 m), paddle back 300 m 📏, carve cost = P 🧪, slow fatigue −12%/h 🧪. “You last” = ≥ 5 min.</li></ul><p class="src">Code: <code>cruiseState()</code>, <code>glideScore()</code>, <code>takeoffPower()</code>, <code>waveSession()</code>, <code>carveBest()</code> (carve.html).</p>',
+    's5-phy':'<span class="eq">I<sub>roll</sub> ∝ S · b² &nbsp;·&nbsp; maneuverability = 100 · (30 − S·b²/10⁶) / 26 − 4·max(0, AR − 12) + rear bonus</span><ul><li>S in cm², b in cm; bounds 30 / 26 🧪 (Jam 1600 ≈ 15, RSX Carve 1100 ≈ 62); below 20, the score x is compressed: 20·e<sup>(x − 20)/100</sup> (Jam 1600 shown as ≈ 19). AR penalty and rear bonus 🧪: stab ≤ 90 cm² → +(90 − A)/6, above −(A − 90)·7.5/110; dihedral ∩ +3 / U −3; fuselage (65 − L)·0.7.</li><li>Cruise: <code>η = 0.72 · AR/(AR + 2) · min(1.03, (L<sub>fus</sub>/65)<sup>0.6</sup>)</code>; η<sub>∞</sub> = 0.72 📏 tuned on RSX Carve 1100 ≈ 2 min at 85 kg (“experienced” level). C<sub>D0</sub> 0.014, C<sub>stab</sub> 0.044 🧪, 11 km/h floor.</li><li>Glide: <code>clamp(0..100, (520 − P)/2.8)</code> 🧪.</li><li>Take-off: <code>v = √(W/(½ρS·1.2)) · 1.15</code>; <code>P<sub>to</sub> = (W·C<sub>L</sub>/(π·0.9·AR) + q(S·0.012 + 0.0008)) · v / 0.7</code> 🧪. “Featherweight” if v ≥ 16.5 km/h or P<sub>to</sub> ≥ 1.2·CP 📏 (tuned: Sushi 740, RSX 700 too small at 75 kg; DW 840 OK).</li><li>Wave 🔬: <code>v<sub>w</sub> = √(g(d + H))</code> with d ≈ 1.3·H 🧪 ⇒ <code>√(22·H)</code>. Ride 300 m at 1.3·v<sub>w</sub> 📏 (17-19 km/h measured on the face in 0.5-0.8 m), paddle back 300 m 📏, carve cost = P 🧪, slow fatigue −12%/h 🧪. “You last” = ≥ 5 min.</li></ul><p class="src">Code: <code>cruiseState()</code>, <code>glideScore()</code>, <code>takeoffPower()</code>, <code>waveSession()</code>, <code>carveBest()</code> (carve.html).</p>',
     's6-h':'⑥ Beginner <small>the 🎓 page</small>',
     's6-lay':'<p>We look for the wing that <b>carries you early</b> (a missed pump slows you down instead of dropping you): the area follows your weight, bounded by what exists in school ranges 📏. At first, <b>~30% of your watts are wasted</b> 🧪: technique, not gear, makes the biggest difference.</p>',
     's6-phy':'<span class="eq">S = clamp( round<sub>50</sub>(m · k), S<sub>min</sub>, S<sub>max</sub> ) &nbsp;·&nbsp; b = √(AR · S) &nbsp;·&nbsp; P<sub>shown</sub> = P(v) / tech</span><ul><li>k = 24 / 21 / 19 cm²/kg; AR 9 / 9 / 10; S 1,500-2,100 / 1,350-2,000 / 1,200-1,900 cm² — 📏 charts of two school ranges (2025), k 🧪.</li><li>tech = 0.70 / 0.80 / 0.88 🧪; v = max(1.15·v<sub>stall</sub>, 11 km/h); mast fully immersed (you fly low); air on the standing rider C<sub>D</sub>A 0.55 m² 🧪; η and C<sub>D0</sub> × 0.68 as in ③.</li></ul><p class="src">Code: <code>STAGES</code>, <code>reco()</code>, <code>model()</code> (debutant.html).</p>',
@@ -337,5 +346,7 @@ seoLang((/[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');</scr
   applyLang(['fr','en','es','it'].indexOf(L0) >= 0 ? L0 : 'fr');
 })();
 </script>
+<script src="site.js?v=20261228a"></script>
+<script type="module" src="pages3d.js?v=20261228a"></script>
 </body>
 </html>

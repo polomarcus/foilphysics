@@ -170,12 +170,20 @@ test('langues : /en/ et /de/dock.html, aperçu de partage traduit et jeu dans la
 test('accueil du site : langue du navigateur, et le choix FR / EN gagne', async () => {
   const HOME = SITE + '/' + (existsSync(path.join(ROOT, 'accueil.html')) ? 'accueil.html' : '');
   for (const [locale, h1, game] of [['en-GB', 'simulator', '/en/dock.html'], ['es-ES', 'simulator', '/es/dock.html'], ['fr-FR', 'simulateur', '/dock.html'], ['fr-CA', 'simulateur', '/dock.html']]) {
-    const c = await browser.newContext({ locale }); await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort()); const p = await c.newPage(); await p.goto(HOME + '?utm=x'); await p.waitForFunction(() => document.querySelector('#h1') && document.querySelector('#h1').textContent);
-    const r = await p.evaluate(() => ({ h1: document.getElementById('h1').textContent, game: document.querySelector('.star').href, q: location.search }));
+    const c = await browser.newContext({ locale }); await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort()); const p = await c.newPage(); await p.goto(HOME + '?utm=x'); await p.waitForFunction(() => document.querySelector('#s0 h1') && document.querySelector('#s0 h1').textContent);
+    const r = await p.evaluate(() => ({ h1: document.querySelector('#s0 h1').textContent, game: document.querySelector('.nav .jeu').href, q: location.search }));
     assert(r.h1.includes(h1) && r.game === SITE + game && r.q === '?utm=x', locale + ' : ' + JSON.stringify(r));
-    if (locale === 'en-GB') { assert(await p.locator('.lang a[data-l=fr]').getAttribute('href') === '../?lang=fr', 'lien FR'); await p.evaluate(() => { document.querySelector('.lang').addEventListener('click', e => e.preventDefault()); document.querySelector('.lang a[data-l=fr]').click(); });
-      await p.goto(HOME); await p.waitForTimeout(500); assert(/simulateur/.test(await p.locator('#h1').textContent()), 'le choix FR n\'est pas gardé'); }
+    if (locale === 'en-GB') { assert(await p.locator('.nav > .langs a[data-l=fr]').getAttribute('href') === '../?lang=fr', 'lien FR'); await p.evaluate(() => { document.querySelector('.nav > .langs').addEventListener('click', e => e.preventDefault()); document.querySelector('.nav > .langs a[data-l=fr]').click(); });
+      await p.goto(HOME); await p.waitForTimeout(500); assert(/simulateur/.test(await p.locator('#s0 h1').textContent()), 'le choix FR n\'est pas gardé'); }
     await c.close();
+  }
+});
+
+test('pages du simulateur sur téléphone : menu qui s\'ouvre et se ferme, rien ne dépasse', async () => {
+  for (const u of ['long-distance.html', 'en/speed.html', 'es/carve.html', 'it/principiante.html', 'formules.html']) {
+    const c = await browser.newContext({ viewport: { width: 390, height: 844 } }); await c.route(/goatcounter|gc\.zgo\.at/, r => r.abort()); const p = await c.newPage(), err = []; p.on('pageerror', e => err.push(e.message)); await p.goto(SITE + '/' + u);
+    await p.locator('.tb-burger').click(); assert(await p.locator('.topbar .tb-nav .tb-tab').first().isVisible(), u + ' : menu fermé'); await p.keyboard.press('Escape'); assert(!(await p.locator('.topbar .tb-nav .tb-tab').first().isVisible()), u + ' : menu resté ouvert');
+    assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), u + ' dépasse en largeur'); assert(!err.length, u + ' : ' + err[0]); await c.close();
   }
 });
 
