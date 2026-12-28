@@ -39,7 +39,7 @@ const site = http.createServer(async (req, res) => {
   } catch (e) { res.writeHead(404); res.end(); } });
 site.listen(P0 + 1, '127.0.0.1');
 /* faux classement public : code maison factice tiré à chaque passage */
-const mock = createMock(), CODE = mock.code; await mock.listen(P0);
+const mock = createMock(); await mock.listen(P0);
 await waitUp(SITE + '/dock.html'); await waitUp(LB + '/top');
 
 /* ---------- navigateur ---------- */
@@ -223,14 +223,10 @@ test('défi : carte de fin (classement intégré, comparaison, série 🔥, comp
   await noGhost(page, 'carte de fin');
 });
 
-test('défi : pseudo réservé, code faux refusé, bon code accepté (« Score envoyé »)', async () => {
+test('défi : pseudo libre, aucun code demandé (« Score envoyé »)', async () => {
   const page = shared.page, E = page.locator('#elb');
   await E.locator('.eform input:not(.ecode)').fill('foilhouse');
-  await page.waitForSelector('#elb .ecode', { state: 'visible', timeout: 3000 });
-  await E.locator('.ecode').fill('faux-code');
-  await E.locator('.eform > button:not(.eno)').first().click();
-  await waitLbo(page, /Code maison incorrect/);
-  await E.locator('.ecode').fill(CODE);
+  assert(!(await E.locator('.ecode').isVisible()), 'le jeu demande encore un code');
   await E.locator('.eform > button:not(.eno)').first().click();
   await waitLbo(page, /Score envoyé/);
   await clickable(page, END_BTNS, 'carte de fin après envoi accepté', 4);
