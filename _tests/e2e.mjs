@@ -398,6 +398,19 @@ test('à plusieurs : départ en un clic dès la 2e fois, et en solo si le serveu
   await done(ctx, page);
 });
 
+/* un premier score vient d'être publié : au départ suivant, les autres voient le vrai nom, sans recharger la page */
+test('à plusieurs : le nom du classement est donné à la connexion, et dès le départ qui suit le premier score publié', async () => {
+  for (const connu of [true, false]) { const ctx = await newCtx('nom-' + connu, { width: 900, height: 600 }), page = await ctx.newPage(), dits = []; let faits = 0;
+    await ctx.addInitScript(c => { localStorage.setItem('dock-duo-vu', '1'); if (c) { localStorage.setItem('dock-lb-pseudo', 'vrai.nom'); localStorage.setItem('dock-lb-tok', 'jetondetestjetondetest01'); } }, connu);
+    await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { const say = o => ws.send(JSON.stringify(o)); say({ k: 'room', room: 'testeau2', me: 'moimoi22', slot: 0, cc: 'FR', now: Date.now(), rd: null, ps: [] });
+      ws.onMessage(msg => { const m = JSON.parse(msg); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'me') { dits.push(m.p); say({ k: 'nom', id: 'moimoi22', p: m.p }); } else if (m.k === 'play') { faits++; say({ k: 'go', rd: { at: Date.now() + 200, seed: 7, H: 1 } }); } }); });
+    await open(page, { lang: 'fr', mode: 'carve', duosrv: 'ws://localhost:9' }); await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.duo && t.fN !== undefined && t.lb && t.lb.tk; }, null, { timeout: 20000 });
+    assert(dits.join() === (connu ? 'vrai.nom' : ''), 'nom donné à la connexion : « ' + dits.join() + ' » (connu : ' + connu + ')');
+    if (!connu) await page.evaluate(() => { localStorage.setItem('dock-lb-pseudo', 'tout.neuf'); localStorage.setItem('dock-lb-tok', 'jetondetestjetondetest02'); });
+    await play(page, 43000); await page.locator('#eagain').click(); for (let i = 0; i < 60 && faits < 2; i++) await page.waitForTimeout(100);
+    assert(faits === 2 && dits.join() === (connu ? 'vrai.nom' : 'tout.neuf'), 'au départ suivant : « ' + dits.join() + ' », départs : ' + faits); await done(ctx, page); }
+});
+
 /* pannes du serveur multijoueur : la partie en cours continue et son score est publié au classement du jour (faux relais et faux classement) */
 for (const [panne, tag, casse] of [
   ['serveur qui tombe', 'coupure', (ws, say) => ws.close({ code: 1011 })],
@@ -856,6 +869,14 @@ test('rider : départ de l\'échelle Piouz accroupi, mains sur la planche, puis 
     const f = () => { if (!t.takeoff) { const R = window.__RID, w = o => R.g.worldToLocal(o.getWorldPosition(o.position.clone())); R.g.updateMatrixWorld(true); L.push([p.neck.y, Math.max(p.hL.y, p.hR.y), Math.min(...[R.lL, R.lR].map(j => { const h = w(j.a), g = w(j.b), f = w(j.e); return g.x - (h.x + f.x) / 2; }))]); } if (++n > 400) return ko(new Error('pas de décollage')); if (L.length < 30) return requestAnimationFrame(f); ok({ cou0: L[1][0], mains0: L[1][1], cou1: L[29][0], mains1: L[29][1], genou: Math.min(...L.map(q => q[2])), v: t.v }); }; requestAnimationFrame(f); }));
   assert(r.cou0 < 0.95 && r.mains0 < 0.23, 'il devrait être accroupi, mains sur la planche : ' + JSON.stringify(r)); assert(r.genou > 0, 'un genou plie du mauvais côté pendant le relevé : ' + JSON.stringify(r)); assert(r.cou1 > 1.25 && r.mains1 > 0.5 && r.v > 0, 'il devrait se relever : ' + JSON.stringify(r));
   await done(ctx, page);
+});
+
+test('après le décollage : le message dit que les pumps ne fatiguent pas, c\'est vrai, et il tient sur un téléphone', async () => {
+  const MOT = { fr: /fatigue pas/, en: /no energy/, es: /no cansa/, it: /non stanca/, de: /keine Kraft/ };
+  for (const lang of Object.keys(MOT)) { const ctx = await newCtx('energie-' + lang, { width: 390, height: 780 }), page = await ctx.newPage(); await open(page, { lang, mode: 'carve' });
+    await page.evaluate(() => document.getElementById('test').click()); await page.waitForFunction(() => window.__dockTest(), null, { timeout: 20000 });
+    const r = await page.evaluate(() => { const t = window.__dockTest(); window.__dockFly(0, -60, 0.4); Object.assign(t, { manual: true, pumpUp: null, sta: 60, speedUp: { target: 99, el: 0 } }); return new Promise(ok => { let n = 0; const f = () => { if (++n < 4) return requestAnimationFrame(f); const e = document.getElementById('pcue'), b = e.getBoundingClientRect(); document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true })); ok({ txt: e.textContent, on: e.classList.contains('on'), g: b.left, d: innerWidth - b.right, sta: t.sta, pumps: t.pumps }); }; requestAnimationFrame(f); }); });
+    assert(r.on && MOT[lang].test(r.txt) && /km\/h/.test(r.txt), lang + ' : message absent ou pas clair : ' + JSON.stringify(r)); assert(r.g >= 0 && r.d >= 0, lang + ' : le message déborde : ' + JSON.stringify(r)); assert(r.pumps > 0 && r.sta >= 60, lang + ' : le pump a coûté de l\'énergie : ' + JSON.stringify(r)); await done(ctx, page); }
 });
 
 /* ---------- les autres pages du simulateur, dans chaque langue ---------- */

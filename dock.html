@@ -129,7 +129,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .pad button{border:0; border-radius:999px; padding:14px 22px; font-weight:900; font-size:1.2rem; cursor:pointer; background:rgba(11,18,34,.75); color:#fff; box-shadow:0 4px 0 rgba(0,0,0,.4);}
   .pad .pump{background:#0e7490; padding:14px 30px;} .pad .on{background:var(--amber); color:#0b1222;} .pad .pump.need{animation:pneed .5s ease-in-out infinite alternate; background:#ef4444;} .pad .steer.need{animation:pneed .32s ease-in-out infinite alternate; background:#f97316; color:#fff;} .tbar .pump{background:#0e7490;} .tbar .pump.need{animation:pneed .5s ease-in-out infinite alternate; background:#ef4444;}
   @keyframes pneed{from{transform:scale(1); box-shadow:0 0 0 0 rgba(239,68,68,.7);} to{transform:scale(1.14); box-shadow:0 0 0 10px rgba(239,68,68,0);}}
-  .pcue{position:fixed; z-index:6; left:50%; top:38%; transform:translate(-50%,-50%) scale(.6); font:900 2.6rem/1 inherit; font-family:inherit; font-style:italic; color:#fde68a; text-shadow:0 3px 0 #7c2d12, 0 0 24px rgba(239,68,68,.8); opacity:0; pointer-events:none; transition:opacity .2s, transform .2s;}
+  .pcue{position:fixed; z-index:6; left:50%; top:38%; width:max-content; max-width:min(92vw,900px); text-align:center; transform:translate(-50%,-50%) scale(.6); font:900 2.6rem/1 inherit; font-family:inherit; font-style:italic; color:#fde68a; text-shadow:0 3px 0 #7c2d12, 0 0 24px rgba(239,68,68,.8); opacity:0; pointer-events:none; transition:opacity .2s, transform .2s;}
   .pcue.on{opacity:1; transform:translate(-50%,-50%) scale(1); animation:pcue .5s ease-in-out infinite alternate;} @keyframes pcue{to{transform:translate(-50%,-50%) scale(1.12);}}
   .twhy{color:#fca5a5;}
   .prbar{position:relative; height:26px; border-radius:13px; background:rgba(255,255,255,.12); margin-top:6px;} #prz{position:absolute; top:0; bottom:0; background:rgba(34,197,94,.55); border-radius:13px;}
@@ -759,7 +759,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   var last = 0; document.addEventListener('touchend', function(e){ var n = Date.now(); if(n - last < 300 && !(e.target.closest && e.target.closest('button, a, input, select, [role=button]'))) e.preventDefault(); last = n; }, {passive: false});
   document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, {passive: false}); })();
 </script>
-<script src="dock-i18n.js?v=20261226b"></script>
+<script src="dock-i18n.js?v=20261229a"></script>
 <script src="ailes.js?v=20261229c"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -3438,7 +3438,7 @@ function duoStart(c){ if(test) endTest(true); if(!$('dlg').classList.contains('h
   DEFI = Object.assign({day, duo: true, t0: c.t0, prev, rng: null, brand: BR[bi].n, wing: current()[0]}, D); defiApply(D); RUN_X = -0.9 + c.dx; piouz.position.x = c.dx; startTest(); gc('plusieurs'); }
 /* en Carve, on joue en ligne par défaut ; le solo ne sert que de secours (serveur plein ou qui ne répond pas) */
 function duoBtn(){ const b = $('duob'); if(!b) return; const on = MODE === 'carve'; b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; }
-const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261228e', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], shirt0: piouzFit(0).top, touch: TOUCH, who: () => ({p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}), prep: () => { audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
+const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261229b', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], shirt0: piouzFit(0).top, touch: TOUCH, who: () => ({p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}), prep: () => { audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
   actor: () => rider.visible ? RID : runner.visible ? RUN : swimmer.visible ? SWM : null, test: () => test, mode: () => MODE, wing: () => ({brand: BR[bi].n, w: current()}), wave: () => ST.H, brand: n => BR.find(b => b.n === n), start: duoStart, solo: () => { if(test) endTest(true); playTest(); }, pump: () => pump(), beat: s => beatHit(s)}); if(DOCK_DBG) window.__DUO = DUO; return DUO; }).catch(e => { duoLoad.p = null; throw e; }));
 if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); duoLoad().then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 gl.setAnimationLoop(now => {
