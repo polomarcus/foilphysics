@@ -47,7 +47,7 @@ const GESTE = {dt: 560, sq: [[0, 0.5], [0.2, 0.95], [0.54, -0.5], [0.6, -0.5], [
   /* temps entre deux pumps du joueur : le geste prend son rythme */
   pump(gap){ if(gap < 1100) this.dt += (Math.max(400, Math.min(820, gap)) - this.dt)*0.6; else this.dt = 560; }};
 /* départ de l'échelle Piouz : accroupi, mains sur les bords de la planche (1), puis il se relève (0) */
-let SOL_S = 0; const SOL = {pel: [-0.26, 0.45, -0.1], neck: [0.12, 0.6, -0.36], hL: [0.2, 0.11, -0.55], hR: [0.2, 0.1, -0.12], eL: [0.3, 0.2, -1], eR: [0.6, 0.1, 0.8], look: [0.3, -0.35, -1], kL: [1, 0.1, -0.7], kR: [1, 0.1, 0.1]};
+let SOL_S = 0; const SOL = {pel: [-0.2, 0.46, -0.13], neck: [0.03, 0.89, -0.27], hL: [0.3, 0.62, -0.66], hR: [0.12, 0.72, 0.36], eL: [0.5, -0.6, -0.4], eR: [0.3, -0.7, 0.5], look: [0.25, -0.12, -1], kL: [1, 0.1, -0.7], kR: [1, 0.1, 0.1]};
 function solPose(p, k, x, y, z){ for(const n in SOL){ const o = n === 'pel' || n === 'neck' || n === 'hL' || n === 'hR', a = SOL[n]; p[n].lerp(HU.set(a[0] + (o ? x : 0), a[1] + (o ? y : 0), a[2] + (o ? z : 0)), k); } }
 /* 💪 bras nets, juste avant l'affichage. Coude : il plie seulement vers l'avant du corps, quelle que soit la direction du bras (jamais à l'envers quand le bras part derrière). Main et avant-bras : poussés hors des cuisses, des genoux, des tibias et du ventre */
 const BRV = Array.from({length: 20}, () => new THREE.Vector3()), BRQ = new THREE.Quaternion(), BRB = new THREE.Vector3(0, -1, 0);
@@ -112,4 +112,4 @@ p.eL.lerp(HU.set(-0.35*sx - 0.3*bx, -1, -0.35*sz - 0.3*bz), af); p.eR.lerp(HU.se
   RID.apply(); }   // coudes vers l'arrière du corps (bras qui pendent : un axe presque vertical rendait l'IK instable, bras levés)
 /* t : temps · bk : gîte (−1 … 1). Cycle de pump de 1,2 s ; les bras balancent un pump sur deux devant, l'autre derrière */
 let last = 0, b0 = 0; const move = (t, bk = 0) => { const a = t*5.236, c = Math.cos(a), k = 1 - 0.8*Math.min(1, Math.abs(bk)*1.6), dt = Math.max(0.001, Math.min(0.1, t - last)); last = t; ARM_S = Math.sin(a/2)*k; LIFT_S = Math.max(0, -c)*k; TURN_S += (Math.max(-1, Math.min(1, (bk - b0)/dt/1.8)) - TURN_S)*(1 - Math.exp(-dt*7)); b0 = bk; riderPose((c > 0 ? 0.8*c : 0.5*c)*k, Math.max(0, c)*k, bk, 0, t); };
-RID.g.position.y = 0.030; move(0); return {g: RID.g, move}; }
+RID.g.position.y = 0.030; move(0); return {g: RID.g, move, H: RID}; }
