@@ -26,14 +26,16 @@ const FAR = {on: 165, back: 8, dock: 198, end: 236, side: 0.6};   /* side : au-d
 /* place du double (m) : écart de côté et avance sur le rider ; plus serré et plus loin sur un écran en hauteur, sinon il sort du cadre */
 const WIDE = {min: 2.6, max: 5.2, ahead: 4, dock: 8}, TALL = {min: 1.5, max: 2.3, ahead: 7.5, dock: 2.5};
 
-export function makeEgg({scene, cam, foil, rider, RID, piouz, makeHuman, seaVis, beep, popUp, toast, lang, dockEnd, makeDolphin}){
+export function makeEgg({scene, cam, foil, rider, RID, piouz, makeHuman, tenue, seaVis, beep, popUp, toast, lang, dockEnd, makeDolphin}){
   const T = TXT[lang] || TXT.en;
   const p = {built: false, on: false, mode: 'ghost', t0: 0, k: 0, ref: 0, said: {}, fog: null, near: 0, a: 0, side: 1, sep: 5, out: 0, lx: 0, lz: 0, dock: false};
   /* M > S > R > F : miroir vertical dans l'axe du rider (S retourne gauche et droite) */
   const G = new THREE.Group(), M = new THREE.Group(), S = new THREE.Group(), R = new THREE.Group(), F = new THREE.Group(); let TW = null, src = null, mist = null;
   G.visible = M.visible = false; scene.add(G, M); M.add(S); S.scale.x = -1; S.add(R); R.add(F); F.rotation.order = 'YXZ';
+  /* le double : le personnage de la partie, en couleurs inversées */
+  const jumeau = () => ({...tenue(), top: '#e2ded4', leg: '#b3aba0', acc: '#e95331', skin: '#7fb4d6', shoe: '#19161a', hat: '#0e0c0a', hair: '#5c86c4', eye: '#f4f7ff', beard: 0.5, backTex: null});
   const build = () => { p.built = true; const dk = piouz.clone(); dk.position.set(0.9, 0, -0.7); const w = new THREE.Group(); w.add(dk); w.rotation.z = Math.PI; w.scale.set(-2, 2, 2); w.position.y = 1.2; G.add(w); G.userData.w = w;
-    TW = makeHuman({top: '#e2ded4', leg: '#b3aba0', acc: '#e95331', skin: '#7fb4d6', shoe: '#19161a', hat: '#0e0c0a', hair: '#5c86c4', eye: '#f4f7ff', beard: 0.5, mane: true, helmet: true, back: 0.4, backTex: null}); TW.g.position.copy(RID.g.position);
+    TW = makeHuman(jumeau()); TW.g.position.copy(RID.g.position);
     src = new THREE.Group(); src.position.copy(rider.position); src.add(TW.g); F.add(src);
     /* mur de brume autour de la caméra : ce qui est à plus de 42 m disparaît, le ciel reste pâle au-dessus */
     mist = new THREE.Mesh(new THREE.CylinderGeometry(42, 42, 60, 40, 1, true).translate(0, 22, 0), new THREE.ShaderMaterial({side: THREE.BackSide, transparent: true, depthWrite: false, toneMapped: false, uniforms: {k: {value: 0}, col: {value: new THREE.Color()}, t: {value: 0}},
@@ -100,7 +102,7 @@ export function makeEgg({scene, cam, foil, rider, RID, piouz, makeHuman, seaVis,
 
   let last = null;
   return {
-    state: () => ({on: p.on, mode: p.mode, k: p.k, bug: !!B && B.visible, cop: !!D && D.visible, bub: bub && +bub.style.opacity ? bub.textContent : '', twin: M.visible, dock: G.visible, sep: p.sep, said: Object.keys(p.said)}), FAR,
+    state: () => ({on: p.on, mode: p.mode, k: p.k, bug: !!B && B.visible, cop: !!D && D.visible, bub: bub && +bub.style.opacity ? bub.textContent : '', twin: M.visible, pareil: !!TW && TW.skin.geometry === RID.skin.geometry, dock: G.visible, sep: p.sep, said: Object.keys(p.said)}), FAR,
     /* après le rendu de la scène : seulement pendant le bug (recopie de l'image, coût nul le reste du temps) */
     after(gl){ if(p.mode !== 'bug' || p.k < 0.02) return; const v = post ? post.v : new THREE.Vector2(); gl.getDrawingBufferSize(v); if(!post || post.w !== v.x || post.h !== v.y) buildPost(v.x, v.y);
       gl.setRenderTarget(null); gl.copyFramebufferToTexture(post.o, post.tex); post.m.uniforms.k.value = p.k; post.m.uniforms.n.value = (p.n || 0) % 997; const a = gl.autoClear; gl.autoClear = false; gl.render(post.s, post.c); gl.autoClear = a; },
@@ -115,7 +117,7 @@ export function makeEgg({scene, cam, foil, rider, RID, piouz, makeHuman, seaVis,
         if(fly && far > FAR.on && far > p.ref + FAR.back){ const an = Math.atan2(test.x, dockEnd - test.z), fresh = p.k < 0.25; p.on = true; p.ref = far;
           /* le côté se choisit au départ du secret, puis ne change plus tant qu'il est là */
           if(fresh){ const m = an > FAR.side ? 'bug' : an < -FAR.side ? 'cop' : 'ghost'; if(m !== p.mode){ fogBack(); sides(); G.visible = M.visible = false; p.mode = m; p.k = 0; } p.t0 = now; p.li = -1; p.near = 0;
-            if(m === 'bug'){ if(!B) buildBug(); if(!p.said.bugIn){ p.said.bugIn = true; popUp(T.bug); } } else if(m === 'cop'){ if(!D) buildCop(); } else if(!p.built) build(); }
+            if(m === 'bug'){ if(!B) buildBug(); if(!p.said.bugIn){ p.said.bugIn = true; popUp(T.bug); } } else if(m === 'cop'){ if(!D) buildCop(); } else if(!p.built) build(); else TW.tenue(jumeau()); }
           if(fresh){ p.a = test.h; p.side = -p.side; p.sep = 4; p.out = 0; p.dock = false; p.lx = foil.position.x; p.lz = foil.position.z; } } }
       p.k += ((p.on ? 1 : 0) - p.k)*(1 - Math.exp(-dt*(p.on ? 1.3 : 1.1)));
       if(!p.on && p.k < 0.01){ p.k = 0; if(p.fog !== null) fogBack(); sides(); G.visible = M.visible = false; return; }

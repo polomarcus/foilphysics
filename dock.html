@@ -656,8 +656,8 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <script type="importmap">{"imports":{"three":"./assets/three/three.module.min.js","three/addons/":"./assets/three/jsm/"}}</script>
 <!-- ⚡ modules demandés tout de suite et en parallèle ; mêmes adresses (?v= compris) que les imports, vérifié par _tests/static_checks.mjs -->
 <link rel="modulepreload" href="assets/three/three.module.min.js">
-<link rel="modulepreload" href="dock-corps.js?v=20261228t">
-<link rel="modulepreload" href="dock-egg.js?v=20261226a">
+<link rel="modulepreload" href="dock-corps.js?v=20261229r">
+<link rel="modulepreload" href="dock-egg.js?v=20261229r">
 <link rel="modulepreload" href="dock-foil.js?v=20261229c">
 <link rel="modulepreload" href="assets/three/jsm/controls/OrbitControls.js">
 <link rel="modulepreload" href="assets/three/jsm/loaders/RGBELoader.js">
@@ -786,8 +786,8 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-import {attachSkin, dolphinGeo, dolphinMat, setLow, waterTex} from './dock-corps.js?v=20261228t';
-import {makeEgg} from './dock-egg.js?v=20261226a';
+import {attachSkin, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, etapes, forme, pret} from './dock-corps.js?v=20261229r';
+import {makeEgg} from './dock-egg.js?v=20261229r';
 import {makeGear, makeLoupe} from './dock-foil.js?v=20261229c';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
@@ -1605,12 +1605,16 @@ function makeHuman(tenue){
   H.apply = () => { const p = H.p; up.copy(p.neck).sub(p.pel).normalize(); f.copy(p.face).addScaledVector(up, -p.face.dot(up)); if(f.lengthSq() < 1e-6) f.set(0, 0, -1); f.normalize();
     H.ty.copy(up); H.tz.copy(f).negate(); H.tx.crossVectors(H.ty, H.tz).normalize(); m4.makeBasis(H.tx, H.ty, H.tz); torso.quaternion.setFromRotationMatrix(m4); torso.position.copy(p.pel);
     pt(0, 0.63, 0); head.position.copy(o); if(p.hu) u.copy(p.hu).normalize(); else u.copy(up).add(UP).normalize(); f.copy(p.look).addScaledVector(u, -p.look.dot(u)); if(f.lengthSq() < 1e-6) f.copy(H.tz).negate(); basis(f, u, head.quaternion);
-    pt(-0.186, 0.45, 0); solve(H.aL, p.hL, p.eL); pt(0.186, 0.45, 0); solve(H.aR, p.hR, p.eR);
+    pt(-H.sw, 0.45, 0); solve(H.aL, p.hL, p.eL); pt(H.sw, 0.45, 0); solve(H.aR, p.hR, p.eR);
     pt(-0.095, 0, 0); solve(H.lL, p.fL, p.kL); foot(H.lL, p.toeL); pt(0.095, 0, 0); solve(H.lR, p.fR, p.kR); foot(H.lR, p.toeR); H.pose2(); };
   H.apply(); return H; }
 const lerp = (a, b, k) => a + (b - a)*k, sstep = k => { k = Math.max(0, Math.min(1, k)); return k*k*(3 - 2*k); };
 
 /* le rider sur sa planche : pieds en travers (pied gauche devant), torse tourné vers l'avant, genoux qui plient au pump, bras qui équilibrent en virage */
+/* 🎲 qui ride ? Le rider, Lou, Inès ou Maya : tiré au sort à l'ouverture, puis à chaque nouvelle partie (jamais deux fois de suite le même). Les autres joueurs voient le même (dock-duo.js). ?qui=lou, ines, maya ou lui (en local) : imposé ; ?alea=0 : toujours le rider (tests, vidéos) */
+const PERSO = {noms: ['lui', 'lou', 'ines', 'maya'], i: 0, n: 0, fixe: false};
+{ const q = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? PERSO.noms.indexOf(new URLSearchParams(location.search).get('qui')) : -1; PERSO.fixe = q >= 0 || /[?&](video=1|alea=0)/.test(location.search); PERSO.i = q >= 0 ? q : PERSO.fixe ? 0 : Math.floor(Math.random()*4); }
+const habit = (back, i = PERSO.i) => ({...piouzFit(back), ...LOOKS[PERSO.noms[i]]});
 /* 👕 retour Paul : maillot « PIOUZ » lisible dans le dos du personnage principal (rider, coureur, nageur ; pas le paddleur Source ni les autres). Peint dans la peau : il suit toutes les poses */
 const PIOUZ_TX = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d');
   x.fillStyle = 'rgba(255,247,230,0)'; x.fillRect(0, 0, 512, 256); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'italic 900 128px system-ui, -apple-system, Segoe UI, sans-serif'; x.fillStyle = '#fff7e6'; x.fillText('PIOUZ', 256, 100);
@@ -1618,7 +1622,7 @@ const PIOUZ_TX = (() => { const c = document.createElement('canvas'); c.width = 
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; tx.premultiplyAlpha = false; return tx; })();
 /* back : angle du centre du lettrage autour du buste (0 = plein dos). Le rider se tient de biais sur sa planche : on décale vers la partie du dos que voit la caméra de jeu */
 const piouzFit = back => ({top: '#252d3b', leg: '#5b6472', acc: '#16aace', skin: '#dc9c72', shoe: '#39414e', hat: '#f1f3f5', hair: '#a9803f', eye: '#5d8ea6', beard: 0.20, mane: true, helmet: true, back, backTex: PIOUZ_TX});
-const rider = new THREE.Group(); rider.visible = false; const RID = makeHuman(piouzFit(0.4)); rider.add(RID.g);
+const rider = new THREE.Group(); rider.visible = false; const RID = makeHuman(habit(0.4)); rider.add(RID.g);
 // sq : flexion (−0,6 délesté … 1 écrasé) · pb : rebond du pump (0…1) · bk : gîte (−1 virage à droite/pointes de pieds … +1 à gauche/talons) · press : pied avant chargé · t : temps
 // 📸 posture réelle (14 photos de Paul décomposées, 2026-11-27) :
 //  1. la TÊTE est à l'aplomb du PIED ARRIÈRE : le triangle tête / pied arrière / pied avant est vertical côté arrière (le poids est sur le pied arrière, au-dessus du mât)
@@ -1703,7 +1707,7 @@ p.eL.lerp(HU.set(-0.35*sx - 0.3*bx, -1, -0.35*sz - 0.3*bz), af); p.eR.lerp(HU.se
 riderPose(0, 0, 0, 0, 0); rider.position.y = 0.036; foil.add(rider);
 
 // 🏊 le nageur (retour Paul : « il faut que le bonhomme nage quand il est tombé ») : vrai crawl, à plat ventre, vers sa planche retournée
-const swimmer = new THREE.Group(); swimmer.visible = false; scene.add(swimmer); const SWM = makeHuman(piouzFit(0)); SWM.p.hu = new THREE.Vector3(0, 0.45, 1); swimmer.add(SWM.g);
+const swimmer = new THREE.Group(); swimmer.visible = false; scene.add(swimmer); const SWM = makeHuman(habit(0)); SWM.p.hu = new THREE.Vector3(0, 0.45, 1); swimmer.add(SWM.g);
 // th : phase des bras · kick : phase du battement de jambes · k : 1 = il nage, < 1 = au ralenti · pr : 0 = crawl dans l'eau … 1 = à plat ventre sur la planche, il rame de chaque côté
 // tilt : inclinaison du corps (tête plus haute que les pieds) · y0, z0 : place du corps dans le groupe du nageur
 function swimPose(th, kick, k, pr, tilt, y0, z0, HH){ const H = HH || SWM, p = H.p, r = lerp(0.5, 0.42, pr || 0), w = lerp(0.24, 0.35, pr || 0), zc = lerp(0.04, -0.07, pr || 0), za = lerp(0.36, 0.27, pr || 0), kk = lerp(0.13, 0.03, pr || 0);
@@ -1891,7 +1895,7 @@ function srcTick(t, dt, now){ const on = !!(test && test.surf && (!VID || VFULL)
 
 
 // 🏃 le coureur du départ ponton : court sur le bois (foulées, buste penché), la planche tenue à deux mains côté eau, puis saute et se pose en travers dessus
-const runner = new THREE.Group(); runner.visible = false; scene.add(runner); const RUN = makeHuman(piouzFit(0)); runner.add(RUN.g);
+const runner = new THREE.Group(); runner.visible = false; scene.add(runner); const RUN = makeHuman(habit(0)); runner.add(RUN.g);
 const RB = new THREE.Vector3(-0.38, 0.95, -0.15);   // où est la planche portée, par rapport au coureur
 /* 🤲 les mains sur la planche portée : la droite passe sous le bord côté rider, paume vers le haut, la gauche est posée à plat sur le pont. x : bord réel de la planche choisie */
 const GRIP = {zR: -0.14, zL: -0.2, r: () => GEAR.halfW(-0.14) + 0.05, yR: -0.062, xL: -0.05, yL: 0.075};
@@ -2499,6 +2503,14 @@ function veil(){ const e = $('vig'), up0 = e.classList.contains('up'), W = inner
     x.putImageData(I, 0, 0); e.style.setProperty('--v' + u, 'url(' + c.toDataURL() + ')'); } e.classList.toggle('up', up0); }
 veil(); addEventListener('resize', () => { clearTimeout(veil.h); veil.h = setTimeout(veil, 200); });
 function camCut(px, py, pz, lx, ly, lz){ if(VID) return; cam.position.set(px, py, pz); cam.lookAt(lx, ly, lz); if(RM) return; const f = $('fade'); f.style.transition = 'none'; f.style.opacity = 1; void f.offsetWidth; f.style.transition = 'opacity .3s ease-out'; f.style.opacity = 0; }
+PERSO.mets = i => { PERSO.i = i; for(const [H, b] of [[RID, 0.4], [SWM, 0], [RUN, 0]]) H.tenue(habit(b)); };
+/* seulement parmi ceux qui sont prêts : le départ n'attend jamais */
+PERSO.tire = () => { if(PERSO.fixe || !PERSO.n++) return; const L = PERSO.noms.map((_, i) => i).filter(i => i !== PERSO.i && pret(habit(0, i))); if(L.length) PERSO.mets(L[Math.floor(Math.random()*L.length)]); };
+/* les autres personnages se fabriquent au garage, un petit morceau à la fois, puis partent dans la carte graphique (image d'un pixel, hors écran) ; jamais pendant qu'on ride */
+PERSO.prepare = () => { const q = [], s = new THREE.Scene(), mt = new THREE.MeshBasicMaterial(), rt = new THREE.WebGLRenderTarget(1, 1);
+  PERSO.noms.forEach((_, i) => q.push(...etapes(habit(0, i)), () => { const m = new THREE.Mesh(forme(habit(0, i)), mt), r0 = gl.getRenderTarget(); m.frustumCulled = false; s.add(m); gl.setRenderTarget(rt); gl.render(s, cam); gl.setRenderTarget(r0); s.remove(m); }));
+  const pas = () => { if(!q.length){ PERSO.fini = true; mt.dispose(); rt.dispose(); return; } if(!test || test.done || test.takeoff && test.takeoff.phase === 'show') q.shift()(); setTimeout(pas, 120); }; pas(); };
+if(!VID) BOOT.then(() => setTimeout(PERSO.prepare, 600)); if(DOCK_DBG){ window.__PERSO = PERSO; PERSO.forme = i => forme(habit(0, i)); PERSO.haut = () => habit(0).top; }
 /* une image de 8 pixels de côté avec tout visible : programmes, formes et textures du jeu prêts avant le premier départ */
 function chauffe(){ if(VID) return; try{ const F = [], V = [rider, runner, swimmer, surfer, srcBoost, srcPad, srcLost, ...buoys, ...WINDS.map(w => w.g)].map(o => [o, o.visible]), v = gl.getViewport(new THREE.Vector4());
   if(SUBM.sync) SUBM.roots.forEach(SUBM.sync); V.forEach(([o]) => { o.visible = true; }); scene.traverse(o => { if(o.frustumCulled){ o.frustumCulled = false; F.push(o); } }); gl.setViewport(0, 0, 8, 8); gl.render(scene, cam); gl.setViewport(v); F.forEach(o => { o.frustumCulled = true; }); V.forEach(([o, b]) => { o.visible = b; }); }catch(e){ console.warn('chauffe', e.message); } }
@@ -2613,7 +2625,7 @@ function setKeys(kind){ const ff = kind === 'wave' && test && test.ff; $('pad').
   /* en haut, seulement les touches que les boutons du bas ne montrent pas (retour Paul : « les flèches en haut sont en doublon ») */
   $('tkeys').innerHTML = kind === 'flat' ? K(['↓'], T.kPress || 'press') + K(['↑'], T.kUnw || 'unweight') : ff ? K(['↓'], T.kFoot || 'front foot') : ''; }
 function startTest(){ if(SPOT && MODE !== 'carve') spotSet(''); if(!VID && MODE === 'carve' && (!DEFI || !DEFI.duo && !DEFI.replayLog && DEFI.day !== dayUTC())) defiSetup(); else if(DEFI && (VID || MODE !== 'carve')) defiExit(); if(SPOT && !(DEFI && DEFI.duo)){ piouz.position.x = SPOT.slots[0]; RUN_X = SPOT.slots[0] - 0.9; } $('ntime').classList.remove('hide'); gc('test/' + MODE);
-  if(test) return; const [n, b, S] = current(), m = manGame(b, S), L = turnLimits(m);
+  if(test) return; PERSO.tire(); const [n, b, S] = current(), m = manGame(b, S), L = turnLimits(m);
   const vl = liftoffKmh(S, ST.kg)/3.6, vs = vl/1.15*0.88, g = glideScore(b, S), P = takeoffPower(b, S, ST.kg);
   test = {t0: performance.now(), last: performance.now(), m, n, L, S, x: -5, z: TEST.z0, h: Math.PI/2, om: 0, v: vl*1.4, vl, vs, vmax: 0,
     cd: 0.024 + 0.036*(1 - g/100), pumpCost: 0.7 + 3.0*Math.pow(1 - g/100, 1.3),   /* 🔋 retour utilisateur : la barre d'énergie doit montrer la différence entre foils ; % par pump : ~1 pour un foil qui glisse très bien, ~4,5 pour un foil qui glisse mal (6,4 rendait l'après-départ trop dur, retour Paul) */ sta: 100, pushT: 0, pumps: 0,
@@ -3487,7 +3499,7 @@ LP.draw = t => { if(!LP.show()) return; const bn = document.querySelector('.bann
   if(LP.on) drawLoupe({left: up ? 74 : bn.left, right: up ? innerWidth - 8 : r.left - 4, top: (up ? Math.max(bn.bottom, sb.bottom) : bn.bottom) + 4, bottom: (up ? Math.min(go.top, r.top + 40) : sb.top) - 4}, 'aile', t, true);
   if(r.width) drawLoupe({left: r.left + 3, right: r.right - 3, top: r.top + 3, bottom: r.bottom - 3}, LP.on ? 'foil' : 'aile', t, false, LP.el.firstElementChild.offsetHeight); };
 /* 👻 secrets du large (dock-egg.js), décor pur : tout droit la brume et le double, à droite le bug, à gauche la police des dauphins. ?debug=1&egg=1, egg=d ou egg=g (local) : part juste avant */
-const EGG = VID ? null : makeEgg({scene, cam, foil, rider, RID, piouz, makeHuman, seaVis, beep, popUp, toast, lang: LANG, dockEnd: DOCK_END, makeDolphin: () => new THREE.Mesh(DOLPH_G, dolphinMat())});
+const EGG = VID ? null : makeEgg({scene, cam, foil, rider, RID, piouz, makeHuman, tenue: () => habit(0.4), seaVis, beep, popUp, toast, lang: LANG, dockEnd: DOCK_END, makeDolphin: () => new THREE.Mesh(DOLPH_G, dolphinMat())});
 const EGG_GO = DOCK_DBG && (/[?&]egg=([1dg])\b/.exec(location.search) || [])[1], EGG_AN = {d: 1, g: -1}[EGG_GO] || 0.13; if(DOCK_DBG) window.__dockEGG = EGG;
 /* 👥 à plusieurs (dock-duo.js) : chargé seulement si on clique sur le bouton ou si on arrive par un lien ?duo= */
 /* passe en Carve sans perdre l'aile choisie : fait avant d'annoncer son matériel aux autres */
@@ -3498,7 +3510,7 @@ function duoStart(c){ if(test) endTest(true); duoCarve();
   DEFI = Object.assign({day, lieu: SPOT ? SPOT.name : '', duo: true, t0: c.t0, prev, rng: null, brand: BR[bi].n, wing: current()[0]}, D); defiApply(D); RUN_X = -0.9 + c.dx; piouz.position.x = c.dx; startTest(); gc('plusieurs'); }
 /* en Carve, on joue en ligne par défaut ; le solo ne sert que de secours (serveur plein ou qui ne répond pas) */
 function duoBtn(){ const b = $('duob'); if(!b) return; if(SPOT && MODE !== 'carve' && !test) spotSet(''); if(duoBtn.ok) spotJour(); if($('spotb')) $('spotb').style.display = MODE === 'carve' && spotOpen() ? '' : 'none'; const on = MODE === 'carve'; b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; }
-const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261229m', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], shirt0: piouzFit(0).top, touch: TOUCH, who: () => lbGet('dock-lb-off') === '1' ? null : {p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}, prep: () => { if(!test) duoCarve(); audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
+const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261229r', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], perso: () => PERSO.i, fit: i => habit(0.4, i), pret: i => pret(habit(0.4, i)), touch: TOUCH, who: () => lbGet('dock-lb-off') === '1' ? null : {p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}, prep: () => { if(!test) duoCarve(); audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
   actor: () => rider.visible ? RID : runner.visible ? RUN : swimmer.visible ? SWM : null, test: () => test, mode: () => MODE, wing: () => ({brand: BR[bi].n, w: current()}), wave: () => ST.H, brand: n => BR.find(b => b.n === n), start: duoStart, spot: () => SPOT ? SPOT.name : '', slots: () => SPOT && SPOT.slots, rock: (x, z) => SPOT ? SPOT.rock(x, z) : 99, solo: () => { if(test) endTest(true); playTest(); }, pump: () => pump(), beat: s => beatHit(s)}); if(DOCK_DBG) window.__DUO = DUO; return DUO; }).catch(e => { duoLoad.p = null; throw e; }));
 if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); spotJour().then(duoLoad).then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 /* 🪨 choix du spot : un bouton 📍 au garage, deux cartes. Carnon s'ouvre dès qu'une partie a été terminée dans ce navigateur ; une partie d'avant compte si elle a laissé une trace (record, chrono, nom ou série du classement).
