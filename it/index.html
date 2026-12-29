@@ -62,7 +62,7 @@ main .sec{color:#0a1638; text-shadow:none !important;} main .btn.sec:hover{backg
 @media(max-width:900px),(max-aspect-ratio:1){ main section{padding-bottom:max(12vh,78px);} #s1{padding-top:86px;} #s1 .aide{color:#fff;} main section > *{max-width:none;} main p{font-size:1.1rem; margin-top:14px;} .acts{margin-top:20px;} #s0, #s3{padding-top:70px; padding-bottom:5vh;} #s3{padding-bottom:78px;} main section > h1, main section > h2{max-width:none;} h1{font-size:min(14.5vw,5.4rem);} h2{font-size:min(14.5vw,5.4rem);} #s0 > div, #s3 > div:not(.gite){max-width:none;} .gite{margin:10px 0 auto;} .gite b{font-size:25vw;} .gite span{margin-top:8px;} .diapo ul{top:22%;} .diapo .fig{right:10%; width:80%; top:58%; height:14%;} .diapo .cap{right:10%; width:80%; top:75%;} .diapo .t{font-size:min(6.8vw,3rem);} #s5{padding-bottom:9vh;} .pieces span{font-size:.95rem;} .pieces span::before{width:26px;} .pieces span{margin-left:40px;} }
 @media(max-height:520px){ main section{padding-top:58px !important; padding-bottom:18px !important;} main h1,main h2{font-size:2.5rem !important; max-width:46vw !important;} main p{font-size:1rem; margin-top:8px;} #s0 p, #s3 p, #s1 .aide{display:none;} main section > *{max-width:46vw;} .acts{margin-top:12px;} }
 </style>
-<script src="/ailes.js?v=20261229c"></script>
+<script src="/ailes.js?v=20261230d"></script>
 </head>
 <body>
 <div class="diapo" id="diapo" aria-hidden="true"><div class="t" id="dt">Introduction au pump foil</div>
@@ -78,7 +78,7 @@ main .sec{color:#0a1638; text-shadow:none !important;} main .btn.sec:hover{backg
   <details><summary>Menu</summary><div class="tiroir"><a href="long-distance.html" data-t="n1">Lunga distanza</a><a href="vitesse.html" data-t="n3">Velocità</a><a href="debutant.html" data-t="n4">Iniziare</a><a href="carve.html" data-t="n2">Carve</a><a href="formules.html" data-t="n5">Formule</a><span class="langs"><a href="../" data-l="fr" lang="fr">FR</a><a href="../en/" data-l="en" lang="en">EN</a><a href="../es/" data-l="es" lang="es">ES</a><a href="./" data-l="it" lang="it">IT</a><a href="../de/" data-l="de" lang="de">DE</a></span></div></details></nav>
 <main>
   <section id="s0"><h1 data-t="h0">Il simulatore di pump foil</h1><div><p data-t="p0">Scegli un'ala, inserisci il tuo peso: calcoliamo i tuoi watt, la tua velocità e il momento in cui cadi.</p><div class="acts"><a class="btn plein" href="long-distance.html#face" data-t="b0">Confronta due ali</a><a class="btn" href="dock.html" data-t="b0b">Gioca a The Dock</a></div></div></section>
-  <section id="s1"><h2 id="nb">385 ailes, à l'échelle</h2><p data-t="p1">Tutte le ali del simulatore, a grandezza reale. Davanti le più corte, in fondo le più larghe.</p><p class="aide" data-t="a1">Passa sopra o tocca un'ala per leggerne il nome.</p></section>
+  <section id="s1"><h2 id="nb">432 ailes, à l'échelle</h2><p data-t="p1">Tutte le ali del simulatore, a grandezza reale. Davanti le più corte, in fondo le più larghe.</p><p class="aide" data-t="a1">Passa sopra o tocca un'ala per leggerne il nome.</p></section>
   <section id="s2"><h2 data-t="h2">Lontano: l'apertura</h2><p data-t="p2">Stessa superficie, più apertura: i vortici alle estremità si indeboliscono e fai meno fatica.</p><div class="acts"><a class="btn plein" href="long-distance.html" data-t="b2">Vedi quanti watt</a></div></section>
   <section id="s3"><h2 data-t="h3">E adesso, si carva</h2><div class="gite" aria-hidden="true"><b>0°</b><span data-t="g3">di inclinazione</span></div><div><p data-t="p3">Muovi il mouse o tocca lo schermo: sei tu a girare. Un'ala più corta del 20% si inclina 1,6 volte più in fretta.</p><div class="acts"><a class="btn plein" href="carve.html" data-t="b3">Trova la mia ala da carve</a></div></div></section>
   <section id="s4"><h2 data-t="h4">Veloce: piccola e sottile</h2><p data-t="p4">Il doppio dei watt dà solo il 28% di velocità in più. Il resto lo fa l'ala.</p><div class="acts"><a class="btn plein" href="vitesse.html" data-t="b4">Calcola la mia velocità massima</a></div></section>
@@ -113,7 +113,7 @@ document.getElementById('nb').textContent = TX.nb.replace('{n}', (window.FOIL_WI
 </script>
 <script type="module">
 import * as THREE from 'three';
-import {makeSea, SCENES, ALL, findWing, selBox, explode, hasGL, CALM, decor} from '/foil3d.js?v=20261229r';
+import {makeSea, SCENES, ALL, findWing, selBox, explode, hasGL, CALM, decor} from '/foil3d.js?v=20261230d';
 const $ = id => document.getElementById(id), B = document.body, cv = $('mer'), lerp = (a, b, k) => a + (b - a)*k, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (a, b, v) => { const k = cl((v - a)/(b - a)); return k*k*(3 - 2*k); };
 const done = () => { B.classList.remove('intro'); B.classList.add('vu'); try{ localStorage.setItem('fh-diapo', Date.now()); }catch(e){} };
 $('encore').addEventListener('click', e => { e.preventDefault(); try{ localStorage.removeItem('fh-diapo'); }catch(x){} history.replaceState(null, '', location.pathname + '?diapo'); scrollTo(0, 0); location.reload(); });

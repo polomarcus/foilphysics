@@ -76,7 +76,27 @@ window.FOIL_WINGS = [{k:'alp', n:'Alpine Foil', c:'#f472b6', w:[['RSX Carve 700'
   {k:'hor', n:'Horue', c:'#4ade80', w:[['Kala 700',77,722],['Kala 900',89,924],['Kala 1100',97.1,1116],['Kala 1400',108,1402]]},   // ajout 22 nov. 2026 : horue.fr/foils-complets (surface réelle, envergure)
   // ajout 27 déc. 2026 : tableaux « Sizes and Specifications » d'ensis.surf. Flow Ace 630 et 1260 : le site écrit 714 et 1013 mm, incompatibles avec l'allongement publié (9,5) → 774 et 1094 mm
   {k:'ens', n:'Ensis', c:'#4f8cff', w:[['Stride Ace 1360',110,1360],['Stride Ace 1740',126,1740],
-      ['Flow Ace 630',77.4,630],['Flow Ace 720',82.7,720],['Flow Ace 900',92.5,900],['Flow Ace 1080',101.3,1080],['Flow Ace 1260',109.4,1260]]}
+      ['Flow Ace 630',77.4,630],['Flow Ace 720',82.7,720],['Flow Ace 900',92.5,900],['Flow Ace 1080',101.3,1080],['Flow Ace 1260',109.4,1260]]},
+  // Aeromod, ajout 29 déc. 2026 : aeromod.fr (une seule surface publiée par aile). 610 PRO : aile et fuselage d'un seul bloc. 500 R et 500 PRO laissées de côté (moins de 600 cm²)
+  {k:'aer', n:'Aeromod', c:'#c8a415', w:[['1320 NJ',115,1320],['950 R',97,950],['686 R',82,686],['610 PRO',82,610]]},
+  // Lokefoil, ajout 29 déc. 2026 : fiche « Ailes Bump HA » de lokefoil.com. Allongements publiés 10,5 (1112), 10,3 (912) et 10,9 (712) ; avec l'envergure et la surface publiées on trouve 10,9, 10,1 et 10,9
+  // Pump 1450 et Pump 1600 absentes : ni envergure ni allongement publiés par la marque
+  {k:'lok', n:'Lokefoil', c:'#0ea5e9', w:[['Bump HA 712',88,712],['Bump HA 912',96,912],['Bump HA 1112',110,1112]]},
+  // Foil Attitude, ajout 29 déc. 2026 : fiches de foilattitude.com. Early Bird 1690 : allongement publié 6, on trouve 6,4. Xtra 1450 : la fiche écrit 7,9 puis 8,3, on trouve 8,3. Ultra 550 et Ultra Race 550 laissées de côté (moins de 600 cm²)
+  {k:'fat', n:'Foil Attitude', c:'#94a3b8', w:[['Early Bird 1490',84,1490],['Early Bird 1690',104,1690],['Early Bird 1950',95.5,1950],
+      ['Ultra 700',76,700],['Ultra 950',89,950],['Ultra 1150',95.5,1150],
+      ['Ultra Wave 850',87,850],
+      ['Xtra 1450',110,1450],['Xtra 1700',125,1700]]},
+  // Slingshot One-Lock, ajout 29 déc. 2026 : « Size Guide » de slingshotsports.com. Glide 1325 : allongement publié 8,9, on trouve 9,1. One-Lock Kite laissées de côté (faites pour le kite)
+  {k:'sli', n:'Slingshot', c:'#ff5b36', w:[['Flow 600',81.2,600],['Flow 800',93.8,800],['Flow 1000',104.9,1000],['Flow 1200',114.9,1200],
+      ['Glide 625',72.4,625],['Glide 725',79.9,725],['Glide 825',85,825],['Glide 925',89.9,925],['Glide 1125',99.9,1125],['Glide 1325',109.9,1325],['Glide 1525',116.9,1525],
+      ['Ease 1250',81.7,1250],['Ease 1550',86.6,1550],['Ease 1850',99,1850],['Ease 2250',109,2250]]},
+  // Cabrinha Union, ajout 29 déc. 2026 : tableaux de cabrinha.com (allongements tous vérifiés). Rebound 950 : l'image du guide écrit 900, le tableau et la boutique 950. Domani 580 laissée de côté (moins de 600 cm²)
+  {k:'cab', n:'Cabrinha', c:'#10b981', w:[['Origin 1250',93.5,1250],['Origin 1600',105.5,1600],
+      ['Domani 700',83.7,700],['Domani 830',91.1,830],['Domani 960',98,960],['Domani 1160',107.7,1160],
+      ['Rebound 650',67,650],['Rebound 950',81.3,950],
+      ['Whippit 750',78,750],['Whippit 850',83,850],['Whippit 1000',90,1000],
+      ['Prestige 760',97,760],['Prestige 805',95,805],['Prestige 905',100,905],['Prestige 1150',112,1150],['Prestige 1350',118,1350]]}
   ];
 
 // 🔗 Pages OFFICIELLES des fabricants (vérifiées une à une le 17 oct. 2026, HTTP 200 + titre de la gamme) : site = page des ailes
@@ -100,7 +120,12 @@ window.FOIL_URLS = {
   nor:{site:"https://northactionsports.com/collections/front-wings", fam:{"Sonar P":"https://northactionsports.com/products/sonar-p1800-front-wing", "Sonar DW":"https://northactionsports.com/products/sonar-dw900-front-wing", "Sonar HA":"https://northactionsports.com/products/sonar-ha950-front-wing", "Sonar SF":"https://northactionsports.com/products/sonar-sf930-front-wing", "Sonar MA":"https://northactionsports.com/products/sonar-ma1200v2-front-wing"}},
   kt:{site:"https://ktfoiling.com/foils/wings/", fam:{"Atlas":"https://ktfoiling.com/foils/wings/atlas-1/"}},
   hor:{site:"https://www.horue.fr/ailesavants", fam:{"Kala":"https://www.horue.fr/product-page/aile-avant-kala"}},
-  ens:{site:"https://ensis.surf/collections/pump-foils", fam:{"Stride Ace":"https://ensis.surf/products/maniac-foil-front-stride-ace", "Flow Ace":"https://ensis.surf/products/maniac-foil-front-flow-ace"}}
+  ens:{site:"https://ensis.surf/collections/pump-foils", fam:{"Stride Ace":"https://ensis.surf/products/maniac-foil-front-stride-ace", "Flow Ace":"https://ensis.surf/products/maniac-foil-front-flow-ace"}},
+  aer:{site:"https://www.aeromod.fr/wingfoil-v3/", fam:{"1320 NJ":"https://www.aeromod.fr/wingfoil-v3/", "950 R":"https://www.aeromod.fr/wingfoil-v3/", "686 R":"https://www.aeromod.fr/wingfoil-v3/", "610 PRO":"https://www.aeromod.fr/wingfoil-v3-pro/"}},
+  lok:{site:"https://www.lokefoil.com/products/ailes-bump-ha", fam:{"Bump HA":"https://www.lokefoil.com/products/ailes-bump-ha"}},
+  fat:{site:"https://foilattitude.com/31-ailes-avants-de-foil-attitude", fam:{"Early Bird":"https://foilattitude.com/early-bird-progression/120-2075580-aile-avant-early-bird.html", "Ultra":"https://foilattitude.com/ailes-avants-de-foil-attitude/121-2075588-aile-avant-ultra-foil-attitude.html", "Ultra Wave":"https://foilattitude.com/ailes-avants-de-foil-attitude/132-2075026-aile-avant-ultra-wave.html", "Xtra":"https://foilattitude.com/foil-xtra-downwind/124-2075776-aile-avant-xtra-downwind-pumping-dock-start-beach-start-ligh-wind-vent-leger.html"}},
+  sli:{site:"https://slingshotsports.com/collections/one-lock", fam:{"Flow":"https://slingshotsports.com/products/one-lock-flow-front-wing", "Glide":"https://slingshotsports.com/products/one-lock-glide-front-wing", "Ease":"https://slingshotsports.com/products/one-lock-ease-front-wing"}},
+  cab:{site:"https://www.cabrinha.com/collections/union-foils", fam:{"Origin":"https://www.cabrinha.com/products/origin", "Domani":"https://www.cabrinha.com/products/domani", "Rebound":"https://www.cabrinha.com/products/rebound-front-wing", "Whippit":"https://www.cabrinha.com/products/2026-whippit", "Prestige":"https://www.cabrinha.com/products/prestige-front-wing"}}
 };
 // 🔗 Page de CHAQUE TAILLE (17 oct. 2026), toutes vérifiées (HTTP 200 + la taille sur la page) : catalogues Shopify officiels
 // (Axis, F4, GONG, Takoon, Armstrong, North, Sroka) + recherche page par page (Alpine, Sabfoil, Ketos, AFS, Indiana, Duotone) :
@@ -400,7 +425,41 @@ window.FOIL_SIZE_URLS = {
     "Flow Ace 720":"https://ensis.surf/products/maniac-foil-front-flow-ace?variant=48052752515172",
     "Flow Ace 900":"https://ensis.surf/products/maniac-foil-front-flow-ace?variant=48052752547940",
     "Flow Ace 1080":"https://ensis.surf/products/maniac-foil-front-flow-ace?variant=48052752580708",
-    "Flow Ace 1260":"https://ensis.surf/products/maniac-foil-front-flow-ace?variant=48994600714340"}
+    "Flow Ace 1260":"https://ensis.surf/products/maniac-foil-front-flow-ace?variant=48994600714340"},
+  lok:{"Bump HA 712":"https://www.lokefoil.com/products/ailes-bump-ha?variant=56483235168587",
+    "Bump HA 912":"https://www.lokefoil.com/products/ailes-bump-ha?variant=56483235135819",
+    "Bump HA 1112":"https://www.lokefoil.com/products/ailes-bump-ha?variant=56483235103051"},
+  sli:{"Flow 600":"https://slingshotsports.com/products/one-lock-flow-front-wing?variant=51963157414258",
+    "Flow 800":"https://slingshotsports.com/products/one-lock-flow-front-wing?variant=51963157447026",
+    "Flow 1000":"https://slingshotsports.com/products/one-lock-flow-front-wing?variant=51963157479794",
+    "Flow 1200":"https://slingshotsports.com/products/one-lock-flow-front-wing?variant=61630216995186",
+    "Glide 625":"https://slingshotsports.com/products/one-lock-glide-front-wing?variant=52290437087602",
+    "Glide 725":"https://slingshotsports.com/products/one-lock-glide-front-wing?variant=51660701073778",
+    "Glide 825":"https://slingshotsports.com/products/one-lock-glide-front-wing?variant=60706398077298",
+    "Glide 925":"https://slingshotsports.com/products/one-lock-glide-front-wing?variant=51660701106546",
+    "Glide 1125":"https://slingshotsports.com/products/one-lock-glide-front-wing?variant=51660701139314",
+    "Glide 1325":"https://slingshotsports.com/products/one-lock-glide-front-wing?variant=51660701172082",
+    "Glide 1525":"https://slingshotsports.com/products/one-lock-glide-front-wing?variant=51963157381490",
+    "Ease 1250":"https://slingshotsports.com/products/one-lock-ease-front-wing?variant=51660700942706",
+    "Ease 1550":"https://slingshotsports.com/products/one-lock-ease-front-wing?variant=51660700975474",
+    "Ease 1850":"https://slingshotsports.com/products/one-lock-ease-front-wing?variant=51660701008242",
+    "Ease 2250":"https://slingshotsports.com/products/one-lock-ease-front-wing?variant=51660701041010"},
+  cab:{"Origin 1250":"https://www.cabrinha.com/products/origin?variant=42416444014647",
+    "Origin 1600":"https://www.cabrinha.com/products/origin?variant=42416444047415",
+    "Domani 700":"https://www.cabrinha.com/products/domani?variant=42401483915319",
+    "Domani 830":"https://www.cabrinha.com/products/domani?variant=42401483948087",
+    "Domani 960":"https://www.cabrinha.com/products/domani?variant=42401483980855",
+    "Domani 1160":"https://www.cabrinha.com/products/domani?variant=42401484013623",
+    "Rebound 650":"https://www.cabrinha.com/products/rebound-front-wing?variant=41763058319415",
+    "Rebound 950":"https://www.cabrinha.com/products/rebound-front-wing?variant=42434690613303",
+    "Whippit 750":"https://www.cabrinha.com/products/2026-whippit?variant=41763058614327",
+    "Whippit 850":"https://www.cabrinha.com/products/2026-whippit?variant=41763058548791",
+    "Whippit 1000":"https://www.cabrinha.com/products/2026-whippit?variant=41763058581559",
+    "Prestige 760":"https://www.cabrinha.com/products/prestige-front-wing?variant=41763058384951",
+    "Prestige 805":"https://www.cabrinha.com/products/prestige-front-wing?variant=67807373951031",
+    "Prestige 905":"https://www.cabrinha.com/products/prestige-front-wing?variant=41763058417719",
+    "Prestige 1150":"https://www.cabrinha.com/products/prestige-front-wing?variant=41763058450487",
+    "Prestige 1350":"https://www.cabrinha.com/products/prestige-front-wing?variant=67807374737463"}
 };
 
 // lien officiel d'une aile « Marque Modèle taille » → {u, fam: page de la gamme ?, brand}
