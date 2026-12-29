@@ -11,7 +11,7 @@ asks. No account, no install, and honest about its numbers.
 
 **[Play it](https://simulator.foil-house.com/dock.html)** ([English](https://simulator.foil-house.com/en/dock.html)), on a phone or a computer.
 
-- **Pick your gear**: 385 real wings from 18 brands, drawn with their own boards and masts for the main ones. Lift, glide and
+- **Pick your gear**: 432 real wings from 23 brands, drawn with their own boards and masts for the main ones. Lift, glide and
   turning come from the same physics as the comparison pages.
 - **Dock start in rhythm, then pump**: head out to sea, turn around and link carves on the swell.
 - **Multiplayer by default**: one click and you share the water, the swell and the day's challenge

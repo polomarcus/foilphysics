@@ -1363,6 +1363,19 @@ for (const [l, pages] of [['fr', ['carve', 'vitesse', 'long-distance', 'debutant
   await done(ctx, page);
 });
 
+/* cinq marques ajoutées le 29 déc. 2026 : une aile de chacune, avec les chiffres du fabricant */
+test('marques : Aeromod, Lokefoil, Foil Attitude, Slingshot et Cabrinha dans Carve, Vitesse, Longue distance et au garage du jeu', async () => {
+  const M = [['Aeromod', '1320 NJ', 115, 1320, '10,0', 'www.aeromod.fr'], ['Lokefoil', 'Bump HA 1112', 110, 1112, '10,9', 'www.lokefoil.com'], ['Foil Attitude', 'Xtra 1700', 125, 1700, '9,2', 'foilattitude.com'], ['Slingshot', 'Flow 1200', 114.9, 1200, '11,0', 'slingshotsports.com'], ['Cabrinha', 'Prestige 1150', 112, 1150, '10,9', 'www.cabrinha.com']], slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  for (const f of ['carve', 'vitesse', 'long-distance']) { const ctx = await newCtx('marques-' + f, { width: 1500, height: 900 }), page = await ctx.newPage(); await page.goto(SITE + '/' + f + '.html#atlas/' + M.map(m => slug(m[0] + ' ' + m[1])).join('+'), { waitUntil: 'load' });
+    await page.waitForFunction(() => document.querySelectorAll('#atl-pins thead .pin-n').length === 5, null, { timeout: 15000 }).catch(() => { throw new Error(f + ' : les cinq ailes ne sont pas dans la comparaison'); });
+    const r = await page.evaluate(() => { const T = e => e.textContent.replace(/[\s\u202f\u00a0]+/g, ' ').trim(), ligne = n => { const l = [...document.querySelectorAll('#atl-pins tbody tr')].find(r => T(r).startsWith(n)); return l ? [...l.querySelectorAll('td')].map(T) : []; }; return { noms: T(document.querySelector('#atl-pins thead')), marques: [...document.querySelectorAll('#atl-brands button')].map(T), b: ligne('Envergure'), S: ligne('Surface'), ar: ligne('AR'), liens: [...document.querySelectorAll('#atl-pins thead a')].map(a => a.host) }; });
+    M.forEach(([n, w, b, S, ar, hote], i) => { assert(r.marques.includes(n), f + ' : ' + n + ' absente des filtres'); assert(r.noms.includes(n + ' ' + w), f + ' : ' + n + ' ' + w + ' absente du tableau'); assert(r.liens[i] === hote, f + ' : lien de ' + n + ' vers ' + r.liens[i]);
+      const vu = [r.b, r.S, r.ar].map(l => l.slice(-5)[i]).join(' | '), dit = [String(b).replace('.', ',') + ' cm', String(S).replace(/(\d)(\d{3})$/, '$1 $2') + ' cm²', ar].join(' | '); assert(vu === dit, f + ' : ' + n + ' ' + w + ' affiche ' + vu + ' au lieu de ' + dit); }); await done(ctx, page); }
+  const ctx = await newCtx('marques-jeu', { width: 1200, height: 760 }), page = await ctx.newPage(); await page.goto('about:blank');
+  for (const [n, w, b, S] of M) { await open(page, { lang: 'fr', mode: 'carve', wing: n + ' ' + w }); const r = await page.evaluate(() => { const t = id => document.getElementById(id).textContent; return { nom: t('wb') + ' ' + t('wn'), dims: t('dims'), choix: [...document.getElementById('brand').options].map(o => o.textContent.trim()), liste: [...document.querySelectorAll('#wlist option')].map(o => o.value) }; });
+    assert(r.nom === n + ' ' + w && r.dims.includes(b + ' cm') && r.dims.includes(S + ' cm²') && r.dims.includes('AR ' + (b*b/S).toFixed(1)), 'garage : ' + n + ' ' + w + ' affiche ' + r.nom + ' ' + r.dims); assert(r.choix.includes(n) && r.liste.includes(n + ' ' + w), 'garage : ' + n + ' absente des listes'); }
+  await done(ctx, page);
+});
 /* ---------- exécution ---------- */
 async function done(ctx, page) {
   if (page) await page.screenshot({ path: path.join(OUT, ctx.name + '.png') }).catch(() => {});

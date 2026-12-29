@@ -17,7 +17,7 @@
 <script>/* 🌍 une adresse par langue : /dock.html (FR) et /en/, /es/, /it/, /de/dock.html (copies faites par tools/i18n-pages.py : aperçu de partage traduit). Les anciens liens ?lang=xx marchent toujours */
 var DOCK_DIR = (/\/(en|es|it|de)\/dock(?:\.html)?$/.exec(location.pathname) || [])[1] || '';
 /* 🔎 SEO : titre, description et adresse canonique suivent la langue de l'adresse */
-window.seoLang = function(l){ var M = {"fr": {"t": "Le Dock : jeu de pump foil, choisis ton aile et lis la houle | Foil House", "d": "Jeu gratuit de pump foil dans le navigateur : choisis ton aile parmi plus de 300 modèles, départ ponton en rythme, pump et carve dans la houle. Mêmes calculs que le simulateur Foil House."}, "en": {"t": "The Dock: pump foil game, pick your wing and read the swell | Foil House", "d": "Free pump foil game in your browser: pick your wing among 300+ models, rhythm dock start, pump and carve in the swell. Same physics as the Foil House simulator."}, "es": {"t": "El Dock: juego de pump foil, elige tu ala y lee las olas | Foil House", "d": "Juego gratuito de pump foil en el navegador: elige tu ala entre más de 300 modelos, salida desde el pantalán, pump y carve en las olas. Los mismos cálculos que el simulador Foil House."}, "it": {"t": "Il Dock: gioco di pump foil, scegli la tua ala e leggi l'onda | Foil House", "d": "Gioco gratuito di pump foil nel browser: scegli la tua ala tra più di 300 modelli, partenza dal pontile, pump e carve sull'onda. Gli stessi calcoli del simulatore Foil House."}, "de": {"t": "Der Dock: Pump-Foil-Spiel, wähle deinen Flügel und lies die Welle | Foil House", "d": "Kostenloses Pump-Foil-Spiel im Browser: wähle deinen Flügel aus über 300 Modellen, Steg-Start im Rhythmus, Pumpen und Carven in der Dünung. Dieselbe Physik wie im Foil House Simulator."}}; l = M[l] ? l : 'fr';
+window.seoLang = function(l){ var M = {"fr": {"t": "Le Dock : jeu de pump foil, choisis ton aile et lis la houle | Foil House", "d": "Jeu gratuit de pump foil dans le navigateur : choisis ton aile parmi plus de 400 modèles, départ ponton en rythme, pump et carve dans la houle. Mêmes calculs que le simulateur Foil House."}, "en": {"t": "The Dock: pump foil game, pick your wing and read the swell | Foil House", "d": "Free pump foil game in your browser: pick your wing among 400+ models, rhythm dock start, pump and carve in the swell. Same physics as the Foil House simulator."}, "es": {"t": "El Dock: juego de pump foil, elige tu ala y lee las olas | Foil House", "d": "Juego gratuito de pump foil en el navegador: elige tu ala entre más de 400 modelos, salida desde el pantalán, pump y carve en las olas. Los mismos cálculos que el simulador Foil House."}, "it": {"t": "Il Dock: gioco di pump foil, scegli la tua ala e leggi l'onda | Foil House", "d": "Gioco gratuito di pump foil nel browser: scegli la tua ala tra più di 400 modelli, partenza dal pontile, pump e carve sull'onda. Gli stessi calcoli del simulatore Foil House."}, "de": {"t": "Der Dock: Pump-Foil-Spiel, wähle deinen Flügel und lies die Welle | Foil House", "d": "Kostenloses Pump-Foil-Spiel im Browser: wähle deinen Flügel aus über 300 Modellen, Steg-Start im Rhythmus, Pumpen und Carven in der Dünung. Dieselbe Physik wie im Foil House Simulator."}}; l = M[l] ? l : 'fr';
   document.title = M[l].t; var d = document.querySelector('meta[name="description"]'); if(d) d.setAttribute('content', M[l].d);
   var c = document.querySelector('link[rel="canonical"]'); if(!c){ c = document.createElement('link'); c.rel = 'canonical'; document.head.appendChild(c); }
   c.href = 'https://simulator.foil-house.com/' + (l === 'fr' ? '' : l + '/') + 'dock.html'; };
@@ -661,9 +661,9 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <script type="importmap">{"imports":{"three":"./assets/three/three.module.min.js","three/addons/":"./assets/three/jsm/"}}</script>
 <!-- ⚡ modules demandés tout de suite et en parallèle ; mêmes adresses (?v= compris) que les imports, vérifié par _tests/static_checks.mjs -->
 <link rel="modulepreload" href="assets/three/three.module.min.js">
-<link rel="modulepreload" href="dock-corps.js?v=20261230c">
-<link rel="modulepreload" href="dock-egg.js?v=20261230c">
-<link rel="modulepreload" href="dock-foil.js?v=20261229c">
+<link rel="modulepreload" href="dock-corps.js?v=20261230d">
+<link rel="modulepreload" href="dock-egg.js?v=20261230d">
+<link rel="modulepreload" href="dock-foil.js?v=20261230d">
 <link rel="modulepreload" href="assets/three/jsm/controls/OrbitControls.js">
 <link rel="modulepreload" href="assets/three/jsm/loaders/RGBELoader.js">
 <link rel="modulepreload" href="assets/three/jsm/loaders/GLTFLoader.js">
@@ -784,16 +784,16 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, {passive: false}); })();
 </script>
 <script src="dock-i18n.js?v=20261229h"></script>
-<script src="ailes.js?v=20261229c"></script>
+<script src="ailes.js?v=20261230d"></script>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-import {attachSkin, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, etapes, forme, pret} from './dock-corps.js?v=20261230c';
-import {makeEgg} from './dock-egg.js?v=20261230c';
-import {makeGear, makeLoupe} from './dock-foil.js?v=20261229c';
+import {attachSkin, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, etapes, forme, pret} from './dock-corps.js?v=20261230d';
+import {makeEgg} from './dock-egg.js?v=20261230d';
+import {makeGear, makeLoupe} from './dock-foil.js?v=20261230d';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -3519,7 +3519,7 @@ function duoStart(c){ if(test) endTest(true); duoCarve();
   DEFI = Object.assign({day, lieu: SPOT ? SPOT.name : '', duo: true, t0: c.t0, prev, rng: null, brand: BR[bi].n, wing: current()[0]}, D); defiApply(D); RUN_X = -0.9 + c.dx; piouz.position.x = c.dx; startTest(); gc('plusieurs'); }
 /* en Carve, on joue en ligne par défaut ; le solo ne sert que de secours (serveur plein ou qui ne répond pas) */
 function duoBtn(){ const b = $('duob'); if(!b) return; if(SPOT && MODE !== 'carve' && !test) spotSet(''); if(duoBtn.ok) spotJour(); if($('spotb')) $('spotb').style.display = MODE === 'carve' && spotOpen() ? '' : 'none'; const on = MODE === 'carve'; b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; }
-const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261230c', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], perso: () => PERSO.i, fit: i => habit(0.4, i), pret: i => pret(habit(0.4, i)), touch: TOUCH, who: () => lbGet('dock-lb-off') === '1' ? null : {p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}, prep: () => { if(!test) duoCarve(); audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
+const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261230d', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], perso: () => PERSO.i, fit: i => habit(0.4, i), pret: i => pret(habit(0.4, i)), touch: TOUCH, who: () => lbGet('dock-lb-off') === '1' ? null : {p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}, prep: () => { if(!test) duoCarve(); audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
   actor: () => rider.visible ? RID : runner.visible ? RUN : swimmer.visible ? SWM : null, test: () => test, mode: () => MODE, wing: () => ({brand: BR[bi].n, w: current()}), wave: () => ST.H, brand: n => BR.find(b => b.n === n), start: duoStart, spot: () => SPOT ? SPOT.name : '', slots: () => SPOT && SPOT.slots, rock: (x, z) => SPOT ? SPOT.rock(x, z) : 99, solo: () => { if(test) endTest(true); playTest(); }, pump: () => pump(), beat: s => beatHit(s)}); if(DOCK_DBG) window.__DUO = DUO; return DUO; }).catch(e => { duoLoad.p = null; throw e; }));
 if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); spotJour().then(duoLoad).then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 /* 🪨 choix du spot : un bouton 📍 au garage, deux cartes. Carnon s'ouvre dès qu'une partie a été terminée dans ce navigateur ; une partie d'avant compte si elle a laissé une trace (record, chrono, nom ou série du classement).

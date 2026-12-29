@@ -3,8 +3,8 @@
    Illustration seulement : aucun chiffre du site n'est calculé dans ce fichier.
    Repère : x = droite, y = haut, z = arrière (le nez est vers -z), en mètres. */
 import * as THREE from 'three';
-import {makeRider} from './rider3d.js?v=20261230c';
-import {makeGear, wingShape, wingPaint} from './dock-foil.js?v=20261229c';
+import {makeRider} from './rider3d.js?v=20261230d';
+import {makeGear, wingShape, wingPaint} from './dock-foil.js?v=20261230d';
 
 const lerp = (a, b, k) => a + (b - a)*k, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = k => k*k*(3 - 2*k), V3 = (...a) => new THREE.Vector3(...a);
 export const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
