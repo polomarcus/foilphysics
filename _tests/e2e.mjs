@@ -772,6 +772,14 @@ test('à plusieurs, passage par la Prof avant de partir : l\'aile choisie est ga
   const dit = R.corps.find(m => m.k === 'play'); assert(await nom() === choisie, 'aile changée : ' + choisie + ' → ' + await nom()); assert(dit && choisie.toLowerCase().includes(dit.d.w.toLowerCase()), 'les autres voient ' + (dit && dit.d.w) + ' au lieu de ' + choisie); await done(ctx, page);
 });
 
+/* relecture : un conseil arrivé pile à la fin cachait « Changer de spot » et « Revenir au menu principal » */
+for (const [n, vp, tel] of [['ordinateur', { width: 1280, height: 720 }], ['petite fenêtre', { width: 900, height: 506 }], ['téléphone', { width: 667, height: 375 }, true]]) test('carte de fin, ' + n + ' : un conseil de dernière seconde ne recouvre aucun bouton, le bandeau du défi s\'efface', async () => {
+  const ctx = await newCtx('conseil-fin-' + vp.width, vp, false, !!tel), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' }); await page.evaluate(() => window.__dockDefiStart()); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.fN !== undefined; }, null, { timeout: 30000 });
+  await page.evaluate(() => { window.__dockFly(0, -70, 0); const t = window.__dockTest(); Object.assign(t, { manual: true, mt0: t.fN - 121000 }); }); await page.waitForSelector('#endc:not(.hide)', { timeout: 60000 });
+  const r = await page.evaluate(() => { const T = document.getElementById('toast'), D = document.getElementById('dban'); document.getAnimations().forEach(a => { try { a.finish(); } catch (e) {} }); T.textContent = document.getElementById('back') ? '🌊 Devant la crête, l\'eau monte et soulève ton foil : pompe pile à ce moment-là, ça relance fort !' : ''; T.classList.add('on'); D.style.transition = 'none'; const t = T.getBoundingClientRect();
+    return { t: [t.left, t.top, t.right, t.bottom].map(Math.round), B: [...document.querySelectorAll('#endc button')].filter(b => b.offsetWidth).map(b => { const q = b.getBoundingClientRect(); return { id: b.id || b.className, sous: q.top < t.bottom && q.bottom > t.top && q.left < t.right && q.right > t.left }; }), bandeau: getComputedStyle(D).opacity }; });
+  assert(r.t[3] > r.t[1] && r.B.length >= 3, 'rien à comparer : ' + JSON.stringify(r)); assert(!r.B.some(b => b.sous), 'le conseil recouvre un bouton : ' + JSON.stringify(r)); assert(r.bandeau === '0', 'le bandeau du défi reste sur la carte'); await done(ctx, page);
+});
 test('score final : les objectifs validés à la fin comptent (carte, partie et classement identiques)', async () => {
   const ctx = await newCtx('score-final', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); await relais(ctx); let envoi = null;
   await ctx.addInitScript(() => localStorage.setItem('dock-lb-pseudo', 'score.final')); page.on('request', r => { if (r.method() === 'POST' && r.url() === LB + '/score') envoi = JSON.parse(r.postData()); });
@@ -1120,12 +1128,12 @@ test('fluidité : en vol stable « PUMP ! » ne clignote pas, les chiffres chang
 });
 test('fluidité : la carte de fin et le nom du jour sont préparés au garage, et plusieurs objectifs d\'un coup ne refont pas la mise en page', async () => {
   const ctx = await newCtx('fluide-fin', { width: 844, height: 390 }, false, true), page = await ctx.newPage();
-  await ctx.addInitScript(() => { window.__N = { jour: 0, mesure: 0 }; const f = Date.prototype.toLocaleDateString; Date.prototype.toLocaleDateString = function (l, o) { if (o && o.weekday) window.__N.jour++; return f.apply(this, arguments); };
+  await ctx.addInitScript(() => { window.__N = { jour: 0, mesure: 0, carte: 0 }; new MutationObserver(L => L.forEach(m => m.addedNodes.forEach(e => { if (e.classList && e.classList.contains('endc') && !e.id) window.__N.carte++; }))).observe(document, { childList: true, subtree: true }); const f = Date.prototype.toLocaleDateString; Date.prototype.toLocaleDateString = function (l, o) { if (o && o.weekday) window.__N.jour++; return f.apply(this, arguments); };
     for (const k of ['offsetWidth', 'offsetHeight']) { const d = Object.getOwnPropertyDescriptor(HTMLElement.prototype, k); Object.defineProperty(HTMLElement.prototype, k, { ...d, get() { if (this.id === 'objc') window.__N.mesure++; return d.get.call(this); } }); } });
-  await open(page, { lang: 'fr', mode: 'carve' }); await page.waitForFunction(() => window.__N.jour > 0 && window.__PERSO && window.__PERSO.fini, null, { timeout: 30000 }); await page.waitForTimeout(800);
+  await open(page, { lang: 'fr', mode: 'carve' }); await page.waitForFunction(() => window.__N.jour > 0 && window.__N.carte > 0 && window.__PERSO && window.__PERSO.fini, null, { timeout: 30000 }); await page.waitForTimeout(800);
   /* la copie qui sert à préparer la carte ne laisse rien derrière elle */
-  const g = await page.evaluate(() => ({ jour: window.__N.jour, cartes: document.querySelectorAll('.endc').length, doubles: [...document.querySelectorAll('[id]')].map(e => e.id).filter((x, i, l) => l.indexOf(x) !== i), titre: document.getElementById('etitle').textContent, cachee: document.getElementById('endc').classList.contains('hide') }));
-  assert(g.cartes === 1 && !g.doubles.length && !g.titre && g.cachee, 'garage : ' + JSON.stringify(g));
+  const g = await page.evaluate(() => ({ jour: window.__N.jour, cartes: document.querySelectorAll('.endc').length, doubles: [...document.querySelectorAll('[id]')].map(e => e.id).filter((x, i, l) => l.indexOf(x) !== i), titre: document.getElementById('etitle').textContent, preparee: window.__N.carte, cachee: document.getElementById('endc').classList.contains('hide') }));
+  assert(g.preparee === 1 && g.cartes === 1 && !g.doubles.length && !g.titre && g.cachee, 'garage : ' + JSON.stringify(g));
   await page.evaluate(() => window.__dockDefiStart()); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.fN !== undefined && t.objList && t.objList.includes('s3'); }, null, { timeout: 30000 });
   const jour = await page.evaluate(() => window.__N.jour); assert(jour === g.jour, 'le départ recalcule le nom du jour (' + (jour - g.jour) + ' fois)');
   await page.evaluate(() => { const t = window.__dockTest(); t.swim = t.crashA = null; window.__dockFly(0, -140, 0.4); window.__N.mesure = 0; t.score = 200000; });
