@@ -115,6 +115,10 @@ check('pas de « trail.visible = true »', !/trail\.visible\s*=\s*true/.test(htm
 /* 8. blocs partagés client/serveur présents (test.py vérifie qu'ils sont identiques) */
 check('blocs DEFI-RULES et PSEUDO-RULES présents dans dock.html', /DEFI-RULES-START[\s\S]+DEFI-RULES-END/.test(html) && /PSEUDO-RULES-START[\s\S]+PSEUDO-RULES-END/.test(html));
 
+/* 8 bis. la Prof Foil est une femme, dans toutes les langues */
+{ const il = ['dock.html', 'dock-i18n.js', 'dock-egg.js', 'dock-duo.js', 'dock-carnon.js'].flatMap(f => (read(f).match(/['"«>][^'"«<\n]{0,12}\b(Le Prof|El Profe?|Il Prof|Der Prof)\b[^'"\n]{0,40}/g) || []).map(x => f + ' : ' + x));
+  check('la Prof Foil au féminin partout', !il.length, il.join('\n')); }
+
 /* 9. images de partage (WhatsApp, Instagram…) : présentes, 1200 × 630, et assez légères pour être affichées en grand (WhatsApp ignore les images lourdes) */
 { const P = ['', 'en/', 'es/', 'it/', 'de/'].flatMap(d => readdirSync(path.join(ROOT, d)).filter(f => f.endsWith('.html')).map(f => d + f)), bad = new Set(); let n = 0;
   for (const f of P) { const m = read(f).match(/og:image" content="https:\/\/simulator\.foil-house\.com\/([\w-]+\.jpg)/); if (!m) continue; n++; const q = path.join(ROOT, m[1]); if (!existsSync(q)) { bad.add(m[1] + ' absente'); continue; }

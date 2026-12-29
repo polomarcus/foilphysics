@@ -5,21 +5,21 @@
 import * as THREE from 'three';
 
 const TXT = {
-  fr: {ghost: '👻 C\'ÉTAIT… TOI ?', prof: '🧑‍🔬 Le Prof : « Quelqu\'un d\'autre, là-bas ? Non. Personne. »',
-    bug: 'UN F0#L S4UV▒GE APPARAÎT !', bugEnd: '🤫 TU N\'AS RIEN VU', bugProf: '🧑‍🔬 Le Prof : « Un bug ? Chez moi ? Imp0ss#ble. »',
-    cop: ['Hep ! Police des dauphins 🐬', 'T\'as une autorisation pour être ici ?', 'Ici, c\'est deux nageoires minimum.', 'Demi-tour, ou je siffle !'], copEnd: '🐬 ALLEZ, CIRCULE !', copProf: '🧑‍🔬 Le Prof : « Une amende en sardines ? Paie, discute pas. »'},
-  en: {ghost: '👻 WAS THAT… YOU?', prof: '🧑‍🔬 The Prof: "Someone else out there? No. Nobody."',
-    bug: 'A W#LD F0▒L APPEARS!', bugEnd: '🤫 YOU SAW NOTHING', bugProf: '🧑‍🔬 The Prof: "A bug? In my sea? Imp0ss#ble."',
-    cop: ['Oi! Dolphin police 🐬', 'Got a licence for that foil?', 'Two fins minimum out here.', 'Turn around, or I whistle!'], copEnd: '🐬 MOVE ALONG!', copProf: '🧑‍🔬 The Prof: "A fine in sardines? Just pay it."'},
-  es: {ghost: '👻 ¿ERAS… TÚ?', prof: '🧑‍🔬 El Profe: «¿Alguien más allí? No. Nadie.»',
-    bug: '¡APARECE UN F0#L S4LV▒JE!', bugEnd: '🤫 NO HAS VISTO NADA', bugProf: '🧑‍🔬 El Profe: «¿Un bug? ¿Aquí? Imp0s#ble.»',
-    cop: ['¡Eh! Policía de delfines 🐬', '¿Tienes permiso para estar aquí?', 'Aquí, mínimo dos aletas.', '¡Media vuelta o pito!'], copEnd: '🐬 ¡VENGA, CIRCULA!', copProf: '🧑‍🔬 El Profe: «¿Una multa en sardinas? Paga y calla.»'},
-  it: {ghost: '👻 ERI… TU?', prof: '🧑‍🔬 Il Prof: «Qualcun altro laggiù? No. Nessuno.»',
-    bug: 'APPARE UN F0#L S3LV▒TICO!', bugEnd: '🤫 NON HAI VISTO NIENTE', bugProf: '🧑‍🔬 Il Prof: «Un bug? Da me? Imp0ss#bile.»',
-    cop: ['Ehi! Polizia dei delfini 🐬', 'Ce l\'hai il permesso per stare qui?', 'Qui, minimo due pinne.', 'Torna indietro o fischio!'], copEnd: '🐬 CIRCOLARE!', copProf: '🧑‍🔬 Il Prof: «Una multa in sardine? Paga e zitto.»'},
-  de: {ghost: '👻 WARST DAS… DU?', prof: '🧑‍🔬 Der Prof: „Noch jemand da draußen? Nein. Niemand.“',
-    bug: 'EIN W#LDES F0▒L ERSCHEINT!', bugEnd: '🤫 DU HAST NICHTS GESEHEN', bugProf: '🧑‍🔬 Der Prof: „Ein Bug? Bei mir? Unm0gl#ch.“',
-    cop: ['He! Delfinpolizei 🐬', 'Hast du eine Genehmigung?', 'Hier gilt: mindestens zwei Flossen.', 'Umdrehen, oder ich pfeife!'], copEnd: '🐬 WEITERFAHREN!', copProf: '🧑‍🔬 Der Prof: „Bußgeld in Sardinen? Einfach zahlen.“'}
+  fr: {ghost: '👻 C\'ÉTAIT… TOI ?', prof: '👩‍🔬 La Prof : « Quelqu\'un d\'autre, là-bas ? Non. Personne. »',
+    bug: 'UN F0#L S4UV▒GE APPARAÎT !', bugEnd: '🤫 TU N\'AS RIEN VU', bugProf: '👩‍🔬 La Prof : « Un bug ? Chez moi ? Imp0ss#ble. »',
+    cop: ['Hep ! Police des dauphins 🐬', 'T\'as une autorisation pour être ici ?', 'Ici, c\'est deux nageoires minimum.', 'Demi-tour, ou je siffle !'], copEnd: '🐬 ALLEZ, CIRCULE !', copProf: '👩‍🔬 La Prof : « Une amende en sardines ? Paie, discute pas. »'},
+  en: {ghost: '👻 WAS THAT… YOU?', prof: '👩‍🔬 The Prof: "Someone else out there? No. Nobody."',
+    bug: 'A W#LD F0▒L APPEARS!', bugEnd: '🤫 YOU SAW NOTHING', bugProf: '👩‍🔬 The Prof: "A bug? In my sea? Imp0ss#ble."',
+    cop: ['Oi! Dolphin police 🐬', 'Got a licence for that foil?', 'Two fins minimum out here.', 'Turn around, or I whistle!'], copEnd: '🐬 MOVE ALONG!', copProf: '👩‍🔬 The Prof: "A fine in sardines? Just pay it."'},
+  es: {ghost: '👻 ¿ERAS… TÚ?', prof: '👩‍🔬 La Profe: «¿Alguien más allí? No. Nadie.»',
+    bug: '¡APARECE UN F0#L S4LV▒JE!', bugEnd: '🤫 NO HAS VISTO NADA', bugProf: '👩‍🔬 La Profe: «¿Un bug? ¿Aquí? Imp0s#ble.»',
+    cop: ['¡Eh! Policía de delfines 🐬', '¿Tienes permiso para estar aquí?', 'Aquí, mínimo dos aletas.', '¡Media vuelta o pito!'], copEnd: '🐬 ¡VENGA, CIRCULA!', copProf: '👩‍🔬 La Profe: «¿Una multa en sardinas? Paga y calla.»'},
+  it: {ghost: '👻 ERI… TU?', prof: '👩‍🔬 La Prof: «Qualcun altro laggiù? No. Nessuno.»',
+    bug: 'APPARE UN F0#L S3LV▒TICO!', bugEnd: '🤫 NON HAI VISTO NIENTE', bugProf: '👩‍🔬 La Prof: «Un bug? Da me? Imp0ss#bile.»',
+    cop: ['Ehi! Polizia dei delfini 🐬', 'Ce l\'hai il permesso per stare qui?', 'Qui, minimo due pinne.', 'Torna indietro o fischio!'], copEnd: '🐬 CIRCOLARE!', copProf: '👩‍🔬 La Prof: «Una multa in sardine? Paga e zitto.»'},
+  de: {ghost: '👻 WARST DAS… DU?', prof: '👩‍🔬 Die Prof: „Noch jemand da draußen? Nein. Niemand.“',
+    bug: 'EIN W#LDES F0▒L ERSCHEINT!', bugEnd: '🤫 DU HAST NICHTS GESEHEN', bugProf: '👩‍🔬 Die Prof: „Ein Bug? Bei mir? Unm0gl#ch.“',
+    cop: ['He! Delfinpolizei 🐬', 'Hast du eine Genehmigung?', 'Hier gilt: mindestens zwei Flossen.', 'Umdrehen, oder ich pfeife!'], copEnd: '🐬 WEITERFAHREN!', copProf: '👩‍🔬 Die Prof: „Bußgeld in Sardinen? Einfach zahlen.“'}
 };
 /* distances en m depuis le bout du ponton (la limite du jeu, la chute, reste à 240) : on = la brume tombe, back = recul qui l'arrête, dock = le ponton à l'envers sort de la brume */
 const FAR = {on: 165, back: 8, dock: 198, end: 236, side: 0.6};   /* side : au-delà de cet angle (rad, environ 34°) par rapport à l'axe du ponton, on est parti à droite ou à gauche */
