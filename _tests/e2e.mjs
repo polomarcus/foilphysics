@@ -772,6 +772,14 @@ test('à plusieurs, passage par la Prof avant de partir : l\'aile choisie est ga
   const dit = R.corps.find(m => m.k === 'play'); assert(await nom() === choisie, 'aile changée : ' + choisie + ' → ' + await nom()); assert(dit && choisie.toLowerCase().includes(dit.d.w.toLowerCase()), 'les autres voient ' + (dit && dit.d.w) + ' au lieu de ' + choisie); await done(ctx, page);
 });
 
+/* relecture : un conseil arrivé pile à la fin cachait « Changer de spot » et « Revenir au menu principal » */
+for (const [n, vp, tel] of [['ordinateur', { width: 1280, height: 720 }], ['petite fenêtre', { width: 900, height: 506 }], ['téléphone', { width: 667, height: 375 }, true]]) test('carte de fin, ' + n + ' : un conseil de dernière seconde ne recouvre aucun bouton, le bandeau du défi s\'efface', async () => {
+  const ctx = await newCtx('conseil-fin-' + vp.width, vp, false, !!tel), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' }); await page.evaluate(() => window.__dockDefiStart()); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.fN !== undefined; }, null, { timeout: 30000 });
+  await page.evaluate(() => { window.__dockFly(0, -70, 0); const t = window.__dockTest(); Object.assign(t, { manual: true, mt0: t.fN - 121000 }); }); await page.waitForSelector('#endc:not(.hide)', { timeout: 60000 });
+  const r = await page.evaluate(() => { const T = document.getElementById('toast'), D = document.getElementById('dban'); document.getAnimations().forEach(a => { try { a.finish(); } catch (e) {} }); T.textContent = document.getElementById('back') ? '🌊 Devant la crête, l\'eau monte et soulève ton foil : pompe pile à ce moment-là, ça relance fort !' : ''; T.classList.add('on'); D.style.transition = 'none'; const t = T.getBoundingClientRect();
+    return { t: [t.left, t.top, t.right, t.bottom].map(Math.round), B: [...document.querySelectorAll('#endc button')].filter(b => b.offsetWidth).map(b => { const q = b.getBoundingClientRect(); return { id: b.id || b.className, sous: q.top < t.bottom && q.bottom > t.top && q.left < t.right && q.right > t.left }; }), bandeau: getComputedStyle(D).opacity }; });
+  assert(r.t[3] > r.t[1] && r.B.length >= 3, 'rien à comparer : ' + JSON.stringify(r)); assert(!r.B.some(b => b.sous), 'le conseil recouvre un bouton : ' + JSON.stringify(r)); assert(r.bandeau === '0', 'le bandeau du défi reste sur la carte'); await done(ctx, page);
+});
 test('score final : les objectifs validés à la fin comptent (carte, partie et classement identiques)', async () => {
   const ctx = await newCtx('score-final', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); await relais(ctx); let envoi = null;
   await ctx.addInitScript(() => localStorage.setItem('dock-lb-pseudo', 'score.final')); page.on('request', r => { if (r.method() === 'POST' && r.url() === LB + '/score') envoi = JSON.parse(r.postData()); });
@@ -1120,12 +1128,12 @@ test('fluidité : en vol stable « PUMP ! » ne clignote pas, les chiffres chang
 });
 test('fluidité : la carte de fin et le nom du jour sont préparés au garage, et plusieurs objectifs d\'un coup ne refont pas la mise en page', async () => {
   const ctx = await newCtx('fluide-fin', { width: 844, height: 390 }, false, true), page = await ctx.newPage();
-  await ctx.addInitScript(() => { window.__N = { jour: 0, mesure: 0 }; const f = Date.prototype.toLocaleDateString; Date.prototype.toLocaleDateString = function (l, o) { if (o && o.weekday) window.__N.jour++; return f.apply(this, arguments); };
+  await ctx.addInitScript(() => { window.__N = { jour: 0, mesure: 0, carte: 0 }; new MutationObserver(L => L.forEach(m => m.addedNodes.forEach(e => { if (e.classList && e.classList.contains('endc') && !e.id) window.__N.carte++; }))).observe(document, { childList: true, subtree: true }); const f = Date.prototype.toLocaleDateString; Date.prototype.toLocaleDateString = function (l, o) { if (o && o.weekday) window.__N.jour++; return f.apply(this, arguments); };
     for (const k of ['offsetWidth', 'offsetHeight']) { const d = Object.getOwnPropertyDescriptor(HTMLElement.prototype, k); Object.defineProperty(HTMLElement.prototype, k, { ...d, get() { if (this.id === 'objc') window.__N.mesure++; return d.get.call(this); } }); } });
-  await open(page, { lang: 'fr', mode: 'carve' }); await page.waitForFunction(() => window.__N.jour > 0 && window.__PERSO && window.__PERSO.fini, null, { timeout: 30000 }); await page.waitForTimeout(800);
+  await open(page, { lang: 'fr', mode: 'carve' }); await page.waitForFunction(() => window.__N.jour > 0 && window.__N.carte > 0 && window.__PERSO && window.__PERSO.fini, null, { timeout: 30000 }); await page.waitForTimeout(800);
   /* la copie qui sert à préparer la carte ne laisse rien derrière elle */
-  const g = await page.evaluate(() => ({ jour: window.__N.jour, cartes: document.querySelectorAll('.endc').length, doubles: [...document.querySelectorAll('[id]')].map(e => e.id).filter((x, i, l) => l.indexOf(x) !== i), titre: document.getElementById('etitle').textContent, cachee: document.getElementById('endc').classList.contains('hide') }));
-  assert(g.cartes === 1 && !g.doubles.length && !g.titre && g.cachee, 'garage : ' + JSON.stringify(g));
+  const g = await page.evaluate(() => ({ jour: window.__N.jour, cartes: document.querySelectorAll('.endc').length, doubles: [...document.querySelectorAll('[id]')].map(e => e.id).filter((x, i, l) => l.indexOf(x) !== i), titre: document.getElementById('etitle').textContent, preparee: window.__N.carte, cachee: document.getElementById('endc').classList.contains('hide') }));
+  assert(g.preparee === 1 && g.cartes === 1 && !g.doubles.length && !g.titre && g.cachee, 'garage : ' + JSON.stringify(g));
   await page.evaluate(() => window.__dockDefiStart()); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.fN !== undefined && t.objList && t.objList.includes('s3'); }, null, { timeout: 30000 });
   const jour = await page.evaluate(() => window.__N.jour); assert(jour === g.jour, 'le départ recalcule le nom du jour (' + (jour - g.jour) + ' fois)');
   await page.evaluate(() => { const t = window.__dockTest(); t.swim = t.crashA = null; window.__dockFly(0, -140, 0.4); window.__N.mesure = 0; t.score = 200000; });
@@ -1375,6 +1383,25 @@ for (const [l, pages] of [['fr', ['carve', 'vitesse', 'long-distance', 'debutant
     if (p !== 'pump-simulator') assert(tel.large <= 2, p + ' : déborde de ' + tel.large + ' px sur téléphone');
     assert(!ctx.errors.length, p + ' : ' + ctx.errors.join(' | ')); assert(!bad.length, p + ' : fichiers absents ' + bad.join(', ')); }
   await done(ctx, page);
+});
+
+/* relecture du 29 déc. 2026 : la même question doit recevoir la même réponse d'une page à l'autre */
+test('pages, mêmes chiffres : la page Formules donne les exemples que Vitesse calcule, et Vitesse part d\'une seule puissance (4 langues)', async () => {
+  const c0 = await newCtx('chiffres-vitesse', { width: 1280, height: 800 }), p0 = await c0.newPage(); let calc = null;
+  for (const [l, f] of [['fr', 'vitesse'], ['en', 'en/speed'], ['es', 'es/velocidad'], ['it', 'it/velocita']]) { await p0.goto(SITE + '/' + f + '.html' + (l === 'fr' ? '?lang=fr' : '') + '#atlas', { waitUntil: 'load' }); await p0.waitForFunction(() => !!window.vPower && document.querySelector('[data-va^=pw].on'), null, { timeout: 20000 });
+    const r = await p0.evaluate(() => { const moy = (S, stab, straps, P) => { const w = window.vPower(112, S, 75, stab, straps); let a = 1, c = 18; for (let i = 0; i < 40; i++) { const v = (a + c) / 2; w(v) < P ? a = v : c = v; } return 300 / (50 / (a * 0.8) + 250 / a) * 3.6; }, z = moy(1100, 0.020, 1, 790);
+      return { reglage: document.getElementById('i-p').value, ecrit: document.getElementById('v-p').textContent.trim(), carte: document.querySelector('[data-va^=pw].on').dataset.va, d: [moy(730, 0.020, 1, 790) - z, moy(1100, 0.052, 1, 790) - z, moy(1100, 0.020, 1.2, 790) - z, moy(1100, 0.020, 1, 890) - z] }; });
+    assert(r.reglage === '800' && r.ecrit === '800' && r.carte === 'pw800', f + ' : puissances de départ différentes ' + JSON.stringify(r)); calc = r.d; }
+  await done(c0, p0);
+  for (const l of ['fr', 'en', 'es', 'it']) { const ctx = await newCtx('chiffres-formules-' + l, { width: 1280, height: 800 }), page = await ctx.newPage(); await page.goto(SITE + '/formules.html?lang=' + l, { waitUntil: 'load' }); await page.waitForFunction(l => document.documentElement.lang === l, l, { timeout: 10000 });
+    const dit = await page.evaluate(() => [...document.querySelector('[data-i18n=s4-lay] .ex').textContent.matchAll(/→ ([+\u2212])(\d+[.,]\d) km\/h/g)].map(m => (m[1] === '+' ? 1 : -1) * parseFloat(m[2].replace(',', '.'))));
+    assert(dit.length === 4 && dit.every((v, i) => Math.abs(v - calc[i]) < 0.11), 'Formules [' + l + '] dit ' + JSON.stringify(dit) + ', la page Vitesse calcule ' + JSON.stringify(calc.map(v => +v.toFixed(2)))); await done(ctx, page); }
+});
+test('pages, fiches : la durée de Carve dit « avec vagues », une aile trop trapue le dit au lieu d\'un tiret, et le menu de forme n\'est pas coupé', async () => {
+  for (const [f, l, session, trapue] of [['carve', 'fr', /Session avec vagues/, /trapue/], ['en/carve', 'en', /Session with waves/, /stubby/], ['es/carve', 'es', /Sesión con olas/, /rechoncha/], ['it/carve', 'it', /Sessione con onde/, /tozza/], ['vitesse', 'fr', null, /trapue/], ['en/speed', 'en', null, /stubby/]]) { const ctx = await newCtx('fiches-' + f.replace('/', '-'), { width: 1500, height: 900 }), page = await ctx.newPage(); await page.goto(SITE + '/' + f + '.html' + (l === 'fr' ? '?lang=fr' : '') + '#atlas/slingshot-ease-1250', { waitUntil: 'load' });
+    await page.waitForFunction(() => document.querySelector('#atl-pins tbody tr'), null, { timeout: 15000 }); const T = await page.evaluate(() => document.querySelector('#atl-pins').textContent.replace(/\s+/g, ' ')); assert(!session || session.test(T), f + ' : durée sans « avec vagues » : ' + T.slice(0, 300)); assert(trapue.test(T), f + ' : aile trapue sans explication : ' + T.slice(0, 300)); await done(ctx, page); }
+  for (const [f, l] of [['long-distance', 'fr'], ['en/long-distance', 'en'], ['es/larga-distancia', 'es'], ['it/lunga-distanza', 'it']]) { const ctx = await newCtx('forme-' + l, { width: 1300, height: 900 }), page = await ctx.newPage(); await page.goto(SITE + '/' + f + '.html' + (l === 'fr' ? '?lang=fr' : '') + '#atlas', { waitUntil: 'load' }); await page.waitForSelector('select[data-ld=cp]', { state: 'attached', timeout: 15000 }).catch(() => { throw new Error(f + ' : menu de forme introuvable'); });
+    const O = await page.evaluate(() => [...document.querySelectorAll('select[data-ld=cp] option')].map(o => o.textContent)); assert(O.length >= 6 && O.every(o => (o.match(/\(/g) || []).length === (o.match(/\)/g) || []).length && o.length < 60), f + ' : libellé coupé ' + JSON.stringify(O)); await done(ctx, page); }
 });
 
 /* cinq marques ajoutées le 29 déc. 2026 : une aile de chacune, avec les chiffres du fabricant */
