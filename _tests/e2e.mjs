@@ -942,7 +942,7 @@ test('rider : sur un écran à 120 Hz, aucune image répétée (rider et caméra
 const auCarnon = page => page.waitForFunction(() => window.__spot(), null, { timeout: 30000 });
 const jourDeCarnon = async ctx => { await ctx.addInitScript(() => { window.__LIEU = 'carnon'; }); mock.opt.lieu = 'carnon'; };
 /* fin d'une partie libre (autre spot que celui du jour) : 2 min écoulées, pas de classement sur la carte */
-const finLibre = async (page, score) => { await page.waitForFunction(() => { const t = window.__dockTest(); return t && !t.done && t.lb && t.lb.libre; }, null, { timeout: 20000 }); await page.evaluate(s => { const t = window.__dockTest(); t.swim = t.crashA = null; window.__dockFly(0, -140, 0.4); const now = t.fN !== undefined ? t.fN : performance.now(); Object.assign(t, { manual: true, mt0: now - 121000, score: s }); }, score); await page.waitForSelector('#endc:not(.hide) #elb .estk', { timeout: 30000 }); await page.waitForTimeout(600); };
+const finLibre = async (page, score) => { await page.waitForFunction(() => { const t = window.__dockTest(); return t && !t.done && t.lb && t.lb.libre; }, null, { timeout: 20000 }); await page.evaluate(s => { const t = window.__dockTest(); t.swim = t.crashA = null; window.__dockFly(0, -140, 0.4); const now = t.fN !== undefined ? t.fN : performance.now(); Object.assign(t, { manual: true, mt0: now - 121000, score: s }); }, score); await page.waitForSelector('#endc:not(.hide) #elb .estk', { timeout: 60000 }); await page.waitForTimeout(600); };
 const choisirCarnon = async page => { await page.locator('#spotb').click(); await page.locator('#spcar').click(); await auCarnon(page); };
 test('Carnon : « Changer de spot » est aussi sur la carte de fin d\'une partie multijoueur, et ramène au choix du spot', async () => {
   for (const [w, h] of [[900, 600], [390, 780]]) { const ctx = await newCtx('carnon-multi-' + w, { width: w, height: h }), page = await ctx.newPage(); await ctx.addInitScript(() => localStorage.setItem('dock-duo-vu', '1'));
@@ -1117,6 +1117,20 @@ test('fluidité : en vol stable « PUMP ! » ne clignote pas, les chiffres chang
     const s0 = t.fN; await new Promise(k => { const f = () => t.fN - s0 > 2000 ? k() : requestAnimationFrame(f); f(); }); clearInterval(tenir); mo.disconnect();
     return { N, s: (t.fN - s0) / 1000, need: $('tp').classList.contains('need'), bas: $('mboard').style.bottom, tf: $('mboard').style.transform }; });
   assert(!r.need && (r.N['tp class'] || 0) <= 2 && (r.N['pcue class'] || 0) <= 2, '« PUMP ! » clignote : ' + JSON.stringify(r)); for (const k of ['nscore', 'nspd', 'tspd', 'ntrend']) assert((r.N[k + ' texte'] || 0) <= 12 * r.s + 3, k + ' écrit trop souvent : ' + JSON.stringify(r)); assert(!r.bas && /translateY/.test(r.tf), 'jauge du mât : ' + JSON.stringify(r)); await done(ctx, page);
+});
+test('fluidité : la carte de fin et le nom du jour sont préparés au garage, et plusieurs objectifs d\'un coup ne refont pas la mise en page', async () => {
+  const ctx = await newCtx('fluide-fin', { width: 844, height: 390 }, false, true), page = await ctx.newPage();
+  await ctx.addInitScript(() => { window.__N = { jour: 0, mesure: 0 }; const f = Date.prototype.toLocaleDateString; Date.prototype.toLocaleDateString = function (l, o) { if (o && o.weekday) window.__N.jour++; return f.apply(this, arguments); };
+    for (const k of ['offsetWidth', 'offsetHeight']) { const d = Object.getOwnPropertyDescriptor(HTMLElement.prototype, k); Object.defineProperty(HTMLElement.prototype, k, { ...d, get() { if (this.id === 'objc') window.__N.mesure++; return d.get.call(this); } }); } });
+  await open(page, { lang: 'fr', mode: 'carve' }); await page.waitForFunction(() => window.__N.jour > 0 && window.__PERSO && window.__PERSO.fini, null, { timeout: 30000 }); await page.waitForTimeout(800);
+  /* la copie qui sert à préparer la carte ne laisse rien derrière elle */
+  const g = await page.evaluate(() => ({ jour: window.__N.jour, cartes: document.querySelectorAll('.endc').length, doubles: [...document.querySelectorAll('[id]')].map(e => e.id).filter((x, i, l) => l.indexOf(x) !== i), titre: document.getElementById('etitle').textContent, cachee: document.getElementById('endc').classList.contains('hide') }));
+  assert(g.cartes === 1 && !g.doubles.length && !g.titre && g.cachee, 'garage : ' + JSON.stringify(g));
+  await page.evaluate(() => window.__dockDefiStart()); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.fN !== undefined && t.objList && t.objList.includes('s3'); }, null, { timeout: 30000 });
+  const jour = await page.evaluate(() => window.__N.jour); assert(jour === g.jour, 'le départ recalcule le nom du jour (' + (jour - g.jour) + ' fois)');
+  await page.evaluate(() => { const t = window.__dockTest(); t.swim = t.crashA = null; window.__dockFly(0, -140, 0.4); window.__N.mesure = 0; t.score = 200000; });
+  await page.waitForFunction(() => /[3-9]\//.test(document.getElementById('objc').textContent) && document.getElementById('objc').classList.contains('opop'), null, { timeout: 30000 }).catch(() => { throw new Error('la pastille des objectifs ne s\'anime plus'); });
+  const m = await page.evaluate(() => window.__N.mesure); assert(m === 0, 'objectifs : ' + m + ' mise(s) en page forcée(s)'); await done(ctx, page);
 });
 test('fluidité : le premier départ ne fabrique aucun programme graphique (tout est prêt derrière l\'écran de chargement)', async () => {
   const ctx = await newCtx('fluide-depart', { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' }); await page.waitForFunction(() => window.__PERSO && window.__PERSO.fini, null, { timeout: 30000 });   /* les autres personnages se préparent au garage, avec un programme jetable : on compte une fois que c'est fini */ await page.waitForTimeout(800);
@@ -1364,13 +1378,17 @@ for (const [l, pages] of [['fr', ['carve', 'vitesse', 'long-distance', 'debutant
 });
 
 /* cinq marques ajoutées le 29 déc. 2026 : une aile de chacune, avec les chiffres du fabricant */
-test('marques : Aeromod, Lokefoil, Foil Attitude, Slingshot et Cabrinha dans Carve, Vitesse, Longue distance et au garage du jeu', async () => {
-  const M = [['Aeromod', '1320 NJ', 115, 1320, '10,0', 'www.aeromod.fr'], ['Lokefoil', 'Bump HA 1112', 110, 1112, '10,9', 'www.lokefoil.com'], ['Foil Attitude', 'Xtra 1700', 125, 1700, '9,2', 'foilattitude.com'], ['Slingshot', 'Flow 1200', 114.9, 1200, '11,0', 'slingshotsports.com'], ['Cabrinha', 'Prestige 1150', 112, 1150, '10,9', 'www.cabrinha.com']], slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const CINQ = [['Aeromod', '1320 NJ', 115, 1320, '10,0', 'www.aeromod.fr'], ['Lokefoil', 'Bump HA 1112', 110, 1112, '10,9', 'www.lokefoil.com'], ['Foil Attitude', 'Xtra 1700', 125, 1700, '9,2', 'foilattitude.com'], ['Slingshot', 'Flow 1200', 114.9, 1200, '11,0', 'slingshotsports.com'], ['Cabrinha', 'Prestige 1150', 112, 1150, '10,9', 'www.cabrinha.com']];
+test('marques, pages : Aeromod, Lokefoil, Foil Attitude, Slingshot et Cabrinha dans Carve, Vitesse et Longue distance, chiffres du fabricant', async () => {
+  const M = CINQ, slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   for (const f of ['carve', 'vitesse', 'long-distance']) { const ctx = await newCtx('marques-' + f, { width: 1500, height: 900 }), page = await ctx.newPage(); await page.goto(SITE + '/' + f + '.html#atlas/' + M.map(m => slug(m[0] + ' ' + m[1])).join('+'), { waitUntil: 'load' });
     await page.waitForFunction(() => document.querySelectorAll('#atl-pins thead .pin-n').length === 5, null, { timeout: 15000 }).catch(() => { throw new Error(f + ' : les cinq ailes ne sont pas dans la comparaison'); });
     const r = await page.evaluate(() => { const T = e => e.textContent.replace(/[\s\u202f\u00a0]+/g, ' ').trim(), ligne = n => { const l = [...document.querySelectorAll('#atl-pins tbody tr')].find(r => T(r).startsWith(n)); return l ? [...l.querySelectorAll('td')].map(T) : []; }; return { noms: T(document.querySelector('#atl-pins thead')), marques: [...document.querySelectorAll('#atl-brands button')].map(T), b: ligne('Envergure'), S: ligne('Surface'), ar: ligne('AR'), liens: [...document.querySelectorAll('#atl-pins thead a')].map(a => a.host) }; });
     M.forEach(([n, w, b, S, ar, hote], i) => { assert(r.marques.includes(n), f + ' : ' + n + ' absente des filtres'); assert(r.noms.includes(n + ' ' + w), f + ' : ' + n + ' ' + w + ' absente du tableau'); assert(r.liens[i] === hote, f + ' : lien de ' + n + ' vers ' + r.liens[i]);
       const vu = [r.b, r.S, r.ar].map(l => l.slice(-5)[i]).join(' | '), dit = [String(b).replace('.', ',') + ' cm', String(S).replace(/(\d)(\d{3})$/, '$1 $2') + ' cm²', ar].join(' | '); assert(vu === dit, f + ' : ' + n + ' ' + w + ' affiche ' + vu + ' au lieu de ' + dit); }); await done(ctx, page); }
+});
+test('marques, garage du jeu : une aile de chacune des cinq marques du 29 décembre, chiffres et listes', async () => {
+  const M = CINQ;
   const ctx = await newCtx('marques-jeu', { width: 1200, height: 760 }), page = await ctx.newPage(); await page.goto('about:blank');
   for (const [n, w, b, S] of M) { await open(page, { lang: 'fr', mode: 'carve', wing: n + ' ' + w }); const r = await page.evaluate(() => { const t = id => document.getElementById(id).textContent; return { nom: t('wb') + ' ' + t('wn'), dims: t('dims'), choix: [...document.getElementById('brand').options].map(o => o.textContent.trim()), liste: [...document.querySelectorAll('#wlist option')].map(o => o.value) }; });
     assert(r.nom === n + ' ' + w && r.dims.includes(b + ' cm') && r.dims.includes(S + ' cm²') && r.dims.includes('AR ' + (b*b/S).toFixed(1)), 'garage : ' + n + ' ' + w + ' affiche ' + r.nom + ' ' + r.dims); assert(r.choix.includes(n) && r.liste.includes(n + ' ' + w), 'garage : ' + n + ' absente des listes'); }
