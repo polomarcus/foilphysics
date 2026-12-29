@@ -1040,6 +1040,36 @@ test('à plusieurs : 3 messages de position par seconde au plus, 4 relevés chac
   await page.waitForTimeout(600); const n0 = R.corps.length, t0 = Date.now(); await page.waitForTimeout(4000); const L = R.corps.slice(n0).filter(m => m.k === 's'), s = (Date.now() - t0) / 1000; console.log('      ' + (L.length / s).toFixed(2) + ' messages par seconde');
   assert(L.length > 0 && L.length / s < 3.6, L.length + ' messages en ' + s + ' s'); assert(L.every(m => m.a.length === 4 || m.a.length === 1), 'relevés par message (4 au plus, limite du serveur et des anciennes versions) : ' + L.map(m => m.a.length)); await done(ctx, page);
 });
+/* un faux rider qui avance tout droit à 6 m/s, à « ecart » mètres de nous, envoyé comme le vrai jeu : paquets de 4 relevés espacés de « pas » ms */
+const fauxRider = (page, R, o) => { let fin = false, x0 = null, t0 = 0, pk = [], der = 0; const boucle = (async () => { while (!fin) { const n = Date.now(); if (n - der >= o.pas - 4) { der = n;
+    if (x0 === null || o.ecart !== x0.e) { const f = await page.evaluate(() => { const t = window.__dockTest(); t.swim = t.crashA = null; window.__dockFly(0, -90, 0); return 0; }); x0 = { e: o.ecart, x: o.ecart + f }; t0 = n; }
+    const q = Array(24).fill(0), x = x0.x + (o.v || 0) * (n - t0) / 1000; Object.assign(q, { 0: n, 1: 1, 2: 100, 3: x, 4: 0.4, 5: -90, 9: x, 10: 0.5, 11: -90, 15: 1, 16: 6, 18: 1, 19: 1 }); pk.push(q); if (pk.length > 3) { R.dis({ k: 's', f: 'fauxfaux', a: pk }); pk = []; } }
+    await new Promise(k => setTimeout(k, 8)); } })().catch(() => {}); return { fin: async () => { fin = true; await boucle; } }; };
+/* personne ne pilote : on garde notre rider en vol au même endroit */
+const surPlace = page => page.evaluate(() => { const f = () => { const t = window.__dockTest(); if (!t || t.done) return; t.swim = t.crashA = null; Object.assign(t, { x: 0, z: -90, h: 0, v: t.vl * 1.5, sta: 100 }); requestAnimationFrame(f); }; window.__dockFly(0, -90, 0); f(); });
+test('à plusieurs : plus les autres sont loin, moins on envoie (3 messages par seconde de près, 1 au loin), et on ré-accélère tout de suite', async () => {
+  const ctx = await newCtx('debit-loin', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx); await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); await surPlace(page);
+  R.dis({ k: 'play', f: 'fauxfaux', d: { b: 'Alpine Foil', w: 'DW 1180' } }); const o = { ecart: 8, pas: 83 }, F = fauxRider(page, R, o);
+  const debit = async ms => { const n0 = R.corps.length, t0 = Date.now(); await page.waitForTimeout(ms); return R.corps.slice(n0).filter(m => m.k === 's').length / ((Date.now() - t0) / 1000); };
+  try { await page.waitForFunction(() => [...window.__DUO.ps.values()].some(p => p.opp && p.dist < 14), null, { timeout: 20000 }); await page.waitForTimeout(500); const pres = await debit(3000); o.ecart = 80;
+    await page.waitForFunction(() => [...window.__DUO.ps.values()].some(p => p.opp && p.dist > 45) && window.__DUO.pas > 245, null, { timeout: 40000 }); const loin = await debit(4000); o.ecart = 8;
+    await page.waitForFunction(() => [...window.__DUO.ps.values()].some(p => p.opp && p.dist < 14), null, { timeout: 20000 }); const retour = await debit(3000); console.log('      messages par seconde : près ' + pres.toFixed(2) + ', loin ' + loin.toFixed(2) + ', de nouveau près ' + retour.toFixed(2));
+    const lent = await page.evaluate(() => new Promise(ok => { let n = 0; const t0 = performance.now(), f = () => { n++; if (performance.now() - t0 > 1000) return ok(n < 15); requestAnimationFrame(f); }; f(); }));   /* moins de 15 images par seconde : on ne peut pas relever 12 fois par seconde */
+    assert(loin > 0.6 && loin < 1.4, 'au loin : ' + loin); assert(lent || pres > 2.3 && pres < 3.6 && retour > 2.3, 'de près : ' + pres + ', de nouveau près : ' + retour); assert(retour > loin, 'pas de reprise : ' + retour);
+  } finally { await F.fin(); } await done(ctx, page);
+});
+test('à plusieurs : un rider lointain (1 message par seconde) avance sans à-coup, ni quand il ralentit ses envois ni après', async () => {
+  const ctx = await newCtx('loin-lisse', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx); await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); await surPlace(page);
+  R.dis({ k: 'play', f: 'fauxfaux', d: { b: 'Alpine Foil', w: 'DW 1180' } }); const o = { ecart: 40, v: 6, pas: 83 }, F = fauxRider(page, R, o);
+  try { await page.waitForFunction(() => [...window.__DUO.ps.values()].some(p => p.opp && p.dist > 30), null, { timeout: 20000 }); await page.waitForTimeout(1500);
+    /* l'envoi s'espace comme dans le vrai jeu : 20 ms de plus par relevé et par seconde */
+    const t0 = Date.now(), pente = setInterval(() => { o.pas = Math.min(250, 83 + 20 * (Date.now() - t0) / 1000); }, 50);
+    const r = await page.evaluate(() => new Promise(ok => { const p = [...window.__DUO.ps.values()].find(q => q.opp), L = [], a = performance.now(), f = () => { const n = performance.now(); if (p.opp) L.push([n, p.opp.X]); if (n - a < 13000) return requestAnimationFrame(f);
+      /* vitesse affichée sur chaque fenêtre de 0,4 s (3 s si la machine dessine peu d'images : l'heure d'une image y est trop imprécise) : 6 m/s à peu près, jamais arrêtée */ const V = [], w = L.length < 300 ? 3000 : 400; for (let i = 0; i < L.length; i++) { const k = L.findIndex(q => q[0] >= L[i][0] + w); if (k > 0) V.push((L[k][1] - L[i][1]) / (L[k][0] - L[i][0]) * 1000); } ok({ min: Math.min(...V), max: Math.max(...V), marge: Math.round(p.delay), images: L.length }); }; f(); })); clearInterval(pente);
+    console.log('      ' + JSON.stringify(r)); const g = r.images < 300 ? 3.5 : 1.3;
+    assert(r.min > 6 - g && r.max < 6 + g, 'le rider lointain saccade : ' + JSON.stringify(r)); assert(r.marge > 900 && r.marge < 1500, 'marge au loin : ' + r.marge);
+  } finally { await F.fin(); } await done(ctx, page);
+});
 test('échelle Piouz : trois supports, comme la vraie (avant, milieu, arrière), et les montants arrière dépassent du plateau', async () => {
   const ctx = await newCtx('echelle', { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' });
   /* coupe de profil : à deux hauteurs sous le plateau, on compte les montants d'un côté (paquets de points séparés le long de z) */
