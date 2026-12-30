@@ -717,7 +717,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <script type="importmap">{"imports":{"three":"./assets/three/three.module.min.js","three/addons/":"./assets/three/jsm/"}}</script>
 <!-- ⚡ modules demandés tout de suite et en parallèle ; mêmes adresses (?v= compris) que les imports, vérifié par _tests/static_checks.mjs -->
 <link rel="modulepreload" href="assets/three/three.module.min.js">
-<link rel="modulepreload" href="dock-corps.js?v=20261230zf">
+<link rel="modulepreload" href="dock-corps.js?v=20261230zg">
 <link rel="modulepreload" href="dock-egg.js?v=20261230ze">
 <link rel="modulepreload" href="dock-foil.js?v=20261230ze">
 <link rel="modulepreload" href="assets/three/jsm/controls/OrbitControls.js">
@@ -735,7 +735,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 </head>
 <body>
 <!-- ⏳ écran de chargement (retour Paul : l'intro « freeze » pendant que le ciel, l'eau et le décor se préparent). Animations CSS en transform/opacity : elles restent fluides même quand le navigateur calcule. -->
-<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261230zf" aria-hidden="true"></div></div>
+<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261230zg" aria-hidden="true"></div></div>
 <div class="mver" id="mver" aria-hidden="true"></div>
 <script>(function(){ var b = document.getElementById('boot'); if(/[?&](video=1|poselab=|posecam=)/.test(location.search)){ b.hidden = true; return; }
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
@@ -854,7 +854,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-import {attachSkin, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, forme, pret} from './dock-corps.js?v=20261230zf';
+import {attachSkin, humeur, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, forme, pret} from './dock-corps.js?v=20261230zg';
 import {makeEgg} from './dock-egg.js?v=20261230ze';
 import {makeGear, makeLoupe, sansCarte} from './dock-foil.js?v=20261230ze';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -2435,7 +2435,13 @@ addEventListener('contextmenu', e => { if(test) e.preventDefault(); });
 const GMAX = 40;   // compteur gradué jusqu'à 40 km/h
 const arcPath = (a0, a1) => { const P = a => [100 - 80*Math.cos(Math.PI*a), 110 - 80*Math.sin(Math.PI*a)], [x0, y0] = P(a0), [x1, y1] = P(a1);
   return 'M' + x0.toFixed(1) + ' ' + y0.toFixed(1) + ' A80 80 0 0 1 ' + x1.toFixed(1) + ' ' + y1.toFixed(1); };
-const popUp = (txt, pts, bad) => { buzz(bad ? 45 : 12); if(test) test.popT = pnow(); if(VID){ VID.pops.push({txt, pts, bad, t0: pnow()}); VID.punch = 1; } const d = document.createElement('div'); d.className = 'pop' + (bad ? ' bad' : ''); d.innerHTML = txt + (pts ? '<em>+' + pts + '</em>' : '');
+/* 🎭 ce qu'il ressent se lit sur son visage : l'effort au pump, la trouille près d'un obstacle, le sourire en coin en carve, le fou rire sur un gros bonus. emo : une émotion passagère */
+const EMO = {n: '', k: 0, fin: 0}, emo = (n, ms, k) => { EMO.n = n; EMO.k = k; EMO.fin = performance.now() + ms; };
+function visages(t){ if(!test) return; const on = EMO.fin > performance.now(), avec = (b, k) => { if(on){ for(const n in b) b[n] *= k; b[EMO.n] = Math.max(b[EMO.n] || 0, EMO.k); } return b; }, tk = test.takeoff, c = test.crashA;
+  if(rider.visible){ const g = Math.abs(foil.rotation.z), v = test.v*3.6, b = {}; if(test.rockOn || test.shoreOn) b.peur = 0.85; else { if(test.pushT > 0) b.effort = test.pumpUp ? 0.95 : 0.60; else if(test.pumpUp) b.concentre = 0.8; if(test.sta < 25) b.effort = Math.max(b.effort || 0, 0.55); if(g > 0.30) b.malin = Math.min(1, (g - 0.30)*3.5); if(v > 24) b.joie = Math.min(0.8, (v - 24)*0.10); } humeur(RID, t, avec(b, 0.25)); }
+  if(runner.visible) humeur(RUN, t, c ? (c.land ? {penaud: 1} : {peur: 1}) : tk ? (tk.phase === 'jump' ? {wahou: 0.45, effort: 0.4} : tk.phase === 'plouf' ? {peur: 1} : avec({concentre: tk.phase === 'run' ? 0.75 : 0.25}, 0.3)) : {});
+  if(swimmer.visible) humeur(SWM, t, test.swim && test.swim.reel ? {peur: 0.9} : {penaud: 0.85}); }
+const popUp = (txt, pts, bad) => { buzz(bad ? 45 : 12); if(bad) emo('penaud', 1100, 0.8); else if(pts >= 2000) emo('joie', 1900, 1); else if(pts > 0) emo('joie', 900, 0.7); if(test) test.popT = pnow(); if(VID){ VID.pops.push({txt, pts, bad, t0: pnow()}); VID.punch = 1; } const d = document.createElement('div'); d.className = 'pop' + (bad ? ' bad' : ''); d.innerHTML = txt + (pts ? '<em>+' + pts + '</em>' : '');
   d.style.marginLeft = (Math.random()*80 - 40) + 'px'; $('pops').appendChild(d); setTimeout(() => d.remove(), 1400); };
 const mult = () => 1 + test.flow/50;   // ×1 à ×3, un seul multiplicateur affiché
 const award = (key, base, extra) => { const pts = Math.round(base*mult()); test.score += pts; popUp((T[key] || key) + (extra || ''), pts); test.lastPop = pnow(); };
@@ -3730,6 +3736,7 @@ gl.setAnimationLoop(now => {
   // 🔍 caméra d'étude de la posture (outil, ?posecam=side|front|nose) : filme le rider comme les photos de référence (side = de face côté orteils, front = depuis le nez, nose = 3/4 avant)
   if(EGG && !SPOT){ if(EGG_GO && test && test.takeoff) test.eggGo = false; if(EGG_GO && test && test.manual && !test.eggGo && !test.takeoff && !test.pumpUp){ test.eggGo = true; test.v = test.vl*1.6; test.sta = 100; test.x = 150*Math.sin(EGG_AN); test.z = DOCK_END - 150*Math.cos(EGG_AN); test.h = Math.abs(EGG_AN) === 1 ? -EGG_AN : 0; } EGG.tick(test, now, t, dt); }
   if(DUO) DUO.tick(test, test && test.fN !== undefined ? test.fN : now, t, dt);
+  visages(t);
   missionTick(t, dt, now); srcTick(t, dt, now); wakeTick(t, dt); seaShadow(t); decorTick(t, dt); JELLY.tick(t); dropsTick(); lifeTick(t, dt);
 
 
