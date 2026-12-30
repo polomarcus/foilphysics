@@ -348,6 +348,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .pad .lk{background:#1e3a8a; min-width:64px;}
   .boot{position:fixed; inset:0; z-index:300; display:grid; place-items:center; background:radial-gradient(120% 80% at 50% 110%, #ff7a4555, transparent 60%), linear-gradient(#ff7a45 0%, #f97316 38%, #0e7490 62%, #0b1222 100%); transition:opacity .5s; color:#fff; font-family:system-ui, sans-serif;}
   .boot.off{opacity:0; pointer-events:none;} .boot[hidden]{display:none;}
+  .bver{position:absolute; left:0; right:0; bottom:calc(14px + env(safe-area-inset-bottom)); text-align:center; font-size:.8rem; font-weight:600; color:rgba(255,255,255,.78); padding:0 12px;}
   .bwrap{display:flex; flex-direction:column; align-items:center; gap:18px; padding:24px; text-align:center;}
   .blogo{font-weight:900; font-style:italic; font-size:clamp(2.2rem, 7vw, 3.6rem); letter-spacing:.02em; text-shadow:0 4px 0 #0b1222, 0 8px 24px #0006;}
   .bwave{display:flex; gap:7px; height:46px; align-items:flex-end;} .bwave i{display:block; width:12px; height:46px; border-radius:7px; background:#fff; transform-origin:50% 100%; animation:bwv 1s ease-in-out infinite; will-change:transform;}
@@ -709,7 +710,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <script type="importmap">{"imports":{"three":"./assets/three/three.module.min.js","three/addons/":"./assets/three/jsm/"}}</script>
 <!-- ⚡ modules demandés tout de suite et en parallèle ; mêmes adresses (?v= compris) que les imports, vérifié par _tests/static_checks.mjs -->
 <link rel="modulepreload" href="assets/three/three.module.min.js">
-<link rel="modulepreload" href="dock-corps.js?v=20261230w">
+<link rel="modulepreload" href="dock-corps.js?v=20261231a">
 <link rel="modulepreload" href="dock-egg.js?v=20261230r">
 <link rel="modulepreload" href="dock-foil.js?v=20261230d">
 <link rel="modulepreload" href="assets/three/jsm/controls/OrbitControls.js">
@@ -727,11 +728,15 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 </head>
 <body>
 <!-- ⏳ écran de chargement (retour Paul : l'intro « freeze » pendant que le ciel, l'eau et le décor se préparent). Animations CSS en transform/opacity : elles restent fluides même quand le navigateur calcule. -->
-<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div></div>
+<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261231a" aria-hidden="true"></div></div>
 <script>(function(){ var b = document.getElementById('boot'); if(/[?&](video=1|poselab=|posecam=)/.test(location.search)){ b.hidden = true; return; }
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
   var T = {fr: ['Chargement de la mer…', 'On gonfle la houle…', 'La Prof cherche son foil…', 'On cire l\'échelle Piouz…', 'Les dauphins arrivent…'], en: ['Loading the sea…', 'Pumping up the swell…', 'The Prof is looking for her foil…', 'Waxing the Piouz ladder…', 'Dolphins incoming…'], es: ['Cargando el mar…', 'Inflando el oleaje…', 'La Profe busca su foil…', 'Encerando la escalera Piouz…', 'Llegan los delfines…'], it: ['Carico il mare…', 'Gonfio l\'onda…', 'La Prof cerca il suo foil…', 'Incero la scala Piouz…', 'Arrivano i delfini…'], de: ['Das Meer lädt…', 'Die Dünung wird aufgepumpt…', 'Die Prof sucht ihr Foil…', 'Die Piouz-Leiter wird gewachst…', 'Delfine im Anmarsch…']}[L] || null;
   if(!T) T = ['Loading the sea…', 'Pumping up the swell…', 'The Prof is looking for her foil…', 'Waxing the Piouz ladder…', 'Dolphins incoming…'];
+  /* version = étiquette du jeu ; date = celle que donne le serveur, donc la vraie dernière mise en ligne, sans rien à tenir à jour */
+  (function(){ var e = document.getElementById('bootv'), v = e.getAttribute('data-v'), d = new Date(document.lastModified), W = {fr: ['Version', 'mise à jour le'], en: ['Version', 'updated'], es: ['Versión', 'actualizada el'], it: ['Versione', 'aggiornata il'], de: ['Version', 'aktualisiert am']}, l = W[L] ? L : 'en', q = '';
+    try{ if(d > 0 && Date.now() - d > 3000) q = ' · ' + W[l][1] + ' ' + d.toLocaleDateString(l === 'en' ? 'en-GB' : l, {day: 'numeric', month: 'short', year: 'numeric'}) + ', ' + d.toLocaleTimeString(l === 'en' ? 'en-GB' : l, {hour: '2-digit', minute: '2-digit'}); }catch(x){}
+    e.textContent = W[l][0] + ' ' + v.replace(/^(\d{4})(\d\d)(\d\d)/, '$1.$2.$3') + q; })();
   var t = document.getElementById('boottip'), i = 0; t.textContent = T[0]; var iv = setInterval(function(){ if(!document.getElementById('boot')) return clearInterval(iv); i = (i + 1) % T.length; t.textContent = T[i]; }, 1400);
   addEventListener('error', function(e){ if(!document.getElementById('boot') || !/webgl/i.test(e.message || '')) return; clearInterval(iv); b.querySelector('.bwave').style.display = b.querySelector('.bbar').style.display = 'none'; t.id = 'bootko'; t.style.cssText = 'max-width:30em;margin:14px auto;padding:0 16px;line-height:1.5;';
     t.textContent = {fr: "Ton navigateur n'arrive pas à afficher la 3D. Mets-le à jour, active l'accélération matérielle dans ses réglages, ou essaie sur ton téléphone.", es: 'Tu navegador no puede mostrar el 3D. Actualízalo, activa la aceleración por hardware en sus ajustes o prueba con tu móvil.', it: "Il tuo browser non riesce a mostrare il 3D. Aggiornalo, attiva l'accelerazione hardware nelle impostazioni o prova con il telefono.", de: 'Dein Browser kann kein 3D anzeigen. Aktualisiere ihn, schalte die Hardwarebeschleunigung in den Einstellungen ein oder versuch es mit dem Handy.'}[L] || 'Your browser cannot display 3D. Update it, turn on hardware acceleration in its settings, or try on your phone.'; });
@@ -831,7 +836,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   var last = 0; document.addEventListener('touchend', function(e){ var n = Date.now(); if(n - last < 300 && !(e.target.closest && e.target.closest('button, a, input, select, [role=button]'))) e.preventDefault(); last = n; }, {passive: false});
   document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, {passive: false}); })();
 </script>
-<script src="dock-i18n.js?v=20261230w"></script>
+<script src="dock-i18n.js?v=20261231a"></script>
 <script src="ailes.js?v=20261230d"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -839,7 +844,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-import {attachSkin, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, etapes, forme, pret} from './dock-corps.js?v=20261230w';
+import {attachSkin, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, etapes, forme, pret} from './dock-corps.js?v=20261231a';
 import {makeEgg} from './dock-egg.js?v=20261230r';
 import {makeGear, makeLoupe} from './dock-foil.js?v=20261230d';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -2573,6 +2578,8 @@ function veil(){ const e = $('vig'), up0 = e.classList.contains('up'), W = inner
     for(let j = 0; j < h; j++){ const fy = F((j + 0.5)*Q/h, Q, s, g); for(let i = 0; i < w; i++) I.data.set([...rgb, a*(1 - fy*F((i + 0.5)*W/w, W, s, g))], 4*(j*w + i)); }
     x.putImageData(I, 0, 0); e.style.setProperty('--v' + u, 'url(' + c.toDataURL() + ')'); } e.classList.toggle('up', up0); }
 veil(); addEventListener('resize', () => { clearTimeout(veil.h); veil.h = setTimeout(veil, 200); });
+/* caméra en vol : recul, hauteur, descente en virage, point visé devant le rider (distance, hauteur) */
+const CAMK = {d: 6.4, up: 2.45, lo: 0.6, la: 4, ly: 0.77};
 function camCut(px, py, pz, lx, ly, lz){ if(VID) return; cam.position.set(px, py, pz); cam.lookAt(lx, ly, lz); if(RM) return; const f = $('fade'); f.style.transition = 'none'; f.style.opacity = 1; void f.offsetWidth; f.style.transition = 'opacity .3s ease-out'; f.style.opacity = 0; }
 PERSO.mets = i => { PERSO.i = i; for(const [H, b] of [[RID, 0.4], [SWM, 0], [RUN, 0]]) H.tenue(habit(b)); };
 /* seulement parmi ceux qui sont prêts : le départ n'attend jamais */
@@ -3310,12 +3317,12 @@ function testFrame(now){
   // 💦 sillage : un peu d'écume au mât en vol, beaucoup quand la planche touche l'eau (pump de décollage, vol au ras de l'eau)
   { const low = !!test.pumpUp || ride < 0.22; test.wk = (test.wk || 0) + dt; if(test.manual && test.wk > (low ? 0.04 : 0.1)){ test.wk = 0;
       splash(test.x - fx*(low ? 0.35 : 0), seaH(test.x, test.z, t), test.z - fz*(low ? 0.35 : 0), low ? 2 : 1, low ? 1.1 : 0.5, -fx*v*0.12, -fz*v*0.12); } }
-  // caméra de poursuite
+  // caméra de poursuite : assez haute pour lire deux ou trois crêtes devant, foil et cathédrale à l'écran ; plus basse en virage
   // (retour : en virage on voyait la planche par en dessous) : la caméra passe à l'intérieur du virage, plus bas et plus réactive, on voit le dessus de la planche et le mât
   if(VID && VID.cam) VID.cam(fx, fz, dt);
   else if(VID){ const want = new THREE.Vector3(test.x - fx*5.5, 2.6, test.z - fz*5.5); cam.position.lerp(want, 1 - Math.exp(-dt*2.5)); cam.lookAt(test.x + fx*3, 0.4, test.z + fz*3); }
-  else { const ins = 2.4*bankV/0.9, fy = foil.position.y, want = new THREE.Vector3(test.x - fx*5.0 + fz*ins, fy + 1.55, test.z - fz*5.0 - fx*ins); want.y = Math.max(want.y, seaH(want.x, want.z, t) + 1.5);
-    cam.position.lerp(want, 1 - Math.exp(-dt*3.4)); test.camY = (test.camY === undefined ? fy : test.camY) + (fy - (test.camY === undefined ? fy : test.camY))*(1 - Math.exp(-dt*3)); cam.lookAt(test.x + fx*1.6, test.camY + 0.75, test.z + fz*1.6); }
+  else { const ins = 2.4*bankV/0.9, fy = foil.position.y, want = new THREE.Vector3(test.x - fx*CAMK.d + fz*ins, fy + CAMK.up - CAMK.lo*Math.min(1, Math.abs(bankV)/0.9), test.z - fz*CAMK.d - fx*ins); want.y = Math.max(want.y, seaH(want.x, want.z, t) + 1.5);
+    cam.position.lerp(want, 1 - Math.exp(-dt*3.4)); test.camY = (test.camY === undefined ? fy : test.camY) + (fy - (test.camY === undefined ? fy : test.camY))*(1 - Math.exp(-dt*3)); cam.lookAt(test.x + fx*CAMK.la, test.camY + CAMK.ly, test.z + fz*CAMK.la); }
   // sillage
   test.sample += dt; if(test.sample > 0.035){ test.sample = 0; test.hist.push([test.x, test.z, test.accS || 0]); if(test.hist.length > TRAIL_N) test.hist.shift(); }
   const arr = trailGeo.attributes.position.array, col = trailGeo.attributes.color.array;
@@ -3622,7 +3629,7 @@ const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20
 if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); spotJour().then(duoLoad).then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 /* 🪨 choix du spot : un bouton 📍 au garage, deux cartes. Carnon s'ouvre dès qu'une partie a été terminée dans ce navigateur ; une partie d'avant compte si elle a laissé une trace (record, chrono, nom ou série du classement).
    Simple encouragement, pas une protection. Un lien d'invitation (?duo=…&spot=carnon) ouvre le spot à l'invité ; en local, ?spot=carnon suffit. */
-const SPOTS = {v: '20261230w', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
+const SPOTS = {v: '20261231a', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
 if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search) || SPOTS.test) SPOTS.jour = dayUTC();   /* invité : on reste au spot de l'invitation */
 const spotOpen = () => SPOTS.test || ['dock-carnon', 'dock-lb-pseudo', 'dock-lb-tok', 'dock-lb-streak'].some(lbGet) || Object.keys(BEST).length > 0 || Object.keys(BESTT).length > 0;
 const spotLoad = () => SPOTS.p || (SPOTS.p = import(new URL('dock-carnon.js?v=' + SPOTS.v, document.baseURI).href).then(M => SPOTS.mod = M.makeCarnon({scene, gl, cam, sea, shoreMesh, seaU, sky, sun, WTEX, sandTex, MAG, FISH, fisher, JELLY, TOD, applyTod, MOB, ENV, S0: SAND.z0.toFixed(1), KS: Math.tan(SAND.a).toFixed(5)})).catch(e => { SPOTS.p = null; throw e; }));
