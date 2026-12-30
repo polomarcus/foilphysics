@@ -1673,6 +1673,14 @@ test('caméra : en virage le rider reste au milieu de l\'écran, sans glisser po
   console.log('      ' + JSON.stringify(r)); for (const n in r) { const m = r[n]; assert(m.cap > 50, n + ' : pas de vrai virage'); assert(m.decale < 5, n + ' : rider décalé de ' + m.decale + ' % du centre'); assert(m.glisse < 10, n + ' : le rider glisse à l\'écran, ' + m.glisse + ' % par seconde'); assert(m.rot < m.cap*1.02, n + ' : la caméra tourne plus vite que le rider'); assert(m.zoom < 5, n + ' : zoom qui pompe, ' + m.zoom + '° par seconde'); }
   assert(r.carve.retour < 3, 'la caméra dépasse puis revient après le virage : ' + r.carve.retour + '° par seconde'); await done(ctx, page);
 });
+/* retour de Paul : « lors de la chute au démarrage la personne traverse le bois » */
+for (const spot of ['', 'carnon']) test('départ raté, ' + (spot || 'maguelone') + ' : le rider tombe dans l\'eau devant le départ, jamais à travers la tôle', async () => {
+  const ctx = await newCtx('plouf-' + (spot || 'maguelone'), { width: 640, height: 400 }), page = await ctx.newPage(); await ctx.addInitScript(l => { window.__LIEU = l; }, spot); await open(page, { lang: 'fr', mode: 'carve', duosrv: 'ws://localhost:9' });
+  await page.evaluate(() => document.getElementById('test').click()); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.takeoff && t.takeoff.phase === 'plouf'; }, null, { timeout: 30000, polling: 16 });
+  const r = await page.evaluate(() => new Promise(ok => { const g = window.__dockH_.RUN.g.parent.position, y0 = g.y, P = [], t0 = performance.now(); let bas = 9; const f = () => { const tk = window.__dockTest().takeoff; if (!tk || tk.phase !== 'plouf' || performance.now() - t0 > 6000) return ok({ y0, P, bas, n: P.length }); bas = Math.min(bas, g.y); P.push([g.x, g.y, g.z]); requestAnimationFrame(f); }; f(); }));
+  /* le bord du départ est à z = -1,2 : dès qu'il est nettement plus bas que le plateau, il doit être devant */
+  const trav = r.P.filter(p => p[1] < r.y0 - 0.45 && p[2] > -1.2); console.log('      ' + (spot || 'maguelone') + ' : ' + r.n + ' images, le plus bas à ' + r.bas.toFixed(2) + ' m, ' + trav.length + ' dans le bois'); assert(r.n > 10 && r.bas < r.y0 - 0.45, 'pas de chute vue : ' + JSON.stringify({ n: r.n, bas: r.bas, y0: r.y0 })); assert(!trav.length, 'il traverse le départ en ' + JSON.stringify(trav[0])); await done(ctx, page);
+});
 /* ---------- exécution ---------- */
 async function done(ctx, page) {
   if (page) await page.screenshot({ path: path.join(OUT, ctx.name + '.png') }).catch(() => {});

@@ -730,7 +730,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 </head>
 <body>
 <!-- ⏳ écran de chargement (retour Paul : l'intro « freeze » pendant que le ciel, l'eau et le décor se préparent). Animations CSS en transform/opacity : elles restent fluides même quand le navigateur calcule. -->
-<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261230zd" aria-hidden="true"></div></div>
+<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261230ze" aria-hidden="true"></div></div>
 <div class="mver" id="mver" aria-hidden="true"></div>
 <script>(function(){ var b = document.getElementById('boot'); if(/[?&](video=1|poselab=|posecam=)/.test(location.search)){ b.hidden = true; return; }
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
@@ -841,7 +841,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   var last = 0; document.addEventListener('touchend', function(e){ var n = Date.now(); if(n - last < 300 && !(e.target.closest && e.target.closest('button, a, input, select, [role=button]'))) e.preventDefault(); last = n; }, {passive: false});
   document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, {passive: false}); })();
 </script>
-<script src="dock-i18n.js?v=20261230zb"></script>
+<script src="dock-i18n.js?v=20261230ze"></script>
 <script src="ailes.js?v=20261230d"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -2668,13 +2668,16 @@ function takeoffFrame(now, dt, t){ const tk = test.takeoff, s = (now - tk.t0)/10
       test.takeoff = null; runner.visible = false; rider.visible = true; $('beat').classList.add('hide'); $('nfs').classList.remove('hide');
       test.x = RUN_X - 0.3; test.z = zl; test.h = 0; test.v = test.vl*(0.78 + 0.03*tk.q); test.pumpUp = {t0: now}; test.puStart = now; test.lastPump = 0; $('tp').textContent = T.pump || '💪 Pump';   // sous la vitesse de vol : PUMPE !
       test.manual = true; if(!test.mt0) test.mt0 = now; test.last = now; } }
-  // plouf : il tombe à l'eau au bout du ponton, on recommence (sans la démo)
-  else { const k = Math.min(1, (now - tk.jt)/550), z = tk.z0 - 1.2*k;
-    runner.position.set(RUN_X - 0.2*k, deckY(tk.z0) + (seaH(RUN_X, z, t) - 0.35 - deckY(tk.z0))*k + 0.3*Math.sin(Math.PI*k), z); runner.rotation.z = 1.4*k; runnerPose('plouf', k, now/1000*4);
-    // 🏊 nuit 2026-12-11 : après le plouf il remonte à la surface, tête et épaules hors de l'eau (avant on ne voyait plus qu'une main qui dépassait)
-    { const k2 = sstep((now - tk.jt - 650)/700); if(k2 > 0){ runner.rotation.z = 1.4*(1 - k2) + 0.12*k2; runner.position.y = lerp(runner.position.y, seaH(RUN_X, z, t) - 1.38 + 0.04*Math.sin(now/1000*3.2), k2); } }
-    if(k >= 0.8 && !tk.spl){ tk.spl = 1; splash(RUN_X - 0.2, seaH(RUN_X, z, t), z, 32, 3.4); ripple(RUN_X - 0.2, z, 1.9); }
-    foil.position.set(RUN_X - 0.6, seaH(RUN_X - 0.6, z - 0.8, t) + 0.06, z - 0.8); foil.rotation.set(0, 0, 0.4);
+  // plouf : il court jusqu'au bout, emporté par son élan, tombe à l'eau DEVANT le départ, et on recommence (sans la démo). Avant, il tombait sur place : à travers la tôle de l'échelle, ou à travers le bois d'un ponton
+  else { const zb = DOCK_END + 0.12, T0 = VID ? 0 : Math.min(620, Math.max(0, tk.z0 - zb)/5.2*1000), el = now - tk.jt, za = VID ? tk.z0 : Math.min(tk.z0, zb), k = Math.max(0, Math.min(1, (el - T0)/550)), z = za - (VID ? 1.2 : 1.7)*k;
+    if(el < T0){ const u = el/T0, zr = tk.z0 + (za - tk.z0)*u*(0.6 + 0.4*u), ph = now/1000*Math.PI*3.6; runner.rotation.z = 0; runner.position.set(RUN_X, deckY(zr), zr); runnerPose('run', 1, ph); foil.position.set(RUN_X + RB.x, runner.position.y + RB.y + 0.012*Math.sin(ph*2), zr + RB.z); foil.rotation.set(0.03*Math.sin(ph), 0, 0); }
+    else { const wy = seaH(RUN_X, z, t), y0 = deckY(za);
+      runner.position.set(RUN_X - 0.2*k, y0 + (wy - 0.35 - y0)*k + 0.3*Math.sin(Math.PI*k), z); runner.rotation.z = 1.4*k; runnerPose('plouf', k, now/1000*4);
+      /* 🏊 après le plouf il remonte à la surface, tête et épaules hors de l'eau */
+      { const k2 = sstep((el - T0 - 650)/600); if(k2 > 0){ runner.rotation.z = 1.4*(1 - k2) + 0.12*k2; runner.position.y = lerp(runner.position.y, wy - 1.38 + 0.04*Math.sin(now/1000*3.2), k2); } }
+      if(k >= 0.8 && !tk.spl){ tk.spl = 1; splash(RUN_X - 0.2, wy, z, 32, 3.4); ripple(RUN_X - 0.2, z, 1.9); }
+      /* la planche lui échappe des mains et retombe à l'eau un peu plus loin */
+      const f = Math.min(1, k/0.85), fx = RUN_X - 0.95, fz = za - 2.5, fy = seaH(fx, fz, t) + 0.06, g = VID ? 1 : f, u0 = y0 + RB.y; foil.position.set(RUN_X + RB.x + (fx - RUN_X - RB.x)*g, u0 + (fy - u0)*g*g + 0.25*Math.sin(Math.PI*g), za + RB.z + (fz - za - RB.z)*g); foil.rotation.set(-0.5*Math.sin(Math.PI*g), 0, 0.4*g); }
     if(now - tk.jt > (VID ? 1300 : 2000)){ beginTakeoff(); } }
   // caméra de côté, côté eau
   const fz = runner.visible ? runner.position.z : foil.position.z, want = VID ? new THREE.Vector3(-6.5, 2.0, fz + 0.4) : new THREE.Vector3(RUN_X - 5.1, 2.3, fz + 2.8);
