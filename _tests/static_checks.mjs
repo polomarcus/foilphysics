@@ -111,6 +111,8 @@ check('copies /en/, /es/, /it/, /de/dock.html à jour', !late.length, 'à refair
 
 /* 7. la trace derrière le foil a été retirée (retour de Paul) */
 check('pas de « trail.visible = true »', !/trail\.visible\s*=\s*true/.test(html));
+/* une image dessinée (canvas) qui devient une texture doit rester en mémoire normale : sinon, sans vraie carte graphique, elle arrive parfois noire ou vide. Seules exceptions : l'image à partager et le voile, qui ne vont pas dans la 3D */
+{ const oubli = ['dock.html', 'dock-carnon.js', 'dock-egg.js', 'dock-corps.js', 'rider3d.js'].filter(f => existsSync(path.join(ROOT, f))).flatMap(f => readFileSync(path.join(ROOT, f), 'utf8').split('\n').map((l, i) => /getContext\('2d'\)/.test(l) && !/function shareCanvas|w = Math\.max\(8, Math\.round\(W\/8\)\)/.test(l) ? f + ':' + (i + 1) : '').filter(Boolean)); check('images des textures gardées en mémoire normale (willReadFrequently)', !oubli.length, oubli.join(', ')); check('toiles des ailes et planches : en mémoire normale sans carte graphique', /k\.getContext\('2d', \{willReadFrequently: SANS\}\)/.test(readFileSync(path.join(ROOT, 'dock-foil.js'), 'utf8')) && /if\(SOFT\) sansCarte\(\);/.test(html)); }
 
 /* 8. blocs partagés client/serveur présents (test.py vérifie qu'ils sont identiques) */
 check('blocs DEFI-RULES et PSEUDO-RULES présents dans dock.html', /DEFI-RULES-START[\s\S]+DEFI-RULES-END/.test(html) && /PSEUDO-RULES-START[\s\S]+PSEUDO-RULES-END/.test(html));

@@ -29,7 +29,7 @@ function makeHuman(tenue){
   H.apply(); return H; }
 const lerp = (a, b, k) => a + (b - a)*k, sstep = k => { k = Math.max(0, Math.min(1, k)); return k*k*(3 - 2*k); };
 
-const PIOUZ_TX = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d');
+const PIOUZ_TX = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d', {willReadFrequently: true});
   x.fillStyle = 'rgba(255,247,230,0)'; x.fillRect(0, 0, 512, 256); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'italic 900 128px system-ui, -apple-system, Segoe UI, sans-serif'; x.fillStyle = '#fff7e6'; x.fillText('PIOUZ', 256, 100);
   x.font = '800 44px system-ui, -apple-system, Segoe UI, sans-serif'; x.fillStyle = '#7dd3fc'; x.fillText('piouz.org', 256, 200);
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; tx.premultiplyAlpha = false; return tx; })();
