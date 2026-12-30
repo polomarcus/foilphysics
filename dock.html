@@ -712,7 +712,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <script type="importmap">{"imports":{"three":"./assets/three/three.module.min.js","three/addons/":"./assets/three/jsm/"}}</script>
 <!-- ⚡ modules demandés tout de suite et en parallèle ; mêmes adresses (?v= compris) que les imports, vérifié par _tests/static_checks.mjs -->
 <link rel="modulepreload" href="assets/three/three.module.min.js">
-<link rel="modulepreload" href="dock-corps.js?v=20261230zg">
+<link rel="modulepreload" href="dock-corps.js?v=20261231a">
 <link rel="modulepreload" href="dock-egg.js?v=20261230ze">
 <link rel="modulepreload" href="dock-foil.js?v=20261230ze">
 <link rel="modulepreload" href="assets/three/jsm/controls/OrbitControls.js">
@@ -730,7 +730,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 </head>
 <body>
 <!-- ⏳ écran de chargement (retour Paul : l'intro « freeze » pendant que le ciel, l'eau et le décor se préparent). Animations CSS en transform/opacity : elles restent fluides même quand le navigateur calcule. -->
-<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261230zg" aria-hidden="true"></div></div>
+<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261231a" aria-hidden="true"></div></div>
 <div class="mver" id="mver" aria-hidden="true"></div>
 <script>(function(){ var b = document.getElementById('boot'); if(/[?&](video=1|poselab=|posecam=)/.test(location.search)){ b.hidden = true; return; }
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
@@ -849,7 +849,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-import {attachSkin, humeur, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, forme, pret} from './dock-corps.js?v=20261230zg';
+import {attachSkin, humeur, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, forme, pret} from './dock-corps.js?v=20261231a';
 import {makeEgg} from './dock-egg.js?v=20261230ze';
 import {makeGear, makeLoupe, sansCarte} from './dock-foil.js?v=20261230ze';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -1887,12 +1887,12 @@ function fishPose(t, k){ if(!FSH) return; const p = FSH.p, b = Math.sin(t*1.5), 
   canne.position.set(0, ROD.y0 - 0.04*k, ROD.z0 + 0.03*k); canne.rotation.x = -(Math.PI/2 - a); const [d, x, w, c] = fv; d.set(0, Math.sin(a), -Math.cos(a)); p.gk = 1;
   for(const [s, u, q, h] of [[1, 0.235, 'gR', p.hR], [-1, 0.60, 'gL', p.hL]]){ const f = s*0.72; x.set(1, 0, 0).applyAxisAngle(d, f); w.copy(d).negate(); c.crossVectors(w, x); fm.makeBasis(x, c, w); (p[q] || (p[q] = new THREE.Quaternion())).setFromRotationMatrix(fm); h.copy(canne.position).addScaledVector(d, u).sub(c.set(s*MANCHE[0], MANCHE[1], 0).multiplyScalar(1.06).applyQuaternion(p[q])); }
   FSH.apply(); }
-const fishQ = [...etapes(PECHEUR), () => { FSH = makeHuman(PECHEUR); fisher.add(FSH.g); fishPose(0, 0); }], fishPas = () => { if(FSH) return false; if(fishQ[0]() !== true) fishQ.shift(); return !FSH; };   // rend true tant qu'il reste du travail
+const fishQ = [...etapes(PECHEUR), () => { FSH = makeHuman(PECHEUR); fisher.add(FSH.g); fishPose(0, 0); }], fishPas = ms => { if(FSH) return false; if(fishQ[0](ms) !== true) fishQ.shift(); return !FSH; };   // rend true tant qu'il reste du travail
 fisher.position.set(FISH.bx, -0.3, FISH.bz); fisher.rotation.y = FISH.h;
 const fishLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({length: 24}, () => new THREE.Vector3())), new THREE.LineBasicMaterial({color: '#f8fafc', transparent: true, opacity: 0.85}));
 fishLine.frustumCulled = false; fishLine.visible = false; scene.add(fishLine);
 const rodTip = () => canne.localToWorld(rodAt(ROD.L, new THREE.Vector3()));
-function fishTick(t, on){ if(on && !FSH) fishPas(); fisher.visible = fishLine.visible = on = on && !!FSH; if(!on) return; const S = test && test.swim && test.swim.reel ? test.swim : null; if(S || Math.hypot(cam.position.x - fisher.position.x, cam.position.z - fisher.position.z) < 80) fishPose(t, S ? 1 : 0); fisher.updateMatrixWorld(true);
+function fishTick(t, on){ if(on && !FSH) fishPas(2); fisher.visible = fishLine.visible = on = on && !!FSH; if(!on) return; const S = test && test.swim && test.swim.reel ? test.swim : null; if(S || Math.hypot(cam.position.x - fisher.position.x, cam.position.z - fisher.position.z) < 80) fishPose(t, S ? 1 : 0); fisher.updateMatrixWorld(true);
   const a = rodTip(), ex = S ? swimmer.position.x : FISH.hx, ez = S ? swimmer.position.z : FISH.hz, ey = S ? swimmer.position.y + 0.3 : seaVis(FISH.hx, FISH.hz, t) - 0.2;
   const P = fishLine.geometry.attributes.position; for(let i = 0; i < 24; i++){ const k = i/23, sag = (S ? 0.3 : 2.4)*Math.sin(Math.PI*k); P.setXYZ(i, a.x + (ex - a.x)*k, a.y + (ey - a.y)*k - sag, a.z + (ez - a.z)*k); } P.needsUpdate = true; }
 // distance du foil à la ligne (dans l'eau seulement, à plus de 6 m du sable)
@@ -2617,17 +2617,18 @@ function camCut(px, py, pz, lx, ly, lz){ if(VID) return; cam.position.set(px, py
 PERSO.mets = i => { PERSO.i = i; for(const [H, b] of [[RID, 0.4], [SWM, 0], [RUN, 0]]) H.tenue(habit(b)); };
 /* seulement parmi ceux qui sont prêts : le départ n'attend jamais */
 PERSO.tire = () => { if(PERSO.fixe || !PERSO.n++) return; const L = PERSO.noms.map((_, i) => i).filter(i => i !== PERSO.i && pret(habit(0, i))); if(L.length) PERSO.mets(L[Math.floor(Math.random()*L.length)]); };
-/* les autres personnages se fabriquent au garage, un petit morceau à la fois, puis partent dans la carte graphique (image d'un pixel, hors écran) ; jamais pendant qu'on ride */
-PERSO.prepare = () => { const q = [fishPas], s = new THREE.Scene(), mt = new THREE.MeshBasicMaterial(), rt = new THREE.WebGLRenderTarget(1, 1);
+/* les autres personnages se fabriquent au garage, un petit morceau à la fois, puis partent dans la carte graphique (image d'un pixel, hors écran) ; jamais pendant une partie */
+PERSO.prepare = () => { const q = [fishPas, () => { chauffe.suite = [fisher, fishLine]; }], s = new THREE.Scene(), mt = new THREE.MeshBasicMaterial(), rt = new THREE.WebGLRenderTarget(1, 1);
   PERSO.noms.forEach((_, i) => q.push(...etapes(habit(0, i)), () => { const m = new THREE.Mesh(forme(habit(0, i)), mt), r0 = gl.getRenderTarget(); m.frustumCulled = false; s.add(m); gl.setRenderTarget(rt); gl.render(s, cam); gl.setRenderTarget(r0); s.remove(m); }));
-  const pas = () => { if(!q.length){ PERSO.fini = true; mt.dispose(); rt.dispose(); return; } if(!test || test.done || test.takeoff && test.takeoff.phase === 'show'){ const f = q.shift(); if(f() === true){ q.unshift(f); return setTimeout(pas, 40); } } setTimeout(pas, 120); }; pas(); };
+  /* une tranche courte par image (4 ms), au garage ou carte de fin affichée ; rien pendant le départ, qui se figeait 0,1 s sur les petites machines */
+  const pas = () => { if(!q.length){ PERSO.fini = true; mt.dispose(); rt.dispose(); return; } if(test && !test.done) return setTimeout(pas, 250); if(q[0]() !== true) q.shift(); setTimeout(pas, 24); }; pas(); };
 if(!VID) BOOT.then(() => { setTimeout(PERSO.prepare, 600); setTimeout(() => lbSpotOf(dayUTC()), 300); setTimeout(() => FIN_PRETE(), 450); });   /* le nom du jour : la première fois, le navigateur charge ses calendriers ; mieux vaut au garage qu'au départ */
 /* la carte de fin, mise en page une fois au garage sur une copie invisible : la première fois, le navigateur cherche la police de chaque émoji et de chaque taille (60 ms d'un coup sur un téléphone) */
 function FIN_PRETE(){ if(test) return; const c = $('endc').cloneNode(true), L = {etitle: T.endSession || '⏱', emedal: MEDALS.map(m => m[1]).join(''), escore: '0123456789 ' + (88888).toLocaleString(LANG), estats: '🏁 💦 0123456789 s · km/h · 🏄', erec: (T.newBest || '') + ' ' + (T.best || ''), eread: '🌊 ' + (T.readLbl || '') + ' 0/100', eobj: '🎯 ✅ ⬜ 🏆 🔥 ' + Object.values(T.obj || {}).join(' '), elb: '🏆 🥇🥈🥉 🔥 🎲 👇 ' + (T.lbBanner || ''), eshare: '📤 ' + (T.share || ''), eagain: '🔁 ▶ ' + (T.replay || ''), ewave: '🌊', espot: '🏖️ 📍', emenu: '↩ 🏠'};
   for(const e of [c, ...c.querySelectorAll('[id]')]){ if(L[e.id]) e.textContent = L[e.id]; e.removeAttribute('id'); } c.classList.remove('hide'); c.setAttribute('aria-hidden', 'true'); c.style.cssText = 'visibility:hidden;pointer-events:none;animation:none'; document.body.appendChild(c); FIN_PRETE.l = c.offsetWidth; c.remove(); }
  if(DOCK_DBG){ window.__PERSO = PERSO; PERSO.forme = i => forme(habit(0, i)); PERSO.haut = () => habit(0).top; }
 /* une image de 8 pixels de côté avec tout visible : programmes, formes et textures du jeu prêts avant le premier départ */
-function chauffe(){ if(VID) return; try{ const F = [], V = [rider, runner, swimmer, surfer, srcBoost, srcPad, srcLost, ...buoys, ...WINDS.map(w => w.g)].map(o => [o, o.visible]), v = gl.getViewport(new THREE.Vector4());
+function chauffe(L){ if(VID) return; try{ const F = [], V = (L || [rider, runner, swimmer, surfer, srcBoost, srcPad, srcLost, ...buoys, ...WINDS.map(w => w.g), shoreMesh, ...dolphins.map(d => d.g), objPts, objBuoys, ...fxRings]).map(o => [o, o.visible]), v = gl.getViewport(new THREE.Vector4());
   if(SUBM.sync) SUBM.roots.forEach(SUBM.sync); V.forEach(([o]) => { o.visible = true; }); scene.traverse(o => { if(o.frustumCulled){ o.frustumCulled = false; F.push(o); } }); gl.setViewport(0, 0, 8, 8); gl.render(scene, cam); gl.setViewport(v); F.forEach(o => { o.frustumCulled = true; }); V.forEach(([o, b]) => { o.visible = b; }); if(FLOU.on) FLOU.dessine(); }catch(e){ console.warn('chauffe', e.message); } }
 function beginTakeoff(){ SOL_S = 0; if(test){ test.sta = 100; test.sol = 0; } setKeys('step'); swimHud(false); if(test.didDemo) camCut(RUN_X - 5.1, 2.3, RUN_Z0 + 2.8, RUN_X + 0.1, 0.5, RUN_Z0 - 2.2); const first = !test.didDemo; test.didDemo = true; const now = pnow();
   const demo0 = first ? 1.3 : -9, you = first ? 1.3 + 1.02 + 0.9 : 0.4, P0 = VID ? 0.6 : you + 3*BEAT + 0.15;   // démo du Prof (1re fois), « à toi », décompte 3-2-1, puis tes 4 notes
@@ -3745,6 +3746,7 @@ gl.setAnimationLoop(now => {
   else if(POSECAM === 'face' && rider.visible){ const hp = RID.head.getWorldPosition(new THREE.Vector3()), q = RID.head.getWorldQuaternion(new THREE.Quaternion()), fwd = new THREE.Vector3(0.35, 0.12, -1).normalize().applyQuaternion(q);
     cam.position.copy(hp).addScaledVector(fwd, 0.75); cam.lookAt(hp); }
   else if(POSECAM && rider.visible){ const P = {side: [5.2, 0.9, -0.2], front: [0.4, 0.95, -5.4], nose: [3.8, 0.95, -3.8], back: [0.3, 0.95, 5.4], close: [3.4, 1.05, -0.9], face: [1.5, 1.72, -0.75]}[POSECAM] || [5.2, 0.9, -0.2]; cam.position.copy(foil.localToWorld(new THREE.Vector3(...P))); cam.lookAt(foil.localToWorld(new THREE.Vector3(0, POSECAM === "face" ? 1.65 : POSECAM === "close" ? 0.95 : 0.75, -0.18))); }
+  if(chauffe.suite){ if(!test) chauffe(chauffe.suite); chauffe.suite = null; }   /* juste avant l'image normale, qui la recouvre */
   SUBM.tick(t); if(SPOT) SPOT.tick(dt, foil.position.x, foil.position.z, !test);
   if(SPOT && test && cam.position.y < 5){ const k = sstep((2.6 - SPOT.rock(cam.position.x, cam.position.z))/2.6); if(k > 0) cam.position.y = Math.max(cam.position.y, 1.6 + 3.4*k); }   /* la caméra passe au-dessus des rochers, jamais dedans */
   if(BLOOM.c && QUAL.lvl === 0){ LINU.value = 1; BLOOM.render(); } else { LINU.value = 0; { const z = LP.on && LP.show(); if(z) foil.visible = false; gl.render(scene, cam); if(z) foil.visible = true; LP.draw(t); } } FLOU.tick(dt); if(EGG) EGG.after(gl); if(VID) VID.frame(t);
