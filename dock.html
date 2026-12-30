@@ -730,7 +730,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 </head>
 <body>
 <!-- ⏳ écran de chargement (retour Paul : l'intro « freeze » pendant que le ciel, l'eau et le décor se préparent). Animations CSS en transform/opacity : elles restent fluides même quand le navigateur calcule. -->
-<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261230zb" aria-hidden="true"></div></div>
+<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261230zc" aria-hidden="true"></div></div>
 <div class="mver" id="mver" aria-hidden="true"></div>
 <script>(function(){ var b = document.getElementById('boot'); if(/[?&](video=1|poselab=|posecam=)/.test(location.search)){ b.hidden = true; return; }
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
@@ -2592,7 +2592,7 @@ function veil(){ const e = $('vig'), up0 = e.classList.contains('up'), W = inner
     x.putImageData(I, 0, 0); e.style.setProperty('--v' + u, 'url(' + c.toDataURL() + ')'); } e.classList.toggle('up', up0); }
 veil(); addEventListener('resize', () => { clearTimeout(veil.h); veil.h = setTimeout(veil, 200); });
 /* caméra en vol : recul, hauteur, descente en virage, point visé devant le rider (distance, hauteur) */
-const CAMK = {d: 6.4, up: 2.45, lo: 0.6, la: 4, ly: 0.77};
+const CAMK = {d: 6.4, up: 2.45, lo: 0.3, la: 4, ly: 0.77, w: 4, tr: 0.29};
 function camCut(px, py, pz, lx, ly, lz){ if(VID) return; cam.position.set(px, py, pz); cam.lookAt(lx, ly, lz); if(RM) return; const f = $('fade'); f.style.transition = 'none'; f.style.opacity = 1; void f.offsetWidth; f.style.transition = 'opacity .3s ease-out'; f.style.opacity = 0; }
 PERSO.mets = i => { PERSO.i = i; for(const [H, b] of [[RID, 0.4], [SWM, 0], [RUN, 0]]) H.tenue(habit(b)); };
 /* seulement parmi ceux qui sont prêts : le départ n'attend jamais */
@@ -3315,7 +3315,7 @@ function testFrame(now){
   if(test.ff && keys.f) test.squatT = Math.max(test.squatT || 0, 0.45);   // le rider charge l'avant
   // (±2,6 m/s², vague + pump, = pleine course du champ : la pointe de vague calibrée, 1,5 m/s², donne ~3°, rien ne sature)
   // 🎥 la vague se SENT : le champ s'ouvre quand ça accélère (et à haute vitesse), se resserre quand ça freine
-  if(!VID && !RM){ const tg = 5*Math.max(-1, Math.min(1, (test.accS || 0)/2.6)) + 4*Math.max(0, Math.min(0.7, v/test.vl - 1.2)); test.fovK = (test.fovK || 0) + ((test.manual ? tg : 0) - (test.fovK || 0))*(1 - Math.exp(-dt*3)); cam.fov = FOV0 + test.fovK; cam.updateProjectionMatrix(); }
+  if(!VID && !RM){ const tg = 2*Math.max(-1, Math.min(1, (test.accS || 0)/2.6)) + 4*Math.max(0, Math.min(0.7, v/test.vl - 1.2)); test.fovK = (test.fovK || 0) + ((test.manual ? tg : 0) - (test.fovK || 0))*(1 - Math.exp(-dt*1.5)); cam.fov = FOV0 + test.fovK; cam.updateProjectionMatrix(); }
   // 🌬️ souffle : plus fort avec la vitesse et quand la houle pousse
   windSnd(test.manual && !test.pumpUp ? Math.max(0, Math.min(1, 0.3*(v/test.vl - 0.85) + 0.25*Math.max(0, test.swS || 0))) : 0);
   // 🦵 le rider fléchit sur l'appui (↓) et se relève sur le délestage (↑)
@@ -3334,8 +3334,13 @@ function testFrame(now){
   // (retour : en virage on voyait la planche par en dessous) : la caméra passe à l'intérieur du virage, plus bas et plus réactive, on voit le dessus de la planche et le mât
   if(VID && VID.cam) VID.cam(fx, fz, dt);
   else if(VID){ const want = new THREE.Vector3(test.x - fx*5.5, 2.6, test.z - fz*5.5); cam.position.lerp(want, 1 - Math.exp(-dt*2.5)); cam.lookAt(test.x + fx*3, 0.4, test.z + fz*3); }
-  else { const ins = 2.4*bankV/0.9, fy = foil.position.y, want = new THREE.Vector3(test.x - fx*CAMK.d + fz*ins, fy + CAMK.up - CAMK.lo*Math.min(1, Math.abs(bankV)/0.9), test.z - fz*CAMK.d - fx*ins); want.y = Math.max(want.y, seaH(want.x, want.z, t) + 1.5);
-    cam.position.lerp(want, 1 - Math.exp(-dt*3.4)); test.camY = (test.camY === undefined ? fy : test.camY) + (fy - (test.camY === undefined ? fy : test.camY))*(1 - Math.exp(-dt*3)); cam.lookAt(test.x + fx*CAMK.la, test.camY + CAMK.ly, test.z + fz*CAMK.la); }
+  /* retour de Paul : « ça donne le vomi quand on tourne ». La caméra tourne maintenant AUTOUR du rider : il reste au milieu de l'écran, elle ne glisse plus sur le côté pour le recentrer à la sortie du virage. Son angle suit le cap avec un ressort sans rebond (départ et arrivée en douceur) */
+  else { const fy = foil.position.y, C = test.cam || (test.cam = {}), k = 1 - Math.exp(-dt*3.4);
+    if(C.x !== cam.position.x || C.z !== cam.position.z){ const ex = test.x - cam.position.x, ez = test.z - cam.position.z, e = Math.atan2(-ex, -ez) - test.h; C.a = test.h + Math.atan2(Math.sin(e), Math.cos(e)); C.va = 0; C.d = Math.hypot(ex, ez); }   /* la caméra vient d'ailleurs (départ, chute) : on repart de là où elle est */
+    { const e = C.a - test.h, q = (C.va + CAMK.w*e)*dt, x = Math.exp(-CAMK.w*dt); C.va = (C.va - CAMK.w*q)*x; C.a = test.h + (e + q)*x; }
+    C.d += (CAMK.d + CAMK.tr*v - C.d)*k; const cx = -Math.sin(C.a), cz = -Math.cos(C.a); C.x = test.x - cx*C.d; C.z = test.z - cz*C.d;
+    cam.position.set(C.x, cam.position.y + (Math.max(fy + CAMK.up - CAMK.lo*Math.min(1, Math.abs(bankV)/0.9), seaH(C.x, C.z, t) + 1.5) - cam.position.y)*k, C.z);
+    test.camY = (test.camY === undefined ? fy : test.camY) + (fy - (test.camY === undefined ? fy : test.camY))*(1 - Math.exp(-dt*3)); cam.lookAt(test.x + cx*CAMK.la, test.camY + CAMK.ly, test.z + cz*CAMK.la); }
   // sillage
   test.sample += dt; if(test.sample > 0.035){ test.sample = 0; test.hist.push([test.x, test.z, test.accS || 0]); if(test.hist.length > TRAIL_N) test.hist.shift(); }
   const arr = trailGeo.attributes.position.array, col = trailGeo.attributes.color.array;
@@ -3614,7 +3619,8 @@ FLOU.pret = () => { gl.getDrawingBufferSize(FLOU.v); const w = FLOU.v.x, h = FLO
   if(FLOU.w !== w || FLOU.h !== h){ if(FLOU.t) FLOU.t.dispose(); FLOU.t = new THREE.FramebufferTexture(w, h); FLOU.t.minFilter = FLOU.t.magFilter = THREE.LinearFilter; FLOU.w = w; FLOU.h = h; FLOU.m.uniforms.map.value = FLOU.t; FLOU.m.uniforms.asp.value = w/h; } };
 FLOU.dessine = () => { FLOU.pret(); const u = FLOU.m.uniforms, asp = FLOU.w/FLOU.h, ecran = p => p.project(cam); u.k.value = FLOU.k;
   ecran(FLOU.p.copy(foil.position).setY(foil.position.y + 0.55)); u.c.value.set(Math.min(0.8, Math.max(0.2, FLOU.p.x*0.5 + 0.5)), Math.min(0.7, Math.max(0.3, FLOU.p.y*0.5 + 0.5))); u.r.value.set(Math.min(0.30, 0.36*asp), Math.min(0.37, 0.8*asp));
-  const h = test ? test.h : 0; ecran(FLOU.p.set(cam.position.x - Math.sin(h)*400, cam.position.y, cam.position.z - Math.cos(h)*400)); u.fuite.value.set(Math.min(0.85, Math.max(0.15, FLOU.p.x*0.5 + 0.5)), Math.min(0.85, Math.max(0.35, FLOU.p.y*0.5 + 0.5)));
+  /* le flou part du milieu de l'écran, à hauteur d'horizon : visé sur le cap, son centre balayait l'image à chaque virage */
+  cam.getWorldDirection(FLOU.p).setY(0).normalize().multiplyScalar(400).add(cam.position); ecran(FLOU.p); u.fuite.value.set(0.5, Math.min(0.85, Math.max(0.35, FLOU.p.y*0.5 + 0.5)));
   gl.copyFramebufferToTexture(FLOU.o, FLOU.t); const a = gl.autoClear; gl.autoClear = false; gl.render(FLOU.s, FLOU.c); gl.autoClear = a; };
 FLOU.tick = dt => { if(!FLOU.on) return; const b = test && test.manual && !test.done && !test.swim && !test.crashA && !test.takeoff && !test.pumpUp && QUAL.lvl < (MOB ? 1 : 2) ? FLOU.but(test.v*3.6) : 0; FLOU.k += (b - FLOU.k)*(1 - Math.exp(-dt*(b > FLOU.k ? 3 : 7))); if(FLOU.k > 0.02) FLOU.dessine(); else if(!b) FLOU.k = 0; };
 if(DOCK_DBG) window.__FLOU = FLOU;
