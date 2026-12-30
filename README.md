@@ -186,3 +186,19 @@ Wing data comes from the brands' own spec sheets: please link your source when y
   preserved here: [pump-simulator.html](https://simulator.foil-house.com/pump-simulator.html)
 - ⚡ Powered by [Piouz](https://piouz.org/) — their water-entry ladders are ideal for learning
 - 📸 [PoloFoil](https://www.instagram.com/polofoil/)
+
+## License
+
+Copyright (C) 2026 Paul Leclercq and contributors.
+
+This project is free software under the **GNU General Public License, version 3 or later**
+(see [`LICENSE`](LICENSE)). You may use, change and share it, including commercially. If you
+distribute a modified version, a website that serves this code included, you must publish its
+source under the same license. It comes with no warranty.
+
+- The original [foilphysics](https://github.com/lsegessemann/foilphysics) code is
+  Copyright (c) 2026 Lucien Segessemann and stays available under the MIT license:
+  [`licenses/MIT-foilphysics.txt`](licenses/MIT-foilphysics.txt).
+- Bundled third-party files keep their own licenses, for example
+  [three.js](assets/three/LICENSE) (MIT) and
+  [Instrument Sans](assets/fonts/OFL-instrument-sans.txt) (SIL Open Font License).
