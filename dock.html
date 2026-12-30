@@ -348,6 +348,8 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .pad .lk{background:#1e3a8a; min-width:64px;}
   .boot{position:fixed; inset:0; z-index:300; display:grid; place-items:center; background:radial-gradient(120% 80% at 50% 110%, #ff7a4555, transparent 60%), linear-gradient(#ff7a45 0%, #f97316 38%, #0e7490 62%, #0b1222 100%); transition:opacity .5s; color:#fff; font-family:system-ui, sans-serif;}
   .boot.off{opacity:0; pointer-events:none;} .boot[hidden]{display:none;}
+  /* version discrète : au menu seulement, jamais au garage ni pendant une partie ; sur téléphone, à gauche du portrait de la Prof */
+  .mver{position:fixed; top:calc(10px + env(safe-area-inset-top)); right:calc(14px + env(safe-area-inset-right)); font-size:.7rem; font-weight:600; color:#0a1638; opacity:.6; pointer-events:none; z-index:1;} body.touch .mver{right:calc(192px + env(safe-area-inset-right)); font-size:.66rem;} body.indock .mver, body.playing .mver, body.rotating .mver{display:none;}
   .bver{position:absolute; left:0; right:0; bottom:calc(14px + env(safe-area-inset-bottom)); text-align:center; font-size:.8rem; font-weight:600; color:rgba(255,255,255,.78); padding:0 12px;}
   .bwrap{display:flex; flex-direction:column; align-items:center; gap:18px; padding:24px; text-align:center;}
   .blogo{font-weight:900; font-style:italic; font-size:clamp(2.2rem, 7vw, 3.6rem); letter-spacing:.02em; text-shadow:0 4px 0 #0b1222, 0 8px 24px #0006;}
@@ -729,6 +731,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <body>
 <!-- ⏳ écran de chargement (retour Paul : l'intro « freeze » pendant que le ciel, l'eau et le décor se préparent). Animations CSS en transform/opacity : elles restent fluides même quand le navigateur calcule. -->
 <div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261230zb" aria-hidden="true"></div></div>
+<div class="mver" id="mver" aria-hidden="true"></div>
 <script>(function(){ var b = document.getElementById('boot'); if(/[?&](video=1|poselab=|posecam=)/.test(location.search)){ b.hidden = true; return; }
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
   var T = {fr: ['Chargement de la mer…', 'On gonfle la houle…', 'La Prof cherche son foil…', 'On cire l\'échelle Piouz…', 'Les dauphins arrivent…'], en: ['Loading the sea…', 'Pumping up the swell…', 'The Prof is looking for her foil…', 'Waxing the Piouz ladder…', 'Dolphins incoming…'], es: ['Cargando el mar…', 'Inflando el oleaje…', 'La Profe busca su foil…', 'Encerando la escalera Piouz…', 'Llegan los delfines…'], it: ['Carico il mare…', 'Gonfio l\'onda…', 'La Prof cerca il suo foil…', 'Incero la scala Piouz…', 'Arrivano i delfini…'], de: ['Das Meer lädt…', 'Die Dünung wird aufgepumpt…', 'Die Prof sucht ihr Foil…', 'Die Piouz-Leiter wird gewachst…', 'Delfine im Anmarsch…']}[L] || null;
@@ -736,6 +739,8 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   /* version = étiquette du jeu ; date = celle que donne le serveur, donc la vraie dernière mise en ligne, sans rien à tenir à jour */
   (function(){ var e = document.getElementById('bootv'), v = e.getAttribute('data-v'), d = new Date(document.lastModified), W = {fr: ['Version', 'mise à jour le'], en: ['Version', 'updated'], es: ['Versión', 'actualizada el'], it: ['Versione', 'aggiornata il'], de: ['Version', 'aktualisiert am']}, l = W[L] ? L : 'en', q = '';
     try{ if(d > 0 && Date.now() - d > 3000) q = ' · ' + W[l][1] + ' ' + d.toLocaleDateString(l === 'en' ? 'en-GB' : l, {day: 'numeric', month: 'short', year: 'numeric'}) + ', ' + d.toLocaleTimeString(l === 'en' ? 'en-GB' : l, {hour: '2-digit', minute: '2-digit'}); }catch(x){}
+    /* la même, plus courte, en haut à droite du menu */
+    document.getElementById('mver').textContent = 'v' + v.replace(/^(\d{4})(\d\d)(\d\d)/, '$1.$2.$3') + (q ? ' · ' + d.toLocaleDateString(l === 'en' ? 'en-GB' : l, {day: 'numeric', month: 'short'}) : '');
     e.textContent = W[l][0] + ' ' + v.replace(/^(\d{4})(\d\d)(\d\d)/, '$1.$2.$3') + q; })();
   var t = document.getElementById('boottip'), i = 0; t.textContent = T[0]; var iv = setInterval(function(){ if(!document.getElementById('boot')) return clearInterval(iv); i = (i + 1) % T.length; t.textContent = T[i]; }, 1400);
   addEventListener('error', function(e){ if(!document.getElementById('boot') || !/webgl/i.test(e.message || '')) return; clearInterval(iv); b.querySelector('.bwave').style.display = b.querySelector('.bbar').style.display = 'none'; t.id = 'bootko'; t.style.cssText = 'max-width:30em;margin:14px auto;padding:0 16px;line-height:1.5;';
@@ -1713,6 +1718,7 @@ const rider = new THREE.Group(); rider.visible = false; const RID = makeHuman(ha
 let LIFT_S = 0;  /* extension du pump lissée : fait monter les bras façon dunk */
 let TURN_S = 0;  /* bascule d'un virage à l'autre, lissée : vitesse de changement de gîte, + vers les talons, − vers les orteils */
 let ARM_S = 0;   // balancier des bras lissé : +1 devant (mains jointes à la poitrine), −1 derrière le dos, 0 le long du corps
+const TOUR = 0.09;   // écart de la main arrière quand elle passe à côté de la cuisse (m)
 const FOOT_B = 0.09, FOOT_F = -0.46;   // z des pieds sur la planche : arrière juste derrière le mât (z = 0,05), avant vers le nez
 const HU = new THREE.Vector3(), HF = new THREE.Vector3(), HT = new THREE.Vector3();
 /* geste mesuré image par image : flexion à 20 % du cycle, corps étiré à 60 %, puis les genoux replient tout de suite pour préparer l'appui suivant. Bras : un pump sur deux devant, l'autre derrière, ils pendent pendant la flexion */
@@ -1773,6 +1779,8 @@ function riderPose(sq, pb, bk, press, t){ const p = RID.p, c = Math.max(-0.6, Ma
   const arm = (H, k, f, o, y) => { H.x += k*(shx + f*bx + o*sx - H.x); H.y += k*(shy + y - H.y); H.z += k*(shz + f*bz + o*sz - H.z); };
   arm(p.hL, ab, -0.30, -0.35, -0.46 + 0.05*lf); arm(p.hR, ab, -0.35, 0.35, -0.46 + 0.07*lf);   /* bras derrière : presque tendus, mains à hauteur de hanche */
   arm(p.hL, af, 0.43, -0.12, -0.31 + 0.09*lf); arm(p.hR, af, 0.41, 0.12, -0.31 + 0.09*lf);
+  /* retour de Paul : la main arrière coupait à travers la cuisse en passant de devant à derrière ; elle la contourne maintenant par l'extérieur */
+  { const k = TOUR*Math.sin(Math.PI*Math.min(1, af/0.55)); p.hR.x += k*sx; p.hR.z += k*sz; }
   /* virage : main = épaule + décalage (x vers les orteils, y vers le haut, z vers le tail). Talons : bras avant tendu à hauteur d'épaule, main arrière devant le ventre ; orteils : main avant basse vers l'eau, main arrière ouverte derrière */
   { const slx = shx - 0.186*sx, slz = shz - 0.186*sz, srx = shx + 0.186*sx, srz = shz + 0.186*sz, n = W/Math.max(1e-6, wh + wt + wT), h = wh*n, o = wt*n, T = wT*n, m = 1 - W;
     p.hL.set(m*p.hL.x + W*slx + 0.12*h + 0.24*o + 0.06*T, m*p.hL.y + W*shy - 0.05*h - 0.37*o - 0.20*T, m*p.hL.z + W*slz - 0.47*h - 0.20*o - 0.46*T);
@@ -3313,7 +3321,7 @@ function testFrame(now){
   // 🦵 le rider fléchit sur l'appui (↓) et se relève sur le délestage (↑)
   // 🦵 le pump = flexion (écrase) PUIS extension complète, talon arrière levé (retour Paul), et les genoux replient aussitôt : le corps ne se fige jamais entre deux pumps
   const gu = test.gest ? (now - (test.lastPump || 0))/GESTE.dt : 9; if(gu > 2){ test.gest = 0; test.armT = 0; }
-  ARM_S += ((test.armT || 0)*GESTE.at(GESTE.arm, gu) - ARM_S)*(1 - Math.exp(-dt*16));
+  { const d = ((test.armT || 0)*GESTE.at(GESTE.arm, gu) - ARM_S)*(1 - Math.exp(-dt*16)), m = 5*dt; ARM_S += Math.max(-m, Math.min(m, d)); }   /* jamais plus de 5 par seconde : le bras balance, il ne claque pas */
   test.squat = (test.squat || 0) + ((test.gest && Math.abs(test.squatT || 0) < 0.3 ? GESTE.at(GESTE.sq, gu) : test.squatT || 0) - (test.squat || 0))*(1 - Math.exp(-dt*(test.gest ? 24 : test.squatT < 0 ? 8.5 : 18)));
   SOL_S = test.sol ? 1 - sstep((now - test.sol - 120)/460) : 0; if(test.sol && SOL_S < 0.001) test.sol = 0;
   LIFT_S += ((test.squat < -0.05 ? 1 : 0) - LIFT_S)*(1 - Math.exp(-dt*9));  test.squatT = (test.squatT || 0)*Math.exp(-dt*(test.squatT < 0 ? 3.2 : 5));   /* l'extension est tenue un instant */
