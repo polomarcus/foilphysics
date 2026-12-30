@@ -715,7 +715,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <script type="importmap">{"imports":{"three":"./assets/three/three.module.min.js","three/addons/":"./assets/three/jsm/"}}</script>
 <!-- ⚡ modules demandés tout de suite et en parallèle ; mêmes adresses (?v= compris) que les imports, vérifié par _tests/static_checks.mjs -->
 <link rel="modulepreload" href="assets/three/three.module.min.js">
-<link rel="modulepreload" href="dock-corps.js?v=20261231a">
+<link rel="modulepreload" href="dock-corps.js?v=20261230za">
 <link rel="modulepreload" href="dock-egg.js?v=20261230r">
 <link rel="modulepreload" href="dock-foil.js?v=20261230d">
 <link rel="modulepreload" href="assets/three/jsm/controls/OrbitControls.js">
@@ -733,7 +733,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 </head>
 <body>
 <!-- ⏳ écran de chargement (retour Paul : l'intro « freeze » pendant que le ciel, l'eau et le décor se préparent). Animations CSS en transform/opacity : elles restent fluides même quand le navigateur calcule. -->
-<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261231a" aria-hidden="true"></div></div>
+<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261230za" aria-hidden="true"></div></div>
 <script>(function(){ var b = document.getElementById('boot'); if(/[?&](video=1|poselab=|posecam=)/.test(location.search)){ b.hidden = true; return; }
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
   var T = {fr: ['Chargement de la mer…', 'On gonfle la houle…', 'La Prof cherche son foil…', 'On cire l\'échelle Piouz…', 'Les dauphins arrivent…'], en: ['Loading the sea…', 'Pumping up the swell…', 'The Prof is looking for her foil…', 'Waxing the Piouz ladder…', 'Dolphins incoming…'], es: ['Cargando el mar…', 'Inflando el oleaje…', 'La Profe busca su foil…', 'Encerando la escalera Piouz…', 'Llegan los delfines…'], it: ['Carico il mare…', 'Gonfio l\'onda…', 'La Prof cerca il suo foil…', 'Incero la scala Piouz…', 'Arrivano i delfini…'], de: ['Das Meer lädt…', 'Die Dünung wird aufgepumpt…', 'Die Prof sucht ihr Foil…', 'Die Piouz-Leiter wird gewachst…', 'Delfine im Anmarsch…']}[L] || null;
@@ -841,7 +841,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   var last = 0; document.addEventListener('touchend', function(e){ var n = Date.now(); if(n - last < 300 && !(e.target.closest && e.target.closest('button, a, input, select, [role=button]'))) e.preventDefault(); last = n; }, {passive: false});
   document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, {passive: false}); })();
 </script>
-<script src="dock-i18n.js?v=20261231a"></script>
+<script src="dock-i18n.js?v=20261230za"></script>
 <script src="ailes.js?v=20261230d"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -849,7 +849,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-import {attachSkin, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, etapes, forme, pret} from './dock-corps.js?v=20261231a';
+import {attachSkin, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, etapes, forme, pret} from './dock-corps.js?v=20261230za';
 import {makeEgg} from './dock-egg.js?v=20261230r';
 import {makeGear, makeLoupe} from './dock-foil.js?v=20261230d';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -3634,7 +3634,7 @@ const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20
 if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); spotJour().then(duoLoad).then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 /* 🪨 choix du spot : un bouton 📍 au garage, deux cartes. Carnon s'ouvre dès qu'une partie a été terminée dans ce navigateur ; une partie d'avant compte si elle a laissé une trace (record, chrono, nom ou série du classement).
    Simple encouragement, pas une protection. Un lien d'invitation (?duo=…&spot=carnon) ouvre le spot à l'invité ; en local, ?spot=carnon suffit. */
-const SPOTS = {v: '20261231a', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
+const SPOTS = {v: '20261230za', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
 if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search) || SPOTS.test) SPOTS.jour = dayUTC();   /* invité : on reste au spot de l'invitation */
 const spotOpen = () => SPOTS.test || ['dock-carnon', 'dock-lb-pseudo', 'dock-lb-tok', 'dock-lb-streak'].some(lbGet) || Object.keys(BEST).length > 0 || Object.keys(BESTT).length > 0;
 const spotLoad = () => SPOTS.p || (SPOTS.p = import(new URL('dock-carnon.js?v=' + SPOTS.v, document.baseURI).href).then(M => SPOTS.mod = M.makeCarnon({scene, gl, cam, sea, shoreMesh, seaU, sky, sun, WTEX, sandTex, MAG, FISH, fisher, JELLY, TOD, applyTod, MOB, ENV, S0: SAND.z0.toFixed(1), KS: Math.tan(SAND.a).toFixed(5)})).catch(e => { SPOTS.p = null; throw e; }));
