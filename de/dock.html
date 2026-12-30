@@ -715,7 +715,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <script type="importmap">{"imports":{"three":"./assets/three/three.module.min.js","three/addons/":"./assets/three/jsm/"}}</script>
 <!-- ⚡ modules demandés tout de suite et en parallèle ; mêmes adresses (?v= compris) que les imports, vérifié par _tests/static_checks.mjs -->
 <link rel="modulepreload" href="assets/three/three.module.min.js">
-<link rel="modulepreload" href="dock-corps.js?v=20261230za">
+<link rel="modulepreload" href="dock-corps.js?v=20261230zb">
 <link rel="modulepreload" href="dock-egg.js?v=20261230r">
 <link rel="modulepreload" href="dock-foil.js?v=20261230d">
 <link rel="modulepreload" href="assets/three/jsm/controls/OrbitControls.js">
@@ -733,7 +733,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 </head>
 <body>
 <!-- ⏳ écran de chargement (retour Paul : l'intro « freeze » pendant que le ciel, l'eau et le décor se préparent). Animations CSS en transform/opacity : elles restent fluides même quand le navigateur calcule. -->
-<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261230za" aria-hidden="true"></div></div>
+<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261230zb" aria-hidden="true"></div></div>
 <script>(function(){ var b = document.getElementById('boot'); if(/[?&](video=1|poselab=|posecam=)/.test(location.search)){ b.hidden = true; return; }
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
   var T = {fr: ['Chargement de la mer…', 'On gonfle la houle…', 'La Prof cherche son foil…', 'On cire l\'échelle Piouz…', 'Les dauphins arrivent…'], en: ['Loading the sea…', 'Pumping up the swell…', 'The Prof is looking for her foil…', 'Waxing the Piouz ladder…', 'Dolphins incoming…'], es: ['Cargando el mar…', 'Inflando el oleaje…', 'La Profe busca su foil…', 'Encerando la escalera Piouz…', 'Llegan los delfines…'], it: ['Carico il mare…', 'Gonfio l\'onda…', 'La Prof cerca il suo foil…', 'Incero la scala Piouz…', 'Arrivano i delfini…'], de: ['Das Meer lädt…', 'Die Dünung wird aufgepumpt…', 'Die Prof sucht ihr Foil…', 'Die Piouz-Leiter wird gewachst…', 'Delfine im Anmarsch…']}[L] || null;
@@ -841,7 +841,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   var last = 0; document.addEventListener('touchend', function(e){ var n = Date.now(); if(n - last < 300 && !(e.target.closest && e.target.closest('button, a, input, select, [role=button]'))) e.preventDefault(); last = n; }, {passive: false});
   document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, {passive: false}); })();
 </script>
-<script src="dock-i18n.js?v=20261230za"></script>
+<script src="dock-i18n.js?v=20261230zb"></script>
 <script src="ailes.js?v=20261230d"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -849,7 +849,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-import {attachSkin, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, etapes, forme, pret} from './dock-corps.js?v=20261230za';
+import {attachSkin, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, etapes, forme, pret} from './dock-corps.js?v=20261230zb';
 import {makeEgg} from './dock-egg.js?v=20261230r';
 import {makeGear, makeLoupe} from './dock-foil.js?v=20261230d';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -948,8 +948,14 @@ const BOOT = (() => { const el = document.getElementById('boot'), bar = document
 // et chacun est compilé hors écran (compileAsync) avant d'apparaître : pas de gel quand ils arrivent, même après le lever du rideau
 const BG = new THREE.LoadingManager(); BOOT.pc = 8;
 BG.onProgress = (u, l, t) => { BOOT.pc = Math.max(BOOT.pc, Math.round(8 + 72*l/Math.max(1, t))); if(BOOT.bar) BOOT.bar.style.width = BOOT.pc + '%'; };
-gl.setPixelRatio(Math.min(MOB ? 1.5 : 2, devicePixelRatio)); gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.1;
-gl.shadowMap.enabled = !MOB;   // 📱 téléphone : pas d'ombres portées (le plus gros coût)
+/* 🖥️ PC modeste : puce graphique intégrée (portable Windows de quelques années), petite carte de portable, ou aucune carte (SOFT : dessin par le processeur).
+   Ces machines reçoivent dès le départ les réglages allégés du téléphone : pas d'ombres portées, mer et arbres avec moins de triangles, netteté 1 */
+const GPU = (() => { try { const x = gl.getContext(), e = x.getExtension('WEBGL_debug_renderer_info'); return String(x.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : x.RENDERER)); } catch(e){ return ''; } })();
+const SOFT = /swiftshader|llvmpipe|softpipe|basic render/i.test(GPU), VIDEO = /[?&]video=1/.test(location.search);
+const modeste = g => (/\bintel\b/i.test(g) && !/\barc\b/i.test(g)) || /radeon(\(tm\))? (rx )?(graphics|vega (3|5|6|7|8|9|10|11)|r[2-7])\b|geforce (gt|mx) ?\d|geforce (gtx )?[6-9]\d\dm\b/i.test(g);
+const PETIT = !MOB && !VIDEO && (SOFT || modeste(GPU)), LEGER = MOB || PETIT;
+gl.setPixelRatio(Math.min(MOB ? 1.5 : PETIT ? 1 : 2, devicePixelRatio)); gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.1;
+gl.shadowMap.enabled = !LEGER;   // 📱 téléphone : pas d'ombres portées (le plus gros coût)
 gl.shadowMap.type = THREE.PCFSoftShadowMap;
 // étalonnage léger (embellissement) : glissé dans le tone mapping ACES, coût nul, pas d'EffectComposer
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 ACESFilmicToneMapping( vec3 color ) {', 'vec3 ACESFilmicToneMapping0( vec3 color ) {') + `
@@ -960,8 +966,7 @@ const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2('#eab38e', 0.0045
 const cam = new THREE.PerspectiveCamera(38, 1, 0.1, 900); cam.position.set(2.4, 1.45, 5.3);
 const ctl = new OrbitControls(cam, cv); ctl.target.set(0, 1.2, 0); ctl.enableDamping = true; ctl.minDistance = 3; ctl.maxDistance = 7.2; ctl.minPolarAngle = Math.PI*0.38; ctl.maxPolarAngle = Math.PI*0.49; ctl.enablePan = false;
 /* PC sans accélération graphique (tout est dessiné par le processeur) : qualité basse dès le départ */
-const SOFT = (() => { try { const x = gl.getContext(), e = x.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|softpipe|basic render/i.test(String(x.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : x.RENDERER))); } catch(e){ return false; } })();
-performance.mark('dock-eau0'); const WTEX = waterTex(SOFT || MOB ? 256 : 512, SOFT ? 1 : MOB ? 2 : 4); performance.mark('dock-eau1');   // clapot, écume et bruit : une texture générée (remplace le calcul par pixel, plus fin et moins cher)
+performance.mark('dock-eau0'); const WTEX = waterTex(LEGER ? 256 : 512, SOFT ? 1 : LEGER ? 2 : 4); performance.mark('dock-eau1');   // clapot, écume et bruit : une texture générée (remplace le calcul par pixel, plus fin et moins cher)
 // ciel : la même formule pour le dôme, le reflet dans l'eau et la brume, l'horizon se raccorde donc partout
 const CIEL_GLSL = `/* couleur du ciel dans une direction, sans les nuages : horizon chaud côté soleil, frais de l'autre, zénith ; le même calcul sert au dôme, au reflet dans l'eau et à la brume au loin */
     vec3 horiz(vec2 d, vec3 sn){ float a = 0.5 + 0.5*dot(normalize(d + 1e-5), normalize(sn.xz + 1e-5)); return mix(hC, hW, a*a*(0.35 + 0.65*a)); }
@@ -1038,7 +1043,7 @@ const SEA_GLSL = `uniform float t; uniform float H; uniform vec3 WK; uniform flo
       vec2 dd = -WK.xy/kk; float ss = dot(p, dd), cc = -dd.y*p.x + dd.x*p.y, um = ss - WK.z/kk*t; vec3 a = vec3(0.23*cc + 0.11*um + 0.10*t, 0.13*cc - 0.16*um - 0.07*t + 1.3, 0.37*cc + 0.05*um - 0.13*t + 4.0), sa = sin(a), ca = cos(a); vec2 b = vec2(0.085*cc + 0.045*um + 0.05*t + 0.6, 0.17*cc - 0.06*um - 0.06*t + 2.4), sb = sin(b), cb = cos(b);
       float irr = max(0.12, 1.0 + IR*(0.50*sa.x + 0.42*sa.y + 0.22*sa.z)), am = edge*H*WA*(1.0 + WS.z*env); hWo = IR*(0.85*sb.x + 0.55*sb.y); hAm = am*irr; vec2 ac = vec2(-dd.y, dd.x); hGa = vec4(IR*am*(0.50*ca.x*(0.23*ac + 0.11*dd) + 0.42*ca.y*(0.13*ac - 0.16*dd) + 0.22*ca.z*(0.37*ac + 0.05*dd)), IR*(0.85*cb.x*(0.085*ac + 0.045*dd) + 0.55*cb.y*(0.17*ac - 0.06*dd)));   /* bosses et ondulation : mêmes nombres que irrEnv et waveWob (JS) */
       return edge*(H*WA*(1.0 + WS.z*env)*irr*sin(dot(p, WK.xy) + WK.z*t + hWo) + 0.05*sin(1.3*p.y - 1.6*t + 0.4*p.x) + 0.03*sin(2.4*p.x + 2.0*p.y + 2.6*t)); }`;
-const sea = new THREE.Mesh(new THREE.PlaneGeometry(600, 600, MOB ? 200 : 300, MOB ? 200 : 300).rotateX(-Math.PI/2), new THREE.ShaderMaterial({uniforms: seaU,
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(600, 600, LEGER ? 200 : 300, LEGER ? 200 : 300).rotateX(-Math.PI/2), new THREE.ShaderMaterial({uniforms: seaU,
   // mer infinie (bug vu par Paul : au bout de 1 min 30 le rider sortait du plan de 600 m) : le maillage suit la caméra par pas d'une maille,
   // et la houle est calculée en coordonnées MONDE : les vagues restent fixes dans le monde, seul le filet de sommets glisse dessous sans que ça se voie
   vertexShader: SEA_GLSL + ` uniform sampler2D wt; varying vec3 vW; varying float vH; varying vec3 vAm; varying vec4 vGa;
@@ -1106,7 +1111,7 @@ sea.position.y = -0.4; sea.frustumCulled = false; scene.add(sea);
 // Le bord de l'eau suit la géométrie du sable (SAND) : un V très ouvert, z = z0 + tan(a)·|x|. Une bande de 17 m de large suit ce bord ;
 // elle épouse la houle (même fonction h que la mer) et un petit shader y fait rouler 2 à 3 fronts d'écume vers la plage. 1 appel de dessin, ~1 700 sommets.
 const SHORE = {z0: SAND.z0, k: Math.tan(SAND.a), half: 300, kill: 13, warn: 27, beach: 3, beachWarn: 14};   // z0, k : même géométrie que le sable (SAND, défini plus bas) · kill / warn : distance au sable (m) où le rouleau fait tomber / où l'alerte s'affiche (Carve) · beach : le foil touche le fond (tous les modes)
-const shoreMesh = (() => { const NX = MOB ? 200 : 300, NV = 20, pos = new Float32Array((NX + 1)*(NV + 1)*3), uv = new Float32Array((NX + 1)*(NV + 1)*2), idx = [];
+const shoreMesh = (() => { const NX = LEGER ? 200 : 300, NV = 20, pos = new Float32Array((NX + 1)*(NV + 1)*3), uv = new Float32Array((NX + 1)*(NV + 1)*2), idx = [];
   for(let i = 0; i <= NX; i++) for(let j = 0; j <= NV; j++){ const k = i*(NV + 1) + j, x = -SHORE.half + 2*SHORE.half*i/NX, v = j/NV; pos[3*k] = x; pos[3*k + 1] = 0; pos[3*k + 2] = shoreZ(x) - 16 + 17*v; uv[2*k] = i/NX; uv[2*k + 1] = v; }
   /* rangées dessinées de la plage vers le large : vu de la mer, l'avant du rouleau recouvre l'arrière (l'inverse faisait des dents dans l'écume) */
   for(let j = NV - 1; j >= 0; j--) for(let i = 0; i < NX; i++){ const a = i*(NV + 1) + j, b = a + 1, c = a + NV + 2, d = a + NV + 1; idx.push(a, b, d, b, c, d); }
@@ -1114,7 +1119,7 @@ const shoreMesh = (() => { const NX = MOB ? 200 : 300, NV = 20, pos = new Float3
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({uniforms: seaU, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: SEA_GLSL + ` varying vec2 vU; varying float vX; varying float vPh; varying vec3 vW;
       /* hauteur de la mer telle qu'elle est dessinée : lue sur ses mailles de 2 ou 3 m (même calcul que seaVis) */
-      float hs(vec2 p){ const float C = ${(600/(MOB ? 200 : 300)).toFixed(4)}; vec2 a = floor(p/C)*C, f = (p - a)/C; float hx = h(a + vec2(C, 0.0)), hz = h(a + vec2(0.0, C)); if(f.x + f.y <= 1.0){ float o = h(a); return o + f.x*(hx - o) + f.y*(hz - o); } float o = h(a + C); return o + (1.0 - f.x)*(hz - o) + (1.0 - f.y)*(hx - o); }
+      float hs(vec2 p){ const float C = ${(600/(LEGER ? 200 : 300)).toFixed(4)}; vec2 a = floor(p/C)*C, f = (p - a)/C; float hx = h(a + vec2(C, 0.0)), hz = h(a + vec2(0.0, C)); if(f.x + f.y <= 1.0){ float o = h(a); return o + f.x*(hx - o) + f.y*(hz - o); } float o = h(a + C); return o + (1.0 - f.x)*(hz - o) + (1.0 - f.y)*(hx - o); }
       void main(){ vec3 p = position; vU = uv; vX = p.x; float ph = fract(uv.y*2.3 - t*0.3 + 0.20*sin(p.x*0.11) + 0.08*sin(p.x*0.27 + t*0.3)); vPh = uv.y*2.3 - t*0.3 + 0.20*sin(p.x*0.11) + 0.08*sin(p.x*0.27 + t*0.3);
         float roll = smoothstep(0.3, 0.78, ph)*(1.0 - smoothstep(0.76, 1.0, ph));
         p.y = max(h(p.xz), hs(p.xz)) + 0.09 + 0.62*roll*sin(3.1416*clamp(uv.y*1.1, 0.0, 1.0)); vec4 w = modelMatrix*vec4(p, 1.0); vW = w.xyz;
@@ -1191,7 +1196,7 @@ function natInst(url, places, opt){ NAT.need++; NAT.loader.load(url, g => {
     const show = () => { MAG.push(grp); if(!SPOT) scene.add(grp); if(NAT.done + 1 === NAT.need) performance.mark('dock-nat-done');
       if(++NAT.done === NAT.need && NAT.prim) NAT.prim.forEach(o => o.visible = false); };
     (gl.compileAsync ? gl.compileAsync(grp, cam, scene) : Promise.resolve()).then(show, show); }, undefined, () => {}); }
-{ const D = 'assets/decor/', nb = MOB ? 0.45 : 1, tint = (r, a, b) => new THREE.Color(a).lerp(new THREE.Color(b), r());
+{ const D = 'assets/decor/', nb = LEGER ? 0.45 : 1, tint = (r, a, b) => new THREE.Color(a).lerp(new THREE.Color(b), r());
   // pins parasols sur l'arrière-dune, autour de la cathédrale et des mas
   const umb = natPlace(Math.round(18*nb), 11, (r, i) => ({x: -235 + 470*(i + r()*0.6)/Math.round(18*nb), y: -0.2, z: 142 + r()*38, s: 0.5 + 0.18*r(), ry: r()*6.28})).filter(p => Math.abs(p.x + 38) > 58);   // place libre autour de la cathédrale
  
@@ -1319,12 +1324,12 @@ function buildVillage(){
   const spots = [[-94, 140], [-88, 133], [-99, 147], [13, 136], [17, 146]]; for(let k = 0; k < 5; k++){ spots.push([30 + k*21 - 7.5, 138 + (k % 2)*9 + 6*r()]); if(k % 2) spots.push([30 + k*21 + 7, 147 + (k % 2)*9]); }
   spots.forEach(([x, z]) => { const s = 0.8 + 0.45*r(); det(cyp.clone().scale(s, s*(0.9 + 0.3*r()), s), r() < 0.5 ? '#3c5a2a' : '#4a6631', new THREE.Matrix4().makeTranslation(x, -0.3, z)); });
   const sT = stoneCanvas(41, '#cdbb98'), mats = {
-    cath: new THREE.MeshStandardMaterial({map: sT, bumpMap: sT, bumpScale: MOB ? 0 : 1.6, color: '#f6e3c1', roughness: 0.95, vertexColors: true}),
+    cath: new THREE.MeshStandardMaterial({map: sT, bumpMap: sT, bumpScale: LEGER ? 0 : 1.6, color: '#f6e3c1', roughness: 0.95, vertexColors: true}),
     glass: new THREE.MeshBasicMaterial({map: vitrailCanvas(), side: THREE.DoubleSide, fog: false}),
     mas: new THREE.MeshStandardMaterial({map: stoneCanvas(57, '#e2d3b8'), color: '#fbefd9', roughness: 0.95}),
     tile: new THREE.MeshStandardMaterial({map: tileCanvas(), color: '#ffffff', roughness: 0.8}),
     det: new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.85})};
-  if(MOB) mats.cath.bumpMap = null;
+  if(LEGER) mats.cath.bumpMap = null;
   /* pierre de la cathédrale : grandes taches et coulures du temps, un peu de lumière du ciel côté mer (la façade est à contre-jour), lueur des torches au pied des murs le soir */
   const uNef = {value: 0}, uSky = {value: 0.2}, uDim = {value: 1};
   mats.cath.onBeforeCompile = sh => { sh.uniforms.wt = {value: WTEX}; sh.uniforms.uNef = uNef; sh.uniforms.uSky = uSky; sh.uniforms.uDim = uDim; sh.vertexShader = 'varying vec3 vCw; varying vec3 vCn;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCw = (modelMatrix*vec4(position, 1.0)).xyz; vCn = normal;');
@@ -1660,7 +1665,7 @@ foil.rotation.z = 0;
 /* ---------- 🧍 personnages (demande Paul : « plus de détail », fini le bonhomme tout noir en bâtons) ----------
    Un seul squelette articulé, posé par cinématique inverse : on donne où sont les pieds et les mains, les genoux et les coudes se plient tout seuls.
    L'enveloppe est une peau continue (dock-corps.js) : 1 appel de dessin par personnage. */
-setLow(MOB); performance.mark('dock-corps0');   // 📱 téléphone : maillage plus léger
+setLow(LEGER); performance.mark('dock-corps0');   // 📱 téléphone : maillage plus léger
 /* squelette (repères et cinématique inverse) ; l'enveloppe est une peau continue, voir dock-corps.js. tenue : (couleurs, casque, lunettes, cheveux, manches) */
 function makeHuman(tenue){
   const g = new THREE.Group(), torso = new THREE.Group(), head = new THREE.Group(); g.add(torso, head);
@@ -2241,7 +2246,7 @@ const seaEdge = (x, z) => { const k = Math.max(0, Math.min(1, (6 - sandDist(x, z
 const seaH = (x, z, t) => sea.position.y + seaEdge(x, z)*(seaU.H.value*WAVE.amp*gEnv(x, z, t)*Math.sin(wavePh(x, z, t)) + 0.05*Math.sin(1.3*z - 1.6*t + 0.4*x) + 0.03*Math.sin(2.4*x + 2.0*z + 2.6*t));
 // hauteur de la mer TELLE QU'ELLE EST DESSINÉE : le maillage a des mailles de 2 m (3 m sur mobile), il lisse les petites rides ; un objet qui flotte posé sur seaH
 // se retrouvait jusqu'à ~10 cm au-dessus ou en dessous de l'eau visible (planche invisible, mât qui dépasse). Même découpage en deux triangles que PlaneGeometry.
-const SEA_CELL = 600/(MOB ? 200 : 300);   // le maillage est recalé sur des multiples de SEA_CELL (boucle d'affichage) : ses sommets restent sur cette grille monde
+const SEA_CELL = 600/(LEGER ? 200 : 300);   // le maillage est recalé sur des multiples de SEA_CELL (boucle d'affichage) : ses sommets restent sur cette grille monde
 const seaVis = (x, z, t) => { const x0 = Math.floor(x/SEA_CELL)*SEA_CELL, z0 = Math.floor(z/SEA_CELL)*SEA_CELL, u = (x - x0)/SEA_CELL, v = (z - z0)/SEA_CELL;
   if(u + v <= 1){ const a = seaH(x0, z0, t); return a + u*(seaH(x0 + SEA_CELL, z0, t) - a) + v*(seaH(x0, z0 + SEA_CELL, t) - a); }
   const c = seaH(x0 + SEA_CELL, z0 + SEA_CELL, t); return c + (1 - u)*(seaH(x0, z0 + SEA_CELL, t) - c) + (1 - v)*(seaH(x0 + SEA_CELL, z0, t) - c); };
@@ -3553,17 +3558,25 @@ function comment(){
 /* ---------- boucle ---------- */
 function resize(){ if(VID) return; const w = innerWidth, h = innerHeight; gl.setSize(w, h, false); cam.aspect = w/h; cam.fov = FOV0 = w/h < 0.9 ? Math.min(64, 38*0.9/(w/h)*0.72) : 38; cam.updateProjectionMatrix(); }   // 📱 portrait : champ élargi pour voir toute l'aile
 addEventListener('resize', resize); resize();
-// 📱 qualité automatique (embellissement) : sur mobile, si les images/s tombent sous ~40 sur 3 s, on baisse d'un cran ; ?q=low force le plus bas
-// niveaux de qualité (perf) : 1) netteté 1,5 (invisible ou presque sur écran Retina), 2) netteté 1, 3) reflets de la mer simplifiés
-const QUAL = {lvl: 0, fps: 0, steps: [() => { gl.setPixelRatio(Math.min(1.5, gl.getPixelRatio())); resize(); }, () => { gl.setPixelRatio(1); resize(); }, () => { seaU.fxq.value = 0.6; ENV.k *= 0.6; scene.traverse(o => { if(o.material && o.material.envMapIntensity !== undefined) o.material.envMapIntensity *= 0.6; }); }]};
-QUAL.down = () => { if(QUAL.lvl >= QUAL.steps.length) return; QUAL.steps[QUAL.lvl++](); };
-if(/[?&]q=low\b/.test(location.search)){ QUAL.down(); QUAL.down(); QUAL.down(); }
-// surveillance des images par seconde, téléphone ET ordinateur (perf) : sous le seuil on descend d'un niveau ; une mesure sous 10 i/s = onglet bridé par le navigateur (fenêtre cachée), ignorée
-if(!VID){ let n = 0, t0 = 0, skip = performance.now() + 5000; const mon = (t) => { if(document.visibilityState === 'visible' && t > skip){ if(!t0) t0 = t; n++;
-  if(t - t0 > 3000){ QUAL.fps = n*1000/(t - t0); if(QUAL.fps > 10 && QUAL.fps < (MOB ? 40 : 48) && QUAL.lvl < QUAL.steps.length){ QUAL.down(); skip = t + 2000; } n = 0; t0 = 0; } } else { n = 0; t0 = 0; }
+// 📱🖥️ qualité automatique : d'abord un essai de dessin sous l'écran de chargement (QUAL.mesure), puis une surveillance des images par seconde ; ?q=low force le plus bas
+// niveaux : 1) netteté 1,5 (presque invisible sur écran Retina), 2) netteté 1, 3) reflets de la mer simplifiés, 4) et 5) image calculée plus petite puis agrandie
+const nette = v => () => { if(gl.getPixelRatio() > v){ gl.setPixelRatio(v); resize(); } };
+const QUAL = {lvl: 0, fps: 0, ms: 0, steps: [nette(1.5), nette(1), () => { seaU.fxq.value = 0.6; ENV.k *= 0.6; scene.traverse(o => { if(o.material && o.material.envMapIntensity !== undefined) o.material.envMapIntensity *= 0.6; }); }, nette(0.8), nette(0.65)]};
+QUAL.down = n => { for(let i = 0; i < (n || 1) && QUAL.lvl < QUAL.steps.length; i++) QUAL.steps[QUAL.lvl++](); };
+if(/[?&]q=low\b/.test(location.search)) QUAL.down(3);
+if(SOFT) QUAL.down(9); else if(PETIT) QUAL.down(2);
+/* combien de crans descendre pour une image qui prend `ms` ; un écran de téléphone, petit et tenu à la main, tolère un peu plus */
+QUAL.crans = ms => (ms *= MOB ? 0.7 : 1) < 18 ? 0 : ms < 26 ? 1 : ms < 40 ? 2 : 3;
+/* on dessine la mer quelques fois, cachée par l'écran de chargement, et on attend la carte graphique (lecture d'un pixel) : le jeu démarre déjà au bon niveau, sans 20 s de saccades. Une seconde au plus */
+QUAL.mesure = () => { if(VID || QUAL.lvl >= QUAL.steps.length) return; const P = cam.position.clone(), Q = cam.quaternion.clone(), deb = performance.now(); try { const x = gl.getContext(), px = new Uint8Array(4); cam.position.set(0, 2.4, -60); cam.lookAt(0, 1.2, 60); cam.updateMatrixWorld(true);
+  const un = () => { const a = performance.now(); gl.render(scene, cam); x.readPixels(0, 0, 1, 1, x.RGBA, x.UNSIGNED_BYTE, px); return performance.now() - a; };
+  un(); while(QUAL.lvl < QUAL.steps.length){ QUAL.ms = un(); if(QUAL.ms > 200){ QUAL.down(9); break; } QUAL.ms = Math.min(QUAL.ms, un(), un()); const n = QUAL.crans(QUAL.ms); if(!n) break; QUAL.down(n); if(performance.now() - deb > 700) break; un(); } } catch(e){}
+  cam.position.copy(P); cam.quaternion.copy(Q); cam.updateMatrixWorld(true); };
+/* puis surveillance sur 1,5 s, téléphone ET ordinateur : plus c'est lent, plus on descend d'un coup. Sous 4 i/s (ou 10 sans le focus), c'est un onglet bridé par le navigateur : ignoré */
+if(!VID){ let n = 0, t0 = 0, skip = performance.now() + 3000; const mon = (t) => { if(document.visibilityState === 'visible' && t > skip){ if(!t0) t0 = t; else n++;
+  if(t - t0 > 1500){ const f = QUAL.fps = n*1000/(t - t0); if(f > (document.hasFocus() ? 4 : 10) && f < (MOB ? 40 : 48) && QUAL.lvl < QUAL.steps.length){ QUAL.down(f < 20 ? 3 : f < 32 ? 2 : 1); skip = t + 1200; } n = 0; t0 = 0; } } else { n = 0; t0 = 0; }
   if(QUAL.lvl < QUAL.steps.length) requestAnimationFrame(mon); }; requestAnimationFrame(mon); }
-if(SOFT) while(QUAL.lvl < QUAL.steps.length) QUAL.down();
-if(DOCK_DBG) window.__QUAL = QUAL;
+if(DOCK_DBG){ window.__QUAL = QUAL; window.__GPU = {nom: GPU, modeste, petit: PETIT, leger: LEGER}; }
 // ✨ halo lumineux (embellissement) : bloom léger à seuil haut sur les reflets du soleil, l'écume et les éclaboussures. Ordinateur et vidéo seulement (jamais sur téléphone), ?bloom=0 pour couper.
 // La scène est rendue dans une cible « comme l'écran » (tone mapping + sRGB appliqués, drapeau isXRRenderTarget) pour que l'image reste identique à celle sans halo ; le halo s'ajoute par-dessus, puis copie brute à l'écran.
 // Les shaders maison (ciel, mer, shore break, sillage, lettres) écrivent directement des couleurs d'écran : en mode halo ils les repassent en linéaire (LINU), et la dernière passe réencode en sRGB.
@@ -3607,7 +3620,7 @@ BLOOM.render = () => { gl.getDrawingBufferSize(BLOOM.v); if(BLOOM.v.x !== BLOOM.
 if(DOCK_DBG){ window.__BLOOM = BLOOM; BLOOM.L = LINU; }
 render(false);
 { let go = false; const ready = () => { if(go) return; go = true;
-    Promise.race([ENV.ready, new Promise(r => setTimeout(r, 1500))]).then(() => { if(BOOT.bar) BOOT.bar.style.width = Math.max(BOOT.pc, 88) + '%'; return gl.compileAsync ? gl.compileAsync(scene, cam) : 0; }).catch(() => {}).then(() => { if(BOOT.bar) BOOT.bar.style.width = '100%'; chauffe(); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(BOOT.fin, 200))); }); };
+    Promise.race([ENV.ready, new Promise(r => setTimeout(r, 1500))]).then(() => { if(BOOT.bar) BOOT.bar.style.width = Math.max(BOOT.pc, 88) + '%'; return gl.compileAsync ? gl.compileAsync(scene, cam) : 0; }).catch(() => {}).then(() => { if(BOOT.bar) BOOT.bar.style.width = '100%'; chauffe(); QUAL.mesure(); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(BOOT.fin, 200))); }); };
   requestAnimationFrame(() => requestAnimationFrame(ready)); setTimeout(BOOT.fin, 16000); }
 const clock = new THREE.Clock();
 /* 🔍 garage : une vignette montre l'aile vue de dessus ; un clic l'agrandit en grand et le foil complet passe dans la vignette (et inversement) */
@@ -3634,7 +3647,7 @@ const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20
 if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); spotJour().then(duoLoad).then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 /* 🪨 choix du spot : un bouton 📍 au garage, deux cartes. Carnon s'ouvre dès qu'une partie a été terminée dans ce navigateur ; une partie d'avant compte si elle a laissé une trace (record, chrono, nom ou série du classement).
    Simple encouragement, pas une protection. Un lien d'invitation (?duo=…&spot=carnon) ouvre le spot à l'invité ; en local, ?spot=carnon suffit. */
-const SPOTS = {v: '20261230za', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
+const SPOTS = {v: '20261230zb', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
 if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search) || SPOTS.test) SPOTS.jour = dayUTC();   /* invité : on reste au spot de l'invitation */
 const spotOpen = () => SPOTS.test || ['dock-carnon', 'dock-lb-pseudo', 'dock-lb-tok', 'dock-lb-streak'].some(lbGet) || Object.keys(BEST).length > 0 || Object.keys(BESTT).length > 0;
 const spotLoad = () => SPOTS.p || (SPOTS.p = import(new URL('dock-carnon.js?v=' + SPOTS.v, document.baseURI).href).then(M => SPOTS.mod = M.makeCarnon({scene, gl, cam, sea, shoreMesh, seaU, sky, sun, WTEX, sandTex, MAG, FISH, fisher, JELLY, TOD, applyTod, MOB, ENV, S0: SAND.z0.toFixed(1), KS: Math.tan(SAND.a).toFixed(5)})).catch(e => { SPOTS.p = null; throw e; }));
