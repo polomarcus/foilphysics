@@ -3583,7 +3583,7 @@ QUAL.mesure = () => { if(VID || QUAL.lvl >= QUAL.steps.length) return; const P =
 /* puis surveillance sur 1,5 s, téléphone ET ordinateur : plus c'est lent, plus on descend d'un coup. Sous 4 i/s (ou 10 sans le focus), c'est un onglet bridé par le navigateur : ignoré */
 if(!VID){ let n = 0, t0 = 0, skip = performance.now() + 3000; const mon = (t) => { if(document.visibilityState === 'visible' && t > skip){ if(!t0) t0 = t; else n++;
   if(t - t0 > 1500){ const f = QUAL.fps = n*1000/(t - t0); if(f > (document.hasFocus() ? 4 : 10) && f < (MOB ? 40 : 48) && QUAL.lvl < QUAL.steps.length){ QUAL.down(f < 20 ? 3 : f < 32 ? 2 : 1); skip = t + 1200; } n = 0; t0 = 0; } } else { n = 0; t0 = 0; }
-  if(QUAL.lvl < QUAL.steps.length) requestAnimationFrame(mon); }; requestAnimationFrame(mon); }
+  if(QUAL.lvl < QUAL.steps.length) requestAnimationFrame(mon); }; (QUAL.veille = () => requestAnimationFrame(mon))(); }
 if(DOCK_DBG){ window.__QUAL = QUAL; window.__GPU = {nom: GPU, modeste, petit: PETIT, leger: LEGER}; }
 // ✨ halo lumineux (embellissement) : bloom léger à seuil haut sur les reflets du soleil, l'écume et les éclaboussures. Ordinateur et vidéo seulement (jamais sur téléphone), ?bloom=0 pour couper.
 // La scène est rendue dans une cible « comme l'écran » (tone mapping + sRGB appliqués, drapeau isXRRenderTarget) pour que l'image reste identique à celle sans halo ; le halo s'ajoute par-dessus, puis copie brute à l'écran.
