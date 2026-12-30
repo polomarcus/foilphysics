@@ -48,7 +48,6 @@ const TORSO = curve([[-0.13, 0.07, 0.05, 0.0], [-0.08, 0.112, 0.086, 0.006], [-0
 const ARM = curve([[0, 0.040], [0.06, 0.0465], [0.13, 0.0465], [0.2, 0.041], [0.27, 0.0365], [0.33, 0.0405], [0.39, 0.0365], [0.46, 0.0285], [0.52, 0.0238]]);
 /* jambe : rayon, centre en z, centre en x (cuisse rentrée sous le bassin, mollet légèrement vers l'extérieur) */
 const LEG = curve([[0, 0.079, 0, -0.013], [0.1, 0.081, -0.004, -0.009], [0.2, 0.076, -0.01, -0.003], [0.32, 0.063, -0.009, 0], [0.43, 0.0525, -0.004, 0], [0.5, 0.0515, 0.007, 0.001], [0.57, 0.0565, 0.015, 0.004], [0.66, 0.0485, 0.012, 0.002], [0.76, 0.037, 0.003, 0], [0.82, 0.0355, 0, 0], [0.85, 0.0375, 0, 0]]);
-const HEM = 0.315, TAIL = 0.035;   // bas du short (sous la hanche) et bas du maillot (sous le bassin)
 /* silhouette féminine : taille et bras plus fins, épaules moins larges, hanches un rien plus marquées ; sportive, sous le même maillot ample */
 const FEM = curve([[-0.13, 1.0, 1.0], [-0.03, 1.035, 1.0], [0.05, 0.98, 0.97], [0.15, 0.85, 0.92], [0.25, 0.855, 0.92], [0.35, 0.875, 0.93], [0.42, 0.88, 0.93], [0.47, 0.90, 0.92], [0.505, 0.88, 0.88], [0.62, 0.86, 0.86]]);
 function sdBody(x, y, z, wear){ const ax = Math.abs(x), Y = y - PEL, yc = Math.max(-0.13, Math.min(0.62, Y)), W1 = LK.fem ? FEM(yc, 1) : 1, W2 = LK.fem ? FEM(yc, 2) : 1, BR = LK.fem ? 0.86 : 1, LR = LK.fem ? 0.94 : 1;
@@ -63,9 +62,7 @@ function sdBody(x, y, z, wear){ const ax = Math.abs(x), Y = y - PEL, yc = Math.m
   { const t = Math.max(0, Math.min(TH + SN, -Y)), r = LEG(t, 1)*LR, lx = ax - HIPX - LEG(t, 3), lz = z - LEG(t, 2); let dl = Math.hypot(lx, -Y - t, lz) - r;
     if(Y < -0.3) dl = smin(dl, ell(ax - HIPX, Y + 0.425, z + 0.038, 0.030, 0.038, 0.020), 0.03);   // rotule
     dl = smax(dl, -Y - 0.842, 0.006); d = smin(d, dl, 0.045);
-    if(wear){ /* short ample par-dessus la combinaison, qui s'évase et ondule vers le bas, puis maillot qui retombe dessus */
-      if(Y < 0.1 && Y > -0.45){ const an = Math.atan2(lx, lz), k = stp(0.0, HEM, -Y), off = 0.007 + 0.017*k + 0.0045*k*Math.sin(an*4 + 1.1*(x < 0 ? 1 : 0) + Y*9); d = Math.min(d, smax(smax(d - off, -Y - HEM - 0.012*Math.cos(an), 0.007), 0.012 - ax - 0.35*Math.max(0, 0.17 + Y), 0.010)); }
-      if(Y > -0.12 && Y < 0.26){ const th = Math.atan2(x, z), k = 1 - stp(-TAIL, 0.26, Y), off = 0.021*k + 0.004*k*Math.sin(th*5 + Y*16); d = Math.min(d, smax(dt - off*sh, -Y - TAIL - 0.012*Math.cos(th), 0.016)); } } }
+  }
   return d; }
 /* tête (repère de la tête) : crâne, mâchoire, nez, arcades, lèvres, oreilles, cou */
 function sdSkull(x, y, z){ const ax = Math.abs(x); let d = ell(x, y - 0.022, z - 0.012, 0.0755, 0.087, 0.094);
@@ -245,7 +242,7 @@ function buildGeo(list){ const P = [], N = [], RP = [], ZN = [], SI = [], SW = [
     const px = ax - SHX, py = y - SHY, t = px*D0[0] + py*D0[1], lat = px*D0[1] - py*D0[0];   // t : le long du bras · lat > 0 : dessous (aisselle)
     const arm = Y > -0.05 ? stp(-0.055, 0.075, t)*(1 - stp(0.05, 0.1, lat)) : 0, A = B_ARM(s), L = B_LEG(s);
     const el = stp(UA - 0.045, UA + 0.045, t), hw = 0.85*stp(UA + 0.08, UA + FA, t); w.push([A, arm*(1 - el)], [A + 1, arm*el*(1 - hw)], [A + 2, arm*el*hw]);
-    const leg = (1 - arm)*stp(0.035, -0.115, Y)*stp(-0.012, 0.03, ax + Math.max(0, -Y - 0.09)), tw = stp(0.02, 0.32, -Y), kn = stp(TH - 0.055, TH + 0.05, -Y); if(W){ /* short : le tissu passe d'une cuisse à l'autre en douceur, sans pli au milieu */
+    const leg = (1 - arm)*stp(0.035, -0.115, Y)*stp(-0.012, 0.03, ax + Math.max(0, -Y - 0.09)), tw = stp(0.02, 0.32, -Y), kn = stp(TH - 0.055, TH + 0.05, -Y); if(W){ /* bassin : le néoprène passe d'une cuisse à l'autre en douceur, sans pli au milieu */
       const lg = (1 - arm)*stp(0.035, -0.115, Y), wd = 0.002 + 0.055*(1 - stp(0.09, 0.17, -Y)), sd = stp(-wd, wd, x); for(const [B, k] of [[8, 1 - sd], [12, sd]]) w.push([B, lg*k*(1 - kn)*(1 - tw)], [B + 1, lg*k*(1 - kn)*tw], [B + 2, lg*k*kn]); w.push([0, Math.max(0, 1 - arm - lg)]); const hd = 0.5*stp(0.52, 0.62, Y)*(1 - arm); return hd ? [[1, hd], [0, 1 - hd]] : w; }
     w.push([L, leg*(1 - kn)*(1 - tw)], [L + 1, leg*(1 - kn)*tw], [L + 2, leg*kn]);
     const hd = 0.5*stp(0.52, 0.62, Y)*(1 - arm); w.push([1, hd], [0, Math.max(0, 1 - arm - leg - hd)]); return w; }, occ(BF, 0.022));
@@ -263,16 +260,16 @@ const GEO = {}, cleGeo = (list, o) => list.join('+') + (o ? '/' + o.nom : ''), g
 
 /* ---------- la matière : tenue peinte d'après la position au repos (coutures, panneaux, genouillères, lettrage) ---------- */
 const SKIN_FN = `
-  uniform vec3 cTop, cLeg, cAcc, cSkin, cShoe, cHat, cHair, cEye; uniform vec4 uCut, uOpt, uFig, uNar; uniform vec3 cTip; uniform float uGold; uniform sampler2D uBack; varying vec3 vRp; varying float vZ; varying vec3 vRn;
+  uniform vec3 cTop, cLeg, cAcc, cSkin, cShoe, cHat, cHair, cEye; uniform vec4 uCut, uOpt, uFig, uNar; uniform vec3 cTip; uniform float uGold, uEp; uniform sampler2D uBack; varying vec3 vRp; varying float vZ; varying vec3 vRn;
   float ln(float d, float w){ float a = fwidth(d); return 1.0 - smoothstep(w, w + a*1.5, abs(d)); }
   float bx(float a, float b, float x){ float w = fwidth(x) + 1e-5; return smoothstep(a - w, a + w, x)*(1.0 - smoothstep(b - w, b + w, x)); }
   float up(float a, float x){ float w = fwidth(x) + 1e-5; return smoothstep(a - w, a + w, x); }
   float hs1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); }
-  /* relief du tissu : plis au coude, au genou, à la taille, drapé du short, coutures ; en mètres */
+  /* relief du tissu : plis au coude, au genou, à la taille, coutures ; en mètres */
   float fold(vec3 p){ float ax = abs(p.x), Y = p.y - ${PEL.toFixed(2)}, h = 0.0; if(vZ < 0.5){ float t = (ax - ${SHX.toFixed(3)})*0.70711 - (p.y - ${SHY.toFixed(3)})*0.70711, lat = -(ax - ${SHX.toFixed(3)})*0.70711 - (p.y - ${SHY.toFixed(3)})*0.70711, arm = smoothstep(-0.01, 0.05, t)*smoothstep(-0.05, 0.05, Y)*(1.0 - smoothstep(0.045, 0.080, lat)), yL = -Y;
       float e = exp(-pow((t - 0.27)/0.055, 2.0)), w = sin(p.z*38.0 + p.x*21.0); h += arm*0.0016*e*sin(t*175.0 + 1.6*w); h += arm*0.0011*exp(-pow((t - 0.03)/0.05, 2.0))*sin((t*1.0 + p.z*0.6)*150.0 + w);
-      float th = atan(p.x, p.z*1.4), wa = (1.0 - arm)*exp(-pow((Y - 0.09)/0.10, 2.0)); h += wa*0.0021*sin(Y*62.0 + 2.2*sin(th*2.0 + 0.6) + 0.9*sin(p.x*47.0)); h += (1.0 - arm)*0.0012*exp(-pow((Y - 0.30)/0.06, 2.0))*sin((Y - 1.1*ax)*95.0 + 1.3*sin(p.z*30.0))*smoothstep(0.08, 0.12, ax)*(1.0 - smoothstep(0.13, 0.17, ax));
-      float an = atan(ax - 0.09, p.z), sh = smoothstep(0.02, 0.09, yL)*(1.0 - smoothstep(0.315, 0.33, yL))*step(1.5, uOpt.x); h += sh*0.0022*sin(an*5.0 + 2.0*sin(yL*17.0) + p.x*9.0); h += sh*0.0014*exp(-pow((yL - 0.10)/0.05, 2.0))*sin(yL*120.0 + ax*60.0);
+      float th = atan(p.x, p.z*1.4), wa = (1.0 - arm)*exp(-pow((Y - 0.09)/0.10, 2.0)); h += wa*(uOpt.x > 1.5 ? 0.0011 : 0.0021)*sin(Y*62.0 + 2.2*sin(th*2.0 + 0.6) + 0.9*sin(p.x*47.0)); h += (1.0 - arm)*0.0012*exp(-pow((Y - 0.30)/0.06, 2.0))*sin((Y - 1.1*ax)*95.0 + 1.3*sin(p.z*30.0))*smoothstep(0.08, 0.12, ax)*(1.0 - smoothstep(0.13, 0.17, ax));
+      float an = atan(ax - 0.09, p.z);
       h += (1.0 - arm)*0.0013*exp(-pow((yL - 0.44)/0.05, 2.0))*sin(yL*170.0 + 1.2*sin(an*2.0))*smoothstep(-0.02, 0.03, p.z); h += 0.0010*smoothstep(0.72, 0.80, yL)*sin(yL*210.0 + sin(an*2.0)); }
     else if(vZ > 1.5 && vZ < 2.5 && uCut.z < 0.5) h = 0.0010*exp(-pow((p.z + 0.035)/0.03, 2.0))*sin(p.z*230.0 + p.y*90.0)*smoothstep(-0.05, -0.02, p.y);
     return h; }
@@ -284,24 +281,24 @@ const SKIN_FN = `
       vec3 top = cTop, leg = cLeg; float suit = min(uOpt.x, 1.0), wear = step(1.5, uOpt.x);
       /* haut : flancs et dessous de manche en couleur, coutures plates, col */
       float rag = ax + 0.42*(Y - 0.44) - 0.135, inA = up(0.0, rag)*step(0.2, Y);
-      float pan = side*(1.0 - inA)*up(0.09, Y)*(1.0 - up(0.40 - 0.25*(ax - 0.1), Y)); top = mix(top, cAcc, pan*suit*(1.0 - wear)); top = mix(top, cTop*0.72, pan*wear);
+      float pan = side*(1.0 - inA)*up(0.09, Y)*(1.0 - up(0.40 - 0.25*(ax - 0.1), Y)); top = mix(top, cAcc, pan*suit*(1.0 - wear)); 
       top = mix(top, cTop*1.9 + 0.035, max(ln(rag, 0.0016)*step(0.2, Y), max(ln(abs(th) - 1.15, 0.010), ln(abs(th) - 1.95, 0.010))*(1.0 - inA)*step(0.09, Y))*0.55*suit);
       top = mix(top, vec3(0.93), bx(0.395, 0.413, Y + 0.25*ax)*(1.0 - inA)*step(p.z, 0.0)*suit*uOpt.w*(1.0 - wear));
-      /* maillot de rider : une bande droite sur la poitrine, reprise sur la manche */
+      /* combinaison de rider : une bande droite sur la poitrine, reprise sur la manche */
       { float fr = (1.0 - inA)*step(p.z, 0.0)*(1.0 - up(1.95, abs(th)) + step(p.z, -0.02)), sl = arm*inA; fr = min(fr, 1.0); top = mix(top, cAcc, max(bx(0.268, 0.312, Y)*fr, bx(0.128, 0.172, t)*sl)*wear*uOpt.w); top = mix(top, vec3(0.90), max(bx(0.320, 0.329, Y)*fr, bx(0.111, 0.120, t)*sl)*wear*uOpt.w); }
-      top = mix(top, cAcc, bx(0.475, 0.497, t)*arm*suit); float wst = up(0.335, t)*arm*wear; top = mix(top, cLeg*0.42, wst);
+      top = mix(top, cAcc, mix(bx(0.475, 0.497, t), up(0.475, t + (0.186 - uEp)*0.70711), wear)*arm*suit); vec3 neo = mix(cLeg, cLeg*0.42, wear);   /* néoprène sombre */
+      float bord = 0.0;
       if(uOpt.z > -5.0){ float ca = cos(uOpt.z), sa = sin(uOpt.z); vec2 uv = vec2(0.5 + (p.x*ca - p.z*1.35*sa)/0.235, (Y - 0.2)/0.215); vec4 b = texture2D(uBack, uv); vec2 m2 = step(vec2(0.02), uv)*step(uv, vec2(0.98)); top = mix(top, b.rgb/max(b.a, 0.01), b.a*m2.x*m2.y*step(0.0, p.z*ca + p.x*sa)); }
       /* bas : taille, bande sur le côté, genouillères */
-      float yw = mix(0.075 + 0.02*cos(th), -${TAIL.toFixed(3)} - 0.012*cos(atan(p.x, p.z)), wear), w1 = up(yw, Y); float yL = -Y; vec2 kq = vec2((ax - ${HIPX.toFixed(3)})/0.052, (yL - 0.43)/0.082); float kd = length(kq*kq), kn = (1.0 - up(1.0, kd))*step(p.z, 0.0);
-      float hemS = ${HEM.toFixed(3)} + 0.012*cos(atan(ax - ${HIPX.toFixed(3)}, p.z)), sht = wear*(1.0 - up(hemS - 0.001, yL)); vec3 neo = mix(cLeg, cLeg*0.42, wear);   /* neo : la combinaison sous le short */
+      float yw = 0.075 + 0.02*cos(th), w1 = max(up(yw, Y), 0.0); float yL = -Y; vec2 kq = vec2((ax - ${HIPX.toFixed(3)})/0.052, (yL - 0.43)/0.082); float kd = length(kq*kq), kn = (1.0 - up(1.0, kd))*step(p.z, 0.0);
       leg = mix(neo, neo*0.55, ln(ax - 0.16 + 0.07*yL, 0.009)*step(0.1, yL)*suit*(1.0 - wear)); leg = mix(leg, mix(vec3(0.022, 0.026, 0.034), neo*0.72, wear), kn*suit); leg = mix(leg, vec3(0.09), kn*suit*(1.0 - wear)*max(ln(yL - 0.405, 0.002), ln(yL - 0.455, 0.002)));
       leg = mix(leg, neo*1.8, wear*(ln(yL - 0.60 - 0.25*p.z, 0.0012) + ln(yL - 0.815, 0.0012))*0.6);
-      { vec3 st = cLeg; vec2 sd = vec2(ax - ${HIPX.toFixed(3)}, p.z); float an = sd.y/max(length(sd), 0.01), ext = step(0.0, sd.x)*up(0.02, yL); st = mix(st, cAcc, bx(-0.20, 0.20, an)*ext); st = mix(st, cLeg*0.6, max(ln(yL - hemS + 0.022, 0.0011), ln(abs(an) - 0.24, 0.012)*ext)*0.8); st *= 0.5 + 0.5*smoothstep(0.0, 0.05, ax + max(0.0, 0.10 - yL)); leg = mix(leg, st, sht); leg *= 1.0 - 0.55*wear*bx(hemS - 0.001, hemS + 0.028, yL); }
-      col = mix(leg, top, max(w1, arm)); col = mix(col, vec3(0.03), ln(Y - yw, 0.004)*(1.0 - arm)*(0.8 - 0.3*wear)); col *= 1.0 - 0.45*wear*bx(yw - 0.035, yw, Y)*(1.0 - arm);
-      ro = mix(0.78, 0.6, max(w1, arm)*suit); ro = mix(ro, 0.42, kn*suit); rim = 0.16 + 0.1*suit; if(wear > 0.5){ ro = mix(mix(0.62, 0.92, sht), 0.80, max(w1, arm)); ro = mix(ro, 0.62, wst*arm); rim = 0.13; col *= 0.97 + 0.06*hs1(floor(p.xy*900.0 + p.z*700.0))*(1.0 - smoothstep(0.0006, 0.0016, fwidth(p.y))); }
+      if(wear > 0.5){ vec2 sd = vec2(ax - ${HIPX.toFixed(3)}, p.z); float an = sd.y/max(length(sd), 0.01), ext = step(0.0, sd.x); vec3 cote = neo; float pn = mix(up(1.25, abs(th))*(1.0 - up(1.85, abs(th))), (1.0 - up(0.42, abs(an)))*ext, up(0.0, yL))*(1.0 - inA); vec3 base = mix(cTop, cTop*0.60, kn); base = mix(base, cote, pn); leg = base; top = mix(top, cote, pn*(1.0 - arm)*(1.0 - up(0.40, Y)));  }
+      col = mix(leg, top, max(w1, arm)); col = mix(col, vec3(0.03), ln(Y - yw, 0.004)*(1.0 - arm)*0.8*(1.0 - wear));
+      ro = mix(0.78, 0.6, max(w1, arm)*suit); ro = mix(ro, 0.42, kn*suit); rim = 0.16 + 0.1*suit; if(wear > 0.5){ ro = 0.66; rim = 0.13; col *= 0.97 + 0.06*hs1(floor(p.xy*900.0 + p.z*700.0))*(1.0 - smoothstep(0.0006, 0.0016, fwidth(p.y))); }
       /* peau nue au-delà des manches et des jambes, au-dessus du col */
       float bare = max(max(up(uCut.x, t)*arm, up(uCut.y, yL)*(1.0 - arm)), up(0.545 + 0.06*step(1.5, uOpt.x) + 0.12*p.z, Y)*step(ax, 0.12)); col = mix(col, sk, bare); ro = mix(ro, 0.62, bare); rim = mix(rim, 0.1, bare); }
-    else if(vZ < 1.5){ col = sk*mix(vec3(1.0), vec3(1.05, 0.9, 0.86), smoothstep(-0.09, -0.13, p.y)); ro = 0.6; rim = 0.1; if(uOpt.x > 0.5 && p.x < 0.0){ col = mix(col, vec3(0.05), bx(0.006, 0.03, p.y)); ro = mix(ro, 0.3, bx(0.006, 0.03, p.y)); } }
+    else if(vZ < 1.5){ col = sk*mix(vec3(1.0), vec3(1.05, 0.9, 0.86), smoothstep(-0.09, -0.13, p.y)); ro = 0.6; rim = 0.1; if(uOpt.x > 1.5){ float mc = up(0.001, p.y); col = mix(col, mix(cAcc, cTop, up(uEp < 0.18 ? 0.0479 : 0.0425, p.y)), mc); ro = mix(ro, 0.66, mc); } else if(uOpt.x > 0.5 && p.x < 0.0){ col = mix(col, vec3(0.05), bx(0.006, 0.03, p.y)); ro = mix(ro, 0.3, bx(0.006, 0.03, p.y)); } }
     else if(vZ < 2.5){ if(uCut.z > 0.5){ col = sk; ro = 0.65; } else { col = cShoe; float sole = 1.0 - up(-0.0575, p.y); col = mix(col, cShoe*0.6, max(ln(p.z + 0.085 + 0.6*(p.y + 0.05), 0.0012), ln(p.y + 0.040 - 0.10*(p.z + 0.03), 0.0012))*0.8); col = mix(col, cAcc, bx(-0.070, -0.052, p.z + 0.5*p.y)*up(-0.045, p.y)*min(uOpt.x, 1.0)); col = mix(col, vec3(0.045), sole); ro = mix(0.72, 0.9, sole); } rim = 0.1; }
     else if(vZ < 3.5){ float cheek = exp(-dot(vec2(ax - 0.045, p.y + 0.018), vec2(ax - 0.045, p.y + 0.018))*2200.0); col = sk + vec3(0.060, 0.006, 0.002)*cheek*(0.4 + sk.r); ro = 0.56; rim = 0.12;
       float jaw = -0.036 + 0.030*smoothstep(0.030, 0.066, ax) + 0.010*exp(-ax*ax/0.0004), beard = smoothstep(jaw + 0.004, jaw - 0.006, p.y)*smoothstep(-0.125, -0.10, p.y)*(1.0 - smoothstep(0.0, 0.02, p.z)); col = mix(col, mix(cHair*0.50, cHair, step(0.8, uCut.w)) + sk*0.12, beard*uCut.w*(0.70 + 0.45*hs1(floor(vec2(atan(p.x, -p.z)*90.0, p.y*1000.0)))));
@@ -322,7 +319,7 @@ const SKIN_FN = `
     else if(vZ < 7.5){ col = vec3(0.04); ro = 0.7; } else tete(sk, col, ro, me, rim); }`;
 const reglages = o => { const c = v => { const k = new THREE.Color(v); return {value: new THREE.Vector3(k.r, k.g, k.b)}; };   // couleurs converties en linéaire
   return {cTop: c(o.top), cLeg: c(o.leg), cAcc: c(o.acc || '#14a3c2'), cSkin: c(o.skin || '#d99a72'), cShoe: c(o.shoe || '#e3e6e9'), cHat: c(o.hat || '#f1f3f5'), cHair: c(o.hair || '#3a2a1f'), cEye: c(o.eye || '#6b4a2a'),
-    uCut: {value: new THREE.Vector4(o.sleeve === undefined ? 9 : o.sleeve, o.short === undefined ? 9 : o.short, o.barefoot ? 1 : 0, o.beard || 0)}, uOpt: {value: new THREE.Vector4(o.suit === false ? 0 : o.helmet && o.shorts !== false ? 2 : 1, o.loose || 0, o.back === undefined ? -9 : o.back, o.band === false ? 0 : 1)}, uBack: {value: o.backTex || null}, uGold: {value: 0},
+    uCut: {value: new THREE.Vector4(o.sleeve === undefined ? 9 : o.sleeve, o.short === undefined ? 9 : o.short, o.barefoot ? 1 : 0, o.beard || 0)}, uOpt: {value: new THREE.Vector4(o.suit === false ? 0 : o.helmet && o.shorts !== false ? 2 : 1, o.loose || 0, o.back === undefined ? -9 : o.back, o.band === false ? 0 : 1)}, uBack: {value: o.backTex || null}, uGold: {value: 0}, uEp: {value: o.look && o.look.sh || SHX},
     /* visage : crème solaire (0 rien, 1 nez, 2 joues blanc, 3 joues en couleur), taches de rousseur, joues moins roses, pointes de cheveux teintes ; place des narines */
     uFig: {value: new THREE.Vector4(...(o.fig || [1, 1, 0, 0]))}, uNar: {value: new THREE.Vector4(...(o.nar || [0.0100, -0.0390, -0.1020, 1]))}, cTip: c(o.tip || '#000000')}; };   // uGold : lumière du couchant (pages du site), 0 dans le jeu
 export function skinMat(o){ const m = new THREE.MeshStandardMaterial({color: '#ffffff', roughness: 0.7}), U = m.userData.U = reglages(o);

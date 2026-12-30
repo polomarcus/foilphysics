@@ -192,7 +192,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   @keyframes mup{from{transform:scale(1.6);} to{transform:none;}} @keyframes mup2{from{transform:scale(1.6);} to{transform:none;}}
   .ntime{font-size:2rem; font-weight:900; font-style:italic; color:#fff; text-shadow:0 0 10px #22d3ee, 0 2px 0 #0b1222; font-variant-numeric:tabular-nums;} .ntime.low{color:#fca5a5; animation:npulse .5s infinite alternate;}
   .nfs-wave{background:rgba(11,18,34,.8); border-radius:14px; padding:8px 10px 6px; width:250px;} .nw-row{display:flex; gap:8px; align-items:stretch;}
-  .nw-svg{flex:1; height:70px;} .w-line{fill:none; stroke:#7dd3fc; stroke-width:3;} #wdot{fill:#22c55e; stroke:#fff; stroke-width:2; transition:fill .2s;}
+  .nw-svg{flex:1; height:70px;} .w-line{fill:none; stroke:#7dd3fc; stroke-width:3;}
   .wlab{display:block; text-align:center; font-weight:900; font-size:.78rem; min-height:1.2em; color:#e2e8f0;}
   .mast{position:relative; width:26px; border-radius:6px; background:linear-gradient(#1e3a5f, #0b1222);} .m-red{position:absolute; left:0; right:0; bottom:0; height:28%; background:rgba(239,68,68,.55); border-radius:0 0 6px 6px;}
   .m-pole{position:absolute; left:11px; width:4px; top:6px; bottom:4px; background:#94a3b8; border-radius:2px;} .m-board{position:absolute; left:2px; right:2px; bottom:0; height:100%; will-change:transform; transition:transform .1s;} .m-board::before{content:''; position:absolute; left:0; right:0; bottom:0; height:6px; border-radius:3px; background:#ff7a45; box-shadow:0 0 6px #ff7a45;}
@@ -696,13 +696,20 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .st .lab i, .st .lab span{font-style:normal;} .loupe{border-color:#fff; outline:0;} .loupe:hover, .loupe:focus-visible{border-color:var(--orange);} .loupe span{background:rgba(7,20,48,.8);}
   .lbside{background:rgba(7,20,48,.72); border:1px solid var(--fil); box-shadow:none; color:#fff;} .lbside .lbst, .lbs3 li.first{color:#ffc3a6;} .lbside .lbsee, .elb .esee{border-color:rgba(255,255,255,.4); color:#fff;} .lbside .lbsee:hover, .elb .esee:hover{background:rgba(255,255,255,.16);}
   .lbtabs button{border-color:var(--fil); background:rgba(255,255,255,.08); color:#fff;} .lbtabs button.on{background:#fff; border-color:#fff; color:#0a1638;} .lbplay{background:var(--orange); color:#0a1638;} .lbw{box-shadow:0 18px 60px rgba(3,18,63,.5);} #tabs button.lbglow{box-shadow:none;} .elb input{border-color:#c5cde0;}
+/* 🌊 aide de vague : la vague pleine d'eau, le petit rider, la pente utile en vert, deux lignes de texte toujours à la même hauteur */
+.nfs-wave{position:relative;} .nw-svg{height:86px; border-radius:9px; overflow:hidden;} .w-line{stroke:#bfe6ff; stroke-width:2.5;} #wbon{fill:none; stroke:#4ade80; stroke-width:6; stroke-linecap:round; stroke-linejoin:round;}
+#wtoi .c{fill:none; stroke:#fff; stroke-linecap:round; stroke-linejoin:round;} #wtoi .m{fill:none; stroke:#0a1638; stroke-linecap:round;}
+.wlab b{display:block; font:900 1.06em/1.15 'Anybody', 'Instrument Sans', sans-serif; font-stretch:85%; letter-spacing:.01em; min-height:1.15em; color:#fff;} .wlab span{display:block; font-weight:700; font-size:.84em; line-height:1.25; min-height:1.25em; white-space:nowrap; color:#dbe7ff;} .wlab{margin-top:5px; white-space:nowrap;} .wlab.up b{color:#4ade80;} .wlab.dn b{color:#ff8f8f;}
+#wset{display:none; position:absolute; left:16px; top:13px; font:900 .74rem/1 'Anybody', 'Instrument Sans', sans-serif; font-stretch:85%; color:#0a1638; background:#ff7a45; border-radius:6px; padding:4px 7px;} #wset.on{display:block;}
+.mast{overflow:hidden; background:linear-gradient(#2a4a78, #16305c);} .m-red{height:24%; background:linear-gradient(#58b7f0, #1c6fb8); border-radius:0;} .m-pole{background:rgba(255,255,255,.5);} .m-board::before{box-shadow:none;}
+body.touch .nfs .wlab{font-size:1.6rem !important; line-height:1.15; min-height:0;} body.touch #wset{font-size:1.25rem;}
 </style>
 <script>/* ?debug=1 (crochets __dock* des tests et des vidéos) : seulement en local (localhost, 127.0.0.1, [::1], *.localhost, *.test), jamais sur le vrai site */
 var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /\.(localhost|test)$/.test(location.hostname));</script>
 <script type="importmap">{"imports":{"three":"./assets/three/three.module.min.js","three/addons/":"./assets/three/jsm/"}}</script>
 <!-- ⚡ modules demandés tout de suite et en parallèle ; mêmes adresses (?v= compris) que les imports, vérifié par _tests/static_checks.mjs -->
 <link rel="modulepreload" href="assets/three/three.module.min.js">
-<link rel="modulepreload" href="dock-corps.js?v=20261230v">
+<link rel="modulepreload" href="dock-corps.js?v=20261230w">
 <link rel="modulepreload" href="dock-egg.js?v=20261230r">
 <link rel="modulepreload" href="dock-foil.js?v=20261230d">
 <link rel="modulepreload" href="assets/three/jsm/controls/OrbitControls.js">
@@ -763,9 +770,9 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <div class="pcue" id="pcue">💪 PUMP !</div>
 <div class="nfs hide" id="nfs"><div class="ntime" id="ntime">2:00</div>
   <div class="nfs-wave prhy" id="prhy" style="display:none"><small class="wlab" id="prl">🫀 PUMP</small><div class="prbar"><i id="prz"></i><b id="prc"></b></div></div>
-  <div class="nfs-wave" id="nfswave"><div class="nw-row"><svg viewBox="0 0 200 70" class="nw-svg" aria-hidden="true"><path id="wprof" class="w-line"/><path id="warr" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle id="wdot" r="8" cx="100" cy="35"/></svg>
+  <div class="nfs-wave" id="nfswave"><div class="nw-row"><svg viewBox="0 0 200 88" class="nw-svg" aria-hidden="true"><defs><linearGradient id="weg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fa3e8"/><stop offset="1" stop-color="#0f3f86"/></linearGradient></defs><path id="weau" fill="url(#weg)"/><path id="wprof" class="w-line"/><path id="wbon"/><g id="wtoi"><path class="m" stroke-width="2.4" d="M0 -11V8"/><path class="m" stroke-width="3.2" d="M-11 8.5H6"/><path stroke="#ff7a45" stroke-width="4.4" stroke-linecap="round" d="M-13 -12.6H11"/><path class="c" stroke-width="3.7" d="M2 -25L-5 -21L-7 -15.5M2 -25L8 -20.5L6.5 -15.5"/><path class="c" stroke-width="6" d="M-2 -33L1.6 -26"/><path class="c" stroke-width="2.8" d="M-2 -33.5L-8 -28.5"/><circle cx="-4" cy="-40" r="4.1" fill="#fff"/><path id="warr" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
     <div class="mast" aria-hidden="true"><i class="m-red"></i><i class="m-top"></i><i class="m-pole"></i><i class="m-board" id="mboard"></i></div></div>
-    <small id="wlab" class="wlab"></small></div>
+    <small id="wlab" class="wlab"><b id="wl1"></b><span id="wl2"></span></small><i id="wset"></i></div>
   <div class="nfs-score"><small id="nsl">SCORE</small><b id="nscore">0</b><i id="nmult">x1</i></div>
   <div class="nfs-gauge"><svg viewBox="0 0 200 120" aria-hidden="true"><path d="M20 110 A80 80 0 0 1 180 110" class="g-bg"/><path id="gstall" d="" class="g-stall"/><path id="garc" d="" class="g-arc"/></svg>
     <b id="nspd">0</b><small>km/h</small><span class="trend" id="ntrend"></span></div></div>
@@ -824,7 +831,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   var last = 0; document.addEventListener('touchend', function(e){ var n = Date.now(); if(n - last < 300 && !(e.target.closest && e.target.closest('button, a, input, select, [role=button]'))) e.preventDefault(); last = n; }, {passive: false});
   document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, {passive: false}); })();
 </script>
-<script src="dock-i18n.js?v=20261230v"></script>
+<script src="dock-i18n.js?v=20261230w"></script>
 <script src="ailes.js?v=20261230d"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -832,7 +839,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-import {attachSkin, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, etapes, forme, pret} from './dock-corps.js?v=20261230v';
+import {attachSkin, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, etapes, forme, pret} from './dock-corps.js?v=20261230w';
 import {makeEgg} from './dock-egg.js?v=20261230r';
 import {makeGear, makeLoupe} from './dock-foil.js?v=20261230d';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -2039,7 +2046,7 @@ function crashFrame(now){ const c = test.crashA, dt = Math.max(0, Math.min(VID ?
 const SWIM_T = 3600;
 // pendant la nage le HUD de vol se tait : plus de « PUMP ! », manette grisée, plus de bandeaux ni de libellé de houle (restauré au départ suivant, beginTakeoff)
 function swimHud(on){ if(on && test && test.swH === test.swim) return; if(test) test.swH = on ? test.swim : null; $('pad').classList.toggle('idle', on); if(!on) return; ['tp', 'td', 'tl', 'tr'].forEach(id => $(id).classList.remove('need', 'on')); ['pcue', 'slow', 'good', 'foot', 'shore'].forEach(id => $(id).classList.remove('on'));
-  $('wlab').textContent = ''; $('ntrend').textContent = ''; $('vig').style.opacity = 0; $('nspd').textContent = '0'; $('garc').setAttribute('d', arcPath(0, 0.005)); }
+  $('wl1').textContent = $('wl2').textContent = ''; AIDE.k = ''; $('wset').textContent = T.aide.set; $('ntrend').textContent = ''; $('vig').style.opacity = 0; $('nspd').textContent = '0'; $('garc').setAttribute('d', arcPath(0, 0.005)); }
 function swimFrame(now){
   const dt = Math.max(0, Math.min(VID ? 0.2 : 0.05, (now - test.last)/1000)), t = clock.elapsedTime; test.last = Math.max(test.last, now); const S = test.swim;
   if(S.t0 === undefined){ S.t0 = now; S.r0 = foil.rotation.z; S.p0 = foil.rotation.x; S.th = 0; S.sp = 0; S.hx = S.x; S.hz = S.z; S.hh = S.h; }
@@ -2420,12 +2427,12 @@ function objStart(){ if(VID && !VID.obj){ test.objList = null; return; } test.ob
 const gc = (p, t) => { try{ if(!VID && window.gcEv) window.gcEv(p, t); }catch(e){} };
 /* objectif fait : affiché 10 s, puis il s'efface (retour Paul) ; la liste complète reste derrière la pastille 🎯 */
 const OF_V = new THREE.Vector3(), OF_R = new THREE.Vector3();
-let ofX = 0, ofY = 0, ofOn = false, ofRun = false, ofN = 0, ofW = 0, ofH = 0, scrW = innerWidth, scrH = innerHeight; addEventListener('resize', () => { scrW = innerWidth; scrH = innerHeight; ofN = -1; });
+const OF_C = new THREE.Vector3(); let ofP = {width: 0}, ofX = 0, ofY = 0, ofOn = false, ofRun = false, ofN = 0, ofW = 0, ofH = 0, scrW = innerWidth, scrH = innerHeight; addEventListener('resize', () => { scrW = innerWidth; scrH = innerHeight; ofN = -1; });
 /* perf : une seule boucle à la fois, et la taille du bloc n'est relue que si une ligne arrive ou part (la lire à chaque image fait recalculer toute la page) */
 function ofFollow(){ const F = $('ofeed'); if(VID || !test || test.done || !F.firstChild){ F.classList.remove('near'); F.style.transform = ''; ofOn = ofRun = false; ofN = 0; return; }
   requestAnimationFrame(ofFollow);
-  if(rider.visible){ (RID.torso || rider).getWorldPosition(OF_V); if(!RID.torso) OF_V.y += 1.35; OF_R.setFromMatrixColumn(cam.matrixWorld, 0); OF_V.addScaledVector(OF_R, 0.55).project(cam);
-    if(ofN !== F.childElementCount){ ofN = F.childElementCount; ofW = F.offsetWidth; ofH = F.offsetHeight; } const w = ofW, h = ofH, x = Math.max(8, Math.min(scrW - w - 8, (OF_V.x + 1)/2*scrW)), y = Math.max(scrH*0.2, Math.min(scrH*0.62, (1 - OF_V.y)/2*scrH - h/2)); if(ofOn){ ofX += (x - ofX)*0.18; ofY += (y - ofY)*0.18; } else { ofX = x; ofY = y; } }
+  if(rider.visible){ (RID.torso || rider).getWorldPosition(OF_V); if(!RID.torso) OF_V.y += 1.35; OF_C.copy(OF_V).project(cam); OF_R.setFromMatrixColumn(cam.matrixWorld, 0); OF_V.addScaledVector(OF_R, 0.55).project(cam);
+    if(ofN !== F.childElementCount){ ofN = F.childElementCount; ofW = F.offsetWidth; ofH = F.offsetHeight; ofP = $('nfswave').getBoundingClientRect(); } const w = ofW, h = ofH; let x = Math.max(8, Math.min(scrW - w - 8, (OF_V.x + 1)/2*scrW)), y = Math.max(scrH*0.2, Math.min(scrH*0.62, (1 - OF_V.y)/2*scrH - h/2)); if(ofP.width && x + w > ofP.left - 8 && y + h > ofP.top - 8 && y < ofP.bottom + 8) x = Math.max(8, (OF_C.x + 1)*scrW - x - w); if(ofOn){ ofX += (x - ofX)*0.18; ofY += (y - ofY)*0.18; } else { ofX = x; ofY = y; } }
   else if(!ofOn){ ofX = scrW*0.56; ofY = scrH*0.35; }
   ofOn = true; if(!F.classList.contains('near')) F.classList.add('near'); F.style.transform = 'translate(' + ofX.toFixed(1) + 'px,' + ofY.toFixed(1) + 'px)'; }
 const objFeed = txt => { if(!VID && !ofRun){ ofRun = true; requestAnimationFrame(ofFollow); } const d = document.createElement('div'); d.textContent = txt; $('ofeed').prepend(d); if(!VID) setTimeout(() => { d.classList.add('gone'); setTimeout(() => d.remove(), 500); }, 3500); };
@@ -3093,7 +3100,7 @@ setInterval(lbSide, 1000); setInterval(lbChip, 1500);
   addEventListener('pointerdown', e => { if(!w.contains(e.target)) set(false); }); addEventListener('keydown', e => { if(e.key === 'Escape' && !m.classList.contains('hide')){ set(false); b.focus(); } }); } document.addEventListener('visibilitychange', lbSide); addEventListener('resize', () => { LBS.key = ''; lbSide(); });
 addEventListener('keydown', e => { if(e.key === 'Escape' && !$('lbm').classList.contains('hide')) $('lbm').classList.add('hide'); });
 /* ?debug=1 : __dockLbDemo() remplit le classement du mock (tools/leaderboard/mock_server.py) avec des données fictives, pour la démo et la future vidéo explicative */
-if(DOCK_DBG){ window.__dockDEFI = () => DEFI; window.__dockDefiDay = d => { DEFI_DAY = d || ''; }; window.__dockBeat = () => beatHit(); window.__dockDefiStart = log => defiStart(log); window.__dockDefiSync = now => { if(!test || !test.lb) return; const tk = test.lb.tk; lbArm(test); test.lb.tk = tk; test.lb.pumps = test.pumps || 0; if(test.rp0) test.rp = {log: test.rp0, i: {p: 0, s: 0, f: 0}}; test.fN = undefined; test.last = now; test.t0 = now; test.objT0 = now; test.manual = true; test.fOff = DEFI_G0 - now; shiftT(test.fOff); test.fN = DEFI_G0 - 1000/60; test.fT = 1000; clock.elapsedTime = 1000; }; window.__dockDefiExit = () => { if(test) endTest(true); defiExit(); }; window.__dockDefiOf = defiOf; window.__dockLbEnd = lbEnd;
+if(DOCK_DBG){ window.__objFeed = t => objFeed(t); window.__dockDEFI = () => DEFI; window.__dockDefiDay = d => { DEFI_DAY = d || ''; }; window.__dockBeat = () => beatHit(); window.__dockDefiStart = log => defiStart(log); window.__dockDefiSync = now => { if(!test || !test.lb) return; const tk = test.lb.tk; lbArm(test); test.lb.tk = tk; test.lb.pumps = test.pumps || 0; if(test.rp0) test.rp = {log: test.rp0, i: {p: 0, s: 0, f: 0}}; test.fN = undefined; test.last = now; test.t0 = now; test.objT0 = now; test.manual = true; test.fOff = DEFI_G0 - now; shiftT(test.fOff); test.fN = DEFI_G0 - 1000/60; test.fT = 1000; clock.elapsedTime = 1000; }; window.__dockDefiExit = () => { if(test) endTest(true); defiExit(); }; window.__dockDefiOf = defiOf; window.__dockLbEnd = lbEnd;
   window.__dockLbDemo = async () => { const r = await lbFetch('/demo', {method: 'POST'}); if(!$('lbm').classList.contains('hide')) lbList(); return r; }; }
 if(DOCK_DBG){ window.__dockKeys = keys; window.__dockST = ST; window.__dockFX = FX; window.__dockCREST = CREST; window.__dockEXIT = EXIT; window.__dockGoW = full => { for(let i = 0; i < BR.length; i++){ const w = sortW(BR[i]), j = w.findIndex(q => BR[i].n + ' ' + q[0] === full); if(j >= 0){ bi = i; showAll = true; wi = listW(BR[i]).findIndex(q => q[0] === w[j][0]); render(true, true); return true; } } return false; }; }
 if(DOCK_DBG) { window.__dockSRC = () => ({pad: srcPad.position, lost: srcLost.position, boost: srcBoost, SRC}); window.__gl = gl; window.__scene = scene; window.__cam = cam; window.__dockTest = () => test; window.__RID = RID; window.__dockH_ = {RID, SWM, RUN, SRF, PAD, FSH}; window.__WINDS = WINDS; window.__surf = () => surferHit(performance.now(), 2, 9); window.__scold = profScold; window.__tod = applyTod; window.__THREE = THREE; window.__IRR = IRR; window.__toast = toast; window.__dolph = dolphins; window.__ENV = ENV; window.__seaU = seaU; window.__pump = () => pump(); window.__FISH = FISH; window.__dockStep = (n, ms) => { const n0 = test.last || performance.now(); for(let k = 1; k <= n; k++){ testFrame(n0 + k*(ms || 33)); missionTick(clock.elapsedTime + k*(ms || 33)/1000, (ms || 33)/1000, n0 + k*(ms || 33)); } gl.render(scene, cam); }; window.__dockFly = (x, z, h) => { const now = pnow(); test.takeoff = null; test.pumpUp = null; runner.visible = false; rider.visible = true; $('beat').classList.add('hide'); test.x = x; test.z = z; test.h = h; test.v = test.vl*1.5; test.manual = true; test.mt0 = now - 10000; test.last = now; test.sta = 100; }; window.__dockSW = SW; window.__dockShare = () => { const d = shareData(); return d ? shareCanvas(d) : null; }; window.__dockSET = SET; window.__dockSWG = SWG; window.__dockCam = (x, y, z, tx, ty, tz) => { cam.position.set(x, y, z); cam.lookAt(tx, ty, tz); }; window.__dockFoil = () => foil; window.__dockTod = applyTod; window.__runPose = runnerPose; window.__dockTime = t => { clock.elapsedTime = t; missionTick(t, 0.033, performance.now()); }; window.__dockHold = b => { DBG_HOLD = !!b; }; window.__dockInfo = () => { let meshes = 0, vis = 0; scene.traverse(o => { if(o.isMesh || o.isLine || o.isPoints){ meshes++; let v = true; for(let q = o; q; q = q.parent) if(!q.visible){ v = false; break; } if(v) vis++; } }); return {calls: gl.info.render.calls, tris: gl.info.render.triangles, meshes, visibles: vis, geoms: gl.info.memory.geometries}; }; window.__dockTURN = TURN; window.__dockH = h => { if(h !== undefined) seaU.H.value = h; return seaU.H.value; }; window.__dockK = (k, b) => { SW.K = k; if(b !== undefined) SW.back = b; }; window.__dockFrame = (now, t) => { if(t !== undefined) clock.elapsedTime = t; stepTest(now); }; }   // tests locaux : placer le rider
@@ -3152,6 +3159,28 @@ const DEFI_G0 = 1e6;
 /* pause (téléphone à tourner, onglet figé) : tous les chronos de la partie glissent d'autant, le temps de jeu reste continu */
 function shiftT(d){ ['mt0', 't0', 'beat0', 'fN', 'last', 'lastPump', 'exitT', 'bEnd', 'lastPop', 'popT', 'emptyPop'].forEach(k => { if(typeof test[k] === 'number' && test[k]) test[k] += d; });
   if(test.takeoff) test.takeoff.t0 += d; if(test.slalom && test.slalom.t0) test.slalom.t0 += d; if(test.lb && test.lb.t0) test.lb.t0 += d; }
+/* 🌊 aide de vague (retour Paul : « améliorer cette aide ») : la vague de profil, toi dessus, dans le sens où tu vas.
+   Partie verte = la pente qui t'aide selon ton cap (devant la crête vers la plage, derrière quand tu repars au large). Flèche = force réelle de la houle (test.swS) : verte devant toi, rouge contre toi.
+   Texte : ce que la vague te fait, puis quoi faire. La vague s'inverse : le texte suit en 0,2 s ; simple changement d'endroit ou passage à vide : il attend un peu, pour qu'on ait le temps de lire */
+const AIDE = {k: '', kv: 0, kt: 0, d: 1, a: 0};
+function aideTick(t, dt, ride, along, h30){
+  const sw = test.manual && !test.flat && !test.pumpUp ? test.swS || 0 : 0, vu = test.manual && !test.flat && !test.pumpUp;
+  if(along > 0.15) AIDE.d = 1; else if(along < -0.15) AIDE.d = -1;
+  const ph = wavePh(test.x, test.z, t), av = Math.cos(ph) > 0, bas = Math.sin(ph) < -0.6;   // av : devant la crête · bas : dans le creux (la même vague que le dessin : le texte et l'image disent la même chose)
+  const v = sw > 0.2 ? 1 : sw < -0.2 ? -1 : 0, k = !vu ? '' : v > 0 ? (av === AIDE.d > 0 ? av ? 'face' : 'back' : 'lift') : v < 0 ? (bas && AIDE.d > 0 ? 'trough' : av === AIDE.d > 0 ? 'slow' : av ? 'climb' : 'behind') : 'aim';
+  if(k === AIDE.k) AIDE.kt = 0; else { AIDE.kt += dt; if(!k || !AIDE.k || AIDE.kt > (v*AIDE.kv < 0 ? 0.18 : v ? 0.5 : 0.8)){ AIDE.k = k; AIDE.kv = v; AIDE.kt = 0; } }
+  if(!h30) return;
+  const kv = AIDE.k ? AIDE.kv : 0, A = T.aide; tx($('wl1'), !AIDE.k ? '' : kv > 0 ? A.up : kv < 0 ? A.dn : A.ok); tx($('wl2'), AIDE.k ? A[AIDE.k] : ''); at($('wlab'), 'class', 'wlab' + (kv > 0 ? ' up' : kv < 0 ? ' dn' : '')); at($('wset'), 'class', test.setIn && vu ? 'on' : '');
+  /* profil : 200 unités = 20 m, la houle avance vers la gauche (la plage), le large est à droite */
+  const kx = WAVE.k/10, H = dx => Math.min(14, 11*gEnv(test.x - WAVE.dx*dx, test.z - WAVE.dz*dx, t)), Y = x => 59 - H((x - 100)/10)*Math.sin(ph + kx*(x - 100)), n = v => v.toFixed(1);
+  let d = ''; for(let x = -40; x <= 240; x += 10) d += (x > -40 ? ' L' : 'M') + x + ' ' + n(Y(x)); at($('wprof'), 'd', d); at($('weau'), 'd', d + ' L240 90 L-40 90 Z');
+  const a0 = AIDE.d > 0 ? -0.95 : Math.PI - 1.15, a1 = AIDE.d > 0 ? 1.15 : Math.PI + 0.95, X = a => 100 + (a - ph)/kx; let g = '';   // bornes exactes de la pente utile : elle glisse avec la vague, sans à-coups
+  for(let i = Math.ceil((ph - 140*kx - a1)/(2*Math.PI)); i <= Math.floor((ph + 140*kx - a0)/(2*Math.PI)); i++){ const x0 = Math.max(-40, X(a0 + 2*Math.PI*i)), x1 = Math.min(240, X(a1 + 2*Math.PI*i)); if(x1 - x0 < 3) continue; for(let j = 0; j <= 8; j++){ const x = x0 + (x1 - x0)*j/8; g += (j ? ' L' : ' M') + n(x) + ' ' + n(Y(x)); } }
+  at($('wbon'), 'd', g); cs($('wbon'), 'opacity', H(0) < 5 ? '0.35' : '1');
+  const s = (Y(104) - Y(96))/8; AIDE.a += (Math.max(-22, Math.min(22, Math.atan(s)*57.3)) - AIDE.a)*0.35;
+  at($('wtoi'), 'transform', `translate(100 ${n(Y(100))}) rotate(${n(AIDE.a)}) scale(${AIDE.d} 1) translate(0 ${n(7 - 7*Math.min(1, ride))})`);
+  const L = kv && sw*kv > 0.1 ? 13 + 30*Math.min(1, Math.abs(sw)/1.6) : 0, x1 = n(-17 - L); at($('warr'), 'd', !L ? '' : kv > 0 ? `M-17 -12 H${x1} m8 -7 l-8 7 l8 7` : `M${x1} -12 H-17 m-8 -7 l8 7 l-8 7`); cs($('warr'), 'stroke', kv > 0 ? '#4ade80' : '#ff5d5d');
+}
 function testFrame(now){
   if(test.lb) lbRec(now);
   { const fd = Math.max(0, Math.min(0.05, (now - (test.fxT || now))/1000)); test.fxT = now; fxStep(fd, clock.elapsedTime); objFx(clock.elapsedTime);
@@ -3316,18 +3345,8 @@ function testFrame(now){
   /* h10 : une fois tous les 90 ms (chiffres, illisibles plus vite) ; h30 : une image sur deux à 60 images par seconde (profil de vague) */
   const h10 = !(now - test.h10 < 90 && now >= test.h10), h30 = !(now - test.h30 < 30 && now >= test.h30); if(h10) test.h10 = now; if(h30) test.h30 = now;
   if(h10){ tx($('nscore'), Math.round(test.score).toLocaleString(LANG)); tx($('nmult'), '×' + mult().toFixed(1).replace('.', LANG === 'en' ? '.' : ',')); }
-  // 🌊 mini profil de la houle (dans le sens de la houle, qui avance vers la gauche) : où tu es = pente (tu accélères), crête, creux (tu ralentis)
-  { const ph = wavePh(test.x, test.z, t), pts = []; if(h30) for(let i = 0; i <= 40; i++){ const dx = (i - 20)*0.5, y = 35 - Math.min(31, 22*gEnv(test.x - WAVE.dx*dx, test.z - WAVE.dz*dx, t))*Math.sin(ph + WAVE.k*dx); pts.push((i*5) + ' ' + y.toFixed(1)); }
-    if(h30) $('wprof').setAttribute('d', 'M' + pts.join(' L')); const hy = 35 - Math.min(31, 22*gEnv(test.x, test.z, t))*Math.sin(ph); if(h30) at($('wdot'), 'cy', hy.toFixed(1));
-    // ➡️ flèche = force de la HOULE seule (test.swS, pas l'accélération totale : sinon la traînée la faisait virer au rouge en pleine pente alors que le texte dit « tu accélères ») · flèche de force sur le profil (retour Paul : pente plus parlante) : verte vers l'avant le long de la pente quand la houle pousse, rouge vers l'arrière quand elle freine, longueur = force
-    if(h30){ const ac = test.manual && !test.flat ? (test.swS || 0) : 0, wa = $('warr'), mag = Math.min(1, Math.abs(ac)/1.2);
-      if(Math.abs(ac) < 0.15){ at(wa, 'd', ''); } else { const sl = -22*WAVE.k*Math.cos(ph)/10, sg = ac > 0 ? -1 : 1, n = Math.hypot(1, sl), ux = sg/n, uy = sg*sl/n, L = 14 + 40*mag;
-        const x0 = 100 + ux*10, y0 = hy + uy*10, x1 = x0 + ux*L, y1 = y0 + uy*L, hx = -ux*9, hyy = -uy*9;
-        wa.setAttribute('d', `M${x0.toFixed(1)} ${y0.toFixed(1)} L${x1.toFixed(1)} ${y1.toFixed(1)} M${(x1 + hx - uy*6).toFixed(1)} ${(y1 + hyy + ux*6).toFixed(1)} L${x1.toFixed(1)} ${y1.toFixed(1)} L${(x1 + hx + uy*6).toFixed(1)} ${(y1 + hyy - ux*6).toFixed(1)}`);
-        cs(wa, 'stroke', ac > 0 ? '#22c55e' : '#ef4444'); } }
-    const good = test.swellT > 0.2 || (!test.inTrough && !test.against && test.v > test.vs*1.15);
-    cs($('wdot'), 'fill', test.inTrough || test.against || test.onBack ? '#ef4444' : good ? '#22c55e' : '#fbbf24');
-    const wl = test.inTrough ? (T.trough || '🕳️') : test.backDown ? (T.backDown || '⬇️ derrière la crête : la pente t\'aide') : test.against ? (T.against || '↩️') : test.swellT > 0.2 ? (T.onFace || '🏄') : test.onBack ? (T.onBack || '⛰️ dos de la vague') : ''; tx($('wlab'), test.setIn && !test.inTrough && !test.against ? (T.setNow || '🌊🌊 SÉRIE !') + ' ' + wl : wl);
+  // 🌊 aide de vague : où tu es sur la houle, ce qu'elle te fait, quoi faire
+  { aideTick(t, dt, ride, fx*WAVE.dx + fz*WAVE.dz, h30);
     // 🦶 gros foil : le mât affiche aussi la montée vers la sortie d'eau (zone rouge hachurée en haut)
     cs($('mboard'), 'transform', 'translateY(' + -(test.ff ? 4 + 92*(0.7*ride*(1 - 0.6*dive) + 0.27*upP) : 4 + 84*ride).toFixed(1) + '%)'); $('mboard').classList.toggle('hot', upP > 0.55);
     const fc = test.ff && upP > 0.3 && !test.done, fe = $('foot'); if(fc && !test.footCue){ buzz(25); beep(988, 0.07); test.footB = 0; }
@@ -3603,7 +3622,7 @@ const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20
 if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); spotJour().then(duoLoad).then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 /* 🪨 choix du spot : un bouton 📍 au garage, deux cartes. Carnon s'ouvre dès qu'une partie a été terminée dans ce navigateur ; une partie d'avant compte si elle a laissé une trace (record, chrono, nom ou série du classement).
    Simple encouragement, pas une protection. Un lien d'invitation (?duo=…&spot=carnon) ouvre le spot à l'invité ; en local, ?spot=carnon suffit. */
-const SPOTS = {v: '20261230v', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
+const SPOTS = {v: '20261230w', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
 if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search) || SPOTS.test) SPOTS.jour = dayUTC();   /* invité : on reste au spot de l'invitation */
 const spotOpen = () => SPOTS.test || ['dock-carnon', 'dock-lb-pseudo', 'dock-lb-tok', 'dock-lb-streak'].some(lbGet) || Object.keys(BEST).length > 0 || Object.keys(BESTT).length > 0;
 const spotLoad = () => SPOTS.p || (SPOTS.p = import(new URL('dock-carnon.js?v=' + SPOTS.v, document.baseURI).href).then(M => SPOTS.mod = M.makeCarnon({scene, gl, cam, sea, shoreMesh, seaU, sky, sun, WTEX, sandTex, MAG, FISH, fisher, JELLY, TOD, applyTod, MOB, ENV, S0: SAND.z0.toFixed(1), KS: Math.tan(SAND.a).toFixed(5)})).catch(e => { SPOTS.p = null; throw e; }));
