@@ -1,6 +1,6 @@
 /* FABRIQUÉ par tools/rider3d.py à partir de dock.html : ne pas modifier à la main. Le rider du jeu, pour l'accueil et les pages. */
 import * as THREE from 'three';
-import {attachSkin, setLow} from './dock-corps.js?v=20261230za';
+import {attachSkin, setLow} from './dock-corps.js?v=20261230zb';
 function makeHuman(tenue){
   const g = new THREE.Group(), torso = new THREE.Group(), head = new THREE.Group(); g.add(torso, head);
   const limb = (L1, L2) => { const a = new THREE.Group(), b = new THREE.Group(), e = new THREE.Group(); g.add(a); a.add(b); b.position.y = -L1; b.add(e); e.position.y = -L2; return {a, b, e, L1, L2}; };
@@ -39,6 +39,7 @@ export function makeRider({mob = false} = {}){ setLow(mob); const RID = makeHuma
 let LIFT_S = 0;  /* extension du pump lissée : fait monter les bras façon dunk */
 let TURN_S = 0;  /* bascule d'un virage à l'autre, lissée : vitesse de changement de gîte, + vers les talons, − vers les orteils */
 let ARM_S = 0;   // balancier des bras lissé : +1 devant (mains jointes à la poitrine), −1 derrière le dos, 0 le long du corps
+const TOUR = 0.09;   // écart de la main arrière quand elle passe à côté de la cuisse (m)
 const FOOT_B = 0.09, FOOT_F = -0.46;   // z des pieds sur la planche : arrière juste derrière le mât (z = 0,05), avant vers le nez
 const HU = new THREE.Vector3(), HF = new THREE.Vector3(), HT = new THREE.Vector3();
 /* geste mesuré image par image : flexion à 20 % du cycle, corps étiré à 60 %, puis les genoux replient tout de suite pour préparer l'appui suivant. Bras : un pump sur deux devant, l'autre derrière, ils pendent pendant la flexion */
@@ -99,6 +100,8 @@ function riderPose(sq, pb, bk, press, t){ const p = RID.p, c = Math.max(-0.6, Ma
   const arm = (H, k, f, o, y) => { H.x += k*(shx + f*bx + o*sx - H.x); H.y += k*(shy + y - H.y); H.z += k*(shz + f*bz + o*sz - H.z); };
   arm(p.hL, ab, -0.30, -0.35, -0.46 + 0.05*lf); arm(p.hR, ab, -0.35, 0.35, -0.46 + 0.07*lf);   /* bras derrière : presque tendus, mains à hauteur de hanche */
   arm(p.hL, af, 0.43, -0.12, -0.31 + 0.09*lf); arm(p.hR, af, 0.41, 0.12, -0.31 + 0.09*lf);
+  /* retour de Paul : la main arrière coupait à travers la cuisse en passant de devant à derrière ; elle la contourne maintenant par l'extérieur */
+  { const k = TOUR*Math.sin(Math.PI*Math.min(1, af/0.55)); p.hR.x += k*sx; p.hR.z += k*sz; }
   /* virage : main = épaule + décalage (x vers les orteils, y vers le haut, z vers le tail). Talons : bras avant tendu à hauteur d'épaule, main arrière devant le ventre ; orteils : main avant basse vers l'eau, main arrière ouverte derrière */
   { const slx = shx - 0.186*sx, slz = shz - 0.186*sz, srx = shx + 0.186*sx, srz = shz + 0.186*sz, n = W/Math.max(1e-6, wh + wt + wT), h = wh*n, o = wt*n, T = wT*n, m = 1 - W;
     p.hL.set(m*p.hL.x + W*slx + 0.12*h + 0.24*o + 0.06*T, m*p.hL.y + W*shy - 0.05*h - 0.37*o - 0.20*T, m*p.hL.z + W*slz - 0.47*h - 0.20*o - 0.46*T);
