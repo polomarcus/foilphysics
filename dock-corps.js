@@ -396,7 +396,7 @@ export function dolphinMat(){ const m = new THREE.MeshStandardMaterial({color: '
 export function waterTex(size, aniso){ const N = size, D = new Uint8Array(N*N*4), SIN = new Float32Array(N); for(let i = 0; i < N; i++) SIN[i] = Math.sin(2*Math.PI*i/N);
   let sd = 77; const r = () => (sd = (sd*16807) % 2147483647)/2147483647, m = N - 1, sx = new Float32Array(N*N), sy = new Float32Array(N*N);
   /* clapot : 64 vaguelettes, directions groupées autour du vent (axe x de la texture), crêtes un peu pincées */
-  for(let w = 0; w < 64; w++){ const k = 2.5*Math.pow(22, Math.pow(r(), 1.15)), a = (r() + r() + r() - 1.5)*1.15, i = Math.round(k*Math.cos(a)), j = Math.round(k*Math.sin(a)); if(!i && !j) continue; const kk = Math.hypot(i, j), amp = Math.pow(kk, -0.42), ph = Math.floor(r()*N), ax = amp*i/kk, ay = amp*j/kk;
+  for(let w = 0; w < 64; w++){ const k = 2.5*Math.pow(N/11, Math.pow(r(), 0.85)), a = (r() + r() + r() - 1.5)*1.15, i = Math.round(k*Math.cos(a)), j = Math.round(k*Math.sin(a)); if(!i && !j) continue; const kk = Math.hypot(i, j), amp = Math.pow(kk, -0.16), ph = Math.floor(r()*N), ax = amp*i/kk, ay = amp*j/kk;
     for(let y = 0; y < N; y++){ let q = (j*y + ph) & m; const o = y*N; for(let x = 0; x < N; x++){ const v = SIN[q]; sx[o + x] += ax*v; sy[o + x] += ay*v; q = (q + i) & m; } } }
   let mx = 0; for(let i = 0; i < N*N; i++) mx = Math.max(mx, Math.abs(sx[i]), Math.abs(sy[i]));
   /* bruit de valeur et cellules, repliés sur les bords */

@@ -42,7 +42,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
 <!-- 🎮 Le Dock : choisis ton aile comme dans un jeu de course (Prof. Foil, 4 modes), puis teste-la : départ ponton en rythme,
      pump, carve dans la houle ou partition du pump en eau plate. Mêmes formules que carve.html. Source : tools/ux-lab/dock.html. -->
 <style>
-  :root{--bg:#0b1222; --panel:rgba(11,18,34,.78); --line:rgba(255,255,255,.14); --txt:#eef2f8; --muted:#a9b4c7; --amber:#fbbf24; --carve:#c084fc; --sky:#38bdf8; --ok:#6ee7b7;}
+  :root{--bg:#0b1222; --panel:rgba(11,18,34,.78); --line:rgba(255,255,255,.14); --txt:#eef2f8; --muted:#a9b4c7; --amber:#ff7a45; --carve:#c084fc; --sky:#38bdf8; --ok:#6ee7b7;}
   *{box-sizing:border-box}
   html,body{margin:0; height:100%; background:var(--bg); color:var(--txt); font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; overflow:hidden;}
   #scene{position:fixed; inset:0; width:100vw; height:100vh; display:block;}
@@ -74,7 +74,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .sub{color:var(--muted); font-size:.85rem; margin:0;}
   .go{position:fixed; z-index:2; left:50%; bottom:28px; transform:translateX(-50%); display:flex; gap:10px;}
   .go button{border:0; border-radius:999px; padding:13px 22px; font-weight:900; cursor:pointer; font-size:1rem;}
-  .go .main{background:var(--amber); color:#1e1b0b; box-shadow:0 8px 30px rgba(251,191,36,.35);}
+  .go .main{background:var(--amber); color:#1e1b0b; box-shadow:0 8px 30px rgba(255,122,69,.35);}
   .go .alt{background:var(--panel); border:1px solid var(--line);}
   .toast{position:fixed; z-index:3; left:50%; top:22px; transform:translateX(-50%); padding:10px 18px; border-radius:999px; background:var(--panel); border:1px solid var(--line); font-weight:800; opacity:0; transition:opacity .3s; pointer-events:none;}
   .toast.on{opacity:1;} body.playing .toast{top:auto; bottom:110px; z-index:8;}   /* en jeu : plus sous la barre du haut */
@@ -82,7 +82,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   /* 🏁 écran de sélection façon jeu de course (structure seulement, à nos couleurs) */
   .sel{position:fixed; z-index:3; left:24px; right:24px; top:14px; display:flex; flex-direction:column; gap:8px;}
   .selbar{display:flex; align-items:center; gap:18px;} .selbar .cat{flex:1; min-width:0; order:2;} .selbar #lang{order:3; margin:0;}
-  .ttl{font-size:2rem; font-weight:900; font-style:italic; letter-spacing:.01em; color:#fde68a; text-shadow:0 2px 0 #0b1222, 0 0 18px rgba(251,191,36,.35);}
+  .ttl{font-size:2rem; font-weight:900; font-style:italic; letter-spacing:.01em; color:#ffd3bf; text-shadow:0 2px 0 #0b1222, 0 0 18px rgba(255,122,69,.35);}
   #lang{width:auto; margin-left:auto; margin-right:18px; padding:6px 10px; border-radius:999px; background:rgba(11,18,34,.6); color:#fff; font-weight:800;}
   .cat{display:flex; align-items:center; gap:10px; background:rgba(11,18,34,.72); border-radius:999px; padding:6px; box-shadow:0 6px 20px rgba(0,0,0,.25);}
   /* 🏁 bandeau des marques (retour Paul : « le changement de marque est trop discret ») */
@@ -134,7 +134,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .pad button{border:0; border-radius:999px; padding:14px 22px; font-weight:900; font-size:1.2rem; cursor:pointer; background:rgba(11,18,34,.75); color:#fff; box-shadow:0 4px 0 rgba(0,0,0,.4);}
   .pad .pump{background:#0e7490; padding:14px 30px;} .pad .on{background:var(--amber); color:#0b1222;} .pad .pump.need{animation:pneed .5s ease-in-out infinite alternate; background:#ef4444;} .pad .steer.need{animation:pneed .32s ease-in-out infinite alternate; background:#f97316; color:#fff;} .tbar .pump{background:#0e7490;} .tbar .pump.need{animation:pneed .5s ease-in-out infinite alternate; background:#ef4444;}
   @keyframes pneed{from{transform:scale(1);} to{transform:scale(1.14);}} .pad .need{box-shadow:0 0 0 5px rgba(239,68,68,.38);}
-  .pcue{position:fixed; z-index:6; left:50%; top:38%; width:max-content; max-width:min(92vw,900px); text-align:center; transform:translate(-50%,-50%) scale(.6); font:900 2.6rem/1 inherit; font-family:inherit; font-style:italic; color:#fde68a; text-shadow:0 3px 0 #7c2d12, 0 0 24px rgba(239,68,68,.8); opacity:0; pointer-events:none; transition:opacity .2s, transform .2s;}
+  .pcue{position:fixed; z-index:6; left:50%; top:38%; width:max-content; max-width:min(92vw,900px); text-align:center; transform:translate(-50%,-50%) scale(.6); font:900 2.6rem/1 inherit; font-family:inherit; font-style:italic; color:#ffd3bf; text-shadow:0 3px 0 #7c2d12, 0 0 24px rgba(239,68,68,.8); opacity:0; pointer-events:none; transition:opacity .2s, transform .2s;}
   .pcue.on{opacity:1; transform:translate(-50%,-50%) scale(1); animation:pcue .5s ease-in-out infinite alternate;} @keyframes pcue{to{transform:translate(-50%,-50%) scale(1.12);}}
   .twhy{color:#fca5a5;}
   .prbar{position:relative; height:26px; border-radius:13px; background:rgba(255,255,255,.12); margin-top:6px;} #prz{position:absolute; top:0; bottom:0; background:rgba(34,197,94,.55); border-radius:13px;}
@@ -145,7 +145,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .ptrack .pk, .ptrack .pd{position:absolute; top:50%; transform:translate(-50%, -50%);}   /* marge d'élan à gauche (retour Paul) : le curseur part de là, comme au départ Piouz */
   .pd{width:12px; height:12px; border-radius:50%; background:#94a3b8; box-shadow:inset 0 -2px 0 #475569;}
   .pk{width:52px; height:52px; border-radius:12px; background:#fff; border:4px solid #0f172a; display:grid; place-items:center; font-weight:900; color:#0f172a; transition:transform .1s;}
-  .pk{font-size:1.7rem;} .pk.p{background:#22c55e; transform:translate(-50%, -50%) scale(1.25);} .pk.g{background:#fbbf24; transform:translate(-50%, -50%) scale(1.1);} .pk.m{background:#64748b; opacity:.6;}
+  .pk{font-size:1.7rem;} .pk.p{background:#22c55e; transform:translate(-50%, -50%) scale(1.25);} .pk.g{background:#ff7a45; transform:translate(-50%, -50%) scale(1.1);} .pk.m{background:#64748b; opacity:.6;}
   .pcur{position:absolute; top:-26px; font-size:2rem; margin-left:-16px; filter:drop-shadow(0 2px 0 #0b1222);}
   .pheart{float:right; margin:6px 0 0 14px; font-size:1.5rem; font-weight:900; animation:hb 0.55s ease-in-out infinite;} @keyframes hb{0%,100%{transform:scale(1);} 15%{transform:scale(1.25);} 30%{transform:scale(1.05);}}
   .plg{margin-top:8px; font-weight:800; font-size:.9rem; color:#0f172a; text-align:left; float:left;} .prate{margin-top:8px; text-align:right; font-weight:900; font-style:italic; font-size:1.6rem; color:#0f172a; text-shadow:0 2px 0 #fff;} .prate.c{color:#15803d;} .prate.g{color:#1d4ed8;} .prate.m{color:#c2410c;} .prate.x{color:#b91c1c;}
@@ -165,58 +165,58 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
 
   /* 🌊 choix de la vague avant un test Carve (retour Paul : « de la houle de force différente pour qu'on choisisse notre vague ») */
   .wpick{position:fixed; inset:0; z-index:40; display:grid; place-items:center; background:rgba(11,18,34,.72); backdrop-filter:blur(4px); padding:16px;} .wpick.hide{display:none;}
-  .wp-box{width:min(980px, 100%); background:#0f172a; border:3px solid #fbbf24; border-radius:22px; padding:20px; box-shadow:0 20px 60px rgba(0,0,0,.5); text-align:center; position:relative;}
-  .wp-t{display:block; font-size:1.6rem; font-style:italic; font-weight:900; color:#fde68a; margin-bottom:14px;}
+  .wp-box{width:min(980px, 100%); background:#0f172a; border:3px solid #ff7a45; border-radius:22px; padding:20px; box-shadow:0 20px 60px rgba(0,0,0,.5); text-align:center; position:relative;}
+  .wp-t{display:block; font-size:1.6rem; font-style:italic; font-weight:900; color:#ffd3bf; margin-bottom:14px;}
   .wp-row{display:grid; grid-template-columns:repeat(4, 1fr); gap:12px;}
   .wp-c{border:3px solid #334155; border-radius:16px; background:linear-gradient(#13203f, #0b1222); color:#fff; padding:14px 10px; cursor:pointer; text-align:center; font:inherit; transition:transform .12s, border-color .12s;}
-  .wp-c:hover, .wp-c:focus-visible{transform:translateY(-3px); border-color:#fbbf24; outline:none;} .wp-c.on{border-color:#22c55e; box-shadow:0 0 0 3px rgba(34,197,94,.35);}
+  .wp-c:hover, .wp-c:focus-visible{transform:translateY(-3px); border-color:#ff7a45; outline:none;} .wp-c.on{border-color:#22c55e; box-shadow:0 0 0 3px rgba(34,197,94,.35);}
   .wp-c svg{width:100%; height:64px; display:block;} .wp-c b{display:block; font-size:1.15rem; font-weight:900; margin-top:6px;} .wp-c em{display:block; font-style:normal; color:#7dd3fc; font-weight:800; font-size:.95rem;}
   .wp-c small{display:block; color:#cbd5e1; font-size:.8rem; line-height:1.3; margin-top:6px; min-height:2.6em;} .wp-c i{display:inline-block; margin-top:6px; font-style:normal; font-size:.72rem; font-weight:900; padding:2px 8px; border-radius:999px;}
   .wp-x{position:absolute; top:10px; right:12px; border:0; border-radius:999px; padding:6px 12px; background:#334155; color:#fff; font-weight:900; cursor:pointer;}
   @media (max-height:500px){ .wp-box{padding:12px;} .wp-t{font-size:1.15rem; margin-bottom:8px;} .wp-c{padding:8px 6px;} .wp-c svg{height:40px;} .wp-c small{display:none;} }
   @media (max-width:700px) and (orientation:portrait){ .wp-row{grid-template-columns:1fr 1fr;} }
-  .beat{position:fixed; z-index:7; left:64%; top:auto; bottom:22px; transform:translateX(-50%) skewX(-8deg); width:min(820px, 54vw); background:rgba(11,18,34,.88); border:2px solid #fbbf24; border-radius:18px; padding:14px 22px 16px 16px; display:grid; grid-template-columns:164px 1fr; column-gap:20px; align-items:center;}
+  .beat{position:fixed; z-index:7; left:64%; top:auto; bottom:22px; transform:translateX(-50%) skewX(-8deg); width:min(820px, 54vw); background:rgba(11,18,34,.88); border:2px solid #ff7a45; border-radius:18px; padding:14px 22px 16px 16px; display:grid; grid-template-columns:164px 1fr; column-gap:20px; align-items:center;}
   /* le Prof en grand DANS le panneau (colonne de gauche, buste entier : tête, lunettes, moustache, médaillon), le rythme à droite */
-  .bface{grid-column:1; grid-row:1 / span 3; width:164px; height:164px; border-radius:16px; overflow:hidden; background:radial-gradient(circle at 50% 38%, #fff1c9, #ffc08a 55%, #e07a5f); border:3px solid #fbbf24; box-shadow:0 6px 18px rgba(0,0,0,.4); transform:skewX(8deg); transform-origin:50% 100%;}
+  .bface{grid-column:1; grid-row:1 / span 3; width:164px; height:164px; border-radius:16px; overflow:hidden; background:radial-gradient(circle at 50% 38%, #fff1c9, #ffc08a 55%, #e07a5f); border:3px solid #ff7a45; box-shadow:0 6px 18px rgba(0,0,0,.4); transform:skewX(8deg); transform-origin:50% 100%;}
   .bface img, .bface svg{width:100%; height:100%; display:block; object-fit:fill;} .bface.ouch{animation:rshake .25s linear 3; border-color:#ef4444 !important;} .bface.yay{animation:rwin .35s ease-out; border-color:#22c55e !important;} .bface.talk{animation:btalk .3s ease-in-out infinite alternate;} @keyframes btalk{to{transform:skewX(8deg) translateY(-7px) rotate(-2.5deg) scale(1.03);}}
   .beat > .beatlbl, .beat > .lane, .beat > .brate{grid-column:2;}
   body.touch .beat{grid-template-columns:76px 1fr; column-gap:10px;} body.touch .bface{width:76px; height:76px; border-width:2px; border-radius:10px;}
-  .beatlbl{font-weight:900; font-style:italic; color:#fde68a; text-align:center; font-size:1.15rem; margin-bottom:12px;}
+  .beatlbl{font-weight:900; font-style:italic; color:#ffd3bf; text-align:center; font-size:1.15rem; margin-bottom:12px;}
   .lane{position:relative; height:44px; border-radius:22px; background:rgba(255,255,255,.1);}
   .note{position:absolute; top:4px; width:36px; height:36px; margin-left:-18px; border-radius:50%; background:#f472b6; border:3px solid #fff; box-shadow:0 0 12px #f472b6;}
   .note::after{content:'␣'; position:absolute; inset:0; display:grid; place-items:center; color:#fff; font-weight:900; font-size:.8rem;}
   .note.hop{width:56px; margin-left:-28px; border-radius:18px;} .note.hop::after{content:'HOP';} .note.demo{background:#a78bfa; box-shadow:0 0 18px #a78bfa;} .note.b{background:#fb923c;}
-  .brate{margin-top:10px; text-align:center; font-weight:900; font-style:italic; font-size:1.4rem; min-height:1.4em;} .brate.c{color:#22c55e;} .brate.g{color:#fde68a;} .brate.m{color:#fb923c;} .brate.x{color:#ef4444;}
-  .note.p{background:#22c55e; box-shadow:0 0 18px #22c55e; transform:scale(1.25);} .note.g{background:#fbbf24;} .note.m{background:#475569; box-shadow:none; opacity:.6;}
+  .brate{margin-top:10px; text-align:center; font-weight:900; font-style:italic; font-size:1.4rem; min-height:1.4em;} .brate.c{color:#22c55e;} .brate.g{color:#ffd3bf;} .brate.m{color:#fb923c;} .brate.x{color:#ef4444;}
+  .note.p{background:#22c55e; box-shadow:0 0 18px #22c55e; transform:scale(1.25);} .note.g{background:#ff7a45;} .note.m{background:#475569; box-shadow:none; opacity:.6;}
   .bhead{position:absolute; top:-6px; bottom:-6px; width:4px; margin-left:-2px; background:#fff; box-shadow:0 0 10px #fff; border-radius:2px;}
   /* 🏁 HUD façon jeu de course : score + multiplicateur, compteur à aiguille, popups de figures, carte de fin */
   .nfs{position:fixed; z-index:6; right:28px; bottom:26px; display:flex; flex-direction:column; align-items:flex-end; gap:10px; pointer-events:none; font-family:inherit;}
-  .nfs-score{display:flex; align-items:baseline; gap:10px; transform:skewX(-10deg);} .nfs-score small{font-weight:900; letter-spacing:.2em; color:#fde68a; font-size:.8rem;}
+  .nfs-score{display:flex; align-items:baseline; gap:10px; transform:skewX(-10deg);} .nfs-score small{font-weight:900; letter-spacing:.2em; color:#ffd3bf; font-size:.8rem;}
   .nfs-score b{font-size:2.6rem; font-weight:900; font-style:italic; color:#fff; text-shadow:0 0 12px #22d3ee, 0 3px 0 #0b1222; font-variant-numeric:tabular-nums;}
-  .nfs-score i{font-size:1.4rem; font-weight:900; color:#0b1222; background:#fbbf24; padding:2px 10px; border-radius:6px; font-style:italic;} .nfs-score i.up{animation:mup .35s ease-out;} .nfs-score i.up2{animation-name:mup2;}
+  .nfs-score i{font-size:1.4rem; font-weight:900; color:#0b1222; background:#ff7a45; padding:2px 10px; border-radius:6px; font-style:italic;} .nfs-score i.up{animation:mup .35s ease-out;} .nfs-score i.up2{animation-name:mup2;}
   @keyframes mup{from{transform:scale(1.6);} to{transform:none;}} @keyframes mup2{from{transform:scale(1.6);} to{transform:none;}}
   .ntime{font-size:2rem; font-weight:900; font-style:italic; color:#fff; text-shadow:0 0 10px #22d3ee, 0 2px 0 #0b1222; font-variant-numeric:tabular-nums;} .ntime.low{color:#fca5a5; animation:npulse .5s infinite alternate;}
   .nfs-wave{background:rgba(11,18,34,.8); border-radius:14px; padding:8px 10px 6px; width:250px;} .nw-row{display:flex; gap:8px; align-items:stretch;}
   .nw-svg{flex:1; height:70px;} .w-line{fill:none; stroke:#7dd3fc; stroke-width:3;} #wdot{fill:#22c55e; stroke:#fff; stroke-width:2; transition:fill .2s;}
   .wlab{display:block; text-align:center; font-weight:900; font-size:.78rem; min-height:1.2em; color:#e2e8f0;}
   .mast{position:relative; width:26px; border-radius:6px; background:linear-gradient(#1e3a5f, #0b1222);} .m-red{position:absolute; left:0; right:0; bottom:0; height:28%; background:rgba(239,68,68,.55); border-radius:0 0 6px 6px;}
-  .m-pole{position:absolute; left:11px; width:4px; top:6px; bottom:4px; background:#94a3b8; border-radius:2px;} .m-board{position:absolute; left:2px; right:2px; bottom:0; height:100%; will-change:transform; transition:transform .1s;} .m-board::before{content:''; position:absolute; left:0; right:0; bottom:0; height:6px; border-radius:3px; background:#fbbf24; box-shadow:0 0 6px #fbbf24;}
+  .m-pole{position:absolute; left:11px; width:4px; top:6px; bottom:4px; background:#94a3b8; border-radius:2px;} .m-board{position:absolute; left:2px; right:2px; bottom:0; height:100%; will-change:transform; transition:transform .1s;} .m-board::before{content:''; position:absolute; left:0; right:0; bottom:0; height:6px; border-radius:3px; background:#ff7a45; box-shadow:0 0 6px #ff7a45;}
   /* 🦶 gros foils : zone rouge en haut du mât = le foil sort de l'eau (ventilation) */
   .m-top{display:none; position:absolute; left:0; right:0; top:0; height:18%; background:repeating-linear-gradient(135deg, rgba(239,68,68,.85) 0 4px, rgba(239,68,68,.35) 4px 8px); border-radius:6px 6px 0 0;} .mast.ff .m-top{display:block;}
   .m-board.hot::before{background:#fff; height:8px; box-shadow:0 0 0 2px #ef4444, 0 0 12px 3px #ef4444;}
-  .objp{position:fixed; z-index:7; left:16px; bottom:92px; max-width:min(92vw, 600px); background:rgba(11,18,34,.9); border:2px solid #fbbf24; border-radius:14px; padding:10px 14px 12px; color:#cbd5e1; font-weight:700; font-size:.8rem; line-height:1.5; column-count:2; column-gap:22px; transition:opacity .3s, transform .3s; pointer-events:none;}
-  .objp.off{opacity:0; transform:translateX(-14px);} .objp h4{margin:0 0 4px; color:#fde68a; font-size:.9rem; letter-spacing:.08em; column-span:all;} .objp div{break-inside:avoid; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} .objp .ok{color:#86efac;} .objp .new{color:#fde68a;}
-  .objc{position:fixed; z-index:6; left:16px; bottom:24px; top:auto; transform:none; border:2px solid #fbbf24; border-radius:999px; padding:7px 16px; background:rgba(11,18,34,.9); box-shadow:0 0 16px rgba(251,191,36,.45); color:#fde68a; font:900 1.15rem/1.2 inherit; font-family:inherit; cursor:pointer; transition:opacity .3s;} .objc.off{opacity:0; pointer-events:none;} .objc small{font-size:.7rem; letter-spacing:.12em; margin:0 4px; color:#fff;} .objc b{font-style:italic;} .objc:hover{background:#1e293b;}   /* plus visible (retour Paul : « on le voit pas assez ») */ .objc{transform-origin:left center;} .objc.opop{animation:objpop .5s ease-out;} @keyframes objpop{30%{transform:scale(1.35); background:#fbbf24; color:#0b1222;}}
+  .objp{position:fixed; z-index:7; left:16px; bottom:92px; max-width:min(92vw, 600px); background:rgba(11,18,34,.9); border:2px solid #ff7a45; border-radius:14px; padding:10px 14px 12px; color:#cbd5e1; font-weight:700; font-size:.8rem; line-height:1.5; column-count:2; column-gap:22px; transition:opacity .3s, transform .3s; pointer-events:none;}
+  .objp.off{opacity:0; transform:translateX(-14px);} .objp h4{margin:0 0 4px; color:#ffd3bf; font-size:.9rem; letter-spacing:.08em; column-span:all;} .objp div{break-inside:avoid; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} .objp .ok{color:#86efac;} .objp .new{color:#ffd3bf;}
+  .objc{position:fixed; z-index:6; left:16px; bottom:24px; top:auto; transform:none; border:2px solid #ff7a45; border-radius:999px; padding:7px 16px; background:rgba(11,18,34,.9); box-shadow:0 0 16px rgba(255,122,69,.45); color:#ffd3bf; font:900 1.15rem/1.2 inherit; font-family:inherit; cursor:pointer; transition:opacity .3s;} .objc.off{opacity:0; pointer-events:none;} .objc small{font-size:.7rem; letter-spacing:.12em; margin:0 4px; color:#fff;} .objc b{font-style:italic;} .objc:hover{background:#1e293b;}   /* plus visible (retour Paul : « on le voit pas assez ») */ .objc{transform-origin:left center;} .objc.opop{animation:objpop .5s ease-out;} @keyframes objpop{30%{transform:scale(1.35); background:#ff7a45; color:#0b1222;}}
   body.touch .objp{left:50%; top:auto; bottom:6px; transform:translateX(-50%); font-size:.56rem; line-height:1.3; column-count:3; column-gap:10px; padding:5px 9px; max-width:52vw;} body.touch .objp.off{transform:translateX(-50%) translateY(10px);} body.touch .objp h4{font-size:.7rem;} body.touch .objc{left:calc(8px + env(safe-area-inset-left)); top:44%; bottom:auto; font-size:.85rem; padding:5px 11px;}   /* bottom:auto : sinon il s'étire en grand ovale (retour Paul) */
   body.touch > .ntime{position:fixed; z-index:8; left:50%; top:calc(4px + env(safe-area-inset-top)); transform:translateX(-50%); font-size:1.7rem; pointer-events:none; transition:opacity .3s;}   /* ⏱ chrono au centre en haut sur mobile (retour Paul) */
   body.touch .tbar{max-width:calc(50vw - 64px);}
   .eread{flex-basis:100%; text-align:center; font-size:.95rem; font-weight:800; color:#7dd3fc; margin-top:4px; max-width:min(86vw, 520px);} .eread em{font-style:normal; font-weight:700; color:#cbd5e1;}
   .estats{font-weight:800; color:#cbd5e1; font-size:.95rem; margin:2px 0 6px;} .estats em{display:block; font-style:normal; color:#fca5a5; margin-top:4px;}
   .erow{display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:12px;} .erow .eshare{margin:0;}
-  .ebtn{border:2px solid #fbbf24; border-radius:999px; padding:9px 18px; font:900 1rem/1.2 inherit; font-family:inherit; cursor:pointer; color:#fde68a; background:rgba(15,23,42,.9);} .ebtn:hover{background:#fbbf24; color:#0f172a;}
+  .ebtn{border:2px solid #ff7a45; border-radius:999px; padding:9px 18px; font:900 1rem/1.2 inherit; font-family:inherit; cursor:pointer; color:#ffd3bf; background:rgba(15,23,42,.9);} .ebtn:hover{background:#ff7a45; color:#0f172a;}
   .eshare{display:block; margin:12px auto 2px; border:0; border-radius:999px; padding:11px 22px; font:900 1rem/1.2 inherit; font-family:inherit; cursor:pointer; color:#fff; background:linear-gradient(90deg, #f97316, #db2777 55%, #7c3aed); box-shadow:0 4px 0 rgba(0,0,0,.35); pointer-events:auto;} .endc.hide .eshare{pointer-events:none;} .eshare:active{transform:translateY(2px);} body.touch .eshare{padding:8px 16px; font-size:.85rem; margin-top:6px;} body.touch .erow .eshare{margin:0;}
-  .eobj{flex-basis:100%; text-align:center; font-size:.85rem; color:#cbd5e1; margin-top:6px; max-width:min(86vw, 520px);} .eobj .eo-n{font-weight:900; color:#fde68a; font-size:1.05rem;} .eobj .eo-new{background:#fbbf24; color:#0b1222; font-weight:900; border-radius:999px; padding:1px 8px; font-size:.75rem;} .eobj .eo-l{display:block; color:#fde68a; font-weight:700; margin-top:3px;}
-  .fitrow .wfit.objg{background:#1e293b; color:#fde68a;} .fitrow .wfit.objg.new{box-shadow:0 0 0 2px #fbbf24;}
+  .eobj{flex-basis:100%; text-align:center; font-size:.85rem; color:#cbd5e1; margin-top:6px; max-width:min(86vw, 520px);} .eobj .eo-n{font-weight:900; color:#ffd3bf; font-size:1.05rem;} .eobj .eo-new{background:#ff7a45; color:#0b1222; font-weight:900; border-radius:999px; padding:1px 8px; font-size:.75rem;} .eobj .eo-l{display:block; color:#ffd3bf; font-weight:700; margin-top:3px;}
+  .fitrow .wfit.objg{background:#1e293b; color:#ffd3bf;} .fitrow .wfit.objg.new{box-shadow:0 0 0 2px #ff7a45;}
   .fade{position:fixed; inset:0; z-index:4; background:#0b1222; opacity:0; pointer-events:none;}
   .slow.shore{color:#fff; text-shadow:0 2px 0 #7f1d1d, 0 0 18px rgba(239,68,68,.95); top:24%; font-size:2.1rem;} .slow.shore.on{animation:footcue .3s ease-in-out infinite alternate;}
   .slow.foot{color:#fdba74; text-shadow:0 2px 0 #7c2d12, 0 0 16px rgba(249,115,22,.95); top:31%; font-size:2.1rem;} .slow.foot.on{animation:footcue .32s ease-in-out infinite alternate;} @keyframes footcue{to{transform:translateX(-50%) skewX(-10deg) scale(1.1);}}
@@ -233,43 +233,43 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .nfs-gauge b{position:absolute; left:0; right:0; bottom:30px; text-align:center; font-size:2.8rem; font-weight:900; font-style:italic; color:#fff; font-variant-numeric:tabular-nums;}
   .nfs-gauge small{position:absolute; left:0; right:0; bottom:12px; text-align:center; font-weight:800; color:#94a3b8; font-size:.8rem;}
   .pops{position:fixed; z-index:6; left:50%; top:16%; transform:translateX(-50%); pointer-events:none; width:0;}
-  .pop{position:absolute; left:0; transform:translateX(-50%) skewX(-10deg); white-space:nowrap; font-weight:900; font-style:italic; font-size:2rem; color:#fde68a; text-shadow:0 0 14px #f97316, 0 3px 0 #7c2d12; animation:pop 1.3s ease-out forwards;}
+  .pop{position:absolute; left:0; transform:translateX(-50%) skewX(-10deg); white-space:nowrap; font-weight:900; font-style:italic; font-size:2rem; color:#ffd3bf; text-shadow:0 0 14px #f97316, 0 3px 0 #7c2d12; animation:pop 1.3s ease-out forwards;}
   .pop em{font-style:normal; color:#fff; font-size:1.3rem; margin-left:8px;} .pop.bad{color:#fca5a5; text-shadow:0 2px 0 #450a0a; font-size:1.2rem;}
   @keyframes pop{0%{opacity:0; translate:0 20px; scale:.6;} 15%{opacity:1; translate:0 0; scale:1.15;} 30%{scale:1;} 100%{opacity:0; translate:0 -70px;}}
   /* 🏆 classement du Défi du jour (fenêtre + bloc dans la carte de fin) */
   .lbm{position:fixed; inset:0; z-index:60; display:grid; place-items:center; background:rgba(11,18,34,.55); backdrop-filter:blur(3px);} .lbm.hide{display:none;}
-  .lbw{position:relative; width:min(540px, 94vw); max-height:min(560px, 92vh); overflow-y:auto; background:#0b1222ee; border:2px solid #fbbf24; border-radius:18px; padding:16px 18px 14px; color:#fff; box-shadow:0 0 40px rgba(251,191,36,.3);}
-  .lbx{position:absolute; right:10px; top:8px; background:none; border:0; color:#fff; font-size:1.2rem; cursor:pointer;} .lbt{font-weight:900; font-style:italic; font-size:1.2rem; color:#fde68a; margin-right:28px;}
-  .lbr{font-size:.85rem; margin:4px 0 8px;} .lbr b{color:#7dd3fc;} .lbspot{font-weight:900; font-size:1rem; color:#fff; margin-bottom:3px;} .lbcond{display:flex; flex-wrap:wrap; gap:4px 12px; opacity:.95;} .lbmod{margin:5px 0; padding:5px 9px; border-radius:10px; background:#fbbf2422; border:1px solid #fbbf2466;} .lbmod b{color:#fde68a;} .lbrule{font-size:.78rem; opacity:.8;} .lbtabs{display:flex; gap:6px; margin-bottom:6px;} .lbtabs button{flex:1; border:1px solid #334155; background:#1e293b; color:#cbd5e1; border-radius:999px; padding:4px 8px; font-weight:800; cursor:pointer;} .lbtabs button.on{background:#fbbf24; color:#0b1222; border-color:#fbbf24;} .lbl li.prof{border:1px dashed #64748b; color:#cbd5e1; font-style:italic;} .lbl .sp{display:block; font-size:.68rem; opacity:.65; font-style:normal; overflow:hidden; text-overflow:ellipsis;} .estk{display:flex; flex-wrap:wrap; justify-content:center; gap:2px 10px; font-size:.74rem; color:#fde68a;} .estk .lbnext, .lbmeta .lbnext{color:#94a3b8;} .lbmeta{display:flex; flex-wrap:wrap; gap:2px 10px; font-size:.78rem; color:#cbd5e1; margin-top:2px;} .lbmeta:empty{display:none;} .lbl .fire{flex:none; font-size:.74rem; color:#fb923c; font-weight:800;} .lbprv{font-size:.72rem; text-align:center; flex-basis:100%;} .lbprv .lk{background:none !important; border:0 !important; padding:0 !important; color:#94a3b8 !important; text-decoration:underline; font-weight:600; font-size:inherit; cursor:pointer;} .lbprv small[hidden]{display:none;} .lbprv small{display:block; margin-top:3px; color:#cbd5e1; font-size:.7rem; line-height:1.3; text-align:left; letter-spacing:0; opacity:1;} .elb input.ecode{width:9.5em; border-color:#a78bfa;} .lbwho{font-size:.74rem; color:#cbd5e1; text-align:center;} .lbwho .lk{background:none !important; border:0 !important; padding:0 !important; color:#fbbf24 !important; text-decoration:underline; font-weight:700; font-size:inherit; cursor:pointer;} .lbwho input{width:9em; padding:2px 8px; font-size:.8rem;} .lbjoin{margin-top:4px; border:1px solid #fbbf24; background:transparent; color:#fbbf24; border-radius:999px; padding:2px 10px; font-weight:800; cursor:pointer;} .lbrec{margin-top:4px; font-size:.82rem; color:#fde68a;} .lbfirst{font-weight:900; color:#fbbf24; text-align:center; padding:6px 0;}
-  .lbl{list-style:none; margin:0; padding:0; font-variant-numeric:tabular-nums;} .lbl li{display:flex; gap:8px; align-items:baseline; padding:3px 8px; border-radius:8px; font-size:.92rem;} .lbl li:nth-child(odd){background:#ffffff0d;} .lbl li.me{background:#fbbf24; color:#0b1222; font-weight:900;}
+  .lbw{position:relative; width:min(540px, 94vw); max-height:min(560px, 92vh); overflow-y:auto; background:#0b1222ee; border:2px solid #ff7a45; border-radius:18px; padding:16px 18px 14px; color:#fff; box-shadow:0 0 40px rgba(255,122,69,.3);}
+  .lbx{position:absolute; right:10px; top:8px; background:none; border:0; color:#fff; font-size:1.2rem; cursor:pointer;} .lbt{font-weight:900; font-style:italic; font-size:1.2rem; color:#ffd3bf; margin-right:28px;}
+  .lbr{font-size:.85rem; margin:4px 0 8px;} .lbr b{color:#7dd3fc;} .lbspot{font-weight:900; font-size:1rem; color:#fff; margin-bottom:3px;} .lbcond{display:flex; flex-wrap:wrap; gap:4px 12px; opacity:.95;} .lbmod{margin:5px 0; padding:5px 9px; border-radius:10px; background:#ff7a4522; border:1px solid #ff7a4566;} .lbmod b{color:#ffd3bf;} .lbrule{font-size:.78rem; opacity:.8;} .lbtabs{display:flex; gap:6px; margin-bottom:6px;} .lbtabs button{flex:1; border:1px solid #334155; background:#1e293b; color:#cbd5e1; border-radius:999px; padding:4px 8px; font-weight:800; cursor:pointer;} .lbtabs button.on{background:#ff7a45; color:#0b1222; border-color:#ff7a45;} .lbl li.prof{border:1px dashed #64748b; color:#cbd5e1; font-style:italic;} .lbl .sp{display:block; font-size:.68rem; opacity:.65; font-style:normal; overflow:hidden; text-overflow:ellipsis;} .estk{display:flex; flex-wrap:wrap; justify-content:center; gap:2px 10px; font-size:.74rem; color:#ffd3bf;} .estk .lbnext, .lbmeta .lbnext{color:#94a3b8;} .lbmeta{display:flex; flex-wrap:wrap; gap:2px 10px; font-size:.78rem; color:#cbd5e1; margin-top:2px;} .lbmeta:empty{display:none;} .lbl .fire{flex:none; font-size:.74rem; color:#fb923c; font-weight:800;} .lbprv{font-size:.72rem; text-align:center; flex-basis:100%;} .lbprv .lk{background:none !important; border:0 !important; padding:0 !important; color:#94a3b8 !important; text-decoration:underline; font-weight:600; font-size:inherit; cursor:pointer;} .lbprv small[hidden]{display:none;} .lbprv small{display:block; margin-top:3px; color:#cbd5e1; font-size:.7rem; line-height:1.3; text-align:left; letter-spacing:0; opacity:1;} .elb input.ecode{width:9.5em; border-color:#a78bfa;} .lbwho{font-size:.74rem; color:#cbd5e1; text-align:center;} .lbwho .lk{background:none !important; border:0 !important; padding:0 !important; color:#ff7a45 !important; text-decoration:underline; font-weight:700; font-size:inherit; cursor:pointer;} .lbwho input{width:9em; padding:2px 8px; font-size:.8rem;} .lbjoin{margin-top:4px; border:1px solid #ff7a45; background:transparent; color:#ff7a45; border-radius:999px; padding:2px 10px; font-weight:800; cursor:pointer;} .lbrec{margin-top:4px; font-size:.82rem; color:#ffd3bf;} .lbfirst{font-weight:900; color:#ff7a45; text-align:center; padding:6px 0;}
+  .lbl{list-style:none; margin:0; padding:0; font-variant-numeric:tabular-nums;} .lbl li{display:flex; gap:8px; align-items:baseline; padding:3px 8px; border-radius:8px; font-size:.92rem;} .lbl li:nth-child(odd){background:#ffffff0d;} .lbl li.me{background:#ff7a45; color:#0b1222; font-weight:900;}
   .lbl .rk{width:2.2em; text-align:right; font-weight:900; opacity:.8;} .lbl .ps{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} .lbl .sc{font-weight:900; min-width:4.2em; text-align:right;} .lbl .wg{font-size:.78rem; flex:0 0 auto; max-width:11.5em; white-space:normal; line-height:1.15;} .lbl .ps{min-width:3.5em;} .lbl .wg i{font-style:normal; opacity:.65;}
   .bc{display:inline-block; min-width:2.1em; padding:1px 4px; border-radius:6px; font-size:.68rem; font-weight:900; font-style:normal; color:#0b1222; text-align:center; align-self:center;} .lbl li.me .bc{outline:2px solid #0b1222;}
-  .lbwg{margin:4px 0 8px; padding:6px 10px; border-radius:12px; background:#ffffff0d; font-size:.8rem;} .lbwg:empty{display:none;} .lbwh{font-weight:900; color:#fde68a; margin-bottom:3px;} .lbwl{display:flex; gap:6px; align-items:center; padding:1px 0;} .lbwl b{color:#fff;}
+  .lbwg{margin:4px 0 8px; padding:6px 10px; border-radius:12px; background:#ffffff0d; font-size:.8rem;} .lbwg:empty{display:none;} .lbwh{font-weight:900; color:#ffd3bf; margin-bottom:3px;} .lbwl{display:flex; gap:6px; align-items:center; padding:1px 0;} .lbwl b{color:#fff;}
   .lbmsg{font-size:.85rem; color:#fca5a5; min-height:1em; margin:6px 0;} .lbmsg.ok{color:#86efac;} .lbplay{display:block; width:100%; border:0; border-radius:999px; padding:9px; font-weight:900; font-size:1rem; background:#22c55e; color:#06240f; cursor:pointer;}
-  .elb{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; margin:6px 0 2px;} .elb:empty{display:none;} .elb input{width:9.5em; border-radius:999px; border:2px solid #fbbf24; padding:5px 10px; font-weight:800; font-size:.95rem; background:#fff; color:#0b1222;}
-  .elb button{border:0; border-radius:999px; padding:6px 12px; font-weight:900; background:#fbbf24; color:#0b1222; cursor:pointer;} .elb .lbo{flex-basis:100%; font-size:.82rem; color:#fca5a5; font-weight:700;} .elb .lbo.ok{color:#86efac; font-size:.95rem;}
+  .elb{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; margin:6px 0 2px;} .elb:empty{display:none;} .elb input{width:9.5em; border-radius:999px; border:2px solid #ff7a45; padding:5px 10px; font-weight:800; font-size:.95rem; background:#fff; color:#0b1222;}
+  .elb button{border:0; border-radius:999px; padding:6px 12px; font-weight:900; background:#ff7a45; color:#0b1222; cursor:pointer;} .elb .lbo{flex-basis:100%; font-size:.82rem; color:#fca5a5; font-weight:700;} .elb .lbo.ok{color:#86efac; font-size:.95rem;}
   .elb.defi{flex-direction:column; align-items:stretch; gap:3px; min-width:min(360px, 70vw);} .elb .eform{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center;}
   .emini{list-style:none; margin:0; padding:4px 6px; background:rgba(255,255,255,.06); border-radius:10px; font-variant-numeric:tabular-nums; text-align:left;} .emini li{display:flex; gap:8px; font-size:.82rem; padding:1px 6px; border-radius:6px;}
-  .emini li.prof{font-style:italic; color:#cbd5e1; border:1px dashed #64748b;} .endc.defi .eo-l{display:none;} .emini li.me{background:#fbbf24; color:#0b1222; font-weight:900;} .emini li.first{justify-content:center; color:#fbbf24; font-weight:900;} .emini .rk{width:1.6em; text-align:right; opacity:.8;} .emini .ps{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .ecmp{font-weight:900; color:#fde68a; font-size:.9rem;} .ecmp:empty{display:none;} .elb .eno{background:transparent; color:#cbd5e1; border:1px solid #475569; font-size:.75rem; font-weight:700;} .elb .esee{background:transparent; color:#fbbf24; border:1px solid #fbbf24; align-self:center;}
-  .etease{display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:center; font-size:.78rem; color:#fde68a; font-weight:800; background:rgba(251,191,36,.1); border:1px dashed rgba(251,191,36,.5); border-radius:10px; padding:4px 8px;} .etease button{padding:3px 10px !important; font-size:.8rem;}
-  .ebtn.main{background:#fbbf24; color:#0b1222;}
+  .emini li.prof{font-style:italic; color:#cbd5e1; border:1px dashed #64748b;} .endc.defi .eo-l{display:none;} .emini li.me{background:#ff7a45; color:#0b1222; font-weight:900;} .emini li.first{justify-content:center; color:#ff7a45; font-weight:900;} .emini .rk{width:1.6em; text-align:right; opacity:.8;} .emini .ps{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .ecmp{font-weight:900; color:#ffd3bf; font-size:.9rem;} .ecmp:empty{display:none;} .elb .eno{background:transparent; color:#cbd5e1; border:1px solid #475569; font-size:.75rem; font-weight:700;} .elb .esee{background:transparent; color:#ff7a45; border:1px solid #ff7a45; align-self:center;}
+  .etease{display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:center; font-size:.78rem; color:#ffd3bf; font-weight:800; background:rgba(255,122,69,.1); border:1px dashed rgba(255,122,69,.5); border-radius:10px; padding:4px 8px;} .etease button{padding:3px 10px !important; font-size:.8rem;}
+  .ebtn.main{background:#ff7a45; color:#0b1222;}
   /* téléphone couché : carte de fin du défi en deux colonnes (score à gauche, classement à droite) pour tenir dans l'écran sans défiler */
   @media (max-height:500px){ .endc.defi{display:grid; grid-template-columns:minmax(0, .85fr) minmax(0, 1.15fr); column-gap:14px; align-items:center; width:min(780px, 96vw); max-width:96vw; padding:6px 14px;}
     .endc.defi > *{grid-column:1;} .endc.defi > .elb{grid-column:2; grid-row:1 / span 10; margin:0; min-width:0;} .endc.defi #emedal, .endc.defi #eread, .endc.defi #eobj, .endc.defi #esl{display:none;}
     body:has(.endc.defi:not(.hide)) #ofeed{display:none;} .endc.defi .erow{flex-direction:column; gap:4px;} .endc.defi .erow button{margin:0; padding:4px 10px;} .emini li{font-size:.74rem; padding:0 6px;} .ecmp{font-size:.78rem;} .elb .esee{padding:2px 10px !important; font-size:.75rem;} }
-  .lbside{position:fixed; z-index:5; width:min(340px, 30vw); background:rgba(11,18,34,.82); color:#e2e8f0; border:1px solid rgba(251,191,36,.6); border-radius:14px; padding:8px 12px; font-size:.82rem; box-shadow:0 6px 20px rgba(0,0,0,.25);}
-  .lbside.home{width:270px;} .lbside.hide{display:none;} .lbside .lbst{display:block; color:#fbbf24; font-weight:900; margin-bottom:4px; font-size:.84rem;}
+  .lbside{position:fixed; z-index:5; width:min(340px, 30vw); background:rgba(11,18,34,.82); color:#e2e8f0; border:1px solid rgba(255,122,69,.6); border-radius:14px; padding:8px 12px; font-size:.82rem; box-shadow:0 6px 20px rgba(0,0,0,.25);}
+  .lbside.home{width:270px;} .lbside.hide{display:none;} .lbside .lbst{display:block; color:#ff7a45; font-weight:900; margin-bottom:4px; font-size:.84rem;}
   .lbs3{list-style:none; margin:0 0 4px; padding:0; font-variant-numeric:tabular-nums;} .lbs3 li{display:flex; gap:6px; align-items:center; padding:1px 0;} .lbs3 .rk{width:1.2em; text-align:right; opacity:.75;} .lbs3 .ps{font-weight:800; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 0;} .lbs3 li{flex-wrap:wrap;} .lbs3 .wg{order:9; flex:0 0 100%; padding-left:1.7em; font-size:.72rem; opacity:.75; white-space:normal; line-height:1.1;} .lbs3 .sc{font-weight:900; flex:none;} .lbs3 .bc{flex:none;}
-  .lbs3 li.first{color:#fbbf24; font-weight:900;} .lbs3 li.prof{font-style:italic; opacity:.85;} .lbsl{font-size:.76rem; color:#cbd5e1; margin:2px 0;} .lbsl.w{color:#fde68a; font-weight:700;}
-  .lbside .lbsee{border:1px solid #fbbf24; background:transparent; color:#fbbf24; border-radius:999px; padding:2px 10px; font-weight:800; font-size:.76rem; cursor:pointer; margin-top:2px;}
-  .lbside.short{width:auto; max-width:60vw; display:flex; gap:8px; align-items:center; padding:3px 10px; font-size:.75rem; white-space:nowrap;} .lbside.short.hide{display:none;} .lbside.short .l1{overflow:hidden; text-overflow:ellipsis; font-weight:800; color:#fde68a;} .lbside.short .lbsee{margin:0; padding:0 8px;}
-  #tabs button.lbglow{box-shadow:0 0 0 2px #fbbf24, 0 0 18px rgba(251,191,36,.55);}
-  .dban{position:fixed; z-index:7; top:10px; left:50%; transform:translateX(-50%); max-width:92vw; background:rgba(11,18,34,.85); color:#fde68a; border:1px solid #fbbf24; border-radius:999px; padding:5px 14px; font-weight:900; font-size:.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; transition:opacity .6s;} .dban.off{opacity:0;} .endc .elb small{flex-basis:100%; letter-spacing:0; font-size:.68rem; opacity:.7; color:#cbd5e1;}
+  .lbs3 li.first{color:#ff7a45; font-weight:900;} .lbs3 li.prof{font-style:italic; opacity:.85;} .lbsl{font-size:.76rem; color:#cbd5e1; margin:2px 0;} .lbsl.w{color:#ffd3bf; font-weight:700;}
+  .lbside .lbsee{border:1px solid #ff7a45; background:transparent; color:#ff7a45; border-radius:999px; padding:2px 10px; font-weight:800; font-size:.76rem; cursor:pointer; margin-top:2px;}
+  .lbside.short{width:auto; max-width:60vw; display:flex; gap:8px; align-items:center; padding:3px 10px; font-size:.75rem; white-space:nowrap;} .lbside.short.hide{display:none;} .lbside.short .l1{overflow:hidden; text-overflow:ellipsis; font-weight:800; color:#ffd3bf;} .lbside.short .lbsee{margin:0; padding:0 8px;}
+  #tabs button.lbglow{box-shadow:0 0 0 2px #ff7a45, 0 0 18px rgba(255,122,69,.55);}
+  .dban{position:fixed; z-index:7; top:10px; left:50%; transform:translateX(-50%); max-width:92vw; background:rgba(11,18,34,.85); color:#ffd3bf; border:1px solid #ff7a45; border-radius:999px; padding:5px 14px; font-weight:900; font-size:.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; transition:opacity .6s;} .dban.off{opacity:0;} .endc .elb small{flex-basis:100%; letter-spacing:0; font-size:.68rem; opacity:.7; color:#cbd5e1;}
   @media (max-height:500px){ .lbmod{margin:3px 0; padding:3px 8px;} .lbspot{font-size:.9rem;} .lbw{width:min(560px, 94vw); padding:10px 14px 10px; max-height:94vh;} .lbwg{font-size:.72rem; padding:4px 8px;} .lbl li{padding:1px 8px; font-size:.82rem;} .lbt{font-size:1rem;} .lbplay{padding:6px;} .elb input{width:8em; padding:3px 8px;} .elb button{padding:4px 10px;} .endc .elb small{font-size:.6rem;} .endc .elb small.prv{display:none;} }
-  .endc{position:fixed; z-index:6; left:50%; top:46%; transform:translate(-50%,-50%) skewX(-8deg); text-align:center; background:rgba(11,18,34,.88); border:2px solid #fbbf24; border-radius:18px; padding:18px 40px; box-shadow:0 0 40px rgba(251,191,36,.35); animation:endc .5s ease-out;}
+  .endc{position:fixed; z-index:6; left:50%; top:46%; transform:translate(-50%,-50%) skewX(-8deg); text-align:center; background:rgba(11,18,34,.88); border:2px solid #ff7a45; border-radius:18px; padding:18px 40px; box-shadow:0 0 40px rgba(255,122,69,.35); animation:endc .5s ease-out;}
   @keyframes endc{from{transform:translate(-50%,-50%) skewX(-8deg) scale(.5); opacity:0;}}
-  .endc .etitle{font-weight:900; font-size:1.05rem; color:#fff; background:#b45309; border-radius:999px; padding:4px 14px; display:inline-block; margin-bottom:6px; font-style:italic;} .endc .medal{font-size:2.2rem;} .endc small{display:block; letter-spacing:.25em; font-weight:900; color:#fde68a;} .endc b{font-size:2.8rem; font-weight:900; font-style:italic; color:#fff; text-shadow:0 0 14px #22d3ee;}
+  .endc .etitle{font-weight:900; font-size:1.05rem; color:#fff; background:#b45309; border-radius:999px; padding:4px 14px; display:inline-block; margin-bottom:6px; font-style:italic;} .endc .medal{font-size:2.2rem;} .endc small{display:block; letter-spacing:.25em; font-weight:900; color:#ffd3bf;} .endc b{font-size:2.8rem; font-weight:900; font-style:italic; color:#fff; text-shadow:0 0 14px #22d3ee;}
   /* petite fenêtre d'ordinateur : la carte de fin défile, et ses boutons restent visibles en bas */
   body:not(.touch) .endc{max-height:90vh; box-sizing:border-box; overflow:hidden auto;} body:not(.touch) .endc .erow{position:sticky; bottom:-18px; z-index:1; padding:8px 0 10px; background:linear-gradient(transparent, #0b1222 22%);}
   /* fenêtre étroite : la carte prend la place des objectifs, qu'elle résume déjà (🎯) */
@@ -278,28 +278,28 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .endc{flex-wrap:wrap;} .endc .rec{font-weight:900; color:#86efac; min-height:1.2em;} .endc .rec.old{color:#94a3b8; font-weight:700;} .tmid{display:flex; flex-direction:column; gap:4px; flex:1; min-width:420px;} .thint{font-size:.78rem; opacity:.8; font-weight:700;} .tbar{width:min(980px, calc(100vw - 40px));} .thud{display:flex; align-items:center; gap:10px;} .thud b{font-size:1.4rem; min-width:5.5em;} .tst{flex:none; width:300px; height:22px; border-radius:11px; border:2px solid rgba(255,255,255,.35); background:rgba(255,255,255,.18); overflow:hidden; display:block;} .tst i{display:block; height:100%; width:100%; background:linear-gradient(90deg, #0e7490, #22d3ee); transition:width .1s, background .3s;} .tst i.low{background:linear-gradient(90deg, #b91c1c, #f97316);}   /* plus grande (retour Paul), rouge quand il reste peu d'énergie */ .tlab{font-size:.78rem; font-weight:800; opacity:.85; white-space:nowrap;} .thud b{min-width:4.5em;} #tspd{display:none;} .thud.hide2{display:none;} .tbar .hide2{display:none;}
   .bnrow{display:flex; align-items:center; gap:10px;} .bnrow small{flex:1;}
   #q{width:230px; padding:6px 12px; border-radius:999px; border:2px solid #0f172a; background:#fff; color:#0f172a; font:inherit; font-size:.9rem;}
-  .mine{padding:6px 12px; border-radius:999px; border:2px solid #0f172a; background:#fff; color:#0f172a; font-weight:900; cursor:pointer; white-space:nowrap;} .mine.on{background:#fbbf24;}
+  .mine{padding:6px 12px; border-radius:999px; border:2px solid #0f172a; background:#fff; color:#0f172a; font-weight:900; cursor:pointer; white-space:nowrap;} .mine.on{background:#ff7a45;}
   .statsbar{background:rgba(11,18,34,.72); border:1px solid var(--line); border-radius:16px; padding:12px 18px 8px; backdrop-filter:blur(6px);}
   .st .lab{white-space:nowrap; font-size:1rem !important;} .st .lab span{white-space:nowrap;} .st .lab em{font-style:normal; font-weight:900; margin-left:4px;}
   .cmp{margin-top:6px; font-size:.8rem; color:var(--muted); text-align:right;} .tbar button{border:0; border-radius:999px; padding:9px 16px; font-weight:900; background:var(--amber); color:#1e1b0b; cursor:pointer;}
   /* 🧑‍🔬 Prof. Foil : boîte de dialogue de jeu (texte lettre par lettre, choix), puis bulle de commentaires */
   .dlg{position:fixed; z-index:5; right:24px; bottom:26px; width:min(560px, calc(100vw - 440px)); display:flex; gap:18px; align-items:flex-end;}   /* bulle de la Prof à droite (retour Paul) : le centre-bas reste libre pour voir le foil et la Piouz */
   .dlg .face{flex:none; width:150px; height:150px; border-radius:18px; background:#fff7e6; border:4px solid #0f172a; box-shadow:0 10px 30px rgba(0,0,0,.35); overflow:hidden;}
-  .dlg .box{flex:1; min-height:150px; background:#fffdf7; color:#14181f; border:4px solid #0f172a; border-radius:18px; padding:16px 20px 14px; box-shadow:0 10px 30px rgba(0,0,0,.35); display:flex; flex-direction:column; gap:10px;}
+  .dlg .box{flex:1; min-height:150px; background:#ffffff; color:#14181f; border:4px solid #0f172a; border-radius:18px; padding:16px 20px 14px; box-shadow:0 10px 30px rgba(0,0,0,.35); display:flex; flex-direction:column; gap:10px;}
   .dlg .who{font-weight:900; font-size:.85rem; letter-spacing:.06em; text-transform:uppercase; color:#b45309;}
   .dlg .say{font-size:1.25rem; font-weight:700; line-height:1.4; min-height:3.6em;}
   .dlg .whorow{display:flex; justify-content:space-between; align-items:center; gap:10px;}
   .dlg .langs{display:flex; gap:6px;} .dlg .langs button{border:2px solid #0f172a; background:#fff; color:#0f172a; border-radius:999px; padding:3px 10px; font-weight:900; font-size:.8rem; cursor:pointer;}
-  .dlg .langs button.on{background:#0f172a; color:#fde68a;} .dlg .langs button:hover{background:#fde68a;}
+  .dlg .langs button.on{background:#0f172a; color:#ffd3bf;} .dlg .langs button:hover{background:#ffd3bf;}
   .dlg .next{align-self:flex-end; font-size:.85rem; font-weight:800; color:#64748b; animation:blink 1s steps(2) infinite;}
   @keyframes blink{50%{opacity:0}}
   .dlg .ch{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
   .dlg .ch button{text-align:left; padding:11px 14px; border-radius:12px; border:3px solid #0f172a; background:#fff; color:#14181f; font-weight:800; font-size:1rem; cursor:pointer;}
-  .dlg .ch button:hover,.dlg .ch button:focus-visible{background:#fde68a; outline:none;}
+  .dlg .ch button:hover,.dlg .ch button:focus-visible{background:#ffd3bf; outline:none;}
   .dlg .ch button::before{content:'▸ '; color:#b45309;}
   .tip{position:fixed; z-index:4; left:calc(50% - 160px); bottom:156px; transform:translateX(-50%); display:flex; gap:12px; align-items:center; max-width:640px; transition:opacity .3s;}
   .tip .mini{flex:none; width:64px; height:64px; border-radius:14px; background:#fff7e6; border:3px solid #0f172a; overflow:hidden;}
-  .tip .bub{background:#fffdf7; color:#14181f; border:3px solid #0f172a; border-radius:14px; padding:10px 14px; font-weight:700; line-height:1.35;}
+  .tip .bub{background:#ffffff; color:#14181f; border:3px solid #0f172a; border-radius:14px; padding:10px 14px; font-weight:700; line-height:1.35;}
   .hide{opacity:0; pointer-events:none;} .hide .pheart, .hide .sweat, .hide .bface, .hide .bwave i, .hide .next{animation:none;}
   /* 🧭 menu d'onglets à gauche (toujours visible) : les 4 envies = les 4 pages du site, réunies ici */
   /* ✂️ UI simplifiée dans le Dock (retour Paul : « tu me simplifies un peu l'UI ? ») */
@@ -310,7 +310,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   body.indock .tabs{top:230px; gap:8px;} body.indock .tabs button{width:64px; padding:10px 0; text-align:center; font-size:1.5rem;} body.indock .tabs button span{display:none;}
   body.indock .tabs button:hover, body.indock .tabs button.on{transform:translateX(6px);}
   /* UX : au survol ou au clavier, le bouton d'objectif montre son nom (avant : 4 émojis sans libellé) */
-  @media (hover:hover){ body.indock .tabs button{position:relative; clip-path:none;} body.indock .tabs button:hover span, body.indock .tabs button:focus-visible span{display:block; position:absolute; left:calc(100% + 10px); top:50%; transform:translateY(-50%); white-space:nowrap; font-size:.9rem; padding:7px 12px; border-radius:10px; background:#0f172a; color:#fde68a; border:2px solid #fbbf24; pointer-events:none; z-index:9;} }
+  @media (hover:hover){ body.indock .tabs button{position:relative; clip-path:none;} body.indock .tabs button:hover span, body.indock .tabs button:focus-visible span{display:block; position:absolute; left:calc(100% + 10px); top:50%; transform:translateY(-50%); white-space:nowrap; font-size:.9rem; padding:7px 12px; border-radius:10px; background:#0f172a; color:#ffd3bf; border:2px solid #ff7a45; pointer-events:none; z-index:9;} }
   body.indock .set{display:none;} body.indock.showset .set{display:flex; bottom:200px !important; z-index:7;}
   body.indock .statsbar{right:24px; left:96px;} body.indock .sel{z-index:4; pointer-events:none;} body.indock:not(.playing) .sel > *{pointer-events:auto;} body.indock .tip{bottom:auto; top:250px; left:auto; right:24px; transform:none; max-width:420px;} body.indock #stats{grid-template-columns:repeat(4, minmax(0, 1fr)); gap:18px;}
   body.indock .st .lab{display:block; font-size:.9rem !important;} body.indock .st .lab b{display:block; overflow:hidden; text-overflow:ellipsis;} body.indock .st .lab span{display:block;}
@@ -320,20 +320,20 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
     background:linear-gradient(90deg, #13203f, #1d2f5c); border:3px solid #0b1222; border-left:0; border-radius:0 14px 14px 0;
     clip-path:polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 0); box-shadow:0 6px 18px rgba(0,0,0,.35); transition:transform .15s, background .15s;}
   .tabs button:hover{transform:translateX(8px);}
-  .tabs button.on{background:linear-gradient(90deg, #f59e0b, #fbbf24); color:#1e1b0b; transform:translateX(14px);}
+  .tabs button.on{background:linear-gradient(90deg, #ff7a45, #ff7a45); color:#1e1b0b; transform:translateX(14px);}
   @media (prefers-reduced-motion: reduce){ .tabs.pulse button, .dlg .next{animation:none !important;} .st .bar i, .st .bar b{transition:none !important;} }
   .tabs.pulse button{animation:tabp 1.2s ease-in-out infinite;} .tabs.pulse button:nth-child(2){animation-delay:.15s} .tabs.pulse button:nth-child(3){animation-delay:.3s} .tabs.pulse button:nth-child(4){animation-delay:.45s}
-  @keyframes tabp{50%{transform:translateX(12px); box-shadow:0 0 0 3px #fbbf24, 0 6px 18px rgba(0,0,0,.35);}}
+  @keyframes tabp{50%{transform:translateX(12px); box-shadow:0 0 0 3px #ff7a45, 0 6px 18px rgba(0,0,0,.35);}}
   /* 👵 la Prof qui gronde (percuter le surfeur) : portrait géant au centre, bulle, petit tremblement */
   .scold{position:fixed; z-index:9; left:50%; top:50%; transform:translate(-50%, -50%); display:flex; flex-direction:column; align-items:center; gap:14px; pointer-events:none; transition:opacity .3s, transform .3s;}
   .scold.hide{opacity:0; transform:translate(-50%, -50%) scale(.7);}
-  .scold .sc-face{width:min(46vh, 420px); height:min(46vh, 420px); border-radius:50%; overflow:hidden; border:6px solid #b91c1c; background:#fde68a; box-shadow:0 20px 70px rgba(0,0,0,.55); animation:scshake .18s 6;}
+  .scold .sc-face{width:min(46vh, 420px); height:min(46vh, 420px); border-radius:50%; overflow:hidden; border:6px solid #b91c1c; background:#ffd3bf; box-shadow:0 20px 70px rgba(0,0,0,.55); animation:scshake .18s 6;}
   .scold .sc-face img{width:100%; height:100%; object-fit:cover;}
-  .scold .sc-bub{max-width:min(620px, 90vw); background:#fffdf7; color:#7f1d1d; border:4px solid #0f172a; border-radius:18px; padding:12px 20px; font-weight:900; font-size:clamp(1.1rem, 3.2vh, 1.7rem); text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.4);}
+  .scold .sc-bub{max-width:min(620px, 90vw); background:#ffffff; color:#7f1d1d; border:4px solid #0f172a; border-radius:18px; padding:12px 20px; font-weight:900; font-size:clamp(1.1rem, 3.2vh, 1.7rem); text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.4);}
   @keyframes scshake{0%,100%{transform:rotate(0)} 25%{transform:rotate(-5deg)} 75%{transform:rotate(5deg)}}
   /* 🎯 objectifs réussis pendant la session (retour Paul : une notif qui reste) : pile à GAUCHE (à droite elle cachait le profil de houle), le plus récent en haut, jusqu'à la fin de la session */
   .ofeed{position:fixed; z-index:6; left:14px; top:24%; display:flex; flex-direction:column; gap:6px; max-width:min(300px, 34vw); pointer-events:none;}
-  .ofeed div{background:rgba(11,18,34,.86); color:#fde68a; border:2px solid #22c55e; border-radius:12px; padding:6px 10px; font-weight:800; font-size:.85rem; line-height:1.25; box-shadow:0 4px 14px rgba(0,0,0,.35); animation:ofin .4s ease-out;}
+  .ofeed div{background:rgba(11,18,34,.86); color:#ffd3bf; border:2px solid #22c55e; border-radius:12px; padding:6px 10px; font-weight:800; font-size:.85rem; line-height:1.25; box-shadow:0 4px 14px rgba(0,0,0,.35); animation:ofin .4s ease-out;}
   .ofeed div:nth-child(n+6){display:none;}
   @keyframes ofin{from{transform:translateX(-40px); opacity:0} to{transform:none; opacity:1}}
   body.touch .ofeed{top:calc(96px + env(safe-area-inset-top)); left:8px; max-width:40vw;} body.touch .ofeed div{font-size:.72rem; padding:4px 8px;}
@@ -351,14 +351,14 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   body.playing, body.playing *{touch-action:none;}
   .pad #tu, .pad #td{display:none;} .pad[data-k="flat"] #tu, .pad[data-k="flat"] #td, .pad[data-k="wave"][data-ff="1"] #td{display:block;} .pad .hide2{display:none !important;}
   .pad .lk{background:#1e3a8a; min-width:64px;}
-  .boot{position:fixed; inset:0; z-index:300; display:grid; place-items:center; background:radial-gradient(120% 80% at 50% 110%, #f59e0b55, transparent 60%), linear-gradient(#fbbf24 0%, #f97316 38%, #0e7490 62%, #0b1222 100%); transition:opacity .5s; color:#fff; font-family:system-ui, sans-serif;}
+  .boot{position:fixed; inset:0; z-index:300; display:grid; place-items:center; background:radial-gradient(120% 80% at 50% 110%, #ff7a4555, transparent 60%), linear-gradient(#ff7a45 0%, #f97316 38%, #0e7490 62%, #0b1222 100%); transition:opacity .5s; color:#fff; font-family:system-ui, sans-serif;}
   .boot.off{opacity:0; pointer-events:none;} .boot[hidden]{display:none;}
   .bwrap{display:flex; flex-direction:column; align-items:center; gap:18px; padding:24px; text-align:center;}
   .blogo{font-weight:900; font-style:italic; font-size:clamp(2.2rem, 7vw, 3.6rem); letter-spacing:.02em; text-shadow:0 4px 0 #0b1222, 0 8px 24px #0006;}
   .bwave{display:flex; gap:7px; height:46px; align-items:flex-end;} .bwave i{display:block; width:12px; height:46px; border-radius:7px; background:#fff; transform-origin:50% 100%; animation:bwv 1s ease-in-out infinite; will-change:transform;}
   .bwave i:nth-child(2){animation-delay:.1s;} .bwave i:nth-child(3){animation-delay:.2s;} .bwave i:nth-child(4){animation-delay:.3s;} .bwave i:nth-child(5){animation-delay:.4s;} .bwave i:nth-child(6){animation-delay:.5s;} .bwave i:nth-child(7){animation-delay:.6s;}
   @keyframes bwv{0%, 100%{transform:scaleY(.25);} 50%{transform:scaleY(1);}}
-  .bbar{width:min(320px, 70vw); height:10px; border-radius:999px; background:#0b122266; overflow:hidden; border:2px solid #fff;} .bbar b{display:block; height:100%; width:6%; background:#fde68a; border-radius:999px; transition:width .4s;}
+  .bbar{width:min(320px, 70vw); height:10px; border-radius:999px; background:#0b122266; overflow:hidden; border:2px solid #fff;} .bbar b{display:block; height:100%; width:6%; background:#ffd3bf; border-radius:999px; transition:width .4s;}
   .btip{font-weight:800; font-size:1.05rem; min-height:1.4em; text-shadow:0 2px 0 #0b1222aa;}
   @media (prefers-reduced-motion: reduce){ .bwave i{animation:none; transform:scaleY(.6);} }
   .rot{position:fixed; inset:0; z-index:50; background:rgba(11,18,34,.95); display:grid; place-items:center; text-align:center; padding:24px;} .rot.hide{display:none;}
@@ -397,7 +397,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
     .big{width:min(56vw, 230px); height:min(56vw, 230px); right:50%; transform:translateX(50%); top:auto; bottom:calc(190px + env(safe-area-inset-bottom));} .big.hide{transform:translateX(50%) scale(.6);}
     .tabs{top:calc(8px + env(safe-area-inset-top)); left:8px; right:8px; flex-direction:row; flex-wrap:wrap; gap:6px;}
     .tabs button{width:calc(50% - 3px); padding:10px 10px; font-size:.9rem; border:3px solid #0b1222; border-radius:12px; clip-path:none;}
-    .tabs button:hover, .tabs button.on{transform:none;} .tabs.pulse button{animation-name:tabpm;} @keyframes tabpm{50%{box-shadow:0 0 0 3px #fbbf24, 0 6px 18px rgba(0,0,0,.35);}}
+    .tabs button:hover, .tabs button.on{transform:none;} .tabs.pulse button{animation-name:tabpm;} @keyframes tabpm{50%{box-shadow:0 0 0 3px #ff7a45, 0 6px 18px rgba(0,0,0,.35);}}
     body.indock .tabs{top:calc(8px + env(safe-area-inset-top)); right:auto; gap:6px;} body.indock .tabs button{width:48px; padding:6px 0; font-size:1.3rem;} body.indock .tabs button:hover, body.indock .tabs button.on{transform:none;}
     #lang{position:fixed; top:calc(12px + env(safe-area-inset-top)); right:8px; margin:0 !important;}
     .sel{left:8px; right:8px; top:calc(64px + env(safe-area-inset-top)); gap:6px;} .selbar{gap:6px;} .track{display:none;}
@@ -428,7 +428,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   /* 🧹 garage allégé (retour Paul : « page trop chargée ») : une seule action forte (Tester), le reste en retrait ; la bulle du Prof s'efface après lecture */
   /* 🔍 vignette du garage : l'image 3D est dessinée dessous, le bouton est un cadre transparent */
   .loupe{display:none; position:fixed; z-index:3; left:24px; bottom:22px; width:min(350px, 30vw); height:132px; padding:0; border:4px solid #0b1222; border-radius:8px; background:none; cursor:pointer; outline:2px solid rgba(255,255,255,.55);} .loupe.on{width:210px; height:220px;} body.indock:not(.playing) .loupe{display:block;}
-  .loupe:hover, .loupe:focus-visible{outline-color:#fbbf24;} .loupe span{position:absolute; left:0; bottom:0; right:0; padding:4px 8px; background:rgba(11,18,34,.86); color:#fff; font-size:.85rem; font-weight:800; text-align:center;}
+  .loupe:hover, .loupe:focus-visible{outline-color:#ff7a45;} .loupe span{position:absolute; left:0; bottom:0; right:0; padding:4px 8px; background:rgba(11,18,34,.86); color:#fff; font-size:.85rem; font-weight:800; text-align:center;}
   @media (max-width:1239px) and (min-width:900px) and (min-height:540px){ .loupe{bottom:96px;} .loupe.on{width:160px; height:160px; left:76px;} }
   @media (max-width:899px), (max-height:539px){ .loupe{left:auto; right:12px; bottom:auto; top:134px; width:190px; height:92px;} .loupe span{font-size:.74rem; padding:3px 4px;} .loupe.on{width:92px; height:128px; right:6px;} .loupe.on span{font-size:.68rem; line-height:1.15;} }
   body.indock .go .alt{background:rgba(11,18,34,.42); border-color:rgba(255,255,255,.16); box-shadow:none;}
@@ -438,11 +438,11 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   body.indock .bn .chips span + span::before{content:'·'; margin:0 7px; color:#94a3b8;}
   @media (min-width:900px){ body.indock .banner{width:fit-content; max-width:min(820px, 48vw); grid-template-columns:minmax(0, auto) 52px 52px; column-gap:18px;}
     body.indock.statsup .statsbar{bottom:auto; right:24px; display:flex; flex-direction:column; justify-content:center; padding:8px 16px 6px;} body.indock.statsup #stats{grid-template-columns:repeat(2, minmax(0, 1fr)); gap:4px 22px;} }   /* stats de l'aile à côté de son nom (retour Paul) */   /* bandeau à la taille de son contenu, flèches collées au nom : la droite de l'écran reste au décor (retour Paul) */
-  body.indock .cmp:not(:empty){display:inline-block; float:right; align-self:flex-end; margin-top:6px; padding:3px 12px; border-radius:999px; background:#fbbf24; color:#1e1b0b; font-size:.88rem; font-weight:800;} body.indock .cmp:not(:empty)::before{content:'⚖️ ';}   /* « comparé à ta … » bien visible (retour Paul : trop discret) */
-  body.indock #q{width:260px; background:#eaf4ff; border-color:#1f5fbf; font-weight:700; box-shadow:0 2px 0 #1f5fbf33;} body.indock #q::placeholder{color:#1e3a8a; opacity:1; font-weight:700;} body.indock #q:focus{outline:3px solid #fbbf24; outline-offset:1px;}   /* recherche bien visible (retour Paul : « hyper discret ») */
+  body.indock .cmp:not(:empty){display:inline-block; float:right; align-self:flex-end; margin-top:6px; padding:3px 12px; border-radius:999px; background:#ff7a45; color:#1e1b0b; font-size:.88rem; font-weight:800;} body.indock .cmp:not(:empty)::before{content:'⚖️ ';}   /* « comparé à ta … » bien visible (retour Paul : trop discret) */
+  body.indock #q{width:260px; background:#eaf4ff; border-color:#1f5fbf; font-weight:700; box-shadow:0 2px 0 #1f5fbf33;} body.indock #q::placeholder{color:#1e3a8a; opacity:1; font-weight:700;} body.indock #q:focus{outline:3px solid #ff7a45; outline-offset:1px;}   /* recherche bien visible (retour Paul : « hyper discret ») */
   body.indock .statsbar{background:rgba(11,18,34,.5); padding:10px 16px 6px;}
   body.indock .tip .bub{transition:opacity .5s, transform .5s;} body.indock .tip.quiet .bub{opacity:0; transform:translateX(12px); pointer-events:none;}
-  body.indock .tip.quiet .mini{cursor:pointer; outline:3px solid rgba(251,191,36,.7); outline-offset:2px; border-radius:14px;}
+  body.indock .tip.quiet .mini{cursor:pointer; outline:3px solid rgba(255,122,69,.7); outline-offset:2px; border-radius:14px;}
   /* 📱 garage sur téléphone à l'horizontale (retour Paul : le foil passait derrière le bandeau) : bandeau sur 2 lignes (nom + chiffres, puis Comparer + objectifs), stats sur une ligne, pour laisser au foil le milieu de l'écran */
   @media (max-height: 430px){
     body.indock .banner{width:fit-content; max-width:calc(100vw - 150px); grid-template-columns:auto 34px 34px; column-gap:10px; padding:4px 10px 5px;}
@@ -541,7 +541,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
     body.touch.playing:not(:has(#endc:not(.hide))) .toast{bottom:calc(8px + env(safe-area-inset-bottom)); width:max-content; max-width:calc(100vw - 2*(160px + max(env(safe-area-inset-left), env(safe-area-inset-right)))); padding:6px 12px; border-radius:14px; font-size:.75rem; line-height:1.25; text-align:center;}
     /* compteurs réduits à 45 % : textes agrandis pour rester au-dessus de 10 px à l'écran */
     body.touch .nfs-wave{width:320px;} body.touch .nfs .wlab{font-size:1.45rem !important; line-height:1.15; min-height:2.3em;}
-    body.touch .nfs-score small{font-size:1.4rem; letter-spacing:.08em;} body.touch .nfs-gauge small{font-size:1.45rem; bottom:4px;} body.touch .nfs-gauge b{bottom:34px;}
+    body.touch .nfs-score small{font-size:1.5rem; letter-spacing:.08em;} body.touch .nfs-gauge small{font-size:1.45rem; bottom:4px;} body.touch .nfs-gauge b{bottom:34px;}
     body.touch .objc small{font-size:.64rem; letter-spacing:.06em;} body.touch .ofeed div{font-size:.66rem;}
     body.touch .ofeed{bottom:auto;}
   }
@@ -615,14 +615,14 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .gmore{position:relative; flex:none;} body.indock .go .gmore > .alt{padding:0; width:46px; height:46px; font-size:1.3rem; line-height:1;}
   .gmenu{position:absolute; left:0; bottom:calc(100% + 10px); z-index:8; display:flex; flex-direction:column; gap:4px; min-width:230px; max-width:calc(100vw - 24px); max-height:calc(100vh - 80px); overflow:auto; padding:8px; border-radius:16px; background:rgba(11,18,34,.95); border:1px solid rgba(255,255,255,.2); box-shadow:0 10px 30px rgba(0,0,0,.45);} .gmenu.hide{display:none;}
   body.indock .go .gmenu > *{all:unset; box-sizing:border-box; display:block; width:100%; padding:11px 14px; border-radius:10px; color:#f1f5f9; font:700 .95rem/1.25 system-ui, -apple-system, sans-serif; cursor:pointer; white-space:nowrap;}
-  body.indock .go .gmenu > *:hover, body.indock .go .gmenu > *:focus-visible{background:rgba(255,255,255,.14);} body.indock .go .gmenu > .mine.on{color:#fbbf24;} body.indock .go .gmenu > [style*="none"]{display:none !important;}
+  body.indock .go .gmenu > *:hover, body.indock .go .gmenu > *:focus-visible{background:rgba(255,255,255,.14);} body.indock .go .gmenu > .mine.on{color:#ff7a45;} body.indock .go .gmenu > [style*="none"]{display:none !important;}
   body.learn .go .gmenu > #mine, body.learn .go .gmenu > #fitall{display:none !important;}
   body.indock .bnrow, body.indock .fitrow .wfit.ok{display:none;} .selbar #q{order:2; flex:none;} body.indock .selbar #q{width:180px; padding:9px 12px;} body:not(.indock) .selbar #q{display:none;}
   @media (max-width:899px){ body.indock .selbar #q{width:120px;} }
-  .lbb small{margin-left:7px; color:#fbbf24; font-size:.82em; font-weight:800;} @media (max-width:1100px){ .lbb small{display:none;} }
+  .lbb small{margin-left:7px; color:#ff7a45; font-size:.82em; font-weight:800;} @media (max-width:1100px){ .lbb small{display:none;} }
   @media (min-width:700px) and (min-height:501px){ body.indock .go .alt.lbb span{display:inline !important;} body.indock .go .alt.lbb.lbb:not(#duob):not(.wchip){width:auto; padding:10px 16px; font-size:.88rem;} }
   /* 📍 choix du spot */
-  .spick .wp-box{width:min(620px, 100%);} .spick .wp-row{grid-template-columns:1fr 1fr;} .spick .wp-c{position:relative;} .spick .wp-c em{position:absolute; top:-13px; left:14px; padding:3px 9px; border-radius:999px; background:#fbbf24; color:#1a1300; font:800 .78rem/1.3 inherit; font-family:inherit; font-style:normal;} .spick .wp-c svg{height:auto; border-radius:10px;} .spick .wp-c span{display:block; margin-top:4px; color:#cbd5e1; font-size:.86rem; line-height:1.3;}
+  .spick .wp-box{width:min(620px, 100%);} .spick .wp-row{grid-template-columns:1fr 1fr;} .spick .wp-c{position:relative;} .spick .wp-c em{position:absolute; top:-13px; left:14px; padding:3px 9px; border-radius:999px; background:#ff7a45; color:#1a1300; font:800 .78rem/1.3 inherit; font-family:inherit; font-style:normal;} .spick .wp-c svg{height:auto; border-radius:10px;} .spick .wp-c span{display:block; margin-top:4px; color:#cbd5e1; font-size:.86rem; line-height:1.3;}
   @media (min-width:640px){ body.indock .go #spotb.alt:not(#duob):not(.wchip){width:auto; padding:0 16px; font-size:.88rem;} body.indock .go #spotb.alt:not(#duob) span{display:inline;} }
   #spotb.busy{opacity:.5;} @media (max-height:500px){ .spick .wp-c svg{height:96px; width:auto; max-width:100%; margin:0 auto;} .spick .wp-c span{font-size:.8rem;} }
   .loupe:not(.on){width:min(260px, 24vw); height:104px;} @media (max-width:899px), (max-height:539px){ .loupe:not(.on){width:160px; height:80px;} }
@@ -661,13 +661,53 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   /* un conseil ou le bandeau du défi qui tombe pile à la fin ne recouvre plus les boutons de la carte ; sur petite fenêtre, « tu ralentis » attend que le bandeau s'efface */
   body.playing:has(#endc:not(.hide)) .toast{top:calc(8px + env(safe-area-inset-top)); bottom:auto;} body:has(#endc:not(.hide)) .dban{opacity:0;}
   @media (max-height:520px), (max-width:760px){ body.playing:not(.touch):has(#dban:not(.off)) .slow:not(.shore){opacity:0;} }
+  /* 🎨 affichage en jeu : mêmes places, mêmes tailles, mais plus de halos ni de liserés jaunes ; verre sombre, blanc, et l'orange du site pour ce qui compte */
+  :root{--verre:rgba(7,20,48,.64); --fil:rgba(255,255,255,.16); --orange:#ff7a45;}
+  body.playing .tbar, body.playing .nfs-wave{background:var(--verre); border:1px solid var(--fil);}   /* pas de flou d'arrière-plan : sur un téléphone, il serait recalculé à chaque image */
+  body.playing .dban, .objc, .objp{background:var(--verre); border:1px solid var(--fil); box-shadow:none; color:#fff;} .objp h4, .objp .new{color:#ffc3a6;} .objc:hover{background:rgba(7,20,48,.8);}
+  @keyframes objpop{30%{transform:scale(1.25); background:var(--orange); color:#fff;}}
+  body.playing #tback{background:rgba(255,255,255,.14); color:#fff; box-shadow:none;} body.playing #tback:hover{background:rgba(255,255,255,.26);} body.playing .tbar .steer{background:rgba(255,255,255,.12);}
+  .pad button{background:var(--verre); border:1px solid var(--fil); box-shadow:none;} .pad .pump{border-color:transparent;} .pad .on{background:#fff; color:#071d5c;} .pad .pump.need{background:#ff4d2e;} .pad .steer.need{background:var(--orange);} .pad .need{box-shadow:0 0 0 5px rgba(255,122,69,.35);}
+  .pop, .slow, .slow.good, .slow.foot, .slow.shore, .pcue{font-style:normal; letter-spacing:-.01em; text-shadow:0 1px 2px rgba(3,18,63,.75), 0 0 12px rgba(3,18,63,.5);}
+  .slow{background:var(--verre); border-radius:999px; padding:.15em .7em .2em; width:max-content; max-width:92vw; box-sizing:border-box; text-align:center;}
+  .pop, .pcue{color:#fff;} .pop em{color:#ffc3a6;} .pop.bad, .slow{color:#ffb4a3;} .slow.good{color:#a9f5d0;} .slow.foot{color:#ffd0b0;} .slow.shore{color:#fff;}
+  .slow.good{top:23%;}   /* au-dessus de la tête du rider, plus dessus */
+  .pop{transform:translateX(-50%);} .slow{transform:translateX(-50%);} @keyframes footcue{to{transform:translateX(-50%) scale(1.06);}}
+  .nfs-score{transform:none;} .nfs-score small, .nfs-gauge small{color:#fff; text-shadow:0 1px 2px rgba(3,18,63,.7);} .nfs-score b, .ntime, .nfs-gauge b{font-style:normal; text-shadow:0 1px 2px rgba(3,18,63,.5), 0 2px 12px rgba(3,18,63,.4);} .nfs-score i{font-style:normal; background:var(--orange); color:#fff;}
+  .nfs-gauge{background:radial-gradient(circle at 50% 95%, rgba(7,20,48,.74) 60%, transparent 61%);} .g-arc{stroke:#fff; filter:none;} .g-bg{stroke:rgba(255,255,255,.22);} .g-stall{stroke:#ff6a4d;}
+  /* carte de fin, bulles d'objectifs et panneau du départ : droits, sans halo ; l'orange pour l'action principale, les autres boutons discrets */
+  .endc{transform:translate(-50%,-50%); background:rgba(7,20,48,.9); border:1px solid var(--fil); border-radius:22px; box-shadow:0 18px 60px rgba(3,18,63,.45);} @keyframes endc{from{transform:translate(-50%,-50%) scale(.92); opacity:0;}}
+  .endc .etitle{background:none; color:#ffc3a6; font-style:normal;} .endc b, .endc .eobj b{font-style:normal; text-shadow:none;} .endc .rec, .objc b{font-style:normal;}
+  .ebtn{border:1px solid rgba(255,255,255,.34); color:#fff; background:rgba(255,255,255,.08);} .ebtn:hover{background:rgba(255,255,255,.2); color:#fff;} body:not(.touch) .endc .erow{background:linear-gradient(transparent, rgba(7,20,48,.97) 22%);} .ebtn.main, .elb button, .pad .pump, .nfs-score i{background:var(--orange); color:#0a1638;} .pad .pump.on{background:#fff; color:#071d5c;} .ebtn.main{border-color:transparent;} .ebtn.main:hover{background:#ff9166; color:#0a1638;}
+  .eobj .eo-n, .eobj .eo-l{color:#ffc3a6;} .eobj .eo-new{background:#ffc3a6; color:#0a1638;}
+  .ofeed div{background:var(--verre); color:#fff; border:1px solid var(--fil); border-left:3px solid var(--orange); box-shadow:none;}
+  .beat{background:rgba(7,20,48,.8); border:1px solid var(--fil);} .beat{transform:translateX(-50%);} .bface{border:0; box-shadow:none;} .bface.ouch{box-shadow:0 0 0 4px #ef4444;} .bface.yay{box-shadow:0 0 0 4px #22c55e;} .note.g{background:#ffe08a;} .brate.g{color:#ffe08a;}
+  #espot:not(.main){background:#fff; color:#0a1638; border-color:transparent;} #espot:not(.main):hover{background:#ffe3d6; color:#0a1638;} .bface{transform:none;} @keyframes btalk{to{transform:translateY(-7px) rotate(-2.5deg) scale(1.03);}} .beatlbl, .brate{font-style:normal;} .beatlbl{color:#fff;}
+  /* 🎨 accueil, garage et classement : mêmes places et mêmes tailles, sans contours noirs ni lettres penchées ; marine, blanc, et l'orange pour l'action principale */
+  .boot{background:radial-gradient(120% 90% at 50% 118%, #1f86a6, transparent 62%), linear-gradient(#071d5c, #03123f);} .blogo{font-style:normal; letter-spacing:-.03em; text-shadow:none;} .bbar{height:6px; border:0; background:rgba(255,255,255,.18);} .bbar b{background:var(--orange);} .bwave i{width:8px; opacity:.9;}
+  .ttl{color:#fff; font-style:normal; letter-spacing:-.02em; text-shadow:0 2px 12px rgba(3,18,63,.5);}
+  .dlg .box, .dlg .face, .tip .bub, .tip .mini, .scold .sc-bub{border-color:transparent; background-clip:padding-box; box-shadow:none;} .dlg .box, .tip .bub, .scold .sc-bub{color:#0a1638;} .big{border:0;}
+  .dlg .who{color:#b8431a;} .dlg .langs button{border:1px solid #c5cde0; color:#0a1638; padding:4px 11px;} .dlg .langs button.on{background:#0a1638; border-color:#0a1638; color:#fff;} .dlg .langs button:hover:not(.on){background:#ffe3d6;}
+  .dlg .ch button{border:1px solid #c5cde0; padding:13px 16px; color:#0a1638;} .dlg .ch button:hover, .dlg .ch button:focus-visible{background:#ffe3d6; border-color:var(--orange);}
+  .tabs button{background:rgba(7,20,48,.8); border-color:transparent; background-clip:padding-box; box-shadow:none; color:#fff;} .tabs button:hover{background:rgba(7,20,48,.95); background-clip:padding-box;} .tabs button.on{background:var(--orange); background-clip:padding-box; color:#0a1638;}
+  @keyframes tabp{50%{transform:translateX(8px);}} @keyframes tabpm{50%{background-color:rgba(7,20,48,.95);}}
+  @media (hover:hover){ body.indock .tabs button:hover span, body.indock .tabs button:focus-visible span{background:rgba(7,20,48,.95); color:#fff; border:1px solid var(--fil);} }
+  .cat, .statsbar, body.indock .statsbar{background:rgba(7,20,48,.66); box-shadow:none;} .bp{color:#fff;} .bp.on{color:#0a1638; border-color:transparent; box-shadow:none;} @keyframes bflash{0%{box-shadow:0 0 0 0 rgba(255,255,255,.8);} 100%{box-shadow:0 0 0 14px transparent;}}
+  .bt.on{border-color:var(--orange); color:#0a1638;} .ballw, .lbw{background:#071a44; border:1px solid var(--fil);} .lbt{font-style:normal; color:#fff;}
+  .banner{background:rgba(255,255,255,.93); color:#0a1638;} .bn b{font-style:normal; letter-spacing:-.02em;} .wl .ext{color:#b8431a;} .banner .circ{border:1px solid #9aa6c0; color:#0a1638; background:#fff;} .banner .circ:hover{border-color:var(--orange); background:#ffe3d6; color:#0a1638;}
+  .fitrow .wfit.objg{background:#0a1638; color:#fff;}
+  .st .lab{font-style:normal; text-transform:none; letter-spacing:0; text-shadow:none;} .st .bar{background:rgba(255,255,255,.16); box-shadow:none;} .st .bar i{background:var(--orange) !important;} .st .bar b{box-shadow:0 1px 4px rgba(3,18,63,.6);}
+  .go .main{box-shadow:none; color:#0a1638;} .go .main:hover{background:#ff9166;} body.indock #q{background:#fff; border-color:transparent; color:#0a1638; box-shadow:none;} body.indock #q::placeholder{color:#44507a;}
+  .st .lab i, .st .lab span{font-style:normal;} .loupe{border-color:#fff; outline:0;} .loupe:hover, .loupe:focus-visible{border-color:var(--orange);} .loupe span{background:rgba(7,20,48,.8);}
+  .lbside{background:rgba(7,20,48,.72); border:1px solid var(--fil); box-shadow:none; color:#fff;} .lbside .lbst, .lbs3 li.first{color:#ffc3a6;} .lbside .lbsee, .elb .esee{border-color:rgba(255,255,255,.4); color:#fff;} .lbside .lbsee:hover, .elb .esee:hover{background:rgba(255,255,255,.16);}
+  .lbtabs button{border-color:var(--fil); background:rgba(255,255,255,.08); color:#fff;} .lbtabs button.on{background:#fff; border-color:#fff; color:#0a1638;} .lbplay{background:var(--orange); color:#0a1638;} .lbw{box-shadow:0 18px 60px rgba(3,18,63,.5);} #tabs button.lbglow{box-shadow:none;} .elb input{border-color:#c5cde0;}
 </style>
 <script>/* ?debug=1 (crochets __dock* des tests et des vidéos) : seulement en local (localhost, 127.0.0.1, [::1], *.localhost, *.test), jamais sur le vrai site */
 var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /\.(localhost|test)$/.test(location.hostname));</script>
 <script type="importmap">{"imports":{"three":"./assets/three/three.module.min.js","three/addons/":"./assets/three/jsm/"}}</script>
 <!-- ⚡ modules demandés tout de suite et en parallèle ; mêmes adresses (?v= compris) que les imports, vérifié par _tests/static_checks.mjs -->
 <link rel="modulepreload" href="assets/three/three.module.min.js">
-<link rel="modulepreload" href="dock-corps.js?v=20261230d">
+<link rel="modulepreload" href="dock-corps.js?v=20261230v">
 <link rel="modulepreload" href="dock-egg.js?v=20261230r">
 <link rel="modulepreload" href="dock-foil.js?v=20261230d">
 <link rel="modulepreload" href="assets/three/jsm/controls/OrbitControls.js">
@@ -789,7 +829,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   var last = 0; document.addEventListener('touchend', function(e){ var n = Date.now(); if(n - last < 300 && !(e.target.closest && e.target.closest('button, a, input, select, [role=button]'))) e.preventDefault(); last = n; }, {passive: false});
   document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, {passive: false}); })();
 </script>
-<script src="dock-i18n.js?v=20261229h"></script>
+<script src="dock-i18n.js?v=20261230v"></script>
 <script src="ailes.js?v=20261230d"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -797,7 +837,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-import {attachSkin, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, etapes, forme, pret} from './dock-corps.js?v=20261230d';
+import {attachSkin, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, etapes, forme, pret} from './dock-corps.js?v=20261230v';
 import {makeEgg} from './dock-egg.js?v=20261230r';
 import {makeGear, makeLoupe} from './dock-foil.js?v=20261230d';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -905,39 +945,41 @@ vec3 ACESFilmicToneMapping( vec3 color ) { vec3 c = ACESFilmicToneMapping0( colo
   c = mix( vec3( l ), c, 1.1 ); c *= vec3( 1.03, 1.0, 0.95 ); c = mix( c, c * c * ( 3.0 - 2.0 * c ), 0.18 ); return saturate( c ); }`;
 // brouillard exponentiel : l'air s'épaissit doucement avec la distance, couleur du bas du ciel au couchant
 const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2('#eab38e', 0.0045);
-const cam = new THREE.PerspectiveCamera(38, 1, 0.1, 600); cam.position.set(2.4, 1.45, 5.3);
+const cam = new THREE.PerspectiveCamera(38, 1, 0.1, 900); cam.position.set(2.4, 1.45, 5.3);
 const ctl = new OrbitControls(cam, cv); ctl.target.set(0, 1.2, 0); ctl.enableDamping = true; ctl.minDistance = 3; ctl.maxDistance = 7.2; ctl.minPolarAngle = Math.PI*0.38; ctl.maxPolarAngle = Math.PI*0.49; ctl.enablePan = false;
 /* PC sans accélération graphique (tout est dessiné par le processeur) : qualité basse dès le départ */
 const SOFT = (() => { try { const x = gl.getContext(), e = x.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|softpipe|basic render/i.test(String(x.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : x.RENDERER))); } catch(e){ return false; } })();
-performance.mark('dock-eau0'); const WTEX = waterTex(256, SOFT ? 1 : MOB ? 2 : 4); performance.mark('dock-eau1');   // clapot, écume et bruit : une texture générée (remplace le calcul par pixel, plus fin et moins cher)
-// ciel : dégradé chaud + soleil bas
+performance.mark('dock-eau0'); const WTEX = waterTex(SOFT || MOB ? 256 : 512, SOFT ? 1 : MOB ? 2 : 4); performance.mark('dock-eau1');   // clapot, écume et bruit : une texture générée (remplace le calcul par pixel, plus fin et moins cher)
+// ciel : la même formule pour le dôme, le reflet dans l'eau et la brume, l'horizon se raccorde donc partout
+const CIEL_GLSL = `/* couleur du ciel dans une direction, sans les nuages : horizon chaud côté soleil, frais de l'autre, zénith ; le même calcul sert au dôme, au reflet dans l'eau et à la brume au loin */
+    vec3 horiz(vec2 d, vec3 sn){ float a = 0.5 + 0.5*dot(normalize(d + 1e-5), normalize(sn.xz + 1e-5)); return mix(hC, hW, a*a*(0.35 + 0.65*a)); }
+    vec3 ciel(vec3 d, vec3 sn){ float s = max(dot(d, sn), 0.0), k = 1.0 - exp(-max(d.y, 0.0)*3.4); return mix(horiz(d.xz, sn), zE, k) + vec3(0.30, 0.22, 0.14)*(k*(1.0 - k)) + gw*(pow(s, 6.0)*0.16 + pow(s, 40.0)*0.30); }`;
 const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, fog: false,
-  uniforms: {wt: {value: WTEX}, sun: {value: new THREE.Vector3(-0.62, 0.07, 0.78).normalize()}, t: {value: 0}, c0: {value: new THREE.Vector3(1.0, 0.62, 0.30)}, c1: {value: new THREE.Vector3(1.0, 0.80, 0.52)}, c2: {value: new THREE.Vector3(0.93, 0.80, 0.66)},
-    gw: {value: new THREE.Vector3(1.0, 0.62, 0.25)}, cl: {value: new THREE.Vector3(1.0, 0.80, 0.66)}, cs: {value: new THREE.Vector3(0.78, 0.55, 0.56)}, cloud: {value: 1.0}},
-  vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-  // ☁️ nuages : bancs de cumulus lus dans la texture de bruit (3 échelles), éclairés du côté du soleil, liseré clair à contre-jour, voile de cirrus ; c0..c2 / gw / cl / cs : couleurs de l'heure de la session (TOD)
-  fragmentShader: `uniform sampler2D wt; uniform vec3 sun; uniform float t; uniform vec3 c0; uniform vec3 c1; uniform vec3 c2; uniform vec3 gw; uniform vec3 cl; uniform vec3 cs; uniform float cloud; varying vec3 vP;
-    float dens(vec2 q){ return texture2D(wt, q*0.045 + vec2(0.31, 0.12)).a*0.52 + texture2D(wt, q*0.13 + vec2(0.7, 0.4)).a*0.28 + texture2D(wt, q*0.41).a*0.14 + texture2D(wt, q*1.15).a*0.06; }
-    void main(){ float h = clamp(vP.y, -0.1, 1.0);
-    vec3 c = mix(mix(c0, c1, smoothstep(0.0, 0.18, h)), c2, smoothstep(0.18, 0.8, h));
-    float s = max(dot(vP, sun), 0.0); c += gw*pow(s, 7.0)*0.26 + mix(gw, vec3(1.0), 0.5)*pow(s, 60.0)*0.5 + vec3(1.0,0.97,0.85)*(smoothstep(0.9988, 0.9993, s)*3.0 + pow(s, 900.0)*0.6);
-    if(cloud > 0.0 && vP.y > 0.01){ vec2 q = vP.xz/(vP.y + 0.11)*1.5 + vec2(t*0.010, t*0.004), sd = normalize(sun.xz + 1e-4);
-      float ci = texture2D(wt, vec2(dot(q, vec2(0.86, 0.5))*0.022, dot(q, vec2(-0.5, 0.86))*0.10)).a; c = mix(c, cl, smoothstep(0.50, 0.95, ci)*0.32*smoothstep(0.05, 0.35, vP.y));
-      float d = dens(q), m = smoothstep(0.535, 0.665, d)*smoothstep(0.012, 0.075, vP.y)*(1.0 - 0.55*smoothstep(0.45, 0.95, vP.y));
+  uniforms: {wt: {value: WTEX}, sun: {value: new THREE.Vector3(-0.62, 0.07, 0.78).normalize()}, t: {value: 0}, hC: {value: new THREE.Vector3(0.88, 0.72, 0.70)}, hW: {value: new THREE.Vector3(1.0, 0.71, 0.42)}, zE: {value: new THREE.Vector3(0.36, 0.53, 0.78)},
+    gw: {value: new THREE.Vector3(1.0, 0.66, 0.34)}, cl: {value: new THREE.Vector3(1.0, 0.85, 0.74)}, cs: {value: new THREE.Vector3(0.68, 0.60, 0.68)}, cloud: {value: 1.0}},
+  vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position.z = gl_Position.w*0.999999; }',   /* au fond de l'image, derrière les collines */
+  // ☁️ nuages : bancs de cumulus lus dans la texture de bruit (3 échelles), éclairés du côté du soleil, liseré clair à contre-jour, voile de cirrus  ; hC, hW : horizon loin du soleil et de son côté, zE : zénith, gw / cl / cs : soleil et nuages, couleurs de l'heure de la session (TOD)
+  fragmentShader: `uniform sampler2D wt; uniform vec3 sun; uniform float t; uniform vec3 hC, hW, zE, gw; uniform vec3 cl; uniform vec3 cs; uniform float cloud; varying vec3 vP;
+    ${CIEL_GLSL}
+    float dens(vec2 q){ return texture2D(wt, q*0.045 + vec2(0.31, 0.12)).a*0.50 + texture2D(wt, q*0.13 + vec2(0.7, 0.4)).a*0.27 + texture2D(wt, q*0.41).a*0.15 + texture2D(wt, q*1.15).a*0.08; }
+    void main(){ vec3 c = ciel(vP, sun); float s = max(dot(vP, sun), 0.0); c += vec3(1.0,0.97,0.85)*(smoothstep(0.9988, 0.9993, s)*3.0 + pow(s, 900.0)*0.6);
+    if(cloud > 0.0 && vP.y > 0.01){ vec2 q = vP.xz/(vP.y + 0.13)*1.35 + vec2(t*0.010, t*0.004), sd = normalize(sun.xz + 1e-4); vec3 hz = horiz(vP.xz, sun);
+      float ci = texture2D(wt, vec2(dot(q, vec2(0.86, 0.5))*0.022, dot(q, vec2(-0.5, 0.86))*0.10)).a; c = mix(c, mix(cl, hz, 0.4), smoothstep(0.50, 0.95, ci)*0.26*smoothstep(0.05, 0.35, vP.y));
+      float d = dens(q), m = smoothstep(0.555, 0.70, d)*smoothstep(0.015, 0.10, vP.y)*(1.0 - 0.55*smoothstep(0.45, 0.95, vP.y));
       if(m > 0.002){ float lit = clamp((d - dens(q + sd*0.42))*5.5 + 0.62 - 0.55*smoothstep(0.60, 0.82, d), 0.0, 1.0);
-        vec3 cc = mix(cs, cl, lit) + gw*pow(s, 6.0)*(1.0 - m*0.7)*0.45; cc = mix(cc, c, 0.35*(1.0 - smoothstep(0.03, 0.20, vP.y))); c = mix(c, cc, m*0.94*cloud); } }
+        vec3 cc = mix(cs, cl, lit) + gw*pow(s, 6.0)*(1.0 - m*0.7)*0.35; cc = mix(cc, c, 0.45*(1.0 - smoothstep(0.03, 0.22, vP.y))); c = mix(c, cc, m*0.88*cloud); } }
     gl_FragColor = vec4(c, 1.0); }`}));
 
-scene.add(sky);
+sky.renderOrder = 5; scene.add(sky);   /* le ciel en dernier : la mer, dessinée avant, évite de le peindre pour rien sur la moitié de l'écran */
 scene.add(new THREE.HemisphereLight('#ffd9b0', '#3a4a66', 0.9));
-const sun = new THREE.DirectionalLight('#ffc48a', 2.6); sun.position.set(-34, 6, 43); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);   // perf : 1024 suffit (cadre d'ombre de 12 m autour du rider, ombre douce PCF) ; 2048 coûtait ~1 ms de carte graphique
+const sun = new THREE.DirectionalLight('#ffbe85', 2.9); sun.position.set(-34, 6, 43); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);   // perf : 1024 suffit (cadre d'ombre de 12 m autour du rider, ombre douce PCF) ; 2048 coûtait ~1 ms de carte graphique
 Object.assign(sun.shadow.camera, {left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 120}); scene.add(sun);
 const spot = new THREE.SpotLight('#ffffff', 40, 12, 0.5, 0.6); spot.position.set(2, 6, 3); spot.target.position.set(0, 1, 0); scene.add(spot, spot.target);
-const fillL = new THREE.DirectionalLight('#ffe2c4', 1.3); fillL.position.set(4, 2.5, 6); scene.add(fillL);
+const fillL = new THREE.DirectionalLight('#dfe4f2', 0.55); fillL.position.set(4, 2.5, 6); scene.add(fillL);
 // 🌅 lumière d'environnement (embellissement) : ciel HDRI CC0 de Poly Haven (« Belfast Sunset, pure sky »), tourné pour que son soleil tombe sur le nôtre,
 // passé au PMREM → scene.environment : reflets réalistes sur la planche, le casque, la combinaison, le foil. Le fond visible reste notre dôme de coucher de soleil (style arcade).
 // La mer lit la même image (ENV.tex, ENV.rot) dans son shader. Téléphone : version 1k, reflets adoucis.
-const ENV = {tex: null, rot: 0, k: MOB ? 0.45 : 0.6, hemi: null};
+const ENV = {tex: null, rot: 0, k: MOB ? 0.32 : 0.40, hemi: null};
 { const hemi = scene.children.find(o => o.isHemisphereLight); ENV.hemi = hemi;
   let envOk; ENV.ready = new Promise(r => envOk = r);
   new RGBELoader(BG).setDataType(THREE.FloatType).load('assets/sky/sunset_512.hdr', t0 => { performance.mark('dock-hdr-in'); let tex = t0;
@@ -952,10 +994,8 @@ const ENV = {tex: null, rot: 0, k: MOB ? 0.45 : 0.6, hemi: null};
     const pm = new THREE.PMREMGenerator(gl), envT = pm.fromScene(es, 0.02).texture; pm.dispose();
     const es2 = new THREE.Scene(); es2.environment = envT; es2.fog = scene.fog;
     const go = () => { ENV.sunset = envT; scene.environment = envT; try { envTod(); } catch(e){}
-    scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach(m => { if(m.isMeshStandardMaterial){ m.envMapIntensity = ENV.k; m.needsUpdate = true; } }); });
-    if(hemi && TOD.env) hemi.intensity = 0.6; performance.mark('dock-hdr-done');
-    if(typeof seaU !== 'undefined' && seaU.envTex){ seaU.envTex.value = tex; seaU.envRot.value = ENV.rot; seaU.envOn.value = QUAL.lvl < 3 && TOD.env ? 1 : 0;
- }
+    scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach(m => { if(m.isMeshStandardMaterial){ m.envMapIntensity = TODD.envK; m.needsUpdate = true; } }); });
+    if(hemi && TOD.env) hemi.intensity = 0.42; performance.mark('dock-hdr-done');
     envOk(); };
     (gl.compileAsync ? gl.compileAsync(scene, cam, es2) : Promise.resolve()).then(go, go); }, undefined, () => envOk()); }   // appoint côté caméra (retour Paul : « le foil devrait être plus visible » à contre-jour du couchant)
 // mer
@@ -966,80 +1006,89 @@ const shoreZ = x => SPOT ? SPOT.shoreZ(x) : SAND.z0 + Math.tan(SAND.a)*Math.abs(
 // k : nombre d'onde (rad/m, longueur d'onde 18 m) · w : pulsation (rad/s) · amp : amplitude = amp × H · (dx, dz) : direction de propagation, unitaire.
 // La houle va VERS LA PLAGE (+z), comme le shore break : on sort du ponton face à la houle, on vire, on surfe vers le bord, on ressort avant les rouleaux.
 const WAVE_W0 = 1.5, WAVE = {k: 0.35, w: WAVE_W0, amp: 0.25, dx: 0, dz: 1};   // WAVE_W0 : pulsation hors Carve (garage, slalom, eau plate) ; en Carve elle suit la vitesse de vague de la houle choisie
-const wavePh = (x, z, t) => WAVE.w*t - WAVE.k*(WAVE.dx*x + WAVE.dz*z);   // phase de la houle en un point (crête à π/2)
+const waveWob = (x, z, t) => { if(!IRR.on) return 0; const c = -WAVE.dz*x + WAVE.dx*z, u = WAVE.dx*x + WAVE.dz*z - WAVE.w/WAVE.k*t; return IRR.on*(0.85*Math.sin(0.085*c + 0.045*u + 0.05*t + 0.6) + 0.55*Math.sin(0.17*c - 0.06*u - 0.06*t + 2.4)); };   // crêtes qui ondulent : avance ou retard de la vague selon l'endroit
+const wavePh = (x, z, t) => WAVE.w*t - WAVE.k*(WAVE.dx*x + WAVE.dz*z) + waveWob(x, z, t);   // phase de la houle en un point (crête à π/2)
 // 🌊🌊 séries (demande Paul : « savoir lire la houle ») : toutes les SET.period s, un paquet de SET.len m (2 à 3 vagues) arrive du large, SET.gain plus haut.
 // Le paquet avance avec la houle : on le voit grossir au large avant qu'il arrive. SET.on = gain effectif (0 hors Carve et en mode vidéo).
 const SET = {period: 26, len: 45, gain: 0.35, on: 0};
 const setEnv = (x, z, t) => { if(!SET.on) return 0; const c = WAVE.w/WAVE.k, L = c*SET.period, s = WAVE.dx*x + WAVE.dz*z - c*t, u = (((s/L) % 1 + 1) % 1 - 0.5)*L/SET.len; return Math.abs(u) < 0.5 ? Math.pow(Math.cos(Math.PI*u), 2) : 0; };   // 0 hors série … 1 au cœur de la série
 // 🌊 houle irrégulière (retour Paul : « ça force à lire la houle ») : la hauteur des crêtes varie le long de la crête et dans le temps → bosses et zones calmes qui se déplacent. IRR.on : 0 = régulière (petite vague), 1 = très irrégulière (grosse vague)
 const IRR = {on: 0};
-const irrEnv = (x, z, t) => { if(!IRR.on) return 1; const s = WAVE.dx*x + WAVE.dz*z, c = -WAVE.dz*x + WAVE.dx*z; return Math.max(0.15, 1 + IRR.on*(0.55*Math.sin(0.16*c + 0.07*s - 0.35*t) + 0.35*Math.sin(0.09*c - 0.11*s + 0.5*t + 1.3))); };
+/* bosses courtes (25 m de large environ) qui avancent avec la houle, grossissent puis s'effacent ; u : position dans le repère de la vague, donc deux vagues qui se suivent n'ont pas leurs bosses au même endroit */
+const irrEnv = (x, z, t) => { if(!IRR.on) return 1; const s = WAVE.dx*x + WAVE.dz*z, c = -WAVE.dz*x + WAVE.dx*z, u = s - WAVE.w/WAVE.k*t; return Math.max(0.12, 1 + IRR.on*(0.50*Math.sin(0.23*c + 0.11*u + 0.10*t) + 0.42*Math.sin(0.13*c - 0.16*u - 0.07*t + 1.3) + 0.22*Math.sin(0.37*c + 0.05*u - 0.13*t + 4.0))); };
 const gEnv = (x, z, t) => SPOT ? (1 + SET.on*setEnv(x, z, t))*irrEnv(x, z, t)*SPOT.calm(x, z) : (1 + SET.on*setEnv(x, z, t))*irrEnv(x, z, t);
-const seaU = {wt: {value: WTEX}, botK: {value: 1}, shB: {value: new THREE.Vector4(0, 0, 0, 1)}, shK: {value: new THREE.Vector4(0, 0, 0, 0)}, seaD: {value: new THREE.Vector3(0.050, 0.150, 0.205)}, seaM: {value: new THREE.Vector3(0.115, 0.320, 0.365)}, seaT: {value: new THREE.Vector3(0.42, 0.52, 0.42)}, t: {value: 0}, sun: {value: new THREE.Vector3(-0.62, 0.07, 0.78).normalize()}, cam: {value: new THREE.Vector3()}, H: {value: 0.4}, WK: {value: new THREE.Vector3()}, WA: {value: WAVE.amp}, WS: {value: new THREE.Vector3(100, 45, 0)}, IR: {value: 0}, envTex: {value: (() => { const d = new THREE.DataTexture(new Uint8Array([200, 170, 150, 255]), 1, 1); d.needsUpdate = true; return d; })()}, envRot: {value: 0}, envOn: {value: 0}, fxq: {value: 1}, skyLo: {value: new THREE.Vector3(1.0, 0.72, 0.46)}, skyHi: {value: new THREE.Vector3(0.80, 0.60, 0.60)}, fogC: {value: new THREE.Vector3(0.72, 0.66, 0.66)}, sunGw: {value: new THREE.Vector3(1.0, 0.58, 0.25)}};
+const seaU = {wt: {value: WTEX}, botK: {value: 1}, shB: {value: new THREE.Vector4(0, 0, 0, 1)}, shK: {value: new THREE.Vector4(0, 0, 0, 0)}, seaD: {value: new THREE.Vector3(0.06, 0.19, 0.26)}, seaM: {value: new THREE.Vector3(0.11, 0.34, 0.40)}, seaT: {value: new THREE.Vector3(0.24, 0.58, 0.52)}, t: {value: 0}, sun: {value: new THREE.Vector3(-0.62, 0.07, 0.78).normalize()}, cam: {value: new THREE.Vector3()}, H: {value: 0.4}, WK: {value: new THREE.Vector3()}, WA: {value: WAVE.amp}, WS: {value: new THREE.Vector3(100, 45, 0)}, IR: {value: 0}, fxq: {value: 1}, fogC: {value: new THREE.Vector3(0.80, 0.72, 0.72)}}; ['hC', 'hW', 'zE', 'gw'].forEach(n => seaU[n] = sky.material.uniforms[n]);   /* mêmes objets que le ciel : ils changent ensemble */
 const waveSync = () => { seaU.WK.value.set(-WAVE.k*WAVE.dx, -WAVE.k*WAVE.dz, WAVE.w); seaU.WA.value = WAVE.amp; seaU.WS.value.set(WAVE.w/WAVE.k*SET.period, SET.len, SET.on); seaU.IR.value = IRR.on; }; waveSync();   // à rappeler si WAVE change
 // même fonction de hauteur dans les deux shaders (mer, shore break) et dans seaH (JS) : p = position MONDE (x, z)
 const SEA_GLSL = `uniform float t; uniform float H; uniform vec3 WK; uniform float WA; uniform vec3 WS; uniform float IR;
-    float h(vec2 p){ float edge = 1.0 - smoothstep(-6.0, 3.0, p.y - (${SAND.z0.toFixed(1)} + ${Math.tan(SAND.a).toFixed(5)}*abs(p.x)));   // la houle meurt sur le bord : plus de mer par-dessus le sable
+    float hAm, hWo; vec4 hGa; float h(vec2 p){ float edge = 1.0 - smoothstep(-6.0, 3.0, p.y - (${SAND.z0.toFixed(1)} + ${Math.tan(SAND.a).toFixed(5)}*abs(p.x)));   // la houle meurt sur le bord : plus de mer par-dessus le sable
       float kk = length(WK.xy), uu = (fract((-dot(p, WK.xy)/kk - WK.z/kk*t)/WS.x) - 0.5)*WS.x/WS.y, env = abs(uu) < 0.5 ? pow(cos(3.14159265*uu), 2.0) : 0.0;   // série : même enveloppe que setEnv (JS)
-      vec2 dd = -WK.xy/kk; float ss = dot(p, dd), cc = -dd.y*p.x + dd.x*p.y, irr = max(0.15, 1.0 + IR*(0.55*sin(0.16*cc + 0.07*ss - 0.35*t) + 0.35*sin(0.09*cc - 0.11*ss + 0.5*t + 1.3)));
-      return edge*(H*WA*(1.0 + WS.z*env)*irr*sin(dot(p, WK.xy) + WK.z*t) + 0.05*sin(1.3*p.y - 1.6*t + 0.4*p.x) + 0.03*sin(2.4*p.x + 2.0*p.y + 2.6*t)); }`;
+      vec2 dd = -WK.xy/kk; float ss = dot(p, dd), cc = -dd.y*p.x + dd.x*p.y, um = ss - WK.z/kk*t; vec3 a = vec3(0.23*cc + 0.11*um + 0.10*t, 0.13*cc - 0.16*um - 0.07*t + 1.3, 0.37*cc + 0.05*um - 0.13*t + 4.0), sa = sin(a), ca = cos(a); vec2 b = vec2(0.085*cc + 0.045*um + 0.05*t + 0.6, 0.17*cc - 0.06*um - 0.06*t + 2.4), sb = sin(b), cb = cos(b);
+      float irr = max(0.12, 1.0 + IR*(0.50*sa.x + 0.42*sa.y + 0.22*sa.z)), am = edge*H*WA*(1.0 + WS.z*env); hWo = IR*(0.85*sb.x + 0.55*sb.y); hAm = am*irr; vec2 ac = vec2(-dd.y, dd.x); hGa = vec4(IR*am*(0.50*ca.x*(0.23*ac + 0.11*dd) + 0.42*ca.y*(0.13*ac - 0.16*dd) + 0.22*ca.z*(0.37*ac + 0.05*dd)), IR*(0.85*cb.x*(0.085*ac + 0.045*dd) + 0.55*cb.y*(0.17*ac - 0.06*dd)));   /* bosses et ondulation : mêmes nombres que irrEnv et waveWob (JS) */
+      return edge*(H*WA*(1.0 + WS.z*env)*irr*sin(dot(p, WK.xy) + WK.z*t + hWo) + 0.05*sin(1.3*p.y - 1.6*t + 0.4*p.x) + 0.03*sin(2.4*p.x + 2.0*p.y + 2.6*t)); }`;
 const sea = new THREE.Mesh(new THREE.PlaneGeometry(600, 600, MOB ? 200 : 300, MOB ? 200 : 300).rotateX(-Math.PI/2), new THREE.ShaderMaterial({uniforms: seaU,
   // mer infinie (bug vu par Paul : au bout de 1 min 30 le rider sortait du plan de 600 m) : le maillage suit la caméra par pas d'une maille,
   // et la houle est calculée en coordonnées MONDE : les vagues restent fixes dans le monde, seul le filet de sommets glisse dessous sans que ça se voie
-  vertexShader: SEA_GLSL + ` varying vec3 vW; varying vec3 vN; varying float vH;
-    void main(){ vec4 w = modelMatrix*vec4(position, 1.0); float y = h(w.xz), e = 0.2; vN = normalize(vec3(-(h(w.xz + vec2(e,0.0)) - y)/e, 1.0, -(h(w.xz + vec2(0.0,e)) - y)/e));
+  vertexShader: SEA_GLSL + ` uniform sampler2D wt; varying vec3 vW; varying float vH; varying vec3 vAm; varying vec4 vGa;
+    void main(){ vec4 w = modelMatrix*vec4(position, 1.0); float y = h(w.xz); vGa = hGa;   /* hauteur de vague et ondulation, avec leurs pentes : le relief fin se calcule au pixel */
+      /* où la crête casse : une plage par vague et par endroit le long de la crête ; ça varie sur plusieurs mètres, un calcul par point suffit */
+      vec2 dd = -normalize(WK.xy); float cc = dot(w.xz, vec2(-dd.y, dd.x)), id = floor((dot(w.xz, WK.xy) + WK.z*t + hWo)/6.2831853 + 0.25);
+      vAm = vec3(hAm, hWo, texture2D(wt, vec2(cc/52.0 + id*0.37, id*0.173 + t*0.010)).a*0.40 + texture2D(wt, vec2(cc/15.0 + id*0.61, id*0.31 + t*0.030)).a*0.36);
       vH = y/max(H*WA*1.6, 0.05); w.y += y; vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
-  // 🌊 rendu v3 (chantier graphismes) : clapot, écume et risées lus dans une texture (4 échelles qui glissent), teinte selon la hauteur de la vague, crêtes translucides à contre-jour,
-  // reflet du ciel sans plaques, paillettes de soleil, écume en dentelle, ombre du rider posée sur l'eau
-  fragmentShader: `uniform vec3 sun; uniform vec3 cam; uniform float t; uniform sampler2D envTex, wt; uniform float envRot; uniform float envOn; uniform float H; uniform float WA; uniform float fxq; uniform vec3 skyLo; uniform vec3 skyHi; uniform vec3 fogC; uniform vec3 sunGw; uniform vec3 seaD, seaM, seaT; uniform float botK; uniform vec4 shB, shK; varying vec3 vW; varying vec3 vN; varying float vH;
+  // 🌊 rendu v4 (refonte) : relief de la houle calculé au pixel, vraie formule du ciel dans le reflet, eau sombre et crêtes translucides, écume qui naît sur la crête et se défait derrière ; calculs en lumière linéaire
+  fragmentShader: `uniform vec3 sun; uniform vec3 cam; uniform float t; uniform sampler2D wt; uniform float H; uniform float WA; uniform vec3 WK; uniform float fxq; uniform vec3 hC, hW, zE, gw; uniform vec3 seaD, seaM, seaT; uniform float botK; uniform vec4 shB, shK; varying vec3 vW; varying float vH; varying vec3 vAm; varying vec4 vGa;
+    ${CIEL_GLSL}
     float seg(vec2 p, vec2 a, vec2 b){ vec2 d = b - a; return length(p - a - d*clamp(dot(p - a, d)/max(dot(d, d), 1e-4), 0.0, 1.0)); }
-    void main(){ vec3 V = cam - vW; float dist = length(V); V /= dist; float fade = exp(-dist/60.0); vec2 p = vW.xz;
-      /* quatre échelles de clapot : 37, 13, 5,3 et 1,9 m ; axe du vent en travers de la houle, chacune glisse à sa vitesse */
+    vec3 lin(vec3 c){ return c*c*(0.3 + 0.7*c); }
+    void main(){ vec3 V = cam - vW; float dist = length(V); V /= dist; float fade = exp(-dist/70.0), loin = smoothstep(30.0, 190.0, dist); vec2 p = vW.xz;
+      /* la houle, calculée à chaque pixel (le maillage n'a qu'un point tous les 2 m) : crête nette, creux large */
+      float ph = dot(p, WK.xy) + WK.z*t + vAm.y, cp = cos(ph), sp = sin(ph); vec2 dd = -normalize(WK.xy);
+      vec2 G = vAm.x*cp*(1.0 + 0.55*sp)*(WK.xy + vGa.zw)*1.25 + sp*vGa.xy + vec2(0.4, 1.3)*0.05*cos(1.3*p.y - 1.6*t + 0.4*p.x) + vec2(2.4, 2.0)*0.022*cos(2.4*p.x + 2.0*p.y + 2.6*t)*fade;
+      /* quatre échelles de clapot : 41, 14, 5 et 1,7 m, chacune glisse à sa vitesse ; les risées (W) le renforcent par plaques */
       vec2 q = vec2(p.y*0.35 + p.x*0.94, p.y*0.94 - p.x*0.35), q2 = vec2(p.x*0.8 - p.y*0.6, p.x*0.6 + p.y*0.8);
-      vec4 A = texture2D(wt, q/37.0 + vec2(-t*0.016, t*0.006)), B = texture2D(wt, q2/13.0 + vec2(-t*0.035, -t*0.012)), C = texture2D(wt, q/5.3 + vec2(-t*0.085, t*0.02)), D = texture2D(wt, q2/1.9 + vec2(-t*0.17, t*0.05));
+      vec4 A = texture2D(wt, q/41.0 + vec2(-t*0.016, t*0.006)), B = texture2D(wt, q2/14.0 + vec2(-t*0.035, -t*0.012)), C = texture2D(wt, q/5.1 + vec2(-t*0.085, t*0.02)), D = texture2D(wt, q2/1.7 + vec2(-t*0.17, t*0.05));
       vec4 W = texture2D(wt, p/170.0 + vec2(t*0.002, 0.0));
-      float gust = 0.55 + 0.9*W.a;
-      vec2 sA = A.rg - 0.5, sB = B.rg - 0.5, sC = C.rg - 0.5, sD = D.rg - 0.5;
-      vec2 g = vec2(sA.x*0.94 - sA.y*0.35, sA.x*0.35 + sA.y*0.94)*0.34 + vec2(sB.x*0.8 + sB.y*0.6, -sB.x*0.6 + sB.y*0.8)*0.42 + vec2(sC.x*0.94 - sC.y*0.35, sC.x*0.35 + sC.y*0.94)*0.40 + vec2(sD.x*0.8 + sD.y*0.6, -sD.x*0.6 + sD.y*0.8)*0.26*fade;
-      vec3 N = normalize(vN + vec3(g.x, 0.0, g.y)*gust);
-      float ndv = clamp(dot(N, V), 0.0, 1.0), fr = 0.02 + 0.98*pow(1.0 - ndv, 5.0); fr = fr/(1.0 + 0.75*fr);   // compression douce : plus de plaques grises à bord net
-      vec3 R = reflect(-V, N); R.y = abs(R.y); float ry = clamp(R.y + 0.04, 0.0, 1.0);
-      vec3 skyC = mix(skyLo, skyHi, pow(ry, 0.45)) + sunGw*pow(max(dot(R, sun), 0.0), 10.0)*0.45;
-      /* 🌅 reflet du vrai ciel (HDRI du couchant), mêlé à nos couleurs */
-      if(envOn > 0.5){ float ca = cos(-envRot), sa = sin(-envRot); vec3 Rl = vec3(R.x*ca + R.z*sa, max(R.y, 0.02), -R.x*sa + R.z*ca);
-        vec2 eu = vec2(fract(atan(Rl.z, -Rl.x)/6.2831853), 1.0 - acos(clamp(Rl.y, -1.0, 1.0))/3.1415927);
-        vec3 ec = texture2D(envTex, eu, 1.5 + 2.0*(1.0 - fade)).rgb; ec = 1.0 - exp(-ec*1.7); skyC = mix(skyC, ec*vec3(1.14, 1.0, 0.86), 0.6); }
-      /* corps de l'eau : sombre dans les creux, turquoise vers la crête, translucide quand la lumière traverse la vague */
-      vec2 sh2 = normalize(sun.xz + 1e-4); float hgt = clamp(vH*0.5 + 0.5, 0.0, 1.0), lam = dot(N.xz, sh2), back = pow(max(dot(-V.xz, sh2), 0.0), 2.0);
-      float tr = smoothstep(0.35, 1.0, hgt)*(0.30 + 0.70*back)*smoothstep(0.05, 0.4, H*WA*2.0);
-      vec3 deep = mix(seaD, seaM, clamp(0.15 + 0.55*hgt + 0.9*lam + 0.25*(W.a - 0.5), 0.0, 1.0)); deep = mix(deep, seaT, clamp(tr*0.55 + 0.35*tr*(A.a - 0.4), 0.0, 0.75));
+      float gust = 0.55 + 0.95*W.a; vec2 sA = A.rg - 0.5, sB = B.rg - 0.5, sC = C.rg - 0.5, sD = D.rg - 0.5;
+      vec2 g = vec2(sA.x*0.94 - sA.y*0.35, sA.x*0.35 + sA.y*0.94)*0.26 + vec2(sB.x*0.8 + sB.y*0.6, -sB.x*0.6 + sB.y*0.8)*0.34 + (vec2(sC.x*0.94 - sC.y*0.35, sC.x*0.35 + sC.y*0.94)*0.52 + vec2(sD.x*0.8 + sD.y*0.6, -sD.x*0.6 + sD.y*0.8)*0.52*fade)*gust;
+      vec3 Ng = normalize(vec3(-G.x, 1.0, -G.y)), N = normalize(vec3(-G.x - g.x, 1.0, -G.y - g.y));
+      /* part de ciel reflétée : une mer ridée reflète moins au loin qu'un miroir */
+      float ndv = clamp(dot(N, V), 0.0, 1.0), sg = mix(0.10, 0.24, loin), fr = 0.02 + 0.98*pow(1.0 - ndv, 5.0*exp(-2.69*sg))/(1.0 + 22.7*pow(sg, 1.5));
+      vec3 R = reflect(-V, N); R = normalize(vec3(R.x, abs(R.y) + 0.05*loin, R.z)); vec3 sk = lin(ciel(R, sun)), D0 = lin(seaD), M0 = lin(seaM), T0 = lin(seaT);
+      /* corps de l'eau : sombre et profond, plus clair là où la lumière entre, vert translucide dans le haut de la vague */
+      vec2 s2 = normalize(sun.xz + 1e-4); float hg = clamp(vH*0.5 + 0.5, 0.0, 1.0), back = max(dot(-V.xz, s2), 0.0), pente = clamp(dot(Ng.xz, V.xz)*2.2, -1.0, 1.0);
+      vec3 deep = mix(D0, M0, clamp(0.18 + 0.50*hg*hg + 0.55*dot(N.xz, s2) + 0.30*(W.a - 0.5), 0.0, 1.0));
+      float tr = smoothstep(0.42, 1.0, hg)*smoothstep(0.04, 0.30, H*WA)*(0.45 + 0.35*max(pente, 0.0) + 0.65*back*back)*(0.75 + 0.9*(B.a - 0.35));
+      deep = mix(deep, T0, clamp(tr, 0.0, 0.85));
       float dSh = (${SAND.z0.toFixed(1)} + ${Math.tan(SAND.a).toFixed(5)}*abs(vW.x)) - vW.z, shal = 1.0 - smoothstep(3.0, 52.0, dSh);
-      deep = mix(deep, vec3(0.10,0.58,0.60), shal*0.8);
+      deep = mix(deep, lin(vec3(0.10,0.58,0.60)), shal*0.8);
       float sandV = 1.0 - smoothstep(1.0, 24.0, dSh);
-      if(sandV > 0.001){ deep = mix(deep, vec3(0.56,0.80,0.68), sandV*0.62*fxq);
+      if(sandV > 0.001){ deep = mix(deep, lin(vec3(0.56,0.80,0.68)), sandV*0.62*fxq);
         /* caustiques sur le fond : deux dentelles croisées */
-        float c1 = texture2D(wt, p/7.5 + g*0.10 + t*0.012).b, c2 = texture2D(wt, p.yx/9.0 - g*0.10 - t*0.010).b; deep += vec3(0.62,0.78,0.66)*smoothstep(0.30, 0.95, c1*c2*2.2)*sandV*0.34*fxq*(1.0 - smoothstep(35.0, 100.0, dist)); }
-      /* 🐚 fond marin */
-      float fond = botK*(1.0 - smoothstep(45.0, 120.0, dist))*(1.0 - 0.55*smoothstep(55.0, 125.0, dSh));   /* plus discret au large : la houle reste facile à lire */
-      if(fond > 0.01){ float prof = clamp(1.5 + 0.045*dSh, 1.3, 6.0); vec3 T = refract(-V, normalize(vec3(vN.x*0.7 + g.x*0.32, 1.0, vN.z*0.7 + g.y*0.32)), 0.75);
+        float c1 = texture2D(wt, p/7.5 + g*0.10 + t*0.012).b, c2 = texture2D(wt, p.yx/9.0 - g*0.10 - t*0.010).b; deep += vec3(0.42,0.58,0.46)*smoothstep(0.30, 0.95, c1*c2*2.2)*sandV*0.30*fxq*(1.0 - smoothstep(35.0, 100.0, dist)); }
+      /* 🐚 fond marin : net près du bord, encore deviné sous le rider au large (sable et herbiers) */
+      float large = smoothstep(40.0, 105.0, dSh), fond = botK*(1.0 - smoothstep(mix(28.0, 12.0, large), mix(76.0, 34.0, large), dist))*mix(1.0, 0.42, large);
+      if(fond > 0.01){ float prof = clamp(1.5 + 0.045*dSh, 1.3, 4.6); vec3 T = refract(-V, normalize(vec3(Ng.x*0.7 - g.x*0.32, 1.0, Ng.z*0.7 - g.y*0.32)), 0.75);
         float L = prof/max(-T.y, 0.3); vec2 b = p + T.xz*L; float near = exp(-dist/32.0);
-        float n1 = texture2D(wt, b/61.0 + 0.37).a, n2 = texture2D(wt, b.yx/17.0).a, n3 = texture2D(wt, b/4.3).a, herbe = smoothstep(0.53, 0.66, 0.62*n1 + 0.38*n2 + 0.16*(n3 - 0.5));
-        float ride = 0.5 + 0.5*sin(b.y*9.0 + 5.0*n2 + 3.0*n3), ca = fxq > 0.7 ? pow(1.0 - smoothstep(0.0, 0.20, abs(texture2D(wt, b/9.0 + t*0.010).a - texture2D(wt, b.yx/11.0 - t*0.009).a)), 2.5) : 0.0;
-        vec3 sol = mix(vec3(0.86,0.80,0.60)*(0.80 + 0.28*n3 + 0.10*ride*near), vec3(0.055,0.17,0.12)*(0.55 + 0.9*n3), herbe*0.92)*(0.72 + 0.42*seaT.g) + vec3(0.62,0.72,0.55)*ca*(1.0 - 0.65*herbe)*(0.25 + 0.75*near)*0.55;
-        vec3 att = exp(-L*vec3(0.34, 0.095, 0.105)); deep = mix(deep, sol*att + deep*(1.0 - att)*0.95, fond*(1.0 - 0.6*tr)); }
+        float n1 = texture2D(wt, b/61.0 + 0.37).a, n2 = texture2D(wt, b.yx/17.0).a, n3 = large < 0.99 ? texture2D(wt, b/4.3).a : n2, herbe = smoothstep(0.53, 0.66, 0.62*n1 + 0.38*n2 + 0.16*(n3 - 0.5));
+        float ride = 0.5 + 0.5*sin(b.y*9.0 + 5.0*n2 + 3.0*n3), ca = fxq > 0.7 && large < 0.99 ? pow(1.0 - smoothstep(0.0, 0.20, abs(texture2D(wt, b/9.0 + t*0.010).a - texture2D(wt, b.yx/11.0 - t*0.009).a)), 2.5) : 0.0;
+        vec3 sol = lin(mix(vec3(0.86,0.80,0.60)*(0.80 + 0.28*n3 + 0.10*ride*near), vec3(0.055,0.17,0.12)*(0.55 + 0.9*n3), herbe*0.92)*(0.72 + 0.42*seaT.g)) + vec3(0.34,0.44,0.30)*ca*(1.0 - 0.65*herbe)*(0.25 + 0.75*near)*0.5;
+        vec3 att = exp(-L*vec3(0.46, 0.14, 0.15)); deep = mix(deep, sol*att + deep*(1.0 - att), fond*(1.0 - 0.6*tr)); }
       /* fin fond marin */
-      vec3 c = mix(deep, skyC, fr);
-      /* soleil : éclats nets de près, chemin de lumière scintillant au loin */
-      float rs = max(dot(R, sun), 0.0); c += vec3(1.0,0.92,0.8)*(pow(rs, 500.0)*2.4 + pow(rs, 60.0)*0.07);
-      vec3 Rs = reflect(-V, normalize(vN + vec3(g.x, 0.0, g.y)*1.7)); float path = pow(max(dot(Rs, sun), 0.0), 34.0), tw = C.a*D.a + 0.35*B.r*D.g;
-      c += vec3(1.0,0.88,0.66)*path*(smoothstep(0.46, 0.68, tw)*1.15*mix(0.55, 1.0, fade) + 0.06)*fxq;
-      /* écume : une quantité (crêtes hautes, plaques au hasard) qui fait apparaître la dentelle, dense puis trouée */
-      float big = smoothstep(0.10, 0.42, H*WA*4.0), am = smoothstep(0.50, 1.05, vH + (A.a - 0.5)*0.9)*smoothstep(0.42, 0.70, 0.55*W.a + 0.45*B.a)*big + 0.30*smoothstep(0.85, 1.15, vH + (B.a - 0.5)*0.5)*big;
-      float lace = mix(0.5*(A.b + B.b), 0.55*C.b + 0.45*texture2D(wt, q/3.1 + vec2(t*0.01, 0.0)).b, fade); am = clamp(am*0.78, 0.0, 0.78);
-      float fo = am*smoothstep(0.92 - 0.85*am, 1.08 - 0.62*am, lace + 0.12); c = mix(c, vec3(0.93,0.96,0.97), clamp(fo, 0.0, 1.0)*0.82);
+      vec3 c = mix(deep, sk, fr), so = lin(gw);
+      /* soleil : éclats nets de près, chemin de lumière qui scintille au loin */
+      float rs = max(dot(R, sun), 0.0); vec3 Rs = reflect(-V, normalize(vec3(-G.x - g.x*1.6, 1.0, -G.y - g.y*1.6))); float path = pow(max(dot(Rs, sun), 0.0), 40.0);
+      c += so*(pow(rs, 420.0)*4.0*fade + path*(0.08 + 1.3*smoothstep(0.42, 0.70, C.a*D.a + 0.35*B.r*D.g)*mix(0.45, 1.0, fade))*fxq);
+      /* écume : elle naît sur la crête, avance avec elle, puis se défait en dentelle derrière */
+      float cap = smoothstep(0.10, 0.34, H*WA), f1 = fract(ph/6.2831853 + 0.25);   /* f1 : 0 = creux, 0,5 = crête */
+      float casse = smoothstep(0.52, 0.80, vAm.z + C.a*0.24 + 0.34*(vAm.x/max(H*WA, 0.05) - 1.0))*cap;
+      float av = smoothstep(0.41, 0.49, f1)*(1.0 - smoothstep(0.51, 0.63, f1)), ar = smoothstep(0.30, 0.48, f1)*(1.0 - smoothstep(0.52, 0.98, f1));
+      float am = 0.86*casse*max(av, 0.55*ar) + 0.20*cap*smoothstep(0.52, 0.8, W.a*0.45 + A.a*0.55)*smoothstep(0.25, 0.9, hg);
+      if(am > 0.01){ float l1 = texture2D(wt, q/3.3 + g*0.06).b, l2 = texture2D(wt, q2/9.7).b, l3 = mix(l2, texture2D(wt, p/1.1 + g*0.05).b, fade), lace = 0.44*l1 + 0.34*l2 + 0.22*l3, fo = smoothstep(0.94 - am, 1.30 - am, lace + 0.10 + 0.25*(D.a - 0.5)*fade);
+        c = mix(c, lin(mix(horiz(-s2, sun), vec3(1.0), 0.62))*(0.62 + 0.30*max(dot(N, sun), 0.0) + 0.42*(lace - 0.4)), fo*0.94); }
+      c = c/(1.0 + 0.16*c); c = pow(max(c, 0.0), vec3(0.4545));
       /* ombre du rider : planche et silhouette, dans l'axe du soleil */
-      if(shK.x > 0.0){ vec2 s0 = shB.xy + sh2*-shK.y, f = shB.zw; float b = 1.0 - smoothstep(0.10, 0.34, seg(p, s0 - f*0.42, s0 + f*0.42)), m = 1.0 - smoothstep(0.06, 0.30, seg(p, s0, s0 - sh2*shK.z)); c *= 1.0 - shK.x*max(b, 0.8*m); }
-      c = mix(c, fogC, smoothstep(80.0, 300.0, dist)*0.94); gl_FragColor = vec4(c,1.0); }`}));
+      if(shK.x > 0.0){ vec2 pj = p + g*0.9, s0 = shB.xy + s2*-shK.y, f = shB.zw; float b = 1.0 - smoothstep(0.0, 0.40, seg(pj, s0 - f*0.34, s0 + f*0.34)), m = 1.0 - smoothstep(0.0, 0.34, seg(pj, s0, s0 - s2*shK.z)); c *= 1.0 - shK.x*max(b, 0.5*m); }
+      c = mix(c, horiz(-V.xz, sun), smoothstep(70.0, 300.0, dist)*0.90); gl_FragColor = vec4(c, 1.0); }`}));
 sea.position.y = -0.4; sea.frustumCulled = false; scene.add(sea);
 // 🌊 shore break (demande Paul) : devant la plage les vagues déferlent, rouleaux et écume blanche visibles de loin. Entrer dedans = chute certaine (voir testFrame).
 // Le bord de l'eau suit la géométrie du sable (SAND) : un V très ouvert, z = z0 + tan(a)·|x|. Une bande de 17 m de large suit ce bord ;
@@ -1073,27 +1122,27 @@ const shoreMesh = (() => { const NX = MOB ? 200 : 300, NV = 20, pos = new Float3
 // Tout passe par quelques couleurs : dôme du ciel et nuages, lumière du soleil (couleur, hauteur), ciel reflété par la mer, brouillard. Le reflet HDRI (coucher) est coupé le jour.
 const TOD = (() => { const q = (location.search.match(/[?&]tod=(\w+)/) || [])[1], V = /[?&]video=1\b/.test(location.search);
   let k = V ? 'coucher' : (q === 'alea' ? ['matin', 'midi', 'coucher'][Math.floor(Math.random()*3)] : q);
-  if(!['matin', 'midi', 'coucher'].includes(k)) k = 'coucher';
+  if(!['matin', 'midi', 'coucher'].includes(k)) k = V ? 'coucher' : 'midi';
   return {k, env: k === 'coucher'}; })();
 const TODP = {
-    matin: {sun: [-0.55, 0.30, 0.78], c0: [1.0, 0.86, 0.70], c1: [0.80, 0.87, 0.94], c2: [0.46, 0.66, 0.92], gw: [1.0, 0.82, 0.55], cl: [1.0, 0.97, 0.93], cs: [0.70, 0.74, 0.84],
-      light: ['#ffe3c0', 2.4], hemi: ['#d6e6ff', '#5a6470', 0.75], fill: ['#eaf2ff', 1.1], fog: ['#d4dde6', 0.0038], skyLo: [0.82, 0.86, 0.90], skyHi: [0.46, 0.62, 0.86], fogC: [0.80, 0.84, 0.88], sunGw: [1.0, 0.80, 0.55], seaD: [0.022, 0.165, 0.215], seaM: [0.055, 0.335, 0.385], seaT: [0.22, 0.62, 0.57], exp: 1.0},
-    midi: {sun: [-0.35, 0.80, 0.48], c0: [0.86, 0.92, 0.97], c1: [0.64, 0.80, 0.95], c2: [0.30, 0.54, 0.90], gw: [1.0, 0.97, 0.88], cl: [1.0, 1.0, 1.0], cs: [0.78, 0.82, 0.88],
-      light: ['#fff4e2', 3.0], hemi: ['#dbeeff', '#6a6a5a', 0.8], fill: ['#ffffff', 0.9], fog: ['#cbdbe8', 0.0033], skyLo: [0.80, 0.88, 0.94], skyHi: [0.36, 0.58, 0.88], fogC: [0.78, 0.86, 0.92], sunGw: [1.0, 0.95, 0.85], seaD: [0.012, 0.180, 0.260], seaM: [0.030, 0.385, 0.450], seaT: [0.14, 0.68, 0.62], exp: 1.0}};
+    matin: {sun: [-0.55, 0.30, 0.78], hC: [0.78, 0.86, 0.92], hW: [0.99, 0.90, 0.77], zE: [0.33, 0.55, 0.84], gw: [1.0, 0.86, 0.62], cl: [1.0, 0.97, 0.93], cs: [0.70, 0.74, 0.84],
+      light: ['#ffe3c0', 2.4], hemi: ['#d6e6ff', '#5a6470', 0.75], fill: ['#eaf2ff', 1.1], fog: ['#d4dde6', 0.0038], fogC: [0.80, 0.86, 0.91], seaD: [0.07, 0.22, 0.28], seaM: [0.12, 0.38, 0.43], seaT: [0.22, 0.60, 0.55], exp: 1.0},
+    midi: {sun: [-0.35, 0.80, 0.48], hC: [0.75, 0.86, 0.94], hW: [0.84, 0.91, 0.96], zE: [0.21, 0.45, 0.80], gw: [1.0, 0.97, 0.88], cl: [1.0, 1.0, 1.0], cs: [0.78, 0.82, 0.88],
+      light: ['#fff4e2', 3.0], hemi: ['#dbeeff', '#6a6a5a', 0.8], fill: ['#ffffff', 0.9], fog: ['#cbdbe8', 0.0033], fogC: [0.77, 0.87, 0.94], seaD: [0.06, 0.24, 0.32], seaM: [0.11, 0.41, 0.48], seaT: [0.20, 0.64, 0.59], exp: 1.0}};
 // mode vidéo « nouveau décor » : on passe d'une ambiance à l'autre en direct ; la photo de l'ambiance de départ (coucher) permet de revenir
 const TODD = (() => { const su = sky.material.uniforms, o = {sun: su.sun.value.clone(), sunPos: sun.position.clone(), lc: sun.color.clone(), li: sun.intensity, fc: fillL.color.clone(), fi: fillL.intensity, fogc: scene.fog.color.clone(), fogd: scene.fog.density, exp: gl.toneMappingExposure, envK: ENV.k};
-  ['c0', 'c1', 'c2', 'gw', 'cl', 'cs'].forEach(n => o[n] = su[n].value.clone()); ['skyLo', 'skyHi', 'fogC', 'sunGw', 'seaD', 'seaM', 'seaT'].forEach(n => o[n] = seaU[n].value.clone()); return o; })();
+  ['hC', 'hW', 'zE', 'gw', 'cl', 'cs'].forEach(n => o[n] = su[n].value.clone()); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => o[n] = seaU[n].value.clone()); return o; })();
 function applyTod(k){ applyTod0(k); envTod(); if(ENV.hill) ENV.hill(TODP[k] ? k : 'coucher'); if(ENV.nef) ENV.nef(TODP[k] ? k : 'coucher'); }
 function applyTod0(k){ const P = TODP[k], su = sky.material.uniforms, D = TODD;
   if(!D.hemi && ENV.hemi) D.hemi = [ENV.hemi.color.clone(), ENV.hemi.groundColor.clone(), ENV.hemi.intensity];
-  if(!P && D.hemi && ENV.hemi){ ENV.hemi.color.copy(D.hemi[0]); ENV.hemi.groundColor.copy(D.hemi[1]); ENV.hemi.intensity = D.hemi[2]; }
-  if(!P){ su.sun.value.copy(D.sun); seaU.sun.value.copy(D.sun); sun.position.copy(D.sunPos); sun.color.copy(D.lc); sun.intensity = D.li; ['c0', 'c1', 'c2', 'gw', 'cl', 'cs'].forEach(n => su[n].value.copy(D[n])); ['skyLo', 'skyHi', 'fogC', 'sunGw', 'seaD', 'seaM', 'seaT'].forEach(n => seaU[n].value.copy(D[n]));
-    fillL.color.copy(D.fc); fillL.intensity = D.fi; scene.fog.color.copy(D.fogc); scene.fog.density = D.fogd; gl.toneMappingExposure = D.exp; ENV.k = D.envK; TOD.k = 'coucher'; TOD.env = true; if(seaU.envOn) seaU.envOn.value = QUAL.lvl < 3 ? 1 : 0; return; }
+  if(!P && D.hemi && ENV.hemi){ ENV.hemi.color.copy(D.hemi[0]); ENV.hemi.groundColor.copy(D.hemi[1]); ENV.hemi.intensity = ENV.sunset ? 0.42 : D.hemi[2]; }
+  if(!P){ su.sun.value.copy(D.sun); seaU.sun.value.copy(D.sun); sun.position.copy(D.sunPos); sun.color.copy(D.lc); sun.intensity = D.li; ['hC', 'hW', 'zE', 'gw', 'cl', 'cs'].forEach(n => su[n].value.copy(D[n])); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => seaU[n].value.copy(D[n]));
+    fillL.color.copy(D.fc); fillL.intensity = D.fi; scene.fog.color.copy(D.fogc); scene.fog.density = D.fogd; gl.toneMappingExposure = D.exp; ENV.k = D.envK; TOD.k = 'coucher'; TOD.env = true; return; }
   const d = new THREE.Vector3(...P.sun).normalize();
   su.sun.value.copy(d); seaU.sun.value.copy(d); sun.position.copy(d).multiplyScalar(55); sun.color.set(P.light[0]); sun.intensity = P.light[1];
-  ['c0', 'c1', 'c2', 'gw', 'cl', 'cs'].forEach(n => su[n].value.set(...P[n])); ['skyLo', 'skyHi', 'fogC', 'sunGw', 'seaD', 'seaM', 'seaT'].forEach(n => seaU[n].value.set(...P[n]));
+  ['hC', 'hW', 'zE', 'gw', 'cl', 'cs'].forEach(n => su[n].value.set(...P[n])); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => seaU[n].value.set(...P[n]));
   if(ENV.hemi){ ENV.hemi.color.set(P.hemi[0]); ENV.hemi.groundColor.set(P.hemi[1]); ENV.hemi.intensity = P.hemi[2]; } fillL.color.set(P.fill[0]); fillL.intensity = P.fill[1];
-  scene.fog.color.set(P.fog[0]); scene.fog.density = P.fog[1]; gl.toneMappingExposure = P.exp; ENV.k = TODD.envK*0.6; TOD.k = k; TOD.env = false; if(seaU.envOn) seaU.envOn.value = 0; }
+  scene.fog.color.set(P.fog[0]); scene.fog.density = P.fog[1]; gl.toneMappingExposure = P.exp; ENV.k = TODD.envK*0.6; TOD.k = k; TOD.env = false; }
 /* reflets des objets : le ciel HDRI au couchant, notre propre ciel (rendu une fois en petit cube, puis gardé) le matin et à midi */
 function envTod(){ if(!ENV.sunset) return; if(TOD.env){ scene.environment = ENV.sunset; return; } ENV.day = ENV.day || {}; if(!ENV.day[TOD.k]){ const es = new THREE.Scene(), dome = new THREE.Mesh(sky.geometry, sky.material), sea0 = new THREE.Mesh(new THREE.CircleGeometry(390, 24).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({color: '#2b6f7c'})); sea0.position.y = -4; es.add(dome, sea0);
     const pm = new THREE.PMREMGenerator(gl), lo = LINU ? LINU.value : 0; if(LINU) LINU.value = 0; ENV.day[TOD.k] = pm.fromScene(es, 0.02, 0.1, 1000).texture; if(LINU) LINU.value = lo; pm.dispose(); sea0.geometry.dispose(); }
@@ -1288,17 +1337,25 @@ function buildVillage(){
 { const lag = new THREE.Mesh(new THREE.PlaneGeometry(900, 110).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({color: '#f1b27a'})); lag.position.set(0, -0.05, 215); scene.add(lag);
   // le lido de sable au bout de l'étang, puis deux chaînes en silhouette, de plus en plus pâles avec la distance : la Gardiole, puis l'arrière-pays (avant z = 350 : la caméra voit à 600 m et le rider s'éloigne jusqu'à 240 m)
   const lido = new THREE.Mesh(new THREE.PlaneGeometry(1000, 9).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({color: '#efcf9c', fog: false})); lido.position.set(0, 0.05, 274); scene.add(lido);
-  const ridge = (z, x0, x1, n, seed, base, amp, col) => { let sd = seed; const rnd = () => (sd = (sd*16807) % 2147483647)/2147483647; const ph = [rnd()*6, rnd()*6, rnd()*6], pos = [], idx = [];
+  const ridge = (z, x0, x1, n, seed, base, amp, col, voile) => { let sd = seed; const rnd = () => (sd = (sd*16807) % 2147483647)/2147483647; const ph = [rnd()*6, rnd()*6, rnd()*6], pos = [], idx = [];
     for(let i = 0; i <= n; i++){ const x = x0 + (x1 - x0)*i/n, u = i/n, h = base + amp*(0.55*Math.sin(u*7.1 + ph[0])*0.5 + 0.5*Math.pow(0.5 + 0.5*Math.sin(u*17.3 + ph[1]), 1.6) + 0.18*Math.sin(u*41 + ph[2]) + 0.08*rnd());
-      pos.push(x, -2, z, x, Math.max(1, h), z); }
+      pos.push(x, -2, z, x, Math.max(0.4, h*Math.sin(Math.PI/2*Math.min(1, 7*u, 7*(1 - u)))), z); }   /* les chaînes descendent jusqu'à l'eau à chaque bout, au lieu d'une falaise */
     for(let i = 0; i < n; i++){ const a = 2*i; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
-    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color: col, fog: false, side: THREE.DoubleSide})); scene.add(m); return m; };
-  const rg = [ridge(345, -700, 700, 170, 17, 13, 30, '#cfa9ad'), ridge(330, -640, 640, 170, 5, 3, 20, '#a3808f'), ridge(292, -560, 560, 120, 9, 1.2, 5, '#8c786a')];
+    const su = sky.material.uniforms; g.setAttribute('haut', new THREE.Float32BufferAttribute(pos.filter((v, i) => i % 3 === 1).map((v, i) => i % 2), 1));
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({side: THREE.DoubleSide, uniforms: {wt: su.wt, sun: su.sun, hC: su.hC, hW: su.hW, col: {value: new THREE.Color(col)}, hz: {value: new THREE.Vector2(voile, seed*0.137)}},
+      vertexShader: 'attribute float haut; varying vec3 vW; varying float vT; void main(){ vec4 w = modelMatrix*vec4(position, 1.0); vW = w.xyz; vT = haut; gl_Position = projectionMatrix*viewMatrix*w; }',
+      fragmentShader: `uniform sampler2D wt; uniform vec3 col, sun, hC, hW; uniform vec2 hz; varying vec3 vW; varying float vT;
+    vec3 horiz(vec2 d, vec3 sn){ float a = 0.5 + 0.5*dot(normalize(d + 1e-5), normalize(sn.xz + 1e-5)); return mix(hC, hW, a*a*(0.35 + 0.65*a)); }
+    /* versants : ravins qui descendent des crêtes, éclairés du côté du soleil ; la brume, de la couleur exacte du ciel derrière, mange le pied et les chaînes lointaines */
+    float ra(vec2 q){ return texture2D(wt, vec2(q.x*0.0042 + hz.y, q.y*0.0048 + hz.y)).a*0.62 + texture2D(wt, vec2(q.x*0.017 + q.y*0.006, q.y*0.013 + hz.y)).a*0.38; }
+    void main(){ vec2 q = vec2(vW.x + vW.y*0.25, vW.y); float e = sign(sun.x + 0.001)*4.0, l = clamp((ra(q) - ra(q + vec2(e, 1.5)))*5.0 + 0.5, 0.0, 1.0);
+      vec3 c = col*mix(0.88, 1.05, l), b = horiz(vW.xz - cameraPosition.xz, sun); gl_FragColor = vec4(mix(c, b, clamp(hz.x + 0.42*(1.0 - smoothstep(0.0, 0.75, vT)), 0.0, 0.94)), 1.0); }`})); scene.add(m); return m; };
+  const rg = [ridge(345, -700, 700, 170, 17, 13, 30, '#cfa9ad', 0.60), ridge(330, -640, 640, 170, 5, 3, 20, '#a3808f', 0.36), ridge(292, -560, 560, 120, 9, 1.2, 5, '#8c786a', 0.14)];
   // 🕗 de jour, l'étang reflète le ciel bleu et les collines passent au bleu-gris de la brume (au lieu du mauve du couchant)
   // appelé à chaque changement d'heure (avant : seulement au chargement, d'où des collines roses en plein midi dans le défi)
   const RC = {coucher: ['#f1b27a', '#efcf9c', '#dba89e', '#a9808c', '#8c786a'], matin: ['#a9c6d6', '#e8d6ae', '#b9c6d6', '#93a4b6', '#7f8d7a'], midi: ['#8fbdd8', '#ead8b0', '#a9c0d6', '#7f9ab2', '#728a68']};
-  ENV.hill = k => { const c = RC[k]; lag.material.color.set(c[0]); lido.material.color.set(c[1]); rg.forEach((m, i) => m.material.color.set(c[2 + i])); }; ENV.hill(TOD.k); }
+  ENV.hill = k => { const c = RC[k]; lag.material.color.set(c[0]); lido.material.color.set(c[1]); rg.forEach((m, i) => m.material.uniforms.col.value.set(c[2 + i]).convertLinearToSRGB()); }; ENV.hill(TOD.k); ENV.hills = rg; }
 
 MAG.push(...scene.children.slice(MAG0));
 // ⛵ quelques voiliers au large qui dérivent lentement (décor, aucune collision), et des mouettes qui tournent au-dessus du bord
@@ -2214,15 +2271,16 @@ const wakeGeo = new THREE.BufferGeometry();
 const wake = new THREE.Mesh(wakeGeo, new THREE.ShaderMaterial({transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: {t: {value: 0}, wt: {value: WTEX}},
   vertexShader: 'attribute float age; attribute float side; varying float vA; varying float vS; varying vec2 vP; void main(){ vA = age; vS = side; vP = position.xz; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }',
   fragmentShader: `uniform float t; uniform sampler2D wt; varying float vA; varying float vS; varying vec2 vP;
-    void main(){ float life = clamp(vA, 0.0, 1.0), edge = abs(vS), left = 1.0 - life; float lace = texture2D(wt, vP/2.1 + t*0.01).b*0.5 + texture2D(wt, vP.yx/0.83 - t*0.02).b*0.5, n = texture2D(wt, vP/6.0).a;
-      float core = smoothstep(0.75, 0.0, edge)*smoothstep(1.0, 0.25, life + 0.3*n), rail = smoothstep(0.50, 0.80, edge)*smoothstep(1.0, 0.86, edge)*0.75;
-      float am = clamp((core + rail)*pow(left, 1.15)*smoothstep(0.0, 0.05, life), 0.0, 1.0); float a = am*smoothstep(0.95 - 0.85*am, 1.10 - 0.55*am, lace + 0.16);
-      gl_FragColor = vec4(vec3(0.95, 0.98, 0.99), clamp(a, 0.0, 1.0)*0.85); }`}));
+    /* trait d'eau brassée derrière le mât : fin et dense au départ, il s'élargit, s'effiloche puis se défait en dentelle */
+    void main(){ float life = clamp(vA, 0.0, 1.0), edge = abs(vS); float n = texture2D(wt, vP/3.7).a, l1 = texture2D(wt, vP/1.9 + t*0.006).b, l2 = texture2D(wt, vP.yx/0.8 - t*0.010).b, lace = 0.55*l1 + 0.45*l2;
+      float w = mix(0.13, 0.62, pow(life, 0.7)), r = edge + (n - 0.5)*0.50*(0.35 + life) + (l2 - 0.4)*0.16, core = 1.0 - smoothstep(w*0.45, w, r), am = core*pow(1.0 - life, 1.3)*smoothstep(0.0, 0.03, life);
+      float a = am*mix(1.0, smoothstep(0.95 - 0.9*am, 1.15 - 0.6*am, lace + 0.22), smoothstep(0.04, 0.35, life)), v = smoothstep(0.10, 0.0, abs(edge - mix(0.25, 0.92, life)) + (n - 0.5)*0.05)*pow(1.0 - life, 2.0)*0.16;
+      gl_FragColor = vec4(vec3(0.94, 0.97, 0.98)*(0.86 + 0.18*lace), clamp(max(a*0.92, v), 0.0, 1.0)); }`}));
 wake.frustumCulled = false; wake.visible = false; wake.renderOrder = 2; scene.add(wake);
 /* ombre du rider sur l'eau (calculée dans le shader de la mer : aucun rendu en plus, marche aussi sur téléphone) */
 const shV = new THREE.Vector3();
 function seaShadow(t){ const on = !!(test && rider.visible && !test.swim && !test.crashA && !test.done), K = seaU.shK.value; if(!on){ K.x = 0; return; } foil.getWorldPosition(shV); const S = seaU.sun.value, hy = Math.max(0.05, shV.y - seaVis(shV.x, shV.z, t)), ct = Math.min(3.2, Math.hypot(S.x, S.z)/Math.max(0.05, S.y));
-  seaU.shB.value.set(shV.x, shV.z, -Math.sin(test.h), -Math.cos(test.h)); K.set(TOD.env ? 0.30 : 0.42, hy*ct, 1.55*ct, 0); }
+  seaU.shB.value.set(shV.x, shV.z, -Math.sin(test.h), -Math.cos(test.h)); K.set(TOD.env ? 0.22 : 0.30, hy*ct, 1.55*ct, 0); }
 function wakeTick(t, dt){ const on = !!(test && rider.visible && !test.swim && !test.crashA && !test.takeoff && !test.done && test.v > 0.5);
   wake.material.uniforms.t.value = t; WAKE.pts.forEach(p => p.a += dt);
   if(on){ WAKE.acc += dt; if(WAKE.acc >= WAKE.dtS){ WAKE.acc = 0; WAKE.pts.unshift({x: test.x, z: test.z, h: test.h, a: 0, w0: 0.1 + 0.03*Math.min(1, test.v/8)}); }
@@ -2528,7 +2586,7 @@ function FIN_PRETE(){ if(test) return; const c = $('endc').cloneNode(true), L = 
  if(DOCK_DBG){ window.__PERSO = PERSO; PERSO.forme = i => forme(habit(0, i)); PERSO.haut = () => habit(0).top; }
 /* une image de 8 pixels de côté avec tout visible : programmes, formes et textures du jeu prêts avant le premier départ */
 function chauffe(){ if(VID) return; try{ const F = [], V = [rider, runner, swimmer, surfer, srcBoost, srcPad, srcLost, ...buoys, ...WINDS.map(w => w.g)].map(o => [o, o.visible]), v = gl.getViewport(new THREE.Vector4());
-  if(SUBM.sync) SUBM.roots.forEach(SUBM.sync); V.forEach(([o]) => { o.visible = true; }); scene.traverse(o => { if(o.frustumCulled){ o.frustumCulled = false; F.push(o); } }); gl.setViewport(0, 0, 8, 8); gl.render(scene, cam); gl.setViewport(v); F.forEach(o => { o.frustumCulled = true; }); V.forEach(([o, b]) => { o.visible = b; }); }catch(e){ console.warn('chauffe', e.message); } }
+  if(SUBM.sync) SUBM.roots.forEach(SUBM.sync); V.forEach(([o]) => { o.visible = true; }); scene.traverse(o => { if(o.frustumCulled){ o.frustumCulled = false; F.push(o); } }); gl.setViewport(0, 0, 8, 8); gl.render(scene, cam); gl.setViewport(v); F.forEach(o => { o.frustumCulled = true; }); V.forEach(([o, b]) => { o.visible = b; }); if(FLOU.on) FLOU.dessine(); }catch(e){ console.warn('chauffe', e.message); } }
 function beginTakeoff(){ SOL_S = 0; if(test){ test.sta = 100; test.sol = 0; } setKeys('step'); swimHud(false); if(test.didDemo) camCut(RUN_X - 5.1, 2.3, RUN_Z0 + 2.8, RUN_X + 0.1, 0.5, RUN_Z0 - 2.2); const first = !test.didDemo; test.didDemo = true; const now = pnow();
   const demo0 = first ? 1.3 : -9, you = first ? 1.3 + 1.02 + 0.9 : 0.4, P0 = VID ? 0.6 : you + 3*BEAT + 0.15;   // démo du Prof (1re fois), « à toi », décompte 3-2-1, puis tes 4 notes
   test.takeoff = {t0: now, demo0, you, P0, hits: [null, null, null, null], phase: 'show', step: -1, zt: RUN_Z0, beeped: {}};
@@ -2654,7 +2712,7 @@ function startTest(){ if(SPOT && MODE !== 'carve') spotSet(''); if(!VID && MODE 
   keys.l = keys.r = keys.f = false; ['tl', 'tr', 'tp', 'td', 'tu'].forEach(id => $(id).classList.remove('on', 'hide2')); $('thud').classList.remove('hide2');
   turn.rotation.y = 0; turn.rotation.x = 0; foil.scale.setScalar(1); foil.rotation.order = 'YXZ'; rider.visible = true; ctl.enabled = false; test.surf = !test.flat && !test.slalom; test.bankMax = TURN.bank0 + (TURN.bank1 - TURN.bank0)*m/100;   // Carve : houle calibrée, virage réaliste, pied avant, shore break
   seaU.H.value = test.flat ? 0.12 : test.slalom ? 0.3 : 2*ST.H; shoreMesh.visible = test.surf;   // Carve : hauteur crête à creux = 2 × amp × H = l'étiquette choisie
-  WAVE.k = test.surf && (!VID || VFULL) && FX.wk ? WAVE_K(ST.H) : 0.35; test.kC = 0.35/WAVE.k; WAVE.w = test.surf ? WAVE.k*waveSpeed(ST.H) : WAVE_W0; SET.on = test.surf && !VID ? SET.gain : 0; { const wi = WAVES.findIndex(w => Math.abs(w.h - ST.H) < 0.01); IRR.on = test.surf && wi > 0 ? wi/(WAVES.length - 1) : 0; } waveSync(); test.read = {g: 0, b: 0, n: 0, a: 0}; trail.visible = false; trailGeo.setDrawRange(0, 0); $('treplay').classList.add('hide2');
+  WAVE.k = test.surf && (!VID || VFULL) && FX.wk ? WAVE_K(ST.H) : 0.35; test.kC = 0.35/WAVE.k; WAVE.w = test.surf ? WAVE.k*waveSpeed(ST.H) : WAVE_W0; SET.on = test.surf && !VID ? SET.gain : 0; { const wi = WAVES.findIndex(w => Math.abs(w.h - ST.H) < 0.01); IRR.on = test.surf && wi > 0 ? 0.45 + 0.55*wi/(WAVES.length - 1) : 0; } waveSync(); test.read = {g: 0, b: 0, n: 0, a: 0}; trail.visible = false; trailGeo.setDrawRange(0, 0); $('treplay').classList.add('hide2');
   plate.visible = ring.visible = pole.visible = false;
   $('nfswave').style.display = test.flat ? 'none' : ''; $('prhy').style.display = 'none'; $('plane').classList.add('hide'); test.beat0 = 0; $('prz').style.left = (100*(test.I - 0.14)/2.5) + '%'; $('prz').style.width = (100*0.28/2.5) + '%';
   if(DEFI && !VID && !DEFI.duo) defiBanner();
@@ -2663,7 +2721,7 @@ function startTest(){ if(SPOT && MODE !== 'carve') spotSet(''); if(!VID && MODE 
   document.querySelectorAll('.sel,.right,.statsbar,.tabs,.go').forEach(e => e.classList.add('hide')); $('tip').classList.add('hide');
   $('tcap').textContent = fill(T.testCap, {n, k: T.turnKinds[m >= 55 ? 0 : m >= 35 ? 1 : 2]}) + (MODE === 'carve' ? ' · 🌊 ' + (((T.waveCards || [])[[0.5, 1, 1.75, 2.5].indexOf(ST.H)] || {}).n || '') + ' ' + (T.swells[[0.5, 1, 1.75, 2.5].indexOf(ST.H)] || '') : ''); setKeys('step'); $('pad').classList.remove('hide'); $('tenl').textContent = T.energy || '💪'; $('tstall').textContent = fill(T.stall || '< {v}', {v: Math.round(vs*3.6)}); $('tbar').classList.remove('hide');
 }
-function endTest(silent, keep){ if(test && test.duo) DUO.exit(); if(!keep) defiExit(); $('elb').innerHTML = ''; $('ofeed').innerHTML = ''; ['good', 'shore', 'slow', 'foot'].forEach(id => $(id) && $(id).classList.remove('on')); $('ntime').classList.add('hide'); objPts.visible = objBuoys.visible = false; clearTimeout(objPanel.h); $('objp').classList.add('off'); $('objc').classList.add('off'); $('eobj').innerHTML = ''; $('eread').innerHTML = '';
+function endTest(silent, keep){ if(IRR.on){ IRR.on = 0; seaU.IR.value = 0; } if(test && test.duo) DUO.exit(); if(!keep) defiExit(); $('elb').innerHTML = ''; $('ofeed').innerHTML = ''; ['good', 'shore', 'slow', 'foot'].forEach(id => $(id) && $(id).classList.remove('on')); $('ntime').classList.add('hide'); objPts.visible = objBuoys.visible = false; clearTimeout(objPanel.h); $('objp').classList.add('off'); $('objc').classList.add('off'); $('eobj').innerHTML = ''; $('eread').innerHTML = '';
   showRot(needRotate()); document.body.classList.remove('playing');   // on reste en paysage (plein écran gardé) : tout le Dock se joue à l'horizontale
   $('pad').classList.add('hide'); slalomG.visible = false;
   test = null; keys.l = keys.r = keys.f = false; trail.visible = false; rider.visible = false; fxL.fill(0); fxP.fill(-99); fxGeo.attributes.position.needsUpdate = true; fxRings.forEach(m => m.visible = false); swimmer.visible = false; runner.visible = false; $('plane').classList.add('hide'); $('beat').classList.add('hide'); $('vig').style.opacity = 0; $('slow').classList.remove('on'); $('foot').classList.remove('on'); $('td').classList.remove('on'); cam.fov = FOV0; cam.updateProjectionMatrix(); windSnd(0); $('nfs').classList.add('hide'); $('endc').classList.add('hide'); $('pops').innerHTML = ''; plate.visible = ring.visible = pole.visible = false;
@@ -3043,7 +3101,7 @@ addEventListener('keydown', e => { if(e.key === 'Escape' && !$('lbm').classList.
 if(DOCK_DBG){ window.__dockDEFI = () => DEFI; window.__dockDefiDay = d => { DEFI_DAY = d || ''; }; window.__dockBeat = () => beatHit(); window.__dockDefiStart = log => defiStart(log); window.__dockDefiSync = now => { if(!test || !test.lb) return; const tk = test.lb.tk; lbArm(test); test.lb.tk = tk; test.lb.pumps = test.pumps || 0; if(test.rp0) test.rp = {log: test.rp0, i: {p: 0, s: 0, f: 0}}; test.fN = undefined; test.last = now; test.t0 = now; test.objT0 = now; test.manual = true; test.fOff = DEFI_G0 - now; shiftT(test.fOff); test.fN = DEFI_G0 - 1000/60; test.fT = 1000; clock.elapsedTime = 1000; }; window.__dockDefiExit = () => { if(test) endTest(true); defiExit(); }; window.__dockDefiOf = defiOf; window.__dockLbEnd = lbEnd;
   window.__dockLbDemo = async () => { const r = await lbFetch('/demo', {method: 'POST'}); if(!$('lbm').classList.contains('hide')) lbList(); return r; }; }
 if(DOCK_DBG){ window.__dockKeys = keys; window.__dockST = ST; window.__dockFX = FX; window.__dockCREST = CREST; window.__dockEXIT = EXIT; window.__dockGoW = full => { for(let i = 0; i < BR.length; i++){ const w = sortW(BR[i]), j = w.findIndex(q => BR[i].n + ' ' + q[0] === full); if(j >= 0){ bi = i; showAll = true; wi = listW(BR[i]).findIndex(q => q[0] === w[j][0]); render(true, true); return true; } } return false; }; }
-if(DOCK_DBG) { window.__dockSRC = () => ({pad: srcPad.position, lost: srcLost.position, boost: srcBoost, SRC}); window.__gl = gl; window.__scene = scene; window.__cam = cam; window.__dockTest = () => test; window.__RID = RID; window.__dockH_ = {RID, SWM, RUN, SRF, PAD, FSH}; window.__WINDS = WINDS; window.__surf = () => surferHit(performance.now(), 2, 9); window.__scold = profScold; window.__toast = toast; window.__dolph = dolphins; window.__ENV = ENV; window.__seaU = seaU; window.__pump = () => pump(); window.__FISH = FISH; window.__dockStep = (n, ms) => { const n0 = test.last || performance.now(); for(let k = 1; k <= n; k++){ testFrame(n0 + k*(ms || 33)); missionTick(clock.elapsedTime + k*(ms || 33)/1000, (ms || 33)/1000, n0 + k*(ms || 33)); } gl.render(scene, cam); }; window.__dockFly = (x, z, h) => { const now = pnow(); test.takeoff = null; test.pumpUp = null; runner.visible = false; rider.visible = true; $('beat').classList.add('hide'); test.x = x; test.z = z; test.h = h; test.v = test.vl*1.5; test.manual = true; test.mt0 = now - 10000; test.last = now; test.sta = 100; }; window.__dockSW = SW; window.__dockShare = () => { const d = shareData(); return d ? shareCanvas(d) : null; }; window.__dockSET = SET; window.__dockSWG = SWG; window.__dockCam = (x, y, z, tx, ty, tz) => { cam.position.set(x, y, z); cam.lookAt(tx, ty, tz); }; window.__dockFoil = () => foil; window.__dockTod = applyTod; window.__runPose = runnerPose; window.__dockTime = t => { clock.elapsedTime = t; missionTick(t, 0.033, performance.now()); }; window.__dockHold = b => { DBG_HOLD = !!b; }; window.__dockInfo = () => { let meshes = 0, vis = 0; scene.traverse(o => { if(o.isMesh || o.isLine || o.isPoints){ meshes++; let v = true; for(let q = o; q; q = q.parent) if(!q.visible){ v = false; break; } if(v) vis++; } }); return {calls: gl.info.render.calls, tris: gl.info.render.triangles, meshes, visibles: vis, geoms: gl.info.memory.geometries}; }; window.__dockTURN = TURN; window.__dockH = h => { if(h !== undefined) seaU.H.value = h; return seaU.H.value; }; window.__dockK = (k, b) => { SW.K = k; if(b !== undefined) SW.back = b; }; window.__dockFrame = (now, t) => { if(t !== undefined) clock.elapsedTime = t; stepTest(now); }; }   // tests locaux : placer le rider
+if(DOCK_DBG) { window.__dockSRC = () => ({pad: srcPad.position, lost: srcLost.position, boost: srcBoost, SRC}); window.__gl = gl; window.__scene = scene; window.__cam = cam; window.__dockTest = () => test; window.__RID = RID; window.__dockH_ = {RID, SWM, RUN, SRF, PAD, FSH}; window.__WINDS = WINDS; window.__surf = () => surferHit(performance.now(), 2, 9); window.__scold = profScold; window.__tod = applyTod; window.__THREE = THREE; window.__IRR = IRR; window.__toast = toast; window.__dolph = dolphins; window.__ENV = ENV; window.__seaU = seaU; window.__pump = () => pump(); window.__FISH = FISH; window.__dockStep = (n, ms) => { const n0 = test.last || performance.now(); for(let k = 1; k <= n; k++){ testFrame(n0 + k*(ms || 33)); missionTick(clock.elapsedTime + k*(ms || 33)/1000, (ms || 33)/1000, n0 + k*(ms || 33)); } gl.render(scene, cam); }; window.__dockFly = (x, z, h) => { const now = pnow(); test.takeoff = null; test.pumpUp = null; runner.visible = false; rider.visible = true; $('beat').classList.add('hide'); test.x = x; test.z = z; test.h = h; test.v = test.vl*1.5; test.manual = true; test.mt0 = now - 10000; test.last = now; test.sta = 100; }; window.__dockSW = SW; window.__dockShare = () => { const d = shareData(); return d ? shareCanvas(d) : null; }; window.__dockSET = SET; window.__dockSWG = SWG; window.__dockCam = (x, y, z, tx, ty, tz) => { cam.position.set(x, y, z); cam.lookAt(tx, ty, tz); }; window.__dockFoil = () => foil; window.__dockTod = applyTod; window.__runPose = runnerPose; window.__dockTime = t => { clock.elapsedTime = t; missionTick(t, 0.033, performance.now()); }; window.__dockHold = b => { DBG_HOLD = !!b; }; window.__dockInfo = () => { let meshes = 0, vis = 0; scene.traverse(o => { if(o.isMesh || o.isLine || o.isPoints){ meshes++; let v = true; for(let q = o; q; q = q.parent) if(!q.visible){ v = false; break; } if(v) vis++; } }); return {calls: gl.info.render.calls, tris: gl.info.render.triangles, meshes, visibles: vis, geoms: gl.info.memory.geometries}; }; window.__dockTURN = TURN; window.__dockH = h => { if(h !== undefined) seaU.H.value = h; return seaU.H.value; }; window.__dockK = (k, b) => { SW.K = k; if(b !== undefined) SW.back = b; }; window.__dockFrame = (now, t) => { if(t !== undefined) clock.elapsedTime = t; stepTest(now); }; }   // tests locaux : placer le rider
 /* 🔎 parties immergées vues à travers l'eau claire : chaque pièce a un double dessiné juste après la mer (opaque), en transparence et seulement là où l'eau la cache ; le reste de la scène passe ensuite par-dessus. Plus il y a d'eau à traverser, plus la pièce s'efface. Rien en mode vidéo. */
 const SUBM = (() => { if(VID) return {tick(){}}; const T0 = {value: 0}, V = new THREE.Vector3(), N = new THREE.Vector3(), roots = [], skip = new Set([rider]);
   const mat = (m, R) => { const k = new THREE.MeshLambertMaterial({map: m.map || null, vertexColors: !!m.vertexColors, side: m.side, blending: THREE.CustomBlending, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthFunc: THREE.GreaterDepth, depthWrite: false}); if(m.color) k.color.copy(m.color);
@@ -3285,7 +3343,7 @@ function testFrame(now){
     if(h10){ tx(tr, ac < -0.15 ? '▼ ' + (ac*3.6).toFixed(1).replace('.', LANG === 'en' ? '.' : ',') : ac > 0.15 ? '▲ +' + (ac*3.6).toFixed(1).replace('.', LANG === 'en' ? '.' : ',') : '');
       at(tr, 'class', 'trend ' + (ac < -0.15 ? 'dn' : ac > 0.15 ? 'up' : '')); }
     const vg = $('vig'), good = !test.flat && test.manual && !test.pumpUp && test.onFace && ac > 0.02 && ride >= 0.4;   // 🟢 bien placé : dans la pente, la vague te pousse
-    test.goodT = good ? (test.goodT || 0) + dt : Math.max(0, (test.goodT || 0) - dt*2);
+    test.goodT = good ? Math.min(0.8, (test.goodT || 0) + dt) : Math.max(0, (test.goodT || 0) - dt*2);
     // voile proportionnel à la force de la houle : vert = elle pousse, rouge léger = elle freine (dos de vague, creux, contre-sens), rouge fort = décrochage
     const sw = !test.flat && test.manual && !test.pumpUp ? (test.swS || 0) : 0, brake = ride >= 0.4 && sw < -0.4 ? Math.min(0.55, (-sw - 0.4)*0.3) : 0;
     vg.classList.toggle('up', ride >= 0.4 && !brake); const vo = String(Math.round(25*(test.manual && !test.pumpUp && ride < 0.4 ? Math.min(0.9, (0.4 - ride)/0.4*0.9) : brake ? brake : Math.min(0.8, test.goodT*1.5)*(0.25 + 0.75*Math.min(1, Math.max(0, sw)/2.4))))/25); if(vg.style.opacity !== vo) vg.style.opacity = vo;   // rouge = décrochage ou frein, vert = bien placé
@@ -3471,7 +3529,7 @@ function resize(){ if(VID) return; const w = innerWidth, h = innerHeight; gl.set
 addEventListener('resize', resize); resize();
 // 📱 qualité automatique (embellissement) : sur mobile, si les images/s tombent sous ~40 sur 3 s, on baisse d'un cran ; ?q=low force le plus bas
 // niveaux de qualité (perf) : 1) netteté 1,5 (invisible ou presque sur écran Retina), 2) netteté 1, 3) reflets de la mer simplifiés
-const QUAL = {lvl: 0, fps: 0, steps: [() => { gl.setPixelRatio(Math.min(1.5, gl.getPixelRatio())); resize(); }, () => { gl.setPixelRatio(1); resize(); }, () => { seaU.envOn.value = 0; seaU.fxq.value = 0.6; ENV.k *= 0.6; scene.traverse(o => { if(o.material && o.material.envMapIntensity !== undefined) o.material.envMapIntensity *= 0.6; }); }]};
+const QUAL = {lvl: 0, fps: 0, steps: [() => { gl.setPixelRatio(Math.min(1.5, gl.getPixelRatio())); resize(); }, () => { gl.setPixelRatio(1); resize(); }, () => { seaU.fxq.value = 0.6; ENV.k *= 0.6; scene.traverse(o => { if(o.material && o.material.envMapIntensity !== undefined) o.material.envMapIntensity *= 0.6; }); }]};
 QUAL.down = () => { if(QUAL.lvl >= QUAL.steps.length) return; QUAL.steps[QUAL.lvl++](); };
 if(/[?&]q=low\b/.test(location.search)){ QUAL.down(); QUAL.down(); QUAL.down(); }
 // surveillance des images par seconde, téléphone ET ordinateur (perf) : sous le seuil on descend d'un niveau ; une mesure sous 10 i/s = onglet bridé par le navigateur (fenêtre cachée), ignorée
@@ -3485,7 +3543,7 @@ if(DOCK_DBG) window.__QUAL = QUAL;
 // Les shaders maison (ciel, mer, shore break, sillage, lettres) écrivent directement des couleurs d'écran : en mode halo ils les repassent en linéaire (LINU), et la dernière passe réencode en sRGB.
 const LINU = {value: 0};
 // au-delà de 1 (paillettes de soleil, disque du soleil), l'excès est gardé en HDR : c'est lui qui fait le halo ; le ciel autour du soleil (≈ 1) n'en fait pas
-[[sky, '2.6'], [sea, '1.0'], [shoreMesh, '1.0'], [wake, '1.0'], [objPts, '9.0']].forEach(([o, hi]) => { o.material.onBeforeCompile = sh => { sh.uniforms.linOut = LINU;
+[[sky, '2.6'], [sea, '1.0'], [shoreMesh, '1.0'], [wake, '1.0'], [objPts, '9.0'], ...(ENV.hills || []).map(m => [m, '1.0'])].forEach(([o, hi]) => { o.material.onBeforeCompile = sh => { sh.uniforms.linOut = LINU;
   sh.fragmentShader = 'uniform float linOut;\n' + sh.fragmentShader.replace(/void\s+main\s*\(\s*\)/, 'void main0()') +
     `\nvoid main(){ main0(); if(linOut > 0.5){ vec3 c0 = gl_FragColor.rgb, c = clamp(c0, 0.0, 1.0); gl_FragColor.rgb = mix(c/12.92, pow((c + 0.055)/1.055, vec3(2.4)), step(0.04045, c)) + min(max(c0 - ${hi}, 0.0)*0.35, 1.5); } }`; }; });
 const BLOOM = {c: null, w: 0, h: 0, v: new THREE.Vector2()};
@@ -3498,6 +3556,26 @@ if(!MOB && (/[?&]video=1\b/.test(location.search) || /[?&]bloom=1\b/.test(locati
   c.addPass(new ShaderPass({uniforms: {tDiffuse: {value: null}}, vertexShader: CopyShader.vertexShader,
     fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec3 c = clamp(texture2D(tDiffuse, vUv).rgb, 0.0, 1.0); gl_FragColor = vec4(mix(c*12.92, 1.055*pow(c, vec3(1.0/2.4)) - 0.055, step(0.0031308, c)), 1.0); }'}));
   BLOOM.c = c; LINU.value = 1; fxPts.material.toneMapped = false; fxPts.material.color.multiplyScalar(1.35); } catch(e){ BLOOM.c = null; LINU.value = 0; } }
+
+/* 💨 flou de vitesse au-dessus de 25 km/h : l'image déjà dessinée est relue et étirée vers l'horizon, seulement sur les bords ; le rider, son foil et la vague devant lui restent nets.
+   L'eau proche file plus que le ciel, comme en vrai. Rien n'est dessiné sous 25 km/h, avec « réduire les animations », ni dès que l'appareil peine (premier effet coupé). */
+const FLOU = {k: 0, on: !VID && !RM, m: null, w: 0, h: 0, v: new THREE.Vector2(), o: new THREE.Vector2(), p: new THREE.Vector3()};
+FLOU.but = kmh => kmh <= 25 ? 0 : 0.45*Math.min(1, (kmh - 25)/2) + 0.55*Math.max(0, Math.min(1, (kmh - 27)/7));
+FLOU.pret = () => { gl.getDrawingBufferSize(FLOU.v); const w = FLOU.v.x, h = FLOU.v.y; if(!FLOU.m){ const N = 48, P = [], I = []; for(let i = 0; i <= N; i++){ const a = i/N*2*Math.PI; P.push(Math.cos(a), Math.sin(a), 0, Math.cos(a), Math.sin(a), 1); if(i < N) I.push(2*i, 2*i + 1, 2*i + 2, 2*i + 1, 2*i + 3, 2*i + 2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);   /* un anneau autour du rider : le milieu de l'écran n'est même pas recalculé */
+    const m = new THREE.ShaderMaterial({depthTest: false, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, defines: {N: MOB ? 6 : 8}, uniforms: {map: {value: null}, k: {value: 0}, c: {value: new THREE.Vector2(0.5, 0.45)}, r: {value: new THREE.Vector2(0.3, 0.36)}, fuite: {value: new THREE.Vector2(0.5, 0.6)}, asp: {value: 1}},
+      vertexShader: 'uniform vec2 c, r; uniform float asp; varying vec2 vU; varying float vR; void main(){ vR = position.z > 0.5 ? 9.0 : 1.0; vec2 q = position.xy*r*vR; vU = c + vec2(q.x/asp, q.y); gl_Position = vec4(vU*2.0 - 1.0, 0.0, 1.0); }',
+      fragmentShader: `uniform sampler2D map; uniform float k; uniform vec2 fuite; varying vec2 vU; varying float vR;
+        void main(){ float eau = smoothstep(-0.03, 0.30, fuite.y - vU.y); vec2 d = (fuite - vU)*k*smoothstep(1.0, 2.3, vR)*mix(0.07, 0.17, eau);
+          float j = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); vec3 s = vec3(0.0); for(int i = 0; i < N; i++) s += texture2D(map, vU + d*(float(i) + j)/float(N)).rgb; gl_FragColor = vec4(s/float(N), 1.0); }`});
+    const q = new THREE.Mesh(g, m); q.frustumCulled = false; FLOU.m = m; FLOU.s = new THREE.Scene(); FLOU.s.add(q); FLOU.c = new THREE.Camera(); }
+  if(FLOU.w !== w || FLOU.h !== h){ if(FLOU.t) FLOU.t.dispose(); FLOU.t = new THREE.FramebufferTexture(w, h); FLOU.t.minFilter = FLOU.t.magFilter = THREE.LinearFilter; FLOU.w = w; FLOU.h = h; FLOU.m.uniforms.map.value = FLOU.t; FLOU.m.uniforms.asp.value = w/h; } };
+FLOU.dessine = () => { FLOU.pret(); const u = FLOU.m.uniforms, asp = FLOU.w/FLOU.h, ecran = p => p.project(cam); u.k.value = FLOU.k;
+  ecran(FLOU.p.copy(foil.position).setY(foil.position.y + 0.55)); u.c.value.set(Math.min(0.8, Math.max(0.2, FLOU.p.x*0.5 + 0.5)), Math.min(0.7, Math.max(0.3, FLOU.p.y*0.5 + 0.5))); u.r.value.set(Math.min(0.30, 0.36*asp), Math.min(0.37, 0.8*asp));
+  const h = test ? test.h : 0; ecran(FLOU.p.set(cam.position.x - Math.sin(h)*400, cam.position.y, cam.position.z - Math.cos(h)*400)); u.fuite.value.set(Math.min(0.85, Math.max(0.15, FLOU.p.x*0.5 + 0.5)), Math.min(0.85, Math.max(0.35, FLOU.p.y*0.5 + 0.5)));
+  gl.copyFramebufferToTexture(FLOU.o, FLOU.t); const a = gl.autoClear; gl.autoClear = false; gl.render(FLOU.s, FLOU.c); gl.autoClear = a; };
+FLOU.tick = dt => { if(!FLOU.on) return; const b = test && test.manual && !test.done && !test.swim && !test.crashA && !test.takeoff && !test.pumpUp && QUAL.lvl < (MOB ? 1 : 2) ? FLOU.but(test.v*3.6) : 0; FLOU.k += (b - FLOU.k)*(1 - Math.exp(-dt*(b > FLOU.k ? 3 : 7))); if(FLOU.k > 0.02) FLOU.dessine(); else if(!b) FLOU.k = 0; };
+if(DOCK_DBG) window.__FLOU = FLOU;
 
 BLOOM.render = () => { gl.getDrawingBufferSize(BLOOM.v); if(BLOOM.v.x !== BLOOM.w || BLOOM.v.y !== BLOOM.h){ BLOOM.w = BLOOM.v.x; BLOOM.h = BLOOM.v.y; BLOOM.c.setPixelRatio(1); BLOOM.c.setSize(BLOOM.w, BLOOM.h); } BLOOM.c.render(); };
 if(DOCK_DBG){ window.__BLOOM = BLOOM; BLOOM.L = LINU; }
@@ -3530,7 +3608,7 @@ const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20
 if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); spotJour().then(duoLoad).then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 /* 🪨 choix du spot : un bouton 📍 au garage, deux cartes. Carnon s'ouvre dès qu'une partie a été terminée dans ce navigateur ; une partie d'avant compte si elle a laissé une trace (record, chrono, nom ou série du classement).
    Simple encouragement, pas une protection. Un lien d'invitation (?duo=…&spot=carnon) ouvre le spot à l'invité ; en local, ?spot=carnon suffit. */
-const SPOTS = {v: '20261229c', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
+const SPOTS = {v: '20261230v', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
 if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search) || SPOTS.test) SPOTS.jour = dayUTC();   /* invité : on reste au spot de l'invitation */
 const spotOpen = () => SPOTS.test || ['dock-carnon', 'dock-lb-pseudo', 'dock-lb-tok', 'dock-lb-streak'].some(lbGet) || Object.keys(BEST).length > 0 || Object.keys(BESTT).length > 0;
 const spotLoad = () => SPOTS.p || (SPOTS.p = import(new URL('dock-carnon.js?v=' + SPOTS.v, document.baseURI).href).then(M => SPOTS.mod = M.makeCarnon({scene, gl, cam, sea, shoreMesh, seaU, sky, sun, WTEX, sandTex, MAG, FISH, fisher, JELLY, TOD, applyTod, MOB, ENV, S0: SAND.z0.toFixed(1), KS: Math.tan(SAND.a).toFixed(5)})).catch(e => { SPOTS.p = null; throw e; }));
@@ -3597,7 +3675,7 @@ gl.setAnimationLoop(now => {
   else if(POSECAM && rider.visible){ const P = {side: [5.2, 0.9, -0.2], front: [0.4, 0.95, -5.4], nose: [3.8, 0.95, -3.8], back: [0.3, 0.95, 5.4], close: [3.4, 1.05, -0.9], face: [1.5, 1.72, -0.75]}[POSECAM] || [5.2, 0.9, -0.2]; cam.position.copy(foil.localToWorld(new THREE.Vector3(...P))); cam.lookAt(foil.localToWorld(new THREE.Vector3(0, POSECAM === "face" ? 1.65 : POSECAM === "close" ? 0.95 : 0.75, -0.18))); }
   SUBM.tick(t); if(SPOT) SPOT.tick(dt, foil.position.x, foil.position.z, !test);
   if(SPOT && test && cam.position.y < 5){ const k = sstep((2.6 - SPOT.rock(cam.position.x, cam.position.z))/2.6); if(k > 0) cam.position.y = Math.max(cam.position.y, 1.6 + 3.4*k); }   /* la caméra passe au-dessus des rochers, jamais dedans */
-  if(BLOOM.c && QUAL.lvl === 0){ LINU.value = 1; BLOOM.render(); } else { LINU.value = 0; { const z = LP.on && LP.show(); if(z) foil.visible = false; gl.render(scene, cam); if(z) foil.visible = true; LP.draw(t); } } if(EGG) EGG.after(gl); if(VID) VID.frame(t);
+  if(BLOOM.c && QUAL.lvl === 0){ LINU.value = 1; BLOOM.render(); } else { LINU.value = 0; { const z = LP.on && LP.show(); if(z) foil.visible = false; gl.render(scene, cam); if(z) foil.visible = true; LP.draw(t); } } FLOU.tick(dt); if(EGG) EGG.after(gl); if(VID) VID.frame(t);
 
 
 });
