@@ -143,7 +143,7 @@ export function makeCarnon(C){
   function coreM(){ return coreM.m || (coreM.m = MS({color: '#2b2521'})); }
 
   /* ---------- front de mer ---------- */
-  const canvas = (w, h, f) => { const k = document.createElement('canvas'); k.width = w; k.height = h; f(k.getContext('2d')); const t = new THREE.CanvasTexture(k); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const canvas = (w, h, f) => { const k = document.createElement('canvas'); k.width = w; k.height = h; f(k.getContext('2d', {willReadFrequently: true})); const t = new THREE.CanvasTexture(k); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   /* loggia : cloisons et dalles blanches, fond sombre, baie vitrée, garde-corps (une case = 3,6 m × 2,9 m) */
   const balT = canvas(256, 256, c => { for(let i = 0; i < 2; i++) for(let k = 0; k < 2; k++){ const x = i*128, y = k*128; c.fillStyle = '#ffffff'; c.fillRect(x, y, 128, 128); c.fillStyle = '#4d5058'; c.fillRect(x + 12, y + 14, 104, 100); c.fillStyle = '#2b3440'; c.fillRect(x + 24, y + 30, 80, 84);
       c.fillStyle = ['#7f9db3', '#5d7688', '#90a4ae', '#6b8496'][i + 2*k]; c.fillRect(x + 28, y + 34, 34, 80); c.fillStyle = '#3e4e5c'; c.fillRect(x + 66, y + 34, 34, 80); if((i + k) & 1){ c.fillStyle = '#d9cdb8'; c.fillRect(x + 66, y + 34, 34, 40); }

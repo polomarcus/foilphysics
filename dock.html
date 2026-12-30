@@ -713,8 +713,8 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <!-- ⚡ modules demandés tout de suite et en parallèle ; mêmes adresses (?v= compris) que les imports, vérifié par _tests/static_checks.mjs -->
 <link rel="modulepreload" href="assets/three/three.module.min.js">
 <link rel="modulepreload" href="dock-corps.js?v=20261230zd">
-<link rel="modulepreload" href="dock-egg.js?v=20261230r">
-<link rel="modulepreload" href="dock-foil.js?v=20261230d">
+<link rel="modulepreload" href="dock-egg.js?v=20261230ze">
+<link rel="modulepreload" href="dock-foil.js?v=20261230ze">
 <link rel="modulepreload" href="assets/three/jsm/controls/OrbitControls.js">
 <link rel="modulepreload" href="assets/three/jsm/loaders/RGBELoader.js">
 <link rel="modulepreload" href="assets/three/jsm/loaders/GLTFLoader.js">
@@ -850,8 +850,8 @@ import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {attachSkin, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, etapes, forme, pret} from './dock-corps.js?v=20261230zd';
-import {makeEgg} from './dock-egg.js?v=20261230r';
-import {makeGear, makeLoupe} from './dock-foil.js?v=20261230d';
+import {makeEgg} from './dock-egg.js?v=20261230ze';
+import {makeGear, makeLoupe, sansCarte} from './dock-foil.js?v=20261230ze';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -952,6 +952,7 @@ BG.onProgress = (u, l, t) => { BOOT.pc = Math.max(BOOT.pc, Math.round(8 + 72*l/M
    Ces machines reçoivent dès le départ les réglages allégés du téléphone : pas d'ombres portées, mer et arbres avec moins de triangles, netteté 1 */
 const GPU = (() => { try { const x = gl.getContext(), e = x.getExtension('WEBGL_debug_renderer_info'); return String(x.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : x.RENDERER)); } catch(e){ return ''; } })();
 const SOFT = /swiftshader|llvmpipe|softpipe|basic render/i.test(GPU), VIDEO = /[?&]video=1/.test(location.search);
+if(SOFT) sansCarte();
 const modeste = g => (/\bintel\b/i.test(g) && !/\barc\b/i.test(g)) || /radeon(\(tm\))? (rx )?(graphics|vega (3|5|6|7|8|9|10|11)|r[2-7])\b|geforce (gt|mx) ?\d|geforce (gtx )?[6-9]\d\dm\b/i.test(g);
 const PETIT = !MOB && !VIDEO && (SOFT || modeste(GPU)), LEGER = MOB || PETIT;
 gl.setPixelRatio(Math.min(MOB ? 1.5 : PETIT ? 1 : 2, devicePixelRatio)); gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.1;
@@ -1169,7 +1170,7 @@ if(TODP[TOD.k]) applyTod(TOD.k);
 
 // grain de sable (embellissement) : texture de bruit générée, répétée ; les dunes la partagent
 const MAG = [], MAG0 = scene.children.length;   // décor propre à Maguelone, retiré à Carnon
-const sandTex = (() => { const k = document.createElement('canvas'); k.width = k.height = 256; const c = k.getContext('2d'), im = c.createImageData(256, 256); let sd = 9; const r = () => (sd = (sd*16807) % 2147483647)/2147483647;
+const sandTex = (() => { const k = document.createElement('canvas'); k.width = k.height = 256; const c = k.getContext('2d', {willReadFrequently: true}), im = c.createImageData(256, 256); let sd = 9; const r = () => (sd = (sd*16807) % 2147483647)/2147483647;
   for(let i = 0; i < 256*256; i++){ const y = i >> 8, x = i & 255, ripple = 0.5 + 0.5*Math.sin(x*0.19 + Math.sin(y*0.05)*3.0), v = 205 + 30*r() + 14*ripple; im.data.set([v, v*0.9, v*0.74, 255], i*4); }
   c.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(k); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(90, 90); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })();
 const sand = new THREE.Mesh(new THREE.CircleGeometry(SAND.r, 96, SAND.a, Math.PI - 2*SAND.a), new THREE.MeshStandardMaterial({color: '#f2d4a6', map: sandTex, roughness: 1, side: THREE.DoubleSide}));
@@ -1211,7 +1212,7 @@ function natInst(url, places, opt){ NAT.need++; NAT.loader.load(url, g => {
   natInst(D + 'rock_medium_2.gltf', natPlace(Math.round(8*nb), 83, r => { const x = -200 + 400*r(); return {x, y: -0.45, z: shoreZ(x) + 9 + 18*r(), s: 0.8 + 1.0*r(), ry: r()*6.28}; })); }
 // 🏰 la cathédrale de Maguelone et les mas, en vraie pierre (retour Paul : les boîtes jurent avec le nouveau décor)
 // Géométrie procédurale fusionnée par matériau : 5 appels de dessin pour tout le village. UV projetées à l'échelle du monde : les moellons et les tuiles gardent la même taille partout.
-function stoneCanvas(seed, base){ const k = document.createElement('canvas'); k.width = k.height = 256; const c = k.getContext('2d'); let sd = seed; const r = () => (sd = (sd*16807) % 2147483647)/2147483647;
+function stoneCanvas(seed, base){ const k = document.createElement('canvas'); k.width = k.height = 256; const c = k.getContext('2d', {willReadFrequently: true}); let sd = seed; const r = () => (sd = (sd*16807) % 2147483647)/2147483647;
   c.fillStyle = base; c.fillRect(0, 0, 256, 256); let y = 0;
   while(y < 256){ const hgt = 13 + Math.round(10*r()); let x = -Math.round(30*r());
     while(x < 256){ const w = 22 + Math.round(30*r()), l = 60 + 14*r(), s = 16 + 16*r(), hue = 32 + 10*r();
@@ -1222,13 +1223,13 @@ function stoneCanvas(seed, base){ const k = document.createElement('canvas'); k.
     y += hgt; }
   const t = new THREE.CanvasTexture(k); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
 /* petite planche des vitraux (256 x 128) : lancette à gauche, flamme au milieu, rosace à droite */
-function vitrailCanvas(){ const k = document.createElement('canvas'); k.width = 256; k.height = 128; const c = k.getContext('2d'), P = ['#ffb43c', '#e8483a', '#3f7fe0', '#ffd98a', '#2fa58c', '#f07a2c']; c.fillStyle = '#1a120c'; c.fillRect(0, 0, 256, 128);
+function vitrailCanvas(){ const k = document.createElement('canvas'); k.width = 256; k.height = 128; const c = k.getContext('2d', {willReadFrequently: true}), P = ['#ffb43c', '#e8483a', '#3f7fe0', '#ffd98a', '#2fa58c', '#f07a2c']; c.fillStyle = '#1a120c'; c.fillRect(0, 0, 256, 128);
   for(let y = 0; y < 10; y++) for(let x = 0; x < 5; x++){ c.fillStyle = P[(x*2 + y*3 + (x*y) % 4) % 6]; c.save(); c.translate(2 + x*17 + 7, y*13 + 6); c.rotate(Math.PI/4); c.fillRect(-5, -5, 10, 10); c.restore(); }
   c.fillStyle = '#ffa030'; c.fillRect(86, 0, 11, 128);
   c.save(); c.translate(176, 64); for(let i = 0; i < 12; i++){ c.save(); c.rotate(i*Math.PI/6); c.fillStyle = P[i % 3 === 0 ? 2 : i % 3 === 1 ? 0 : 1]; c.beginPath(); c.ellipse(0, -36, 7.5, 17, 0, 0, 7); c.fill(); c.fillStyle = P[(i + 3) % 6]; c.beginPath(); c.arc(15, -56, 5, 0, 7); c.fill(); c.restore(); }
   c.fillStyle = '#ffe2a0'; c.beginPath(); c.arc(0, 0, 14, 0, 7); c.fill(); c.fillStyle = '#e8483a'; c.beginPath(); c.arc(0, 0, 7, 0, 7); c.fill(); c.restore();
   const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
-function tileCanvas(){ const k = document.createElement('canvas'); k.width = k.height = 128; const c = k.getContext('2d'); let sd = 19; const r = () => (sd = (sd*16807) % 2147483647)/2147483647;
+function tileCanvas(){ const k = document.createElement('canvas'); k.width = k.height = 128; const c = k.getContext('2d', {willReadFrequently: true}); let sd = 19; const r = () => (sd = (sd*16807) % 2147483647)/2147483647;
   c.fillStyle = '#8a3c24'; c.fillRect(0, 0, 128, 128);
   for(let row = 0; row < 4; row++) for(let col = 0; col < 8; col++){ const x = col*16, y = row*32 + (col % 2)*6, l = 0.85 + 0.3*r(), g = c.createLinearGradient(x, 0, x + 16, 0);
     g.addColorStop(0, 'rgb(' + Math.round(120*l) + ',' + Math.round(50*l) + ',' + Math.round(30*l) + ')'); g.addColorStop(0.5, 'rgb(' + Math.round(215*l) + ',' + Math.round(110*l) + ',' + Math.round(70*l) + ')'); g.addColorStop(1, 'rgb(' + Math.round(130*l) + ',' + Math.round(55*l) + ',' + Math.round(34*l) + ')');
@@ -1533,7 +1534,7 @@ const wood = new THREE.MeshStandardMaterial({color: '#8a6a4a', roughness: 0.85})
 const dock = new THREE.Group(); scene.add(dock);
 // 🪵 ponton détaillé (demande Paul : « trop grossier ») : 60 vraies lattes (teinte et veinage qui varient), longerons dessous, planche de rive au bout,
 // piliers avec chapeau et collier, deux taquets d'amarrage. Tout en InstancedMesh : 6 appels de dessin pour ~170 pièces.
-const woodTex = (() => { const k = document.createElement('canvas'); k.width = 256; k.height = 64; const c = k.getContext('2d'); c.fillStyle = '#b08a62'; c.fillRect(0, 0, 256, 64);
+const woodTex = (() => { const k = document.createElement('canvas'); k.width = 256; k.height = 64; const c = k.getContext('2d', {willReadFrequently: true}); c.fillStyle = '#b08a62'; c.fillRect(0, 0, 256, 64);
   let sd = 7; const rnd = () => (sd = (sd*16807) % 2147483647)/2147483647;
   for(let i = 0; i < 90; i++){ c.strokeStyle = 'rgba(' + (rnd() < 0.5 ? '70,48,28' : '225,190,150') + ',' + (0.05 + 0.13*rnd()).toFixed(2) + ')'; c.lineWidth = 0.6 + 1.6*rnd(); const y = 64*rnd(), w = 4*rnd() - 2;
     c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(80, y + w, 170, y - w, 256, y + 0.5*w); c.stroke(); }
@@ -1560,7 +1561,7 @@ const deckL = 30;
 dock.visible = false;
 const piouz = new THREE.Group(); piouz.name = 'piouz'; scene.add(piouz);
 const DECK_UP = 0.02;   /* pente du plateau : il monte de 2 cm par mètre vers le large, 0,27 m sous les pieds au départ */
-{ const cv = document.createElement('canvas'); cv.width = cv.height = 1024; const c = cv.getContext('2d'); let sd = 11; const rnd = () => (sd = (sd*16807) % 2147483647)/2147483647;
+{ const cv = document.createElement('canvas'); cv.width = cv.height = 1024; const c = cv.getContext('2d', {willReadFrequently: true}); let sd = 11; const rnd = () => (sd = (sd*16807) % 2147483647)/2147483647;
   const L = 3.8, W = 0.55, X = -0.9, Z0 = -1.2, PL = 2.24, HP = 0.125, PITCH = 0.56, H1 = 0.07;   /* PL : début de la plaque rivetée, en m depuis le bout ; un barreau tous les 0,56 m */
   const R = {top: [0, 0, 1024, 300], a: [0, 300, 1024, 114], b: [0, 528, 1024, 114], plate: [0, 756, 1024, 108], rail: [0, 866, 1024, 50], alu: [0, 924, 100, 100], black: [100, 924, 100, 100], edge: [200, 924, 100, 100], dark: [300, 924, 100, 100], hub: [400, 924, 100, 100], strap: [500, 924, 100, 100]};
   const fill = (r, col) => { c.fillStyle = col; c.fillRect(...r); }, brushed = r => { fill(r, '#c3c9d1'); for(let i = 0; i < r[2]*r[3]/420; i++){ c.fillStyle = 'rgba(' + (rnd() < 0.5 ? '255,255,255' : '90,100,115') + ',' + (0.05 + 0.12*rnd()).toFixed(2) + ')'; c.fillRect(r[0] + r[2]*rnd(), r[1] + r[3]*rnd(), Math.min(60 + 160*rnd(), r[2]), 1); } };
@@ -1642,7 +1643,7 @@ function garageFit(off){
 // plateau tournant (le « garage ») + anneau lumineux
 const turn = new THREE.Group(); scene.add(turn);
 const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.3, 0.12, 64), new THREE.MeshStandardMaterial({color: '#1c2232', roughness: 0.35, metalness: 0.6})); plate.position.y = 0.33; plate.receiveShadow = true; scene.add(plate);
-const stripeTex = (() => { const k = document.createElement('canvas'); k.width = 512; k.height = 32; const x = k.getContext('2d'); x.fillStyle = '#111'; x.fillRect(0, 0, 512, 32); x.fillStyle = '#fbbf24';
+const stripeTex = (() => { const k = document.createElement('canvas'); k.width = 512; k.height = 32; const x = k.getContext('2d', {willReadFrequently: true}); x.fillStyle = '#111'; x.fillRect(0, 0, 512, 32); x.fillStyle = '#fbbf24';
   for(let i = -1; i < 17; i++){ x.beginPath(); x.moveTo(i*32, 32); x.lineTo(i*32 + 16, 32); x.lineTo(i*32 + 32, 0); x.lineTo(i*32 + 16, 0); x.fill(); }
   const t = new THREE.CanvasTexture(k); t.wrapS = THREE.RepeatWrapping; t.repeat.set(6, 1); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.32, 1.32, 0.1, 96, 1, true), new THREE.MeshStandardMaterial({map: stripeTex, roughness: 0.6, side: THREE.DoubleSide})); ring.position.y = 0.33; scene.add(ring);
@@ -1701,7 +1702,8 @@ const PERSO = {noms: ['lui', 'lou', 'ines', 'maya'], i: 0, n: 0, fixe: false};
 { const q = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? PERSO.noms.indexOf(new URLSearchParams(location.search).get('qui')) : -1; PERSO.fixe = q >= 0 || /[?&](video=1|alea=0)/.test(location.search); PERSO.i = q >= 0 ? q : PERSO.fixe ? 0 : Math.floor(Math.random()*4); }
 const habit = (back, i = PERSO.i) => ({...piouzFit(back), ...LOOKS[PERSO.noms[i]]});
 /* 👕 retour Paul : maillot « PIOUZ » lisible dans le dos du personnage principal (rider, coureur, nageur ; pas le paddleur Source ni les autres). Peint dans la peau : il suit toutes les poses */
-const PIOUZ_TX = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d');
+/* {willReadFrequently: true} sur toutes les images dessinées qui deviennent des textures : gardées en mémoire normale, elles arrivent toujours entières. Sinon, sur un PC sans vraie carte graphique, une sur sept partait noire ou vide (mesuré : 21 logos ratés sur 144, 0 sur 144 avec) */
+const PIOUZ_TX = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d', {willReadFrequently: true});
   x.fillStyle = 'rgba(255,247,230,0)'; x.fillRect(0, 0, 512, 256); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'italic 900 128px system-ui, -apple-system, Segoe UI, sans-serif'; x.fillStyle = '#fff7e6'; x.fillText('PIOUZ', 256, 100);
   x.font = '800 44px system-ui, -apple-system, Segoe UI, sans-serif'; x.fillStyle = '#7dd3fc'; x.fillText('piouz.org', 256, 200);
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; tx.premultiplyAlpha = false; return tx; })();
@@ -1932,7 +1934,7 @@ const srcLost = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 1.5, 4, 12).rotat
 srcLost.visible = false; scene.add(srcLost);
 { const lg = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.36).rotateX(-Math.PI/2), srcLogoM); lg.position.set(0, 0.05, 0.1); srcLost.add(lg); }
 // deux drapeaux plume Source sur la plage, de part et d'autre de la Piouz (décor)
-const srcFlagTex = (() => { const k = document.createElement('canvas'); k.width = 128; k.height = 384; const c = k.getContext('2d'), tx = new THREE.CanvasTexture(k); tx.colorSpace = THREE.SRGBColorSpace;
+const srcFlagTex = (() => { const k = document.createElement('canvas'); k.width = 128; k.height = 384; const c = k.getContext('2d', {willReadFrequently: true}), tx = new THREE.CanvasTexture(k); tx.colorSpace = THREE.SRGBColorSpace;
   const draw = img => { c.fillStyle = SRC.TQ; c.fillRect(0, 0, 128, 384); if(img) c.drawImage(img, 8, 30, 112, 112); c.save(); c.translate(64, 270); c.rotate(-Math.PI/2); c.fillStyle = '#fff'; c.font = '900 34px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('PALAVAS', 0, 0); c.restore(); tx.needsUpdate = true; };
   draw(null); const im = new Image(); im.onload = () => draw(im); im.src = 'assets/source/source-logo.webp'; return tx; })();
 const srcFlags = [-1, 1].map(sx => { const g = new THREE.Group(), x = 9*sx, z = shoreZ(x) + 4; const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 3.6, 6), new THREE.MeshStandardMaterial({color: '#e5e7eb'})); pole.position.y = 1.8; g.add(pole);
@@ -2018,7 +2020,7 @@ runnerPose('run', 0, 0); performance.mark('dock-corps1');
 /* ---------- 💦 éclaboussures et ronds dans l'eau (entrée dans l'eau, plouf, chutes, sillage de la planche) : 1 nuage de points + 3 anneaux, recyclés ---------- */
 const FX_N = MOB ? 90 : 170, fxP = new Float32Array(FX_N*3).fill(-99), fxV = new Float32Array(FX_N*3), fxL = new Float32Array(FX_N); let fxI = 0;
 const fxGeo = new THREE.BufferGeometry(); fxGeo.setAttribute('position', new THREE.BufferAttribute(fxP, 3));
-const fxTex = (() => { const k = document.createElement('canvas'); k.width = k.height = 32; const c = k.getContext('2d'), gr = c.createRadialGradient(16, 16, 1, 16, 16, 15);
+const fxTex = (() => { const k = document.createElement('canvas'); k.width = k.height = 32; const c = k.getContext('2d', {willReadFrequently: true}), gr = c.createRadialGradient(16, 16, 1, 16, 16, 15);
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(235,246,255,.75)'); gr.addColorStop(1, 'rgba(235,246,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(k); })();
 const fxPts = new THREE.Points(fxGeo, new THREE.PointsMaterial({size: 0.17, map: fxTex, transparent: true, depthWrite: false, opacity: 0.92, color: '#eef8ff'})); fxPts.frustumCulled = false; scene.add(fxPts);
 /* plaque d'écume en dentelle qui s'ouvre, se troue et disparaît ; posée sur la vague par le même calcul que la mer (avant : anneaux plats et anguleux) */
@@ -2527,7 +2529,7 @@ function objEnd(){ const e = $('eobj'); if(!test || !test.objList){ e.innerHTML 
 // 1 InstancedMesh pour les bouées + 1 nuage de 5 points texturés (atlas dessiné au canvas) : 2 appels de dessin.
 // + 4 bouées P-U-M-P (retour Paul), plus au large sur les côtés, loin du ponton et des rouleaux
 const OBJ_POS = [[-16, -24], [14, -44], [-13, -66], [17, -88], [-38, -12], [36, -30], [-40, -52], [38, -74]], OBJ_WORDS = ['FOIL', 'PUMP'], OBJ_COIN = [3.9, 13], OBJ_N = 9;
-const objTex = (() => { const k = document.createElement('canvas'); k.width = 64*OBJ_N; k.height = 64; const c = k.getContext('2d'); c.textAlign = 'center'; c.textBaseline = 'middle';
+const objTex = (() => { const k = document.createElement('canvas'); k.width = 64*OBJ_N; k.height = 64; const c = k.getContext('2d', {willReadFrequently: true}); c.textAlign = 'center'; c.textBaseline = 'middle';
   'FOILPUMP'.split('').forEach((ch, i) => { const x = i*64 + 32; c.fillStyle = '#0b1222'; c.beginPath(); c.arc(x, 32, 29, 0, 7); c.fill(); c.fillStyle = ['#f97316', '#22d3ee', '#a3e635', '#f472b6', '#facc15', '#60a5fa', '#fb7185', '#34d399'][i]; c.beginPath(); c.arc(x, 32, 25, 0, 7); c.fill();
     c.fillStyle = '#0b1222'; c.font = '900 40px system-ui, sans-serif'; c.fillText(ch, x, 35); });
   { const x = 8*64 + 32, g = c.createRadialGradient(x - 8, 24, 3, x, 32, 28); g.addColorStop(0, '#fff7c2'); g.addColorStop(0.5, '#fbbf24'); g.addColorStop(1, '#b45309'); c.fillStyle = '#78350f'; c.beginPath(); c.arc(x, 32, 29, 0, 7); c.fill(); c.fillStyle = g; c.beginPath(); c.arc(x, 32, 26, 0, 7); c.fill();
@@ -3659,7 +3661,7 @@ const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20
 if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); spotJour().then(duoLoad).then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 /* 🪨 choix du spot : un bouton 📍 au garage, deux cartes. Carnon s'ouvre dès qu'une partie a été terminée dans ce navigateur ; une partie d'avant compte si elle a laissé une trace (record, chrono, nom ou série du classement).
    Simple encouragement, pas une protection. Un lien d'invitation (?duo=…&spot=carnon) ouvre le spot à l'invité ; en local, ?spot=carnon suffit. */
-const SPOTS = {v: '20261230zb', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
+const SPOTS = {v: '20261230ze', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
 if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search) || SPOTS.test) SPOTS.jour = dayUTC();   /* invité : on reste au spot de l'invitation */
 const spotOpen = () => SPOTS.test || ['dock-carnon', 'dock-lb-pseudo', 'dock-lb-tok', 'dock-lb-streak'].some(lbGet) || Object.keys(BEST).length > 0 || Object.keys(BESTT).length > 0;
 const spotLoad = () => SPOTS.p || (SPOTS.p = import(new URL('dock-carnon.js?v=' + SPOTS.v, document.baseURI).href).then(M => SPOTS.mod = M.makeCarnon({scene, gl, cam, sea, shoreMesh, seaU, sky, sun, WTEX, sandTex, MAG, FISH, fisher, JELLY, TOD, applyTod, MOB, ENV, S0: SAND.z0.toFixed(1), KS: Math.tan(SAND.a).toFixed(5)})).catch(e => { SPOTS.p = null; throw e; }));

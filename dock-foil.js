@@ -107,7 +107,9 @@ function hardGeo(){ const tint = (g, c) => { const k = new THREE.Color(c), n = g
   return mergeGeometries(out.map(g => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); return n; }), false); }
 
 /* ---------- déco (dessinée en mètres sur des toiles) ---------- */
-const canvas = (w, h) => { const k = document.createElement('canvas'); k.width = w; k.height = h; return k; };
+/* sans vraie carte graphique, une toile peut arriver noire ou vide dans la 3D : on la garde alors en mémoire normale. Pas ailleurs : au garage, changer d'aile figerait l'image 0,2 s sur un téléphone lent */
+let SANS = false; export const sansCarte = () => { SANS = true; };
+const canvas = (w, h) => { const k = document.createElement('canvas'); k.width = w; k.height = h; k.getContext('2d', {willReadFrequently: SANS}); return k; };
 let TW = null; const twill = () => { if(TW) return TW; TW = canvas(8, 8); const x = TW.getContext('2d'); x.fillStyle = 'rgba(255,255,255,.05)'; for(let i = 0; i < 8; i += 2) for(let j = 0; j < 4; j++) x.fillRect((i + j) % 8, i, 1, 2); return TW; };   // tissage carbone, discret
 /* prépare une face : la zone px de la toile devient un repère en mètres, origine au centre */
 const face = (k, X, Y, W, H, w, h, fn) => { const x = k.getContext('2d'); x.save(); x.beginPath(); x.rect(X, Y, W, H); x.clip(); x.translate(X + W/2, Y + H/2); x.scale(W/w, H/h); fn(x); x.restore(); };
