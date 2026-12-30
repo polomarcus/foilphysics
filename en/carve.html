@@ -18,7 +18,7 @@ window.seoLang = function(l){ var M_L = function(x){ return ['en','es','it'].ind
   if(!c){ c = document.createElement('link'); c.rel = 'canonical'; document.head.appendChild(c); }   // canonique posée par le script (jamais en dur) : toujours celle de la langue de l'adresse
   if(d) d.setAttribute('content', M.d); c.setAttribute('href', M.u); };
 seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)\b/i.exec(location.search) || [])[1] || 'fr');   // dès le chargement, d'après /en/… ou ?lang=</script>
-<script src="../lang/xl.js?v=20261230za"></script>
+<script src="../lang/xl.js?v=20261230ze"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Pump foil carving: which wing turns best?">
 <meta property="og:description" content="Map of 400+ pump foil and surf foil wings: maneuverability, glide, take-off speed, for your weight and your wave. Compare them and find your carving wing.">
@@ -263,11 +263,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   .win-tip b{color:var(--txt);} .win-tip .tt-h{font-weight:800; color:var(--txt); margin-bottom:2px;} .win-tip .tt-c{color:var(--muted); font-size:.64rem; margin-top:2px;}
   #atlas{scroll-margin-top:70px;}   /* lien direct : simulator.foil-house.com/carve.html#atlas */
   .h-anchor{color:inherit; text-decoration:none;} .h-anchor:hover::after{content:' #'; color:var(--muted);}
-  .atl-brands{display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin:4px 0 10px;}
-  .atl-brands button{display:inline-flex; align-items:center; gap:6px; background:var(--panel-2); border:1px solid var(--line); color:var(--muted);
     border-radius:999px; padding:5px 12px; font:inherit; font-size:.8rem; font-weight:700; cursor:pointer;}
-  .atl-brands button i{width:10px; height:10px; border-radius:50%; border:1.5px solid #03123f; opacity:.35;}
-  .atl-brands button.on{color:var(--txt); border-color:#64748b;} .atl-brands button.on i{opacity:1;}
   .atl-fam{display:flex; flex-wrap:wrap; justify-content:center; gap:4px 14px; font-size:.78rem; font-weight:700; color:var(--txt); margin:0 0 8px; min-height:0;}
   .atl-fam i{display:inline-block; width:10px; height:10px; border-radius:50%; border:1.5px solid #03123f; margin-right:5px; vertical-align:-1px;}
   .atl-cats{flex:0 0 100%; display:grid; grid-template-columns:minmax(0, 600px); justify-content:center; gap:4px; margin:4px 0 8px; text-align:left;}   /* une ligne par couleur */
@@ -289,8 +285,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   .atl-reco button{margin-top:auto; align-self:flex-start; background:transparent; border:1.5px solid currentColor; border-radius:999px; padding:5px 14px; font:inherit; font-size:.82rem; font-weight:800; cursor:pointer;}
   .atl-reco button:not(:disabled):hover{background:rgba(255,255,255,.06);}
   .atl-reco button:disabled, .atl-cmp button:disabled{opacity:.35; cursor:default;}
-  .atl-bhint{flex-basis:100%; text-align:center; font-size:.76rem; color:var(--muted); margin:-4px 0 10px;}
-  .atl-cmpw{overflow-x:auto; margin-bottom:14px;}
+  .atl-cmpw{position:relative; overflow-x:auto; margin-bottom:14px;}
   .atl-cmp{width:100%; border-collapse:separate; border-spacing:6px; font-size:.82rem;}
   .atl-cmp th{text-align:left; color:var(--txt); font-weight:900; padding:6px 8px; vertical-align:top; white-space:nowrap;} .atl-cmp th small{display:block; font-size:.7rem; font-weight:600; color:var(--muted); white-space:normal;}
   .atl-cmp tr:first-child th{font-size:.95rem;} .atl-cmp th i{display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px;}
@@ -362,20 +357,6 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   .atl-box.full{position:fixed; inset:0; z-index:200; max-width:none; margin:0; border-radius:0; display:flex; flex-direction:column; padding:8px 8px calc(8px + env(safe-area-inset-bottom)); background:var(--bg);}
   .atl-box.full .atl-scroll{flex:1 1 0; min-height:0; height:auto !important; display:flex;} .atl-box.full #atl-cv{flex:none; margin:auto;}   /* carte en haut, centrée en largeur (marges auto : rien de coupé au zoom) */
   /* 🏷️ marques en cases à cocher (téléphone + plein écran) ; sur ordinateur, les boutons de marque d'origine */
-  .atl-bdd{display:none; max-width:900px; margin:0 auto 10px;}
-  .atl-bdd > button{display:flex; align-items:center; gap:6px; width:100%; min-height:44px; padding:8px 14px; background:var(--panel-2); border:1px solid var(--line); border-radius:12px; color:var(--muted); font:inherit; font-size:.85rem; font-weight:700; text-align:left; cursor:pointer;}
-  .atl-bdd > button b{flex:1; color:var(--txt); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} .atl-bdd > button i{font-style:normal; transition:transform .2s;}
-  .atl-bdd.open > button i{transform:rotate(180deg);}
-  .bdd-p{display:none; grid-template-columns:1fr 1fr; gap:2px 8px; margin-top:6px; padding:8px; background:var(--panel); border:1px solid var(--line); border-radius:12px;}
-  .atl-bdd.open .bdd-p{display:grid;}
-  .bdd-p label{display:flex; align-items:center; gap:8px; min-height:40px; padding:0 6px; border-radius:8px; color:var(--txt); font-size:.86rem; font-weight:700; cursor:pointer;}
-  .bdd-p label:hover{background:rgba(148,163,184,.1);} .bdd-p input{width:18px; height:18px; accent-color:#c084fc; flex:none;}
-  .bdd-p label i{width:9px; height:9px; border-radius:50%; flex:none;}
-  .bdd-p .bdd-all{grid-column:1 / -1; border-bottom:1px solid var(--line); border-radius:8px 8px 0 0;}
-  .bdd-p .bdd-ok{grid-column:1 / -1; justify-self:end; margin-top:4px; background:#c084fc; color:#1e1b2e; border:0; border-radius:999px; padding:8px 18px; font:inherit; font-weight:800; cursor:pointer;}
-  @media (max-width:560px){ .atl-bdd{display:block;} #atl-brands, #atl-bhint{display:none !important;} }
-  .atl-box.full .atl-bdd{display:block; flex:none; margin:0 0 6px; max-width:none; position:relative;}
-  .atl-box.full .bdd-p{position:absolute; z-index:7; left:0; right:0; top:100%; max-height:65vh; overflow-y:auto; box-shadow:0 12px 30px rgba(0,0,0,.6);}   /* plein écran : la liste passe PAR-DESSUS la carte (qui ne rétrécit pas) */ .atl-box.full #atl-brands, .atl-box.full #atl-bhint{display:none !important;}
   .atl-box:not(.full) #atl-zs{display:none;}
   .atl-rot{display:none; margin:0 2px 6px; font-size:.78rem; font-weight:700; color:#fbbf24;}
   @media (orientation:portrait) and (hover:none){ .atl-box.full .atl-rot{display:block;} }
@@ -383,7 +364,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
      la carte en haut (~70 % de l'écran), puis réglages + tableau dessous, comme une page normale — aussi téléphone tourné */
   .atl-box.full{overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;}
   .atl-box.full .atl-scroll{min-height:min(72dvh, 140vw);}
-  @media (orientation:landscape) and (max-height:520px){ .atl-box.full .atl-hint{display:none;} .atl-box.full .atl-bdd.open .bdd-p{grid-template-columns:repeat(3, 1fr);} .atl-box.full .atl-scroll{min-height:80dvh;} }
+  @media (orientation:landscape) and (max-height:520px){ .atl-box.full .atl-hint{display:none;} .atl-box.full .atl-scroll{min-height:80dvh;} }
   .atl-box.full .atl-pins{flex:none; display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px 8px; overflow:visible; max-height:none; margin:8px 0 0; padding:10px 2px 2px 4px;}
   html.atl-full-on, html.atl-full-on body{overflow:hidden;}
   /* 🧍 réglages résumés, collés sous la barre du haut pendant qu'on lit la carte */
@@ -562,8 +543,6 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
   /* ===== simplification 2 : plus de doublons (poids, niveau, houle réglés une seule fois, dans la carte) ===== */
   body.noexp #atlas > .lede, body.noexp #sim > .lede{display:none;}
   body.noexp #atl-rider .lvl-x{display:none;}
-  body.noexp .atl-brands{flex-wrap:nowrap !important; justify-content:flex-start !important; overflow-x:auto; scrollbar-width:none; -webkit-mask-image:linear-gradient(90deg,#000 90%,transparent);}
-  body.noexp .atl-brands > *{flex:0 0 auto;}
   body.noexp .win-leg > span{display:none;}
   body.noexp .atl-cats{display:flex !important; flex-wrap:wrap; gap:6px 14px; justify-content:center;}
   body.noexp .atl-cats > div{display:inline-flex; align-items:center; gap:5px;} body.noexp .atl-cats > div > span{display:none;}
@@ -579,7 +558,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
 <link rel="preload" href="../assets/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../site.css?v=20261228a">
-<link rel="stylesheet" href="../pages.css?v=20261230za">
+<link rel="stylesheet" href="../pages.css?v=20261230ze">
 <script type="importmap">{"imports":{"three":"/assets/three/three.module.min.js","three/addons/":"/assets/three/jsm/"}}</script>
 <script>window.PIN_COL = ['#ff8a55', '#7fd0ff', '#ffe066', '#8ff0b0', '#e3a6ff', '#ff9ec4', '#5fe3d0', '#ffffff'];</script>
 </head>
@@ -729,7 +708,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     <div class="cards">
       <div class="card" data-i18n="vd1"><div class="k">📐 Span: the #1 lever</div><div class="big">20% shorter = 1.6× livelier</div><p>Switching rails means <b>rolling</b> the wing: one tip <b>rises</b>, the other <b>dives</b> — through the water. Each tip has to <b>push water</b> out of the way: that resistance is what your feet must overcome.</p><div class="note-fig" aria-hidden="true" style="margin:10px 0 0"><canvas class="fig-cv" data-fig="span"></canvas><div class="nf-caps"><span>① tip further out → it sweeps <b>more water, faster</b> (× span)</span><span>② further from the axis → that resistance has <b>more leverage</b> against your feet (× span)</span></div></div><p style="margin-top:8px">① × ② = <b>span × span</b>, hence the « squared ». A wing 20% shorter: 0.8 × 0.8 = <b>0.64</b> of the resistance → for the same foot effort, it rolls <b>1 / 0.64 ≈ 1.6× faster</b>.</p><p style="margin-top:8px"><b>And area?</b> It sets <b>how much water</b> each tip pushes (and the wing's weight). It doesn't add to the span, it <b>multiplies</b> with it: gains stack up… and so do handicaps.</p><div class="note-fig" aria-hidden="true" style="margin:10px 0 0"><canvas class="fig-cv" data-fig="mix"></canvas><div class="nf-caps"><span>🦶 same foot rhythm for all 4</span><span>long <b>and</b> big: 1.56 × 1.44 ≈ <b>×2.2</b> the resistance</span></div></div><p style="margin-top:8px">The trap: a <b>short but very wide</b> wing (big chord) keeps a big area → it stays slow (bottom left). The liveliest is <b>short AND small</b>. <span class="xpl">People often say « roll inertia »: in the water it's mostly this resistance that dominates, and it follows the same law.</span></p><p style="margin-top:8px; font-size:.9em; color:var(--muted)">📏 <b>Shape counts too, a little</b>: the model assumes a classic wing. At equal area and span, a <b>tapered</b> wing (wide root, thin tips) rolls more easily: about <b>−10%</b> for an RSX Carve, up to <b>−20%</b> for the pointiest. Span stays the #1 lever.</p><div class="lim" style="margin-top:10px">⚠️ <b>Limit of the model</b>: it assumes the <b>same shape</b> for every wing. Every wing has tapered tips, but <b>the more tapered</b>, the faster it rolls compared with its score (up to ~25%). And a low score means <b>« slow to roll »</b>, not « doesn't turn »: a big wing flies slower, so once banked it turns <b>just as tight</b>.</div></div>
       <div class="card" data-i18n="vd2"><div class="k">🎯 Small area: «drive»</div><div class="big">small wing = you load the back foot, it bites</div><p><b>Drive</b> is <b>pressing the back foot</b> to bury the rail and turn. But when the wave speeds you up, lift climbs with <b>speed²</b>. A <b>big</b> wing then lifts <b>too much</b>: it wants to breach, you have to <b>push the front foot</b> to hold it down… no way to load the back foot. A <b>small</b> one stays <b>planted</b>: you load it, it bites.</p><div class="note-fig" aria-hidden="true" style="margin:10px 0 0"><canvas class="fig-cv" data-fig="drive"></canvas></div><p class="xpl" style="margin-top:8px">Shapers call it <b>wing loading</b>: the weight each cm² of wing carries — the smaller the wing, the higher it is.</p></div>
-      <div class="card" data-i18n="vd3"><div class="k">🔩 The fuselage: the tube between wing and stab</div><div class="big">shortening gains little: keep ~65 cm</div><p>It's the bar between the front wing and the stab; its length is the lever arm that stabilises pitch (twice as long = four times as stable). Shortening it makes the foil <b>a little</b> livelier to pivot — but the agility gain is <b>small</b>: rolling depends mostly on the front wing.</p><p style="margin-top:8px">The price comes fast: <b>less pitch stability</b> (the foil dives and pitches up more easily) and <b>less efficient pumping</b>. A medium fuselage (~65 cm) is the right starting point: look for agility in the wing and the stab before going shorter.</p></div>
+      <div class="card" data-i18n="vd3"><div class="k">🔩 The fuselage: the tube between wing and stab</div><div class="big">shorter = twitchier, without really turning better</div><p>It's the bar between the front wing and the stab. The shorter it is, the more the foil <b>pitches up and down</b> in the slightest chop: at 60 cm instead of 75, it moves about <b>1.6 times more</b>.</p><p style="margin-top:8px">In turns you gain <b>little</b>: it's mostly the <b>front wing</b> that decides how fast the foil leans. And your <b>pumping</b> gets less efficient. To turn better, change the wing or the stab first, not the fuselage.</p></div>
       <div class="card" data-i18n="vd4"><div class="k">🪶 The stab: a setting as strong as the wing</div><div class="big">smaller = freer, more glide</div><p>We often look for the agility limit of our front wing… when the stab changes everything. A <b>big stab</b> (~200 cm², like the “carve” stab supplied with the F-One Jam 1400) gives <b>grip</b> and stability, but it <b>drags</b>: speed and glide hit a ceiling — even on a small wing (seen on an SK8 750).</p><p style="margin-top:8px">Switch to a smaller stab and you <b>rediscover the wing</b>: looser in turns, faster, it pumps back better. The Stab slider acts on the <b>Glide / pump-back</b> bar. <span class="xpl">(Field feedback from a rider testing the Jam 1400 with several stabs.)</span></p></div>
       <div class="card" data-i18n="vd8"><div class="k">📐 Dihedral: the wing's « U » angle</div><div class="big">∩ dives into the turn · U levels out</div><p>Seen head-on: <b>U</b> = <b>dihedral</b> (tips up), <b>∩</b> = <b>anhedral</b> (tips down).</p><p>• <b>U (dihedral)</b> → <b>roll-stable</b>: the low wing regains lift and <b>self-levels</b> → it <b>goes straight</b> and <b>resists being leaned</b>. The pick for <b>distance / beginner</b> wings.<br>• <b>∩ (anhedral)</b> → <b>roll-unstable</b>: once banked it <b>falls into the turn</b> → a playful but twitchier carve. <b>The ∩ is what turns best</b> — hence many surf wings are <b>flat to slightly anhedral</b>.</p><div class="note-fig" aria-hidden="true" style="margin:10px 0 0"><canvas class="fig-cv" data-fig="dihedral"></canvas></div><p style="margin-top:8px">💡 <b>The stab's dihedral matters as much as the wing's.</b> A stab in <b>∩ (reverse dihedral)</b> — like F-One's carve stabs — makes the whole foil <b>roll-unstable</b>: it <b>drops into turns much more easily</b>… but <b>exits them less easily</b>. A <b>U</b> stab does the opposite: it calms the foil and brings you back flat. Hence two schools: ∩ wing + U stab (you engage, the stab brings you back), or all-∩ for a radical carve that's harder to exit.</p><p style="margin-top:8px; font-size:.92em; color:var(--dim)">⚠️ No slider for the front wing (the stab is set in the simulator): its dihedral is <b>almost never specified</b> by brands and often <b>progressive</b> (curved «gull» wing) — not a single settable angle. Remember it as a <b>character</b>, not a numeric setting.</p></div>
       <div class="card" data-i18n="vd6"><div class="k">🛫 Takeoff speed</div><div class="big">small wing = more speed needed to take off</div><p>The wing carries you as soon as its lift reaches your weight. Lift climbs as <b>area × speed²</b>: less area → you need <b>more speed</b>. Span doesn't move that threshold.</p><div class="note-fig" aria-hidden="true" style="margin:10px 0 0"><canvas class="fig-cv" data-fig="takeoff"></canvas></div><p style="margin-top:8px"><b>Double penalty for carving</b>: a higher threshold, and a short span → more drag to reach it while pumping. The estimate for your wing shows on the 🚀 takeoff axis.</p><p class="xpl" style="margin-top:8px">💡 The trick: the <b>jump / pop</b> start. A big vertical pump lifts off <b>below</b> that threshold (unsteady lift, see <a href="long-distance.html#cadence">cadence &amp; Strouhal</a>) — often the only way to launch a small wing.</p></div>
@@ -762,6 +741,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
 </main>
 
 <script src="../ailes.js?v=20261230d"></script>
+<script src="../marques.js?v=20261230ze"></script>
 <script>
 (function(){
   const $ = id => document.getElementById(id);
@@ -800,7 +780,7 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     'vd-h3':'🧾 What makes it turn, in 6 cards',
     'vd1':'<div class="k">📐 Span: the #1 lever</div><div class="big">20% shorter = 1.6× livelier</div><p>Switching rails means <b>rolling</b> the wing: one tip <b>rises</b>, the other <b>dives</b> — through the water. Each tip has to <b>push water</b> out of the way: that resistance is what your feet must overcome.</p><div class="note-fig" aria-hidden="true" style="margin:10px 0 0"><canvas class="fig-cv" data-fig="span"></canvas><div class="nf-caps"><span>① tip further out → it sweeps <b>more water, faster</b> (× span)</span><span>② further from the axis → that resistance has <b>more leverage</b> against your feet (× span)</span></div></div><p style="margin-top:8px">① × ② = <b>span × span</b>, hence the « squared ». A wing 20% shorter: 0.8 × 0.8 = <b>0.64</b> of the resistance → for the same foot effort, it rolls <b>1 / 0.64 ≈ 1.6× faster</b>.</p><p style="margin-top:8px"><b>And area?</b> It sets <b>how much water</b> each tip pushes (and the wing\'s weight). It doesn\'t add to the span, it <b>multiplies</b> with it: gains stack up… and so do handicaps.</p><div class="note-fig" aria-hidden="true" style="margin:10px 0 0"><canvas class="fig-cv" data-fig="mix"></canvas><div class="nf-caps"><span>🦶 same foot rhythm for all 4</span><span>long <b>and</b> big: 1.56 × 1.44 ≈ <b>×2.2</b> the resistance</span></div></div><p style="margin-top:8px">The trap: a <b>short but very wide</b> wing (big chord) keeps a big area → it stays slow (bottom left). The liveliest is <b>short AND small</b>. <span class="xpl">People often say « roll inertia »: in the water it\'s mostly this resistance that dominates, and it follows the same law.</span></p><p style="margin-top:8px; font-size:.9em; color:var(--muted)">📏 <b>Shape counts too, a little</b>: the model assumes a classic wing. At equal area and span, a <b>tapered</b> wing (wide root, thin tips) rolls more easily: about <b>−10%</b> for an RSX Carve, up to <b>−20%</b> for the pointiest. Span stays the #1 lever.</p><div class="lim" style="margin-top:10px">⚠️ <b>Limit of the model</b>: it assumes the <b>same shape</b> for every wing. Every wing has tapered tips, but <b>the more tapered</b>, the faster it rolls compared with its score (up to ~25%). And a low score means <b>« slow to roll »</b>, not « doesn\'t turn »: a big wing flies slower, so once banked it turns <b>just as tight</b>.</div>',
     'vd2':'<div class="k">🎯 Small area: «drive»</div><div class="big">small wing = you load the back foot, it bites</div><p><b>Drive</b> is <b>pressing the back foot</b> to bury the rail and turn. But when the wave speeds you up, lift climbs with <b>speed²</b>. A <b>big</b> wing then lifts <b>too much</b>: it wants to breach, you have to <b>push the front foot</b> to hold it down… no way to load the back foot. A <b>small</b> one stays <b>planted</b>: you load it, it bites.</p><div class="note-fig" aria-hidden="true" style="margin:10px 0 0"><canvas class="fig-cv" data-fig="drive"></canvas></div><p class="xpl" style="margin-top:8px">Shapers call it <b>wing loading</b>: the weight each cm² of wing carries — the smaller the wing, the higher it is.</p>',
-    'vd3':'<div class="k">🔩 The fuselage: the tube between wing and stab</div><div class="big">shortening gains little: keep ~65 cm</div><p>It\'s the bar between the front wing and the stab; its length is the lever arm that stabilises pitch (twice as long = four times as stable). Shortening it makes the foil <b>a little</b> livelier to pivot — but the agility gain is <b>small</b>: rolling depends mostly on the front wing.</p><p style="margin-top:8px">The price comes fast: <b>less pitch stability</b> (the foil dives and pitches up more easily) and <b>less efficient pumping</b>. A medium fuselage (~65 cm) is the right starting point: look for agility in the wing and the stab before going shorter.</p>',
+    'vd3':'<div class="k">🔩 The fuselage: the tube between wing and stab</div><div class="big">shorter = twitchier, without really turning better</div><p>It\'s the bar between the front wing and the stab. The shorter it is, the more the foil <b>pitches up and down</b> in the slightest chop: at 60 cm instead of 75, it moves about <b>1.6 times more</b>.</p><p style="margin-top:8px">In turns you gain <b>little</b>: it\'s mostly the <b>front wing</b> that decides how fast the foil leans. And your <b>pumping</b> gets less efficient. To turn better, change the wing or the stab first, not the fuselage.</p>',
     'vd4':'<div class="k">🪶 The stab: a setting as strong as the wing</div><div class="big">smaller = freer, more glide</div><p>We often look for the agility limit of our front wing… when the stab changes everything. A <b>big stab</b> (~200 cm², like the “carve” stab supplied with the F-One Jam 1400) gives <b>grip</b> and stability, but it <b>drags</b>: speed and glide hit a ceiling — even on a small wing (seen on an SK8 750).</p><p style="margin-top:8px">Switch to a smaller stab and you <b>rediscover the wing</b>: looser in turns, faster, it pumps back better. The Stab slider acts on the <b>Glide / pump-back</b> bar. <span class="xpl">(Field feedback from a rider testing the Jam 1400 with several stabs.)</span></p>',
     'vd5':'<div class="k">⚖️ The price: you lose glide</div><div class="big">short span: you turn hard, but you glide poorly</div><p>A short span means a foil that <b>drags hugely as soon as you slow down</b>: staying airborne costs it a lot (the «price of lift», detailed on <a href="long-distance.html">the long-distance page</a>). You turn hard but you <b>pump short</b> and glide poorly. Carve and long distance sit at <b>opposite ends</b> — pick your playground.</p>',
     'vd6':'<div class="k">🛫 Takeoff speed</div><div class="big">small wing = more speed needed to take off</div><p>The wing carries you as soon as its lift reaches your weight. Lift climbs as <b>area × speed²</b>: less area → you need <b>more speed</b>. Span doesn\'t move that threshold.</p><div class="note-fig" aria-hidden="true" style="margin:10px 0 0"><canvas class="fig-cv" data-fig="takeoff"></canvas></div><p style="margin-top:8px"><b>Double penalty for carving</b>: a higher threshold, and a short span → more drag to reach it while pumping. The estimate for your wing shows on the 🚀 takeoff axis.</p><p class="xpl" style="margin-top:8px">💡 The trick: the <b>jump / pop</b> start. A big vertical pump lifts off <b>below</b> that threshold (unsteady lift, see <a href="long-distance.html#cadence">cadence &amp; Strouhal</a>) — often the only way to launch a small wing.</p>',
@@ -2070,13 +2050,9 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     const box = $('atl-brands'); if(!box) return;
     // un clic = ajoute / retire la marque (1 marque : sa gamme en détail · 2 et + : comparaison) · « Toutes » = tout réafficher
     const sel = ATL.sel;
-    const sl = box.scrollLeft;   // téléphone : la rangée défile de côté → on garde sa position au re-dessin
-    // marques par ordre alphabétique (boutons + cases à cocher, qui se construisent à partir des boutons)
+    // marques par ordre alphabétique (rangée cachée ; le menu visible, marques.js, se construit dessus)
     box.innerHTML = '<button type="button" data-k="" class="'+(sel.length ? '' : 'on')+'">'+t('Toutes','All')+'</button>'
       + [ATL_BRANDS].flat().sort((a, b) => a.n.localeCompare(b.n, 'fr', {sensitivity: 'base'})).map(B => '<button type="button" data-k="'+B.k+'" class="'+(!sel.length || sel.includes(B.k) ? 'on' : '')+'"><i style="background:'+B.c+'"></i>'+B.n+'</button>').join('');
-    box.scrollLeft = sl;
-    let bh = $('atl-bhint'); if(!bh){ bh = document.createElement('div'); bh.id = 'atl-bhint'; bh.className = 'atl-bhint'; box.after(bh); }
-    bh.innerHTML = (sel.length === 1 ? t('➕ clique une autre marque pour comparer','➕ click another brand to compare') : sel.length ? t('🆚 '+sel.length+' marques comparées · reclique une marque pour la retirer','🆚 '+sel.length+' brands compared · click a brand again to remove it') : t('👆 clique une marque pour voir sa gamme, plusieurs pour comparer','👆 click a brand to see its range, several to compare'));
     box.querySelectorAll('button').forEach(bt => bt.addEventListener('click', () => {
       const k = bt.dataset.k;
       ATL.sel = !k ? [] : sel.includes(k) ? sel.filter(x => x !== k) : sel.concat(k);
@@ -2671,37 +2647,18 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
     $('atl-zm').addEventListener('click', () => setZ(S.z/1.6, ...mid(), true));
     $('atl-z1').addEventListener('click', () => setZ(1, 0, 0, true));
     // ⛶ plein écran : la carte prend tout l'écran (et les fiches, en bas) ; ✕ ou Échap pour revenir
-    // 🏷️ marques en cases à cocher : construit à partir des boutons de marque de la page (mêmes clics → même logique)
-    const brEl = $('atl-brands'), dd = document.createElement('div'); dd.className = 'atl-bdd';
-    const bAnchor = brEl || box; bAnchor.after(dd);
-    function ddUI(){
-      if(!brEl) return; const bs = [...brEl.querySelectorAll('button[data-k]')], all = bs.find(b => !b.dataset.k), none = all && all.classList.contains('on');
-      const sel = none ? [] : bs.filter(b => b.dataset.k && b.classList.contains('on')), nm = b => b.textContent.trim();
-      dd.innerHTML = '<button type="button" aria-expanded="'+dd.classList.contains('open')+'">🏷️ '+t('Marques :','Brands:')+' <b>'+(sel.length ? sel.map(nm).join(', ') : t('toutes','all'))+'</b><i>▾</i></button>'
-        + '<div class="bdd-p"><label class="bdd-all"><input type="checkbox" data-bk=""'+(none ? ' checked' : '')+'>'+t('Toutes les marques','All brands')+'</label>'
-        + bs.filter(b => b.dataset.k).map(b => '<label><input type="checkbox" data-bk="'+b.dataset.k+'"'+(!none && b.classList.contains('on') ? ' checked' : '')+'><i style="background:'+((b.querySelector('i') || {}).style || {}).background+'"></i>'+nm(b)+'</label>').join('')
-        + '<button type="button" class="bdd-ok">OK</button></div>';
-    }
-    dd.addEventListener('click', e => {
-      if(e.target.closest('.bdd-ok') || e.target.closest('.atl-bdd > button')){ dd.classList.toggle('open'); ddUI(); return; }
-      const cb = e.target.closest('input[data-bk]'); if(!cb) return;
-      e.preventDefault();   // l'état vient de la page (re-dessin des boutons) : pas de double bascule
-      const b = brEl.querySelector('button[data-k="'+cb.dataset.bk+'"]'); if(b) b.click();
-    });
-    if(brEl) new MutationObserver(ddUI).observe(brEl, {childList: true});
-    if(brEl) brEl.addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if(b && window.gcEv) gcEv('marque/'+(b.dataset.k ? b.textContent.trim() : 'toutes')); }, true);
+    // 🏷️ marques : bouton, pastilles et panneau (marques.js), pilotés par la rangée cachée #atl-brands
+    const brEl = $('atl-brands'), bAnchor = brEl || box, dd = marquesUI(brEl, t); bAnchor.after(dd);
     if(VIDEO){ dd.style.display = 'none'; const l0 = $('atl-list'); if(l0) l0.style.display = 'none'; }   // vidéo Insta : rien d'autre que la carte
-    ddUI();
     const home = document.createComment('carte');
     const full = on => {
-      S.full = on; if(on && K.fullLay && !S.layTouched) K.fullLay.forEach(k => { S.lay[k] = true; });   // plein écran : ces lignes s'allument d'office (la place le permet)
+      dd.fermer(); S.full = on; if(on && K.fullLay && !S.layTouched) K.fullLay.forEach(k => { S.lay[k] = true; });   // plein écran : ces lignes s'allument d'office (la place le permet)
       box.classList.toggle('full', on); document.documentElement.classList.toggle('atl-full-on', on);
       // la section a une animation (transform) : un « position:fixed » dedans ne couvrirait pas l'écran → la carte passe
       // le temps du plein écran au bout de <body>, puis revient à sa place (repère : un commentaire)
-      // les marques suivent aussi (filtre en plein écran) : une rangée qui défile de côté, sous les boutons
+      // les marques suivent aussi (filtre en plein écran) : le bouton et ses pastilles, sous les outils
       if(on){ box.before(home); document.body.appendChild(box); box.insertBefore(dd, lay || sc); if(pe) box.appendChild(pe); }
       else { home.after(box); bAnchor.after(dd); if(pe) box.after(pe); home.remove(); }
-      dd.classList.remove('open');
       $('atl-zf').textContent = on ? '✕' : '⛶'; $('atl-zf').setAttribute('aria-label', on ? t('Quitter le plein écran','Exit full screen') : t('Plein écran','Full screen'));
       tip.hidden = true; stk(); K.redraw(); if(K.hash) K.hash(); if(on && window.gcEv) gcEv('carte/plein-ecran');   // l'adresse suit : #carte-… = lien partageable vers la carte plein écran
     };
@@ -3398,6 +3355,6 @@ seoLang((/\/(en|es|it)\/[^\/]*$/.exec(location.pathname) || /[?&]lang=(en|es|it)
 </script>
 <script src="../site.js?v=20261230za"></script>
 <script type="module" src="../pages3d.js?v=20261230zc"></script>
-<script type="module" src="../cartes3d.js?v=20261230zc"></script>
+<script type="module" src="../cartes3d.js?v=20261230ze"></script>
 </body>
 </html>
