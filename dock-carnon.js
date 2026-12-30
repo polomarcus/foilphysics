@@ -248,9 +248,11 @@ export function makeCarnon(C){
   const light = () => { applyTod('midi'); const s = new THREE.Vector3(0.50, 0.62, -0.60).normalize(), su = sky.material.uniforms; su.sun.value.copy(s); seaU.sun.value.copy(s); sun.position.copy(s).multiplyScalar(55);
     scene.fog.color.set('#c3d8e8'); scene.fog.density = 0.0024; seaU.fogC.value.set(0.70, 0.82, 0.90); seaU.seaD.value.set(0.07, 0.21, 0.25); seaU.seaM.value.set(0.12, 0.36, 0.39); seaU.seaT.value.set(0.25, 0.59, 0.50); seaU.botK.value = 0.22; };
   /* pêcheur inventé, debout au bout de la digue est ; sa ligne part vers le large, à l'écart de l'ouverture */
+  /* ses affaires, calées sur les rochers autour de lui : [x, z, hauteur] dans son repère */
+  const SAC = {seau: [-0.66, 0.62, 0.74], boite: [-1.18, 0.70, 0.80], tube: [0.58, 0.28, -0.12]};
   const FC = {bx: -70.2, bz: -67.1 + SZ, hx: -84.7, hz: -121.6 + SZ, tx: -62.7, tz: -71.6 + SZ};
   return {name: 'carnon', d, rock, calm, shoreZ, slots: SLOTS, away, out, light, root, J, tick, joie, open: [-67.6, 67.6], on: () => !!was,
     enter(){ if(was) return; was = {tod: TOD.k, bot: seaU.botK.value, fish: Object.assign({}, FISH), fy: fisher.position.y, j: [JELLY.C.x, JELLY.C.z]}; MAG.forEach(o => scene.remove(o)); scene.add(root);
-      sea.material = seaM; shoreMesh.material = shM; shoreMesh.geometry = shG; Object.assign(FISH, FC, {h: Math.atan2(-(FC.hx - FC.bx), -(FC.hz - FC.bz))}); fisher.position.set(FC.bx, 1.95, FC.bz); fisher.rotation.y = FISH.h; JELLY.C.x = -100; JELLY.C.z = -142 + SZ; light(); cale(true); },
-    leave(){ if(!was) return; cale(false); const w = was; was = null; scene.remove(root); MAG.forEach(o => scene.add(o)); sea.material = O0.sea; shoreMesh.material = O0.shM; shoreMesh.geometry = O0.shG; delete FISH.tx; delete FISH.tz; Object.assign(FISH, w.fish); fisher.position.set(FISH.bx, w.fy, FISH.bz); fisher.rotation.y = FISH.h; JELLY.C.x = w.j[0]; JELLY.C.z = w.j[1]; seaU.botK.value = w.bot; applyTod(w.tod); }};
+      sea.material = seaM; shoreMesh.material = shM; shoreMesh.geometry = shG; Object.assign(FISH, FC, {h: Math.atan2(-(FC.hx - FC.bx), -(FC.hz - FC.bz))}); fisher.position.set(FC.bx, 1.84, FC.bz); fisher.rotation.y = FISH.h; if(fisher.userData.sac) fisher.userData.sac(SAC); JELLY.C.x = -100; JELLY.C.z = -142 + SZ; light(); cale(true); },
+    leave(){ if(!was) return; cale(false); const w = was; was = null; scene.remove(root); MAG.forEach(o => scene.add(o)); sea.material = O0.sea; shoreMesh.material = O0.shM; shoreMesh.geometry = O0.shG; delete FISH.tx; delete FISH.tz; Object.assign(FISH, w.fish); fisher.position.set(FISH.bx, w.fy, FISH.bz); fisher.rotation.y = FISH.h; if(fisher.userData.sac) fisher.userData.sac(); JELLY.C.x = w.j[0]; JELLY.C.z = w.j[1]; seaU.botK.value = w.bot; applyTod(w.tod); }};
 }
