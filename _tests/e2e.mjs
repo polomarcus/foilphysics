@@ -1608,6 +1608,20 @@ test('caméra : assez haute pour lire la houle, plus basse en virage, rider et h
         if (tc) dispatchEvent(new KeyboardEvent('keyup', { key: tc, code: tc })); O[nom] = { haut: +(haut/n).toFixed(2), tete: +tete.toFixed(2), pied: +pied.toFixed(2), hor: +(hor/n).toFixed(2), sous }; } return O; });
     console.log('      ' + w + ' ' + JSON.stringify(r)); for (const k in r) { assert(r[k].tete > 0.12 && r[k].pied < 0.93, w + ' ' + k + ' : le rider sort de l\'écran ' + JSON.stringify(r[k])); assert(r[k].hor > 0.15 && r[k].hor < 0.42, w + ' ' + k + ' : horizon mal placé ' + r[k].hor); assert(!r[k].sous, w + ' ' + k + ' : la caméra touche l\'eau'); } assert(r.plage.haut > 2.1 && r.large.haut > 2.1, 'caméra trop basse pour lire la houle'); assert(r.virage.haut < r.plage.haut, 'la caméra devrait descendre en virage'); await done(ctx, page); }
 });
+/* retour de Paul : « ça donne le vomi quand on tourne, le joueur est décalé sur le côté, et quand la caméra le recentre une fois le virage fini, ça me donne mal à la tête » */
+test('caméra : en virage le rider reste au milieu de l\'écran, sans glisser pour se recentrer, ni à-coup, ni zoom qui pompe', async () => {
+  const ctx = await newCtx('camera-virage', { width: 960, height: 540 }), page = await ctx.newPage(); await ctx.addInitScript(() => { window.__LIEU = ''; }); await open(page, { lang: 'fr', mode: 'carve' }); await page.evaluate(() => window.__dockDefiStart()); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.fN !== undefined; }, null, { timeout: 30000 });
+  const r = await page.evaluate(() => { window.__dockHold(true); window.__gl.render = () => {}; const cam = window.__cam, t = window.__dockTest(), O = {}, V = cam.position.clone(), key = (d, k) => dispatchEvent(new KeyboardEvent(d, { key: k, code: k }));
+    /* un virage de 1,2 s puis tout droit ; puis des carves enchaînés, 1 s de chaque côté */
+    for (const [nom, N, touche] of [['carve', 280, i => i >= 60 && i < 135 ? 'ArrowRight' : ''], ['enchaines', 480, i => i < 60 || i >= 360 ? '' : (Math.floor((i - 60)/60) % 2 ? 'ArrowLeft' : 'ArrowRight')]]) {
+      t.swim = t.crashA = t.takeoff = null; window.__dockFly(0, -170, Math.PI); t.sta = 100; cam.position.set(0, 2.4, -176.4); let k0 = '', ax = 0, ay = 0, af = 0; const m = O[nom] = { decale: 0, glisse: 0, rot: 0, cap: 0, zoom: 0, retour: 0, tourne: 0 };
+      for (let i = 0; i < N; i++) { const k = touche(i); if (k !== k0) { if (k0) key('keyup', k0); if (k) key('keydown', k); k0 = k; } const h = t.h; window.__dockStep(1, 16.7); t.v = Math.max(t.v, t.vl*1.25); t.sta = 100; cam.updateMatrixWorld(true);
+        const P = window.__dockFoil().position, x = V.set(P.x, P.y + 1, P.z).project(cam).x*100, D = cam.getWorldDirection(V), y = Math.atan2(-D.x, -D.z)*57.3, dy = ((y - ay + 540) % 360 - 180)/0.0167;
+        if (i > 45) { m.decale = Math.max(m.decale, Math.abs(x)); m.glisse = Math.max(m.glisse, Math.abs(x - ax)/0.0167); m.rot = Math.max(m.rot, Math.abs(dy)); m.cap = Math.max(m.cap, Math.abs(t.h - h)*57.3/0.0167); m.zoom = Math.max(m.zoom, Math.abs(cam.fov - af)/0.0167); if (i >= 60 && i < 135) m.tourne += dy; if (nom === 'carve' && i > 150) m.retour = Math.max(m.retour, -dy*Math.sign(m.tourne)); } ax = x; ay = y; af = cam.fov; }
+      if (k0) key('keyup', k0); for (const c in m) m[c] = +m[c].toFixed(1); } return O; });
+  console.log('      ' + JSON.stringify(r)); for (const n in r) { const m = r[n]; assert(m.cap > 50, n + ' : pas de vrai virage'); assert(m.decale < 5, n + ' : rider décalé de ' + m.decale + ' % du centre'); assert(m.glisse < 10, n + ' : le rider glisse à l\'écran, ' + m.glisse + ' % par seconde'); assert(m.rot < m.cap*1.02, n + ' : la caméra tourne plus vite que le rider'); assert(m.zoom < 5, n + ' : zoom qui pompe, ' + m.zoom + '° par seconde'); }
+  assert(r.carve.retour < 3, 'la caméra dépasse puis revient après le virage : ' + r.carve.retour + '° par seconde'); await done(ctx, page);
+});
 /* ---------- exécution ---------- */
 async function done(ctx, page) {
   if (page) await page.screenshot({ path: path.join(OUT, ctx.name + '.png') }).catch(() => {});
