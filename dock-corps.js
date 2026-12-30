@@ -288,7 +288,9 @@ const SKIN_FN = `
       { float fr = (1.0 - inA)*step(p.z, 0.0)*(1.0 - up(1.95, abs(th)) + step(p.z, -0.02)), sl = arm*inA; fr = min(fr, 1.0); top = mix(top, cAcc, max(bx(0.268, 0.312, Y)*fr, bx(0.128, 0.172, t)*sl)*wear*uOpt.w); top = mix(top, vec3(0.90), max(bx(0.320, 0.329, Y)*fr, bx(0.111, 0.120, t)*sl)*wear*uOpt.w); }
       top = mix(top, cAcc, mix(bx(0.475, 0.497, t), up(0.475, t + (0.186 - uEp)*0.70711), wear)*arm*suit); vec3 neo = mix(cLeg, cLeg*0.42, wear);   /* néoprène sombre */
       float bord = 0.0;
-      if(uOpt.z > -5.0){ float ca = cos(uOpt.z), sa = sin(uOpt.z); vec2 uv = vec2(0.5 + (p.x*ca - p.z*1.35*sa)/0.235, (Y - 0.2)/0.215); vec4 b = texture2D(uBack, uv); vec2 m2 = step(vec2(0.02), uv)*step(uv, vec2(0.98)); top = mix(top, b.rgb/max(b.a, 0.01), b.a*m2.x*m2.y*step(0.0, p.z*ca + p.x*sa)); }
+      if(uOpt.z > -5.0){ float ca = cos(uOpt.z), sa = sin(uOpt.z); vec2 uv = vec2(0.5 + (p.x*ca - p.z*1.35*sa)/0.235, (Y - 0.2)/0.215); vec4 b = texture2D(uBack, uv); vec2 m2 = step(vec2(0.02), uv)*step(uv, vec2(0.98)); top = mix(top, b.rgb/max(b.a, 0.01), b.a*m2.x*m2.y*step(0.0, p.z*ca + p.x*sa));
+        /* 💙 le même lettrage en petit sur le cœur : poitrine gauche, au-dessus de la bande ; plus près du centre sur des épaules étroites, sinon le Z se tord sous le bras */
+        vec2 cv = vec2(0.5 - (p.x + 0.078 - 0.9*(0.186 - uEp))/0.092, 0.61 + (Y - 0.366)/0.046); vec4 cb = texture2D(uBack, cv); top = mix(top, cb.rgb/max(cb.a, 0.01), cb.a*step(0.04, cv.x)*step(cv.x, 0.96)*step(0.40, cv.y)*step(cv.y, 0.86)*step(p.z, 0.0)*(1.0 - arm)); }
       /* bas : taille, bande sur le côté, genouillères */
       float yw = 0.075 + 0.02*cos(th), w1 = max(up(yw, Y), 0.0); float yL = -Y; vec2 kq = vec2((ax - ${HIPX.toFixed(3)})/0.052, (yL - 0.43)/0.082); float kd = length(kq*kq), kn = (1.0 - up(1.0, kd))*step(p.z, 0.0);
       leg = mix(neo, neo*0.55, ln(ax - 0.16 + 0.07*yL, 0.009)*step(0.1, yL)*suit*(1.0 - wear)); leg = mix(leg, mix(vec3(0.022, 0.026, 0.034), neo*0.72, wear), kn*suit); leg = mix(leg, vec3(0.09), kn*suit*(1.0 - wear)*max(ln(yL - 0.405, 0.002), ln(yL - 0.455, 0.002)));
@@ -338,7 +340,7 @@ export function skinMat(o){ const m = new THREE.MeshStandardMaterial({color: '#f
           float e = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 1.7)*clamp(0.25 + dot(normal, vec3(-0.62, 0.42, -0.66)), 0.0, 1.0); totalEmissiveRadiance += vec3(1.0, 0.56, 0.26)*(0.40 + pC)*e*2.6*uGold; }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0); totalEmissiveRadiance += (pC*0.8 + 0.16)*fr*pRim; if(vZ > 2.75 && vZ < 3.5 || vZ > 0.75 && vZ < 1.5 || vZ > 7.75 && vZ < 8.5 || vZ > 15.75) totalEmissiveRadiance += pC*vec3(0.11, 0.045, 0.02); }'); };
   if(!LOW) m.defines.RELIEF = 1;   /* plis au pixel : pas sur téléphone, et seulement de près ailleurs */
-  m.customProgramCacheKey = () => 'corps8' + (LOW ? 'l' : ''); return m; }
+  m.customProgramCacheKey = () => 'corps9' + (LOW ? 'l' : ''); return m; }
 
 /* pose → os. H : la marionnette (repères et cinématique inverse dans dock.html) */
 const liste = o => { const list = []; if(o.helmet) list.push('helmet', 'strap'); if(o.hairOn) list.push('hair'); if(o.mane) list.push('mane'); if(o.glasses) list.push('lens'); if(o.helmet && o.shorts !== false) list.push('wear'); return list; };
