@@ -153,6 +153,7 @@ French page at the root, never the copies (a check fails if they drift apart).
 | `dock-foil.js` | Boards, masts and wings, drawn per brand |
 | `dock-duo.js` | Multiplayer: the other riders, labels, emojis, reconnection, ghost |
 | `dock-egg.js` | What happens far out at sea |
+| `dock-lacs.js`, `dock-baltique.js` | Spots still being tested, loaded only when asked for. Lake skylines are computed from IGN RGE ALTI heights (Licence Ouverte) |
 | `dock-i18n.js` | Game texts |
 | `prof3d.js` | Prof. Foil |
 
