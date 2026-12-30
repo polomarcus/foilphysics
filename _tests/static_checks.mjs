@@ -119,6 +119,10 @@ check('blocs DEFI-RULES et PSEUDO-RULES présents dans dock.html', /DEFI-RULES-S
 { const il = ['dock.html', 'dock-i18n.js', 'dock-egg.js', 'dock-duo.js', 'dock-carnon.js'].flatMap(f => (read(f).match(/['"«>][^'"«<\n]{0,12}\b(Le Prof|El Profe?|Il Prof|Der Prof)\b[^'"\n]{0,40}/g) || []).map(x => f + ' : ' + x));
   check('la Prof Foil au féminin partout', !il.length, il.join('\n')); }
 
+/* 8 ter. pas de mot de marin : on dit « d'angle » ou « ça penche », jamais « gîte » (retour de Paul). Seulement les textes affichés, pas les commentaires du code */
+{ const vu = ['index.html', 'accueil.html', 'carve.html', 'vitesse.html', 'debutant.html', 'long-distance.html', 'formules.html', 'dock.html'].filter(f => existsSync(path.join(ROOT, f))).flatMap(f => { const t = read(f), hors = t.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)[\s\S]*?<\/\1>/g, ''); return [...(hors.match(/.{0,30}g[iî]te(?![\w"=])(?!\{).{0,20}/gi) || []), ...(t.match(/\bt\(['"`][^'"`]*gîte[^'"`]*/gi) || [])].map(x => f + ' : ' + x); });
+  check("pas de « gîte » dans les textes affichés", !vu.length, vu.join('\n')); }
+
 /* 9. images de partage (WhatsApp, Instagram…) : présentes, 1200 × 630, et assez légères pour être affichées en grand (WhatsApp ignore les images lourdes) */
 { const P = ['', 'en/', 'es/', 'it/', 'de/'].flatMap(d => readdirSync(path.join(ROOT, d)).filter(f => f.endsWith('.html')).map(f => d + f)), bad = new Set(); let n = 0;
   for (const f of P) { const m = read(f).match(/og:image" content="https:\/\/simulator\.foil-house\.com\/([\w-]+\.jpg)/); if (!m) continue; n++; const q = path.join(ROOT, m[1]); if (!existsSync(q)) { bad.add(m[1] + ' absente'); continue; }
