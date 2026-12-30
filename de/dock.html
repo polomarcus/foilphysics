@@ -717,7 +717,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <script type="importmap">{"imports":{"three":"./assets/three/three.module.min.js","three/addons/":"./assets/three/jsm/"}}</script>
 <!-- ⚡ modules demandés tout de suite et en parallèle ; mêmes adresses (?v= compris) que les imports, vérifié par _tests/static_checks.mjs -->
 <link rel="modulepreload" href="assets/three/three.module.min.js">
-<link rel="modulepreload" href="dock-corps.js?v=20261231a">
+<link rel="modulepreload" href="dock-corps.js?v=20261231b">
 <link rel="modulepreload" href="dock-egg.js?v=20261230ze">
 <link rel="modulepreload" href="dock-foil.js?v=20261230ze">
 <link rel="modulepreload" href="assets/three/jsm/controls/OrbitControls.js">
@@ -735,7 +735,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 </head>
 <body>
 <!-- ⏳ écran de chargement (retour Paul : l'intro « freeze » pendant que le ciel, l'eau et le décor se préparent). Animations CSS en transform/opacity : elles restent fluides même quand le navigateur calcule. -->
-<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261231a" aria-hidden="true"></div></div>
+<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261231b" aria-hidden="true"></div></div>
 <div class="mver" id="mver" aria-hidden="true"></div>
 <script>(function(){ var b = document.getElementById('boot'); if(/[?&](video=1|poselab=|posecam=)/.test(location.search)){ b.hidden = true; return; }
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
@@ -854,7 +854,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-import {attachSkin, humeur, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, forme, pret} from './dock-corps.js?v=20261231a';
+import {attachSkin, humeur, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, forme, pret} from './dock-corps.js?v=20261231b';
 import {makeEgg} from './dock-egg.js?v=20261230ze';
 import {makeGear, makeLoupe, sansCarte} from './dock-foil.js?v=20261230ze';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -2662,7 +2662,7 @@ function FIN_PRETE(){ if(test) return; const c = $('endc').cloneNode(true), L = 
  if(DOCK_DBG){ window.__PERSO = PERSO; PERSO.forme = i => forme(habit(0, i)); PERSO.haut = () => habit(0).top; }
 /* une image de 8 pixels de côté avec tout visible : programmes, formes et textures du jeu prêts avant le premier départ */
 function chauffe(L){ if(VID) return; try{ const F = [], V = (L || [rider, runner, swimmer, surfer, srcBoost, srcPad, srcLost, ...buoys, ...WINDS.map(w => w.g), shoreMesh, ...dolphins.map(d => d.g), objPts, objBuoys, ...fxRings]).map(o => [o, o.visible]), v = gl.getViewport(new THREE.Vector4());
-  if(SUBM.sync) SUBM.roots.forEach(SUBM.sync); V.forEach(([o]) => { o.visible = true; }); scene.traverse(o => { if(o.frustumCulled){ o.frustumCulled = false; F.push(o); } }); gl.setViewport(0, 0, 8, 8); gl.render(scene, cam); gl.setViewport(v); F.forEach(o => { o.frustumCulled = true; }); V.forEach(([o, b]) => { o.visible = b; }); if(FLOU.on) FLOU.dessine(); }catch(e){ console.warn('chauffe', e.message); } }
+  if(SUBM.sync) SUBM.roots.forEach(SUBM.sync); V.forEach(([o]) => { o.visible = true; }); scene.traverse(o => { if(o.frustumCulled){ o.frustumCulled = false; F.push(o); } }); gl.setViewport(0, 0, 8, 8); const J = []; scene.traverse(o => { if(o.userData.mats) J.push(o); }); for(const k of [0, 1]){ J.forEach(o => { o.material = o.userData.mats[k]; }); gl.render(scene, cam); if(!J.length) break; } gl.setViewport(v); F.forEach(o => { o.frustumCulled = true; }); V.forEach(([o, b]) => { o.visible = b; }); if(FLOU.on) FLOU.dessine(); }catch(e){ console.warn('chauffe', e.message); } }
 function beginTakeoff(){ SOL_S = 0; if(test){ test.sta = 100; test.sol = 0; } setKeys('step'); swimHud(false); if(test.didDemo) camCut(RUN_X - 5.1, 2.3, RUN_Z0 + 2.8, RUN_X + 0.1, 0.5, RUN_Z0 - 2.2); const first = !test.didDemo; test.didDemo = true; const now = pnow();
   const demo0 = first ? 1.3 : -9, you = first ? 1.3 + 1.02 + 0.9 : 0.4, P0 = VID ? 0.6 : you + 3*BEAT + 0.15;   // démo du Prof (1re fois), « à toi », décompte 3-2-1, puis tes 4 notes
   test.takeoff = {t0: now, demo0, you, P0, hits: [null, null, null, null], phase: 'show', step: -1, zt: RUN_Z0, beeped: {}};

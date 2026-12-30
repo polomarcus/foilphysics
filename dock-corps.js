@@ -295,14 +295,30 @@ function strapMesh(){ const pos = [], nor = [], idx = [], n = 34, W = 0.0062, T 
 /* os : 0 buste, 1 tête, puis par bras (épaule sans torsion, avant-bras sans torsion, main), par jambe (hanche sans torsion, cuisse, tibia, pied) */
 const BONES = 16, B_ARM = s => s < 0 ? 2 : 5, B_LEG = s => s < 0 ? 8 : 12;
 const R0 = s => new THREE.Matrix4().makeBasis(new THREE.Vector3(Math.SQRT1_2, s*Math.SQRT1_2, 0), new THREE.Vector3(-s*Math.SQRT1_2, Math.SQRT1_2, 0), new THREE.Vector3(0, 0, 1));   // main au repos dans l'axe du bras écarté
-function* buildPas(list){ const P = [], N = [], RP = [], ZN = [], SI = [], SW = [], ID = [], v = new THREE.Vector3(), n = new THREE.Vector3(); let base = 0; const G = parts();
+/* de loin (perf) : mêmes sommets, bien moins de triangles. Les sommets d'une même pièce tombés dans la même case (à peine plus grande qu'un pixel) n'en font plus qu'un, le plus proche de leur milieu.
+   LOIN : [taille d'un pixel sur le personnage à partir de laquelle on change, case du corps, case de la tête], en mètres */
+const LOIN = [[0.018, 0.030, 0.020], [0.060, 0.062, 0.045]];
+function* simple(ID, nC, P, PC, cC, cT){ const n = PC.length, G = new Map(), K = new Float64Array(n), R = new Int32Array(n), H = new Uint8Array(n); for(let i = nC; i < ID.length; i++) H[ID[i]] = 1;
+  for(let i = 0; i < n; i++){ if(i % 400 === 0) yield; const c = H[i] ? cT : cC, k = ((PC[i]*512 + Math.floor(P[3*i]/c) + 256)*512 + Math.floor(P[3*i + 1]/c) + 256)*512 + Math.floor(P[3*i + 2]/c) + 256; K[i] = k; let g = G.get(k); if(!g) G.set(k, g = [0, 0, 0, 0, -1, 1e9]); g[0] += P[3*i]; g[1] += P[3*i + 1]; g[2] += P[3*i + 2]; g[3]++; }
+  for(let i = 0; i < n; i++){ if(i % 400 === 0) yield; const g = G.get(K[i]), d = Math.hypot(P[3*i] - g[0]/g[3], P[3*i + 1] - g[1]/g[3], P[3*i + 2] - g[2]/g[3]); if(d < g[5]){ g[5] = d; g[4] = i; } }
+  for(let i = 0; i < n; i++){ if(i % 400 === 0) yield; R[i] = G.get(K[i])[4]; }
+  const O = [[], []], V = new Set(); for(let i = 0; i < ID.length; i += 3){ if(i % 1200 === 0) yield; const a = R[ID[i]], b = R[ID[i + 1]], c = R[ID[i + 2]]; if(a === b || b === c || a === c) continue; const m = Math.min(a, b, c), q = m === a ? [a, b, c] : m === b ? [b, c, a] : [c, a, b], k = (q[0]*65536 + q[1])*65536 + q[2]; if(V.has(k)) continue; V.add(k); O[i < nC ? 0 : 1].push(...q); }
+  return O; }
+/* juste avant de dessiner : quelle part de la liste de triangles, selon la taille d'un pixel sur le personnage */
+const pixelSur = (r, cam, o, d0) => { const e = o.matrixWorld.elements, c = cam.matrixWorld.elements; return Math.max(0.01, Math.hypot(e[12] - c[12], e[13] + 0.95 - c[13], e[14] - c[14]) - d0)*2/(cam.projectionMatrix.elements[5]*r.domElement.height); };
+function avantDessin(r, s, cam){ const g = this.geometry, N = g.userData.niv, px = pixelSur(r, cam, this, 0); let k = 0; while(k < LOIN.length && px > LOIN[k][0]) k++; this.userData.niv = k; const [a, nC, nT] = N[k];
+  this.userData.tete ? g.setDrawRange(a + nC, nT) : g.setDrawRange(a, nC);
+  /* plis du tissu : effacés au-delà de 6,5 mm par pixel, autant ne pas les calculer (l'image suivante prend l'autre programme) */
+  const M = this.userData.mats; if(M){ const p = pixelSur(r, cam, this, 0.6); if(this.material === M[0] ? p > 0.0069 : p < 0.0067) this.material = this.material === M[0] ? M[1] : M[0]; } }
+function avantOmbre(){ const g = this.geometry, [a, nC, nT] = g.userData.niv[this.userData.niv || 0]; g.setDrawRange(a, nC + nT); }
+function* buildPas(list){ const P = [], N = [], RP = [], ZN = [], SI = [], SW = [], ID = [], PC = [], v = new THREE.Vector3(), n = new THREE.Vector3(); let base = 0, np = 0, nC = 0; const G = parts();
   /* ombre douce des creux (aisselles, sous le maillot, sous le casque, entre les doigts), calculée une fois et rangée dans la partie décimale de zone */
   const occ = (f, d) => (x, y, z, a, b, c) => { let o = 0; for(const k of [1, 2.6]) o += Math.max(0, Math.min(1, f(x + a*d*k, y + b*d*k, z + c*d*k)/(d*k))); return o/2; }, one = () => 1, W = list.includes('wear'), BF = (x, y, z) => sdBody(x, y, z, W), HF = list.includes('helmet') ? (x, y, z) => Math.min(sdHead(x, y, z), sdHelmet(x, y, z)) : sdHead;
   const AO = {hand: occ(LK.corps ? sdPoing : sdHand, 0.008), foot: occ(LK.fin ? sdBotte : sdFoot, 0.014), head: occ(HF, 0.011)};
-  const add = function*(m, zone, mat, mirror, weight, ao = one){ const c = m.pos.length/3; for(let i = 0; i < c; i++){ if(i % 60 === 0) yield; const x = m.pos[3*i], y = m.pos[3*i + 1], z = m.pos[3*i + 2]; v.set(mirror ? -x : x, y, z); n.set(mirror ? -m.nor[3*i] : m.nor[3*i], m.nor[3*i + 1], m.nor[3*i + 2]); m.rp ? RP.push(m.rp[3*i], m.rp[3*i + 1], m.rp[3*i + 2]) : RP.push(v.x, y, z);
+  const add = function*(m, zone, mat, mirror, weight, ao = one){ const c = m.pos.length/3; for(let i = 0; i < c; i++){ if(i % 60 === 0) yield; const x = m.pos[3*i], y = m.pos[3*i + 1], z = m.pos[3*i + 2]; v.set(mirror ? -x : x, y, z); n.set(mirror ? -m.nor[3*i] : m.nor[3*i], m.nor[3*i + 1], m.nor[3*i + 2]); PC.push(np); m.rp ? RP.push(m.rp[3*i], m.rp[3*i + 1], m.rp[3*i + 2]) : RP.push(v.x, y, z);
       const w = weight(x, y, z).filter(q => q[1] > 0.004).sort((a, b) => b[1] - a[1]).slice(0, 4), s = w.reduce((a, q) => a + q[1], 0); for(let k = 0; k < 4; k++){ SI.push(w[k] ? w[k][0] : 0); SW.push(w[k] ? w[k][1]/s : 0); }
       if(mat){ v.applyMatrix4(mat); n.transformDirection(mat); } P.push(v.x, v.y, v.z); N.push(n.x, n.y, n.z); ZN.push(zone + 0.4*(m.ao ? m.ao[i] : 1)*ao(x, y, z, m.nor[3*i], m.nor[3*i + 1], m.nor[3*i + 2])); }
-    for(let i = 0; i < m.idx.length; i += 3) mirror ? ID.push(base + m.idx[i], base + m.idx[i + 2], base + m.idx[i + 1]) : ID.push(base + m.idx[i], base + m.idx[i + 1], base + m.idx[i + 2]); base += c; };
+    for(let i = 0; i < m.idx.length; i += 3) mirror ? ID.push(base + m.idx[i], base + m.idx[i + 2], base + m.idx[i + 1]) : ID.push(base + m.idx[i], base + m.idx[i + 1], base + m.idx[i + 2]); base += c; np++; };
   yield* add(yield* (W ? G.wear() : G.suit()), Z.suit, null, false, (x, y, z) => { const s = x < 0 ? -1 : 1, ax = Math.abs(x), Y = y - PEL, w = [];
     const px = ax - SHX, py = y - SHY, t = px*D0[0] + py*D0[1], lat = px*D0[1] - py*D0[0];   // t : le long du bras · lat > 0 : dessous (aisselle)
     const arm = Y > -0.05 ? stp(-0.055, 0.075, t)*(1 - stp(0.05, 0.1, lat)) : 0, A = B_ARM(s), L = B_LEG(s);
@@ -314,11 +330,13 @@ function* buildPas(list){ const P = [], N = [], RP = [], ZN = [], SI = [], SW = 
   const NT = W, HS = NT ? (LK.fem ? 0.94 : LK.fin ? 1.24 : 1.06) : 0.94, FS = LK.fem ? 0.92 : LK.fin ? 1.12 : LK.corps ? 1.16 : 1;   /* nouvelle tête : mains un peu plus grandes, pour l'accord */
   for(const s of [-1, 1]){ yield* add(yield* G.hand(), Z.hand, new THREE.Matrix4().makeTranslation(s*(SHX + D0[0]*(UA + FA)), SHY + D0[1]*(UA + FA), 0).multiply(R0(s)).scale(new THREE.Vector3(HS, HS, HS)), s < 0, () => [[B_ARM(s) + 2, 1]], AO.hand);
     yield* add(yield* G.foot(), Z.foot, new THREE.Matrix4().makeTranslation(s*HIPX, PEL - TH - SN, 0).multiply(new THREE.Matrix4().makeTranslation(0, -0.071*(1 - FS), 0)).scale(new THREE.Vector3(FS, FS, FS)), s < 0, () => [[B_LEG(s) + 3, 1]], AO.foot); }
+  nC = ID.length;
   const HM = new THREE.Matrix4().makeTranslation(0, HEADY + (W ? 0.010 : 0), 0); if(W) HM.scale(new THREE.Vector3(1.05, 1.05, 1.05));   /* rider : tête un rien plus grande, façon film d'animation (pas les autres : leurs chapeaux sont à la taille d'origine) */ if(NT){ const TS = LK.tete || 1.22; HM.makeTranslation(0, HEADY + 0.055 + (LK.haut || 0), 0).scale(new THREE.Vector3(TS, TS, TS)); for(const m of yield* piece('tete' + (LK.nom || ''), tetePas)) yield* add(m, m.zone, HM, false, (x, y, z) => { const c = m.sw > 1 ? 0.92*stp(-0.03, -0.13, y) : m.sw ? 0.45*stp(-0.04, -0.12, y) : m.cou ? stp(-0.070, -0.112, y)*stp(-0.045, -0.018, z) : 0; return [[1, 1 - c], [0, c]]; }); }
   else yield* add(yield* G.head(), Z.head, HM, false, (x, y) => { const k = stp(-0.075, -0.125, y); return [[1, 1 - k], [0, k]]; }, AO.head);
   for(const k of list) if(k !== 'wear' && !NT) yield* add(yield* G[k](), Z[k], HM, false, (x, y) => { const c = k === 'mane' ? 0.6*stp(-0.05, -0.14, y) : 0; return [[1, 1 - c], [0, c]]; });
+  const NV = [[0, nC, ID.length - nC]], ID0 = ID.slice(); for(const c of LOIN){ const s = ID.length, [a, b] = yield* simple(ID0, nC, P, PC, c[1], c[2]); for(const L of [a, b]) for(const i of L) ID.push(i); NV.push([s, a.length, b.length]); }
   yield; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); yield; g.setAttribute('rp', new THREE.Float32BufferAttribute(RP, 3)); g.setAttribute('zone', new THREE.Float32BufferAttribute(ZN, 1));
-  yield; g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(SI, 4)); yield; g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4)); g.setIndex(ID); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 2.2); return g; }
+  yield; g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(SI, 4)); yield; g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4)); g.setIndex(ID); g.userData.niv = NV; g.setDrawRange(0, ID0.length); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 2.2); return g; }
 /* le look règle les formes pendant la fabrication, puis tout revient au rider d'origine */
 const avecLook = (o, f) => { const v = [LK, SHX, EY, ER, MX, MW, MB]; if(o){ LK = o; SHX = o.sh || SHX; EY = o.ey || EY; ER = o.er || ER; if(o.bo){ [MX, MW] = o.bo; MB = o.bo[2]; } } try { return f(); } finally { [LK, SHX, EY, ER, MX, MW, MB] = v; } };
 const GEO = {}, cleGeo = (list, o) => list.join('+') + (o ? '/' + o.nom : ''), geoFor = (list, o) => { const k = cleGeo(list, o); return GEO[k] || (GEO[k] = avecLook(o, () => dun(buildPas(list)))); };
@@ -395,6 +413,7 @@ const SKIN_FN = `
   float up(float a, float x){ float w = fwidth(x) + 1e-5; return smoothstep(a - w, a + w, x); }
   float hs1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); }
   /* relief du tissu : plis au coude, au genou, à la taille, coutures ; en mètres */
+  #ifdef CORPS
   float fold(vec3 p){ float ax = abs(p.x), Y = p.y - ${PEL.toFixed(2)}, h = 0.0; if(vZ < 0.5){ float t = (ax - ${SHX.toFixed(3)})*0.70711 - (p.y - ${SHY.toFixed(3)})*0.70711, lat = -(ax - ${SHX.toFixed(3)})*0.70711 - (p.y - ${SHY.toFixed(3)})*0.70711, arm = smoothstep(-0.01, 0.05, t)*smoothstep(-0.05, 0.05, Y)*(1.0 - smoothstep(0.045, 0.080, lat)), yL = -Y;
       float e = exp(-pow((t - 0.27)/0.055, 2.0)), w = sin(p.z*38.0 + p.x*21.0); h += arm*0.0016*e*sin(t*175.0 + 1.6*w); h += arm*0.0011*exp(-pow((t - 0.03)/0.05, 2.0))*sin((t*1.0 + p.z*0.6)*150.0 + w);
       float th = atan(p.x, p.z*1.4), wa = (1.0 - arm)*exp(-pow((Y - 0.09)/0.10, 2.0)); h += wa*(uOpt.x > 1.5 ? 0.0011 : 0.0021)*sin(Y*62.0 + 2.2*sin(th*2.0 + 0.6) + 0.9*sin(p.x*47.0)); h += (1.0 - arm)*0.0012*exp(-pow((Y - 0.30)/0.06, 2.0))*sin((Y - 1.1*ax)*95.0 + 1.3*sin(p.z*30.0))*smoothstep(0.08, 0.12, ax)*(1.0 - smoothstep(0.13, 0.17, ax));
@@ -402,9 +421,12 @@ const SKIN_FN = `
       h += (1.0 - arm)*0.0013*exp(-pow((yL - 0.44)/0.05, 2.0))*sin(yL*170.0 + 1.2*sin(an*2.0))*smoothstep(-0.02, 0.03, p.z); h += 0.0010*smoothstep(0.72, 0.80, yL)*sin(yL*210.0 + sin(an*2.0)); }
     else if(vZ > 1.5 && vZ < 2.5 && uCut.z < 0.5) h = 0.0010*exp(-pow((p.z + 0.035)/0.03, 2.0))*sin(p.z*230.0 + p.y*90.0)*smoothstep(-0.05, -0.02, p.y);
     return h; }
+  #else
   ${TETE_FN}
+  #endif
   void paint(out vec3 col, out float ro, out float me, out float rim){ vec3 p = vRp; float ax = abs(p.x); ro = 0.7; me = 0.0; rim = 0.0; col = cSkin;
     vec3 sk = cSkin*(0.94 + 0.06*vRn.y);
+    #ifdef CORPS
     if(vZ < 0.5){ float Y = p.y - ${PEL.toFixed(2)}, t = (ax - ${SHX.toFixed(2)})*0.70711 - (p.y - ${SHY.toFixed(3)})*0.70711, lat = -(ax - ${SHX.toFixed(2)})*0.70711 - (p.y - ${SHY.toFixed(3)})*0.70711, arm = step(0.0, t)*step(-0.05, Y)*step(lat, 0.085);
       float th = atan(p.x, p.z*1.5), side = up(1.15, abs(th))*(1.0 - up(1.95, abs(th)));
       vec3 top = cTop, leg = cLeg; float suit = min(uOpt.x, 1.0), wear = step(1.5, uOpt.x);
@@ -428,7 +450,8 @@ const SKIN_FN = `
       col = mix(leg, top, max(w1, arm)); col = mix(col, vec3(0.03), ln(Y - yw, 0.004)*(1.0 - arm)*0.8*(1.0 - wear));
       ro = mix(0.78, 0.6, max(w1, arm)*suit); ro = mix(ro, 0.42, kn*suit); rim = 0.16 + 0.1*suit; if(wear > 0.5){ ro = 0.66; rim = 0.13; col *= 0.97 + 0.06*hs1(floor(p.xy*900.0 + p.z*700.0))*(1.0 - smoothstep(0.0006, 0.0016, fwidth(p.y))); }
       /* 🎣 pêcheur : pull en grosse maille, salopette à bavette, bretelles, poche, bottes */
-      if(uOpt.x > 2.5){ float g = mix(atan(p.x, p.z)*0.16, atan(p.z, lat - 0.02)*0.055, arm)*330.0, fin = 1.0 - smoothstep(0.35, 1.4, fwidth(g)), cote = sin(g)*fin, gr = max(up(0.468, t)*arm, up(0.480 - 0.35*max(0.0, ax - 0.07), Y)*(1.0 - arm)); vec3 pull = cTop*(0.93 + 0.13*cote)*(1.0 - 0.22*gr);
+      #ifdef PECHEUR
+      { float g = mix(atan(p.x, p.z)*0.16, atan(p.z, lat - 0.02)*0.055, arm)*330.0, fin = 1.0 - smoothstep(0.35, 1.4, fwidth(g)), cote = sin(g)*fin, gr = max(up(0.468, t)*arm, up(0.480 - 0.35*max(0.0, ax - 0.07), Y)*(1.0 - arm)); vec3 pull = cTop*(0.93 + 0.13*cote)*(1.0 - 0.22*gr);
         float av = step(p.z, 0.0), hb = av > 0.5 ? 0.335 - 1.15*max(0.0, ax - 0.090) : 0.215 + 0.55*max(0.0, 0.085 - ax), dans = (1.0 - arm)*(1.0 - up(hb, Y)); vec3 toile = cLeg*(0.96 + 0.08*hs1(floor(p.xy*700.0 + p.z*500.0))*(1.0 - smoothstep(0.0006, 0.0016, fwidth(p.y))));
         toile = mix(toile, toile*0.55, max(ln(Y - hb + 0.012, 0.0014), max(ln(ax - 0.165 + 0.07*max(yL, 0.0), 0.0016)*step(0.0, yL), ln(p.x, 0.0014)*bx(-0.10, 0.06, Y)*av))*0.8);
         { vec2 q = vec2(p.x + 0.004, Y - 0.222); float po = av*bx(-0.062, 0.062, q.x)*bx(-0.048, 0.048, q.y); toile = mix(toile, cLeg*1.10, po); toile = mix(toile, cLeg*0.42, av*max(max(ln(abs(q.x) - 0.062, 0.0014)*bx(-0.050, 0.050, q.y), ln(abs(q.y) - 0.048, 0.0014)*bx(-0.064, 0.064, q.x)), ln(q.y - 0.026, 0.0012)*bx(-0.062, 0.062, q.x))); }
@@ -436,11 +459,13 @@ const SKIN_FN = `
         col = mix(pull, toile, dans); ro = mix(0.92, 0.62, dans); rim = mix(0.20, 0.12, dans);
         float br = bx(0.066, 0.098, ax + 0.10*max(0.0, Y - 0.40))*(1.0 - arm)*up(hb - 0.030, Y)*(1.0 - up(0.515, Y)); col = mix(col, cAcc, br); ro = mix(ro, 0.7, br); float bo = av*bx(0.070, 0.095, ax)*bx(hb - 0.036, hb - 0.010, Y); col = mix(col, vec3(0.62, 0.52, 0.30), bo); ro = mix(ro, 0.3, bo);
         float bt = up(0.522, yL)*(1.0 - arm); col = mix(col, cShoe*(1.0 + 0.5*bx(0.522, 0.540, yL)), bt); ro = mix(ro, 0.34, bt); }
+      #endif
       /* peau nue au-delà des manches et des jambes, au-dessus du col */
       float bare = max(max(up(uCut.x, t)*arm, up(uCut.y, yL)*(1.0 - arm)), up(uRe.w > 0.5 ? 0.5540 : uM3.z > 0.5 ? 0.5490 : 0.545 + 0.06*step(1.5, uOpt.x) + 0.12*p.z, Y)*step(ax, 0.12)); col = mix(col, sk*(uRe.w > 0.5 || uM3.z > 0.5 ? 0.74 : 1.0), bare); ro = mix(ro, 0.62, bare); rim = mix(rim, 0.1, bare); }
     else if(vZ < 1.5){ col = sk*mix(vec3(1.0), vec3(1.05, 0.9, 0.86), smoothstep(-0.09, -0.13, p.y)); ro = 0.6; rim = 0.1; if(uOpt.x > 1.5){ float mc = up(0.001, p.y); col = mix(col, uOpt.x > 2.5 ? cTop*0.72 : mix(cAcc, cTop, up(uEp < 0.18 ? 0.0479 : 0.0425, p.y)), mc); ro = mix(ro, 0.66, mc); } else if(uOpt.x > 0.5 && p.x < 0.0){ col = mix(col, vec3(0.05), bx(0.006, 0.03, p.y)); ro = mix(ro, 0.3, bx(0.006, 0.03, p.y)); } }
     else if(vZ < 2.5){ if(uCut.z > 0.5){ col = sk; ro = 0.65; } else { col = cShoe; float sole = 1.0 - up(-0.0575, p.y); col = mix(col, cShoe*0.6, max(ln(p.z + 0.085 + 0.6*(p.y + 0.05), 0.0012), ln(p.y + 0.040 - 0.10*(p.z + 0.03), 0.0012))*0.8); col = mix(col, cAcc, bx(-0.070, -0.052, p.z + 0.5*p.y)*up(-0.045, p.y)*min(uOpt.x, 1.0)*step(uOpt.x, 2.5)); col = mix(col, vec3(0.045), sole); ro = mix(uOpt.x > 2.5 ? 0.34 : 0.72, 0.9, sole); } rim = 0.1; }
-    else if(vZ < 3.5){ float cheek = exp(-dot(vec2(ax - 0.045, p.y + 0.018), vec2(ax - 0.045, p.y + 0.018))*2200.0); col = sk + vec3(0.060, 0.006, 0.002)*cheek*(0.4 + sk.r); ro = 0.56; rim = 0.12;
+    #else
+    if(vZ < 3.5){ float cheek = exp(-dot(vec2(ax - 0.045, p.y + 0.018), vec2(ax - 0.045, p.y + 0.018))*2200.0); col = sk + vec3(0.060, 0.006, 0.002)*cheek*(0.4 + sk.r); ro = 0.56; rim = 0.12;
       float jaw = -0.036 + 0.030*smoothstep(0.030, 0.066, ax) + 0.010*exp(-ax*ax/0.0004), beard = smoothstep(jaw + 0.004, jaw - 0.006, p.y)*smoothstep(-0.125, -0.10, p.y)*(1.0 - smoothstep(0.0, 0.02, p.z)); col = mix(col, mix(cHair*0.50, cHair, step(0.8, uCut.w)) + sk*0.12, beard*uCut.w*(0.70 + 0.45*hs1(floor(vec2(atan(p.x, -p.z)*90.0, p.y*1000.0)))));
       float fz = step(p.z, -0.06); vec3 c0 = col; { float aa = fwidth(p.y)*0.8 + 1e-5, ys = p.y + 0.0476 - 9.0*p.x*p.x - 0.03*p.x, wm = ax/0.0262;   /* lèvres fermées, un coin de la bouche un peu plus haut */
         float lip = (1.0 - smoothstep(0.0, aa*1.5, ys - 0.0042*(1.0 - wm*wm)))*(1.0 - smoothstep(0.0, aa*1.5, -ys - 0.0062*(1.0 - wm*wm)))*step(wm, 1.0); col = mix(col, sk*vec3(0.92, 0.62, 0.56), lip*0.70);
@@ -456,14 +481,17 @@ const SKIN_FN = `
       vec2 q = vec2((ax - 0.045)/0.0075, (p.z + 0.01)/0.026), q2 = vec2((ax - 0.045)/0.0065, (p.z - 0.052)/0.02); float ve = max(1.0 - up(1.0, dot(q, q)), 1.0 - up(1.0, dot(q2, q2)))*up(0.07, p.y); col = mix(col, vec3(0.03), ve); ro = mix(ro, 0.8, ve); }
     else if(vZ < 5.5){ float g = smoothstep(-0.012, 0.032, p.y); col = mix(vec3(0.02, 0.05, 0.075), vec3(0.05, 0.02, 0.03), g); ro = 0.08; me = 0.75; rim = 0.45; }
     else if(vZ < 6.5){ float s = hs1(floor(vec2(p.x*420.0 + 40.0*sin(p.z*25.0), 0.0))); float an = atan(p.x, p.z), st = 0.5 + 0.5*sin(an*46.0 + p.y*60.0 + 5.0*sin(p.y*22.0)); col = mix(cHair*(0.62 + 0.4*s), min(cHair*1.55 + 0.03, vec3(1.0)), st*smoothstep(0.05, -0.10, p.y)*0.65 + 0.12*st); ro = 0.66; rim = 0.18; }
-    else if(vZ < 7.5){ col = vec3(0.04); ro = 0.7; } else tete(sk, col, ro, me, rim); }`;
+    else if(vZ < 7.5){ col = vec3(0.04); ro = 0.7; } else tete(sk, col, ro, me, rim);
+    #endif
+    }`;
 const mimeU = o => { const V = (...a) => ({value: new THREE.Vector4(...a)}), F = o.suit === false || !o.helmet ? {bo: [0, 0.03, [0, 0, 0, 0]], ey: [0, 0, 0], er: 0.02, hi: Z0, r0: 1, b: {yc: 0, H: 1, B: 1, A: 1, co: [0, 0, 0, 0, 0]}} : figure(o), [mx, mw, mb] = F.bo, L = o.look || LK0, bd = L.bord || BORD; return {uMi: {value: 0, fig: F}, uB0: V(mx, mw, mb[0], mb[1]), uB1: V(mb[2], mb[3], 0, F.er), uE0: V(...F.ey, 0), uM3: V(0, 0, L.lev ? 1 : 0, F.b.A), uFa: V(...F.b.co.slice(0, 4)), uFb: V(F.b.co[4], F.b.yc, F.b.H, F.b.B), uM0: V(mx, mw, mb[0], mb[1]), uM1: V(mb[2], mb[3], 0, 0), uM2: V(0, 0, 0, L.sou || 0.32), uPa: V(0, 0, 0, 0), uSo: {value: [new THREE.Vector4(), new THREE.Vector4()]}, uRe: V(0, 0, 1, L.fin || 0), uBd: V(bd[0], bd[1], L.tete || 1.22, HEADY + 0.055 + (L.haut || 0))}; };
 const reglages = o => { const c = v => { const k = new THREE.Color(v); return {value: new THREE.Vector3(k.r, k.g, k.b)}; };   // couleurs converties en linéaire
   return {cTop: c(o.top), cLeg: c(o.leg), cAcc: c(o.acc || '#14a3c2'), cSkin: c(o.skin || '#d99a72'), cShoe: c(o.shoe || '#e3e6e9'), cHat: c(o.hat || '#f1f3f5'), cHair: c(o.hair || '#3a2a1f'), cEye: c(o.eye || '#6b4a2a'),
     uCut: {value: new THREE.Vector4(o.sleeve === undefined ? 9 : o.sleeve, o.short === undefined ? 9 : o.short, o.barefoot ? 1 : 0, o.beard || 0)}, uOpt: {value: new THREE.Vector4(o.look && o.look.corps ? 3 : o.suit === false ? 0 : o.helmet && o.shorts !== false ? 2 : 1, o.loose || 0, o.back === undefined ? -9 : o.back, o.band === false ? 0 : 1)}, uBack: {value: o.backTex || null}, uGold: {value: 0}, uEp: {value: o.look && o.look.sh || SHX},
     /* visage : crème solaire (0 rien, 1 nez, 2 joues blanc, 3 joues en couleur), taches de rousseur, joues moins roses, pointes de cheveux teintes ; place des narines */
     uFig: {value: new THREE.Vector4(...(o.fig || [1, 1, 0, 0]))}, uNar: {value: new THREE.Vector4(...(o.nar || [0.0100, -0.0390, -0.1020, 1]))}, cTip: c(o.tip || '#000000'), ...mimeU(o)}; };   // uGold : lumière du couchant (pages du site), 0 dans le jeu
-export function skinMat(o){ const m = new THREE.MeshStandardMaterial({color: '#ffffff', roughness: 0.7}), U = m.userData.U = reglages(o);
+/* deux programmes au lieu d'un (perf) : le corps d'un côté, la tête de l'autre. Chaque pixel ne porte plus que le code de sa partie ; l'image est la même. partie : 'CORPS' ou 'TETE' ; U : réglages partagés */
+export function skinMat(o, partie = 'CORPS', U = reglages(o)){ const m = new THREE.MeshStandardMaterial({color: '#ffffff', roughness: 0.7}); m.userData.U = U; m.defines[partie] = 1; if(partie === 'CORPS' && U.uOpt.value.x > 2.5) m.defines.PECHEUR = 1;
   m.onBeforeCompile = s => { Object.assign(s.uniforms, U);
     s.vertexShader = 'uniform vec4 uCut, uOpt; attribute vec3 rp; attribute float zone; varying vec3 vRp; varying float vZ; varying vec3 vRn;\n' + MIME_VS + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n vec3 posM = position; if(uMi > 0.5 && zone > 7.75) visage(posM, objectNormal);').replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = posM; vRp = rp; vLe = -1.0; if(rp.z > 1.99 && zone > 10.75 && zone < 11.5){ vLe = rp.z - 2.0; vRp = (position - vec3(0.0, uBd.w, 0.0))/uBd.z; } vZ = zone; vRn = normal; if(uOpt.y > 0.0 && zone < 0.5){ float Y = rp.y - 0.92, ax = abs(rp.x), t = (ax - 0.186)*0.70711 - (Y - 0.45)*0.70711, lat = -(ax - 0.186)*0.70711 - (Y - 0.45)*0.70711; bool arm = t > 0.0 && Y > -0.05 && lat < 0.085; float k = arm ? 1.0 - smoothstep(uCut.x - 0.01, uCut.x + 0.012, t) : (1.0 - smoothstep(uCut.y - 0.01, uCut.y + 0.012, -Y))*(1.0 - smoothstep(0.42, 0.52, Y)); if(!arm && Y < 0.02) k *= 1.0 + 1.6*smoothstep(0.0, 0.35, -Y); transformed += normal*uOpt.y*k; }');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SKIN_FN).replace('#include <map_fragment>', 'float pRo, pMe, pRim; vec3 pC; paint(pC, pRo, pMe, pRim); { float ao = clamp((vZ - floor(vZ + 0.25))*2.5, 0.0, 1.0); pC *= mix(vec3(0.42), vec3(1.0), ao*ao*(3.0 - 2.0*ao)); } diffuseColor.rgb = pC;')
@@ -478,8 +506,8 @@ export function skinMat(o){ const m = new THREE.MeshStandardMaterial({color: '#f
         if(uGold > 0.0){ vec3 wn = inverseTransformDirection(normal, viewMatrix), am = mix(vec3(0.50, 0.33, 0.30), vec3(1.05, 0.84, 0.74), 0.5 + 0.5*wn.y); reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, diffuseColor.rgb*am*0.80, uGold); reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(1.22, 0.96, 0.76), uGold); reflectedLight.indirectSpecular *= mix(vec3(1.0), vec3(1.0, 0.74, 0.60), uGold); reflectedLight.directSpecular *= mix(vec3(1.0), vec3(1.0, 0.85, 0.7), uGold);
           float e = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 1.7)*clamp(0.25 + dot(normal, vec3(-0.62, 0.42, -0.66)), 0.0, 1.0); totalEmissiveRadiance += vec3(1.0, 0.56, 0.26)*(0.40 + pC)*e*2.6*uGold; }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0); totalEmissiveRadiance += (pC*0.8 + 0.16)*fr*pRim; if(vZ > 2.75 && vZ < 3.5 || vZ > 0.75 && vZ < 1.5 || vZ > 7.75 && vZ < 8.5 || vLe > -0.5 || vZ > 15.75 && vZ < 17.75) totalEmissiveRadiance += pC*vec3(0.11, 0.045, 0.02); }'); };
-  if(!LOW) m.defines.RELIEF = 1;   /* plis au pixel : pas sur téléphone, et seulement de près ailleurs */
-  m.customProgramCacheKey = () => 'corps13' + (LOW ? 'l' : ''); return m; }
+  if(!LOW && partie === 'CORPS') m.defines.RELIEF = 1;   /* plis au pixel : pas sur téléphone, et seulement de près ailleurs */
+  m.customProgramCacheKey = () => 'corps14' + (LOW ? 'l' : ''); return m; }
 
 /* pose → os. H : la marionnette (repères et cinématique inverse dans dock.html) */
 const liste = o => { const list = []; if(o.helmet) list.push('helmet', 'strap'); if(o.hairOn) list.push('hair'); if(o.mane) list.push('mane'); if(o.glasses) list.push('lens'); if(o.helmet && o.shorts !== false) list.push('wear'); return list; };
@@ -490,11 +518,14 @@ const epaules = o => o.look && o.look.sh || SHX, repos = o => { const inv = [], 
 export const forme = q => { const o = habille(q); return geoFor(liste(o), o.look); }, pret = q => { const o = habille(q); return !!GEO[cleGeo(liste(o), o.look)]; };
 /* tout le personnage en tranches de `ms` au plus (même forme au bit près que d'un trait) ; chaque étape rend true tant qu'il lui reste du travail : la rappeler */
 export const etapes = q => { const o = habille(q), l = liste(o), k = cleGeo(l, o.look); let g = null; return pret(o) ? [] : [(ms = 4) => avecLook(o.look, () => { if(GEO[k]) return false; g = g || buildPas(l); const t = performance.now(); let r; do r = g.next(); while(!r.done && performance.now() - t < ms); if(r.done) GEO[k] = r.value; return !r.done; })]; };
-function changer(H, q){ const o = habille(q); H.sw = epaules(o); H.skin.geometry = forme(o); H.skin.skeleton.boneInverses = repos(o); const U = H.skin.material.userData.U, N = reglages(o); for(const k in N) if(k !== 'uGold') U[k].value = N[k].value; U.uMi.fig = N.uMi.fig; }
+function changer(H, q){ const o = habille(q); H.sw = epaules(o); H.skin.geometry = H.skinT.geometry = forme(o); H.skin.skeleton.boneInverses = repos(o); const U = H.skin.material.userData.U, N = reglages(o); for(const k in N) if(k !== 'uGold') U[k].value = N[k].value; U.uMi.fig = N.uMi.fig; for(const m of H.skin.userData.mats || [H.skin.material]){ const p = U.uOpt.value.x > 2.5 ? 1 : 0; if((m.defines.PECHEUR || 0) !== p){ if(p) m.defines.PECHEUR = 1; else delete m.defines.PECHEUR; m.needsUpdate = true; } } }
 export function attachSkin(H, vu){ const o = habille(vu); H.sw = epaules(o); H.tenue = t => changer(H, t);
   const mk = () => { const b = new THREE.Object3D(); H.g.add(b); return b; }, aux = {}; for(const k of ['SL', 'FL', 'HL', 'SR', 'FR', 'HR', 'TL', 'TR']) aux[k] = mk();
   const bones = [H.torso, H.head, aux.SL, aux.FL, aux.HL, aux.SR, aux.FR, aux.HR, aux.TL, H.lL.a, H.lL.b, H.lL.e, aux.TR, H.lR.a, H.lR.b, H.lR.e];
-  const mesh = new THREE.SkinnedMesh(forme(o), skinMat(o)); mesh.castShadow = true; mesh.receiveShadow = false; mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 2.4); H.g.add(mesh); mesh.bind(new THREE.Skeleton(bones, repos(o)), new THREE.Matrix4()); H.skin = mesh;
+  const mat = skinMat(o), sq = new THREE.Skeleton(bones, repos(o)), peau = m => { const k = new THREE.SkinnedMesh(forme(o), m); k.receiveShadow = false; k.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 2.4); k.onBeforeRender = avantDessin; k.onBeforeShadow = avantOmbre; H.g.add(k); k.bind(sq, new THREE.Matrix4()); return k; };
+  const mesh = H.skin = peau(mat); mesh.castShadow = true; H.skinT = peau(skinMat(o, 'TETE', mat.userData.U)); H.skinT.userData.tete = true;
+  /* jumelle sans les plis du tissu, pour quand ils ne se voient pas ; transparence et reflets suivent toujours la matière d'origine */
+  if(mat.defines.RELIEF){ const l = skinMat(o, 'CORPS', mat.userData.U); delete l.defines.RELIEF; for(const k of ['transparent', 'opacity', 'depthWrite', 'envMapIntensity']) Object.defineProperty(l, k, {get: () => mat[k], set: v => { mat[k] = v; }}); mesh.userData.mats = [mat, l]; }
   const q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), qi = new THREE.Quaternion(), d = new THREE.Vector3(), r = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0), Y180 = new THREE.Quaternion(0, 1, 0, 0), RI = [-1, 1].map(s => new THREE.Quaternion().setFromRotationMatrix(R0(s)).invert());
   /* balancement sans torsion : l'épaule et la hanche ne se vrillent pas, quelle que soit la direction du coude ou du genou */
   const swing = (parent, rest, dir, out) => { qi.copy(parent).invert(); d.copy(dir).applyQuaternion(qi); return out.copy(parent).multiply(q2.setFromUnitVectors(rest, d)); }, w = new THREE.Vector3();
