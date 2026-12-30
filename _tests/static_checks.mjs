@@ -123,6 +123,10 @@ check('blocs DEFI-RULES et PSEUDO-RULES présents dans dock.html', /DEFI-RULES-S
 { const vu = ['index.html', 'accueil.html', 'carve.html', 'vitesse.html', 'debutant.html', 'long-distance.html', 'formules.html', 'dock.html'].filter(f => existsSync(path.join(ROOT, f))).flatMap(f => { const t = read(f), hors = t.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)[\s\S]*?<\/\1>/g, ''); return [...(hors.match(/.{0,30}g[iî]te(?![\w"=])(?!\{).{0,20}/gi) || []), ...(t.match(/\bt\(['"`][^'"`]*gîte[^'"`]*/gi) || [])].map(x => f + ' : ' + x); });
   check("pas de « gîte » dans les textes affichés", !vu.length, vu.join('\n')); }
 
+/* 8 quater. la version affichée au chargement du jeu est au moins aussi récente que chaque fichier qu'il charge */
+{ const t = read('dock.html'), v = (/id="bootv" data-v="(\w+)"/.exec(t) || [])[1] || '', rang = x => x.slice(0, 8) + String(x.length).padStart(2, '0') + x.slice(8), max = [...t.matchAll(/\?v=(20\d{6}[a-z]*)/g)].map(m => m[1]).sort((a, b) => rang(a) < rang(b) ? 1 : -1)[0];
+  check('version affichée au chargement du jeu à jour', v && rang(v) >= rang(max), 'dock.html affiche « ' + v + ' », le fichier le plus récent est « ' + max + ' » : change data-v de #bootv'); }
+
 /* 9. images de partage (WhatsApp, Instagram…) : présentes, 1200 × 630, et assez légères pour être affichées en grand (WhatsApp ignore les images lourdes) */
 { const P = ['', 'en/', 'es/', 'it/', 'de/'].flatMap(d => readdirSync(path.join(ROOT, d)).filter(f => f.endsWith('.html')).map(f => d + f)), bad = new Set(); let n = 0;
   for (const f of P) { const m = read(f).match(/og:image" content="https:\/\/simulator\.foil-house\.com\/([\w-]+\.jpg)/); if (!m) continue; n++; const q = path.join(ROOT, m[1]); if (!existsSync(q)) { bad.add(m[1] + ' absente'); continue; }

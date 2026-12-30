@@ -69,14 +69,14 @@ export function makeCarnon(C){
   const GL = `uniform sampler2D sdT; uniform float sdX; vec3 sdQ(vec2 p){ return texture2D(sdT, (p + vec2(sdX, 0.0) - vec2(${G.x0.toFixed(1)}, ${(G.z0 + SZ).toFixed(1)}))/vec2(${G.w.toFixed(1)}, ${G.d.toFixed(1)})).rgb; } vec2 sdA(vec2 p){ return sdQ(p).rg; }\n`;
   const kP = `(${S0} + ${KS}*abs(p.x))`, kW = `(${S0} + ${KS}*abs(vW.x))`, swap = (s, a, b) => { if(!s.includes(a)) throw new Error('Carnon : shader introuvable : ' + a); return s.split(a).join(b); };
   seaU.sdT = {value: sdT}; seaU.sdX = {value: 0};
-  const vert = s => GL + swap(swap(swap(s, 'float h(vec2 p){ ', 'float h(vec2 p){ vec3 sq = sdQ(p); '), 'p.y - ' + kP, '-sq.x'), 'edge*(H*WA*', 'edge*(sq.z*H*WA*');
+  const vert = s => GL + swap(swap(swap(s, 'float h(vec2 p){ ', 'float h(vec2 p){ vec3 sq = sdQ(p); '), 'p.y - ' + kP, '-sq.x'), 'edge*(H*WA*', 'edge*(sq.z*H*WA*').replace('am = edge*H*WA*', 'am = sq.z*edge*H*WA*');
   /* la mer et les rouleaux de Carnon : mêmes shaders, mêmes réglages, seule la forme du bord change (copies : ceux de Maguelone ne bougent pas) */
   const seaM = sea.material.clone(); seaM.uniforms = seaU; seaM.onBeforeCompile = sea.material.onBeforeCompile;
   /* perf : la carte des distances est lue une seule fois par sommet, puis sert aux trois hauteurs (la vague et sa pente) */
   seaM.vertexShader = swap(swap(vert(sea.material.vertexShader), 'float h(vec2 p){ vec3 sq = sdQ(p); ', 'vec3 sq; float h(vec2 p){ '), 'vec4 w = modelMatrix*vec4(position, 1.0);', 'vec4 w = modelMatrix*vec4(position, 1.0); sq = sdQ(w.xz);');
   /* 🪨 au pied des rochers : eau sombre, puis écume qui monte et retombe */
   /* eau du golfe : moins émeraude, sable remué près du bord */
-  const murk = s => swap(swap(s, 'vec3(0.10,0.58,0.60), shal*0.8', 'vec3(0.075,0.36,0.38), shal*0.75'), 'vec3(0.56,0.80,0.68), sandV*0.62*fxq', 'vec3(0.50,0.55,0.43), sandV*0.66*fxq');
+  const murk = s => swap(swap(s, 'lin(vec3(0.10,0.58,0.60)), shal*0.8', 'lin(vec3(0.075,0.40,0.42)), shal*0.70'), 'lin(vec3(0.56,0.80,0.68)), sandV*0.62*fxq', 'lin(vec3(0.50,0.57,0.45)), sandV*0.62*fxq');
   seaM.fragmentShader = GL + swap(swap(swap(murk(sea.material.fragmentShader), kW + ' - vW.z', 'sQ.x'), 'void main(){ vec3 V = cam - vW;', 'void main(){ vec3 sQ = sdQ(vW.xz); vec3 V = cam - vW;'), '/* ombre du rider', `{ float dR = sQ.y; if(dR < 16.0){ float hW = 0.5 + 0.5*vH, ex = sQ.z*smoothstep(0.03, 0.30, H*WA), bz = texture2D(wt, p/9.0 + vec2(t*0.02, -t*0.03)).a, w = (0.7 + 1.6*hW + 3.6*(bz - 0.4) + 0.6*sin(t*0.9 + p.x*0.21))*(0.75 + 1.5*ex);
         c = mix(c, c*vec3(0.55, 0.62, 0.62), (1.0 - smoothstep(0.0, 7.0, dR))*0.55);
         /* côté large : l'eau brassée blanchit jusqu'à une douzaine de mètres, en dentelle qui repart */
@@ -246,7 +246,7 @@ export function makeCarnon(C){
   const O0 = {sea: sea.material, shM: shoreMesh.material, shG: shoreMesh.geometry}; let was = null;
   /* lumière de Carnon : le midi du jeu, mais le soleil est au large (la plage regarde le sud), eau vert-bleu, moins de brume */
   const light = () => { applyTod('midi'); const s = new THREE.Vector3(0.50, 0.62, -0.60).normalize(), su = sky.material.uniforms; su.sun.value.copy(s); seaU.sun.value.copy(s); sun.position.copy(s).multiplyScalar(55);
-    scene.fog.color.set('#c3d8e8'); scene.fog.density = 0.0024; seaU.fogC.value.set(0.70, 0.82, 0.90); seaU.seaD.value.set(0.020, 0.145, 0.180); seaU.seaM.value.set(0.062, 0.315, 0.345); seaU.seaT.value.set(0.26, 0.60, 0.51); seaU.botK.value = 0.22; };
+    scene.fog.color.set('#c3d8e8'); scene.fog.density = 0.0024; seaU.fogC.value.set(0.70, 0.82, 0.90); seaU.seaD.value.set(0.07, 0.21, 0.25); seaU.seaM.value.set(0.12, 0.36, 0.39); seaU.seaT.value.set(0.25, 0.59, 0.50); seaU.botK.value = 0.22; };
   /* pêcheur inventé, debout au bout de la digue est ; sa ligne part vers le large, à l'écart de l'ouverture */
   const FC = {bx: -70.2, bz: -67.1 + SZ, hx: -84.7, hz: -121.6 + SZ, tx: -62.7, tz: -71.6 + SZ};
   return {name: 'carnon', d, rock, calm, shoreZ, slots: SLOTS, away, out, light, root, J, tick, joie, open: [-67.6, 67.6], on: () => !!was,
