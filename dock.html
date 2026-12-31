@@ -713,7 +713,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <script type="importmap">{"imports":{"three":"./assets/three/three.module.min.js","three/addons/":"./assets/three/jsm/"}}</script>
 <!-- ⚡ modules demandés tout de suite et en parallèle ; mêmes adresses (?v= compris) que les imports, vérifié par _tests/static_checks.mjs -->
 <link rel="modulepreload" href="assets/three/three.module.min.js">
-<link rel="modulepreload" href="dock-corps.js?v=20261231b">
+<link rel="modulepreload" href="dock-corps.js?v=20261231c">
 <link rel="modulepreload" href="dock-egg.js?v=20261230ze">
 <link rel="modulepreload" href="dock-foil.js?v=20261230ze">
 <link rel="modulepreload" href="assets/three/jsm/controls/OrbitControls.js">
@@ -731,7 +731,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 </head>
 <body>
 <!-- ⏳ écran de chargement (retour Paul : l'intro « freeze » pendant que le ciel, l'eau et le décor se préparent). Animations CSS en transform/opacity : elles restent fluides même quand le navigateur calcule. -->
-<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261231b" aria-hidden="true"></div></div>
+<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261231c" aria-hidden="true"></div></div>
 <div class="mver" id="mver" aria-hidden="true"></div>
 <script>(function(){ var b = document.getElementById('boot'); if(/[?&](video=1|poselab=|posecam=)/.test(location.search)){ b.hidden = true; return; }
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
@@ -850,7 +850,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-import {attachSkin, humeur, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, forme, pret} from './dock-corps.js?v=20261231b';
+import {attachSkin, humeur, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, niveaux, forme, pret} from './dock-corps.js?v=20261231c';
 import {makeEgg} from './dock-egg.js?v=20261230ze';
 import {makeGear, makeLoupe, sansCarte} from './dock-foil.js?v=20261230ze';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -952,6 +952,8 @@ const TF = (() => { let v = null, auto = false; try{ v = new URLSearchParams(loc
   const L = new Set(String(v).split(',')), TOUT = ['lisse', 'mer', 'ciel', 'decor', 'hud'], f = k => L.has(k) || (L.has('1') && TOUT.includes(k)); f.auto = auto; return f; })();
 if(TF('hud')) document.body.classList.add('sobre');
 const cv = $('scene'), gl = new THREE.WebGLRenderer({canvas: cv, antialias: !TF('lisse')});
+/* perf : sans ?debug=1, on n'attend pas le journal d'erreurs de chaque programme graphique au chargement */
+gl.debug.checkShaderErrors = DOCK_DBG;
 // ⏳ écran de chargement : barre selon les fichiers chargés (ciel, décor), puis les shaders sont compilés en tâche de fond (compileAsync) avant de lever le rideau ; l'accueil du Prof attend la fin
 const BOOT = (() => { const el = document.getElementById('boot'), bar = document.getElementById('bootbar'), q = []; let ok = !el || el.hidden;
   const fin = () => { if(ok) return; ok = true; performance.mark('dock-boot-off'); if(el){ el.classList.add('off'); setTimeout(() => el.remove(), 650); } q.splice(0).forEach(f => f()); };
@@ -2661,7 +2663,7 @@ PERSO.tire = () => { if(PERSO.fixe || !PERSO.n++) return; const L = PERSO.noms.m
 /* les autres personnages se fabriquent au garage, un petit morceau à la fois, puis partent dans la carte graphique (image d'un pixel, hors écran) ; jamais pendant une partie */
 PERSO.prepare = () => { const s = new THREE.Scene(), mt = new THREE.MeshBasicMaterial(), rt = new THREE.WebGLRenderTarget(1, 1), monte = g => { const m = new THREE.Mesh(g, mt), r0 = gl.getRenderTarget(); m.frustumCulled = false; s.add(m); gl.setRenderTarget(rt); gl.render(s, cam); gl.setRenderTarget(r0); s.remove(m); };
   const q = [fishPas, () => { chauffe.suite = [fisher, fishLine]; }, () => monte(JELLY.G1)];
-  PERSO.noms.forEach((_, i) => q.push(...etapes(habit(0, i)), () => monte(forme(habit(0, i)))));
+  PERSO.noms.forEach((_, i) => q.push(...etapes(habit(0, i)), () => niveaux(), () => monte(forme(habit(0, i)))));
   /* une tranche courte par image (4 ms), au garage ou carte de fin affichée ; rien pendant le départ, qui se figeait 0,1 s sur les petites machines */
   const pas = () => { if(!q.length){ PERSO.fini = true; mt.dispose(); rt.dispose(); return; } if(test && !test.done) return setTimeout(pas, 250); if(q[0]() !== true) q.shift(); setTimeout(pas, 24); }; pas(); };
 if(!VID) BOOT.then(() => { setTimeout(PERSO.prepare, 600); setTimeout(() => lbSpotOf(dayUTC()), 300); setTimeout(() => FIN_PRETE(), 450); });   /* le nom du jour : la première fois, le navigateur charge ses calendriers ; mieux vaut au garage qu'au départ */
