@@ -219,8 +219,7 @@ test('accueil avec données : top 3 du jour dans l\'encart', async () => {
 test('garage Carve : bouton 🏆 Classement et classement du jour', async () => {
   const ctx = await newCtx('garage'), page = await ctx.newPage();
   await open(page, { lang: 'fr' });
-  /* ce bouton bouge sans arrêt (animation d'appel) : vrai clic souris, sans attendre qu'il s'immobilise ; la suite vérifie que la page Carve s'ouvre */
-  await page.click('#tabs [data-k=carve]', { force: true });
+  await page.click('#jouer');
   await page.waitForSelector('#lbb', { state: 'visible', timeout: 10000 });
   assert(/Classement/.test(await page.locator('#lbb').innerText()), 'bouton « Classement » absent');
   await page.click('#lbb');
@@ -349,7 +348,7 @@ for (const [w, h] of [[750, 342], [568, 320]]) test('tactile ' + w + 'x' + h + '
   const ctx = await newCtx('tactile-' + w, { width: w, height: h }, false, true), page = await ctx.newPage();
   await open(page, { lang: 'fr', mode: 'carve' });
   assert(await page.evaluate(() => document.body.classList.contains('touch')), 'mode tactile non détecté');
-  assert(await page.evaluate(() => +getComputedStyle(document.getElementById('objc')).opacity) < 0.05, 'pastille d\'objectifs vide visible hors partie');
+  assert(await page.evaluate(() => getComputedStyle(document.getElementById('objp')).visibility) === 'hidden', 'liste des objectifs ouverte toute seule');
   await page.evaluate(() => document.getElementById('test').click());
   await page.waitForSelector('#beat:not(.hide)', { state: 'attached', timeout: 20000 });
   const b = await page.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(), l = r('#beat .lane'); return { beat: r('#beat').width, lane: l.width, note: r('#beat .note').height }; });
@@ -384,12 +383,13 @@ test('à plusieurs : même mer, l\'autre rider est affiché, chrono personnel, d
       else if (m.k === 's') say({ k: 's', f: 'fauxfaux', a: m.a.map(p => p.map((v, i) => i === 3 || i === 9 ? v + 3 : v)) }); }); });
   await open(page, { lang: 'fr', mode: 'carve', duosrv: 'ws://localhost:9' });
   assert(!(await page.evaluate(() => !!window.__DUO)), 'le module est chargé avant le clic');
-  await page.locator('#duob').click(); await page.waitForFunction(() => window.__DUO && window.__DUO.code, null, { timeout: 20000 });
-  assert(/@Testeur\.Foil/.test(await page.locator('.duop').innerText()), 'le nom du classement n\'est pas affiché');
-  await page.locator('.duop .m').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.duo && t.fN !== undefined; }, null, { timeout: 20000 });
+  /* nouveau joueur : un seul appui, la partie part (retour Paul : personne ne comprenait qu'il fallait encore appuyer sur « À l'eau ! ») */
+  await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.duo && t.fN !== undefined; }, null, { timeout: 20000 });
+  assert(!got.includes('play') || got.filter(k => k === 'play').length === 1, 'plusieurs départs demandés : ' + got);
   assert((await page.evaluate(() => window.__dockTest().fT)) > 1055, 'la mer commune n\'est pas reprise en route');
   assert((await page.locator('#ntime').textContent()) === '2:00', 'le chrono n\'est pas personnel');
   await page.waitForFunction(() => [...window.__DUO.ps.values()].some(q => q.opp && q.V.foil.visible), null, { timeout: 30000 });
+  assert(await page.evaluate(() => [...document.querySelectorAll('.duot')].some(e => /@Testeur\.Foil/.test(e.textContent))), 'le nom du classement n\'est pas affiché');
   /* réseau bloqué 0,6 s, puis tout arrive d'un coup : la marge de l'autre rider s'allonge en douceur (12 % au plus), il ne se met pas au ralenti */
   await page.waitForTimeout(1500); const marge = page.evaluate(() => new Promise(ok => { const p = [...window.__DUO.ps.values()][0], L = [], t0 = performance.now(), f = () => { const t = performance.now(); L.push([t, p.delay]); if (t - t0 < 3500) return requestAnimationFrame(f);
     let pire = 0, im = 0; for (let i = 1; i < L.length; i++) im = Math.max(im, L[i][0] - L[i - 1][0]);   /* l'heure lue ici et celle du jeu diffèrent d'une image au plus : sur une machine lente (7 images par seconde) cela comptait pour un ralentissement */
@@ -404,9 +404,8 @@ test('à plusieurs : même mer, l\'autre rider est affiché, chrono personnel, d
   await done(ctx, page);
 });
 
-test('à plusieurs : départ en un clic dès la 2e fois, et en solo si le serveur est plein', async () => {
+test('à plusieurs : départ en un clic, et en solo si le serveur est plein', async () => {
   const ctx = await newCtx('plusieurs-plein', { width: 900, height: 600 }), page = await ctx.newPage();
-  await ctx.addInitScript(() => localStorage.setItem('dock-duo-vu', '1'));
   await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => ws.send(JSON.stringify({ k: 'no', why: 'busy' })));
   await open(page, { lang: 'fr', mode: 'carve', duosrv: 'ws://localhost:9' });
   assert(/Multijoueur/.test(await page.locator('#duob').innerText()) && !(await page.locator('#test').isVisible()), 'Multijoueur doit être le seul gros bouton en Carve');
@@ -418,7 +417,7 @@ test('à plusieurs : départ en un clic dès la 2e fois, et en solo si le serveu
 /* un premier score vient d'être publié : au départ suivant, les autres voient le vrai nom, sans recharger la page */
 test('à plusieurs : le nom du classement est donné à la connexion, et dès le départ qui suit le premier score publié', async () => {
   for (const connu of [true, false]) { const ctx = await newCtx('nom-' + connu, { width: 900, height: 600 }), page = await ctx.newPage(), dits = []; let faits = 0;
-    await ctx.addInitScript(c => { localStorage.setItem('dock-duo-vu', '1'); if (c) { localStorage.setItem('dock-lb-pseudo', 'vrai.nom'); localStorage.setItem('dock-lb-tok', 'jetondetestjetondetest01'); } }, connu);
+    await ctx.addInitScript(c => { if (c) { localStorage.setItem('dock-lb-pseudo', 'vrai.nom'); localStorage.setItem('dock-lb-tok', 'jetondetestjetondetest01'); } }, connu);
     await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { const say = o => ws.send(JSON.stringify(o)); say({ k: 'room', room: 'testeau2', me: 'moimoi22', slot: 0, cc: 'FR', now: Date.now(), rd: null, ps: [] });
       ws.onMessage(msg => { const m = JSON.parse(msg); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'me') { dits.push(m.p); say({ k: 'nom', id: 'moimoi22', p: m.p }); } else if (m.k === 'play') { faits++; say({ k: 'go', rd: { at: Date.now() + 200, seed: 7, H: 1 } }); } }); });
     await open(page, { lang: 'fr', mode: 'carve', duosrv: 'ws://localhost:9' }); await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.duo && t.fN !== undefined && t.lb && t.lb.tk; }, null, { timeout: 20000 });
@@ -440,7 +439,7 @@ for (const [panne, tag, casse] of [
   ['limite du jour atteinte', 'limite', (ws, say) => { say({ k: 'no', why: 'day' }); ws.close({ code: 4001 }); }]
 ]) test('à plusieurs, panne en pleine partie (' + panne + ') : la partie continue, le score est publié', async () => {
   const ctx = await newCtx('panne-' + tag, { width: 900, height: 600 }), page = await ctx.newPage(), nom = 'panne.' + tag; let sock = null, mort = false;
-  await ctx.addInitScript(n => { localStorage.setItem('dock-duo-vu', '1'); localStorage.setItem('dock-lb-pseudo', n); }, nom);
+  await ctx.addInitScript(n => { localStorage.setItem('dock-lb-pseudo', n); }, nom);
   await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { if (mort) { ws.close({ code: 1011 }); return; } sock = ws; const say = o => ws.send(JSON.stringify(o));
     say({ k: 'room', room: 'testeau2', me: 'moimoi22', slot: 0, cc: 'FR', now: Date.now(), rd: null, ps: [] });
     ws.onMessage(msg => { const m = JSON.parse(msg); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'play') say({ k: 'go', rd: { at: Date.now() + 200, seed: 7, H: 1 } }); }); });
@@ -457,7 +456,7 @@ for (const [panne, tag, casse] of [
 
 test('à plusieurs, parties à la suite : « Encore », retour au garage, puis « Jouer le défi » depuis le classement', async () => {
   const ctx = await newCtx('a-la-suite', { width: 1400, height: 800 }), page = await ctx.newPage(); let departs = 0;
-  await ctx.addInitScript(() => { localStorage.setItem('dock-duo-vu', '1'); localStorage.setItem('dock-lb-pseudo', 'a.la.suite'); });
+  await ctx.addInitScript(() => { localStorage.setItem('dock-lb-pseudo', 'a.la.suite'); });
   await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { const say = o => ws.send(JSON.stringify(o));
     say({ k: 'room', room: 'testeau2', me: 'moimoi22', slot: 0, cc: 'FR', now: Date.now(), rd: null, ps: [] });
     ws.onMessage(msg => { const m = JSON.parse(msg); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'play') { departs++; say({ k: 'go', rd: { at: Date.now() + 200, seed: 7, H: 1 } }); } }); });
@@ -478,7 +477,6 @@ async function relais(ctx) {
     ws.onMessage(msg => { const m = JSON.parse(msg); R.recus.push(m.k); R.corps.push(m); if (R.muet) return; if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'play') { R.departs++; R.rd = R.rd || { at: Date.now() + 200, seed: 7, H: 1 }; say({ k: 'go', rd: R.rd }); } }); });
   return R;
 }
-const dejaVu = ctx => ctx.addInitScript(() => { try { localStorage.setItem('dock-duo-vu', '1'); } catch (e) {} });
 const enVol = (page, duo, ms = 25000) => page.waitForFunction(d => { const t = window.__dockTest(); return t && !t.done && t.fN !== undefined && !!t.duo === d; }, duo, { timeout: ms });
 /* la partie avance encore : on attend le temps DU JEU, car une machine très lente le ralentit (échoue si la partie est finie ou figée 20 s) */
 const avance = (page, f0, ms) => page.waitForFunction(([f, m]) => { const t = window.__dockTest(); return t && !t.done && t.fN > f + m; }, [f0, ms], { timeout: 20000 });
@@ -488,7 +486,7 @@ const DUO_Q = { mode: 'carve', duosrv: 'ws://localhost:9' };
 for (const l of ['en', 'es', 'it', 'de']) test('à plusieurs, page /' + l + '/ : le module se charge et la partie part en multijoueur', async () => {
   const ctx = await newCtx('plusieurs-' + l, { width: 900, height: 600 }), page = await ctx.newPage(), bad = [];
   page.on('response', r => { if (r.url().startsWith(SITE) && r.status() >= 400 && !/favicon/.test(r.url())) bad.push(r.url()); });
-  await dejaVu(ctx); await relais(ctx);
+  await relais(ctx);
   await page.goto(url(DUO_Q).replace('/' + PAGE, '/' + l + '/' + PAGE)); await page.waitForSelector('#boot', { state: 'detached', timeout: 60000 });
   await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.fN !== undefined; }, null, { timeout: 25000 });
   assert(await page.evaluate(() => window.__dockTest().duo), 'partie en solo au lieu du multijoueur'); assert(!bad.length, 'fichiers absents : ' + bad.join(', '));
@@ -496,7 +494,7 @@ for (const l of ['en', 'es', 'it', 'de']) test('à plusieurs, page /' + l + '/ :
 });
 
 test('à plusieurs, seul à l\'eau : la Prof. Foil fantôme arrive, s\'efface devant un vrai joueur, ne compte nulle part', async () => {
-  const ctx = await newCtx('fantome', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
+  const ctx = await newCtx('fantome', { width: 900, height: 600 }), page = await ctx.newPage(); const R = await relais(ctx);
   await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true);
   const la = v => page.waitForFunction(v => { const g = window.__DUO.gh, on = !!(g.V && g.V.foil.visible && g.V.h.g.visible); return v ? on && g.a === 1 : !on && g.a === 0; }, v, { timeout: 30000 });
   /* un vrai joueur actif (il donne des nouvelles sans arrêt, même si la machine est très lente) : pas de fantôme */
@@ -513,7 +511,7 @@ test('à plusieurs, seul à l\'eau : la Prof. Foil fantôme arrive, s\'efface de
 
 /* les secrets du large étaient coupés en multijoueur, donc invisibles pour tout le monde dès que le multijoueur est devenu le mode normal */
 for (const [cote, a, mode] of [['à gauche, la police des dauphins', -1, 'cop'], ['tout droit, la brume', 0.13, 'ghost'], ['à droite, le bug', 1, 'bug']]) test('à plusieurs, secret du large ' + cote, async () => {
-  const ctx = await newCtx('secret-' + mode, { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
+  const ctx = await newCtx('secret-' + mode, { width: 900, height: 600 }), page = await ctx.newPage(); const R = await relais(ctx);
   await open(page, { lang: 'fr', ...DUO_Q, ...(mode === 'ghost' ? { qui: 'lou' } : {}) }); await page.locator('#duob').click(); await enVol(page, true); R.dis({ k: 'out', id: 'fauxfaux' });
   await page.evaluate(a => window.__dockFly(172 * Math.sin(a), -172 * Math.cos(a), -a), a);
   await page.waitForFunction(m => { const e = window.__dockEGG.state(); return e.on && e.mode === m && e.k > 0.3 && (m === 'cop' ? e.cop : m === 'bug' ? e.bug : e.twin); }, mode, { timeout: 30000 });
@@ -545,10 +543,10 @@ test('fluidité : ce qui est hors champ n\'est pas dessiné, et l\'image reste l
       C.tri(); const A = window.__lire(); mer += sea.geometry.drawRange.count/tout; for (const q of C.L) { dec += q.im.visible ? q.im.count : 0; nt += q.n; }
       const sv = C.L.map(q => [q.im.count, q.im.visible, q.im.instanceMatrix.array.slice(), q.C && q.im.instanceColor.array.slice()]); sea.onBeforeRender = () => sea.geometry.setDrawRange(0, tout); J.jm.frustumCulled = J.um.frustumCulled = false;
       C.L.forEach(q => { q.im.count = q.n; q.im.visible = true; q.im.instanceMatrix.array.set(q.M); q.im.instanceMatrix.needsUpdate = true; if (q.C) { q.im.instanceColor.array.set(q.C); q.im.instanceColor.needsUpdate = true; } });
-      const B = window.__lire(), d = window.__ecart(A, B); if (d) O.push([i, d]); sea.onBeforeRender = obr; J.jm.frustumCulled = J.um.frustumCulled = true;
+      const B = window.__lire(), d = Math.round(window.__ecart(A, B)*A.length/400); if (d > 3) O.push([i, d]);   /* en pixels : le rendu logiciel de Firefox arrondit parfois 1 pixel autrement, on en tolère 3 */ sea.onBeforeRender = obr; J.jm.frustumCulled = J.um.frustumCulled = true;
       C.L.forEach((q, k) => { const [n, v, M, K] = sv[k]; q.im.count = n; q.im.visible = v; q.im.instanceMatrix.array.set(M); q.im.instanceMatrix.needsUpdate = true; if (K) { q.im.instanceColor.array.set(K); q.im.instanceColor.needsUpdate = true; } }); if (i % 4 === 0) await new Promise(z => setTimeout(z, 0)); }
     return { O, mer: mer/N, dec: dec/nt }; });
-  assert(!r.O.length, 'images différentes (caméra, % de pixels) : ' + JSON.stringify(r.O)); assert(r.mer < 0.6 && r.dec < 0.4, 'le tri ne trie plus rien : ' + JSON.stringify(r)); await done(ctx, page);
+  assert(!r.O.length, 'images différentes (caméra, pixels) : ' + JSON.stringify(r.O)); assert(r.mer < 0.6 && r.dec < 0.4, 'le tri ne trie plus rien : ' + JSON.stringify(r)); await done(ctx, page);
 });
 test('fluidité : personnages et méduses allégés de loin seulement, sans différence visible', async () => {
   const ctx = await newCtx('fluide-loin', { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' }); await page.evaluate(LIRE); await page.waitForFunction(() => window.__PERSO.fini, null, { timeout: 60000 });
@@ -602,7 +600,7 @@ test('personnage tiré au sort : un autre à chaque partie, le même sur le pont
 });
 
 test('à plusieurs, chacun voit le personnage de l\'autre ; une ancienne page ou un inconnu donne le rider', async () => {
-  const ctx = await newCtx('perso-duo', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
+  const ctx = await newCtx('perso-duo', { width: 900, height: 600 }), page = await ctx.newPage(); const R = await relais(ctx);
   await open(page, { lang: 'fr', ...DUO_Q, qui: 'ines' }); await page.waitForFunction(() => window.__PERSO.fini, null, { timeout: 40000 }); await page.locator('#duob').click(); await enVol(page, true);
   const formes = await page.evaluate(() => window.__PERSO.noms.map((_, i) => window.__PERSO.forme(i).index.count));
   let q, fini = false; const boucle = (async () => { while (!fini) { const f = await page.evaluate(() => { const t = window.__dockTest(); Object.assign(t, { x: 0, z: -40, h: 0, v: t.vl * 1.5, sta: 100 }); const p = window.__dockFoil().position; return [p.x, p.z]; }), a = Array(24).fill(0);
@@ -620,7 +618,7 @@ test('à plusieurs, chacun voit le personnage de l\'autre ; une ancienne page ou
 });
 
 test('à plusieurs, étiquettes : marque et aile de notre liste, sans chevauchement, maillots tous différents', async () => {
-  const ctx = await newCtx('etiquettes', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
+  const ctx = await newCtx('etiquettes', { width: 900, height: 600 }), page = await ctx.newPage(); const R = await relais(ctx);
   await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); R.dis({ k: 'out', id: 'fauxfaux' });
   await page.evaluate(() => window.__dockFly(0, -40, 0));   /* sur le ponton, les étiquettes sont masquées exprès */
   /* trois riders au même endroit, avec le même nom que moi : même couleur demandée ; le 3e envoie une marque inventée */
@@ -639,7 +637,7 @@ test('à plusieurs, étiquettes : marque et aile de notre liste, sans chevauchem
 });
 
 test('à plusieurs, coût de l\'affichage : 4 riders restent légers, et les allées et venues ne remplissent pas la mémoire', async () => {
-  const ctx = await newCtx('cout', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
+  const ctx = await newCtx('cout', { width: 900, height: 600 }), page = await ctx.newPage(); const R = await relais(ctx);
   await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); R.dis({ k: 'out', id: 'fauxfaux' }); await page.evaluate(() => window.__dockFly(0, -40, 0));
   const ids = ['rideraaa', 'riderbbb', 'riderccc', 'riderddd'], ailes = ['DW 1180', 'DW 750', 'DK 1240', 'RSX 700']; let la = true, fini = false;
   const boucle = (async () => { while (!fini) { if (la) { const [x, z] = await page.evaluate(() => { const t = window.__dockTest(); Object.assign(t, { x: 0, z: -40, h: 0, v: t.vl * 1.5, sta: 100 });   /* personne ne pilote : on garde le rider en vol, sinon il tombe et rentre au ponton, où les étiquettes sont masquées */
@@ -666,7 +664,7 @@ test('à plusieurs, coût de l\'affichage : 4 riders restent légers, et les all
 });
 
 test('à plusieurs, Prof. Foil fantôme en panne : elle disparaît, la partie continue', async () => {
-  const ctx = await newCtx('fantome-panne', { width: 900, height: 600 }), page = await ctx.newPage(); ctx.panneVoulue = /fantôme/; await dejaVu(ctx); const R = await relais(ctx);
+  const ctx = await newCtx('fantome-panne', { width: 900, height: 600 }), page = await ctx.newPage(); ctx.panneVoulue = /fantôme/; const R = await relais(ctx);
   await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); R.dis({ k: 'out', id: 'fauxfaux' });
   await page.waitForFunction(() => window.__DUO.gh.a > 0, null, { timeout: 30000 }); await page.evaluate(() => { window.__DUO.gh.V.mats = null; });
   await page.waitForFunction(() => window.__DUO.gh.ko === 1 && !window.__DUO.gh.V.foil.visible, null, { timeout: 15000 });
@@ -676,7 +674,7 @@ test('à plusieurs, Prof. Foil fantôme en panne : elle disparaît, la partie co
 });
 
 test('à plusieurs, réseau coupé quelques secondes : la même partie reprend en multijoueur', async () => {
-  const ctx = await newCtx('coupure-breve', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
+  const ctx = await newCtx('coupure-breve', { width: 900, height: 600 }), page = await ctx.newPage(); const R = await relais(ctx);
   await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true);
   const positions = async quand => { R.recus.length = 0; const t = Date.now(); while (!R.recus.includes('s') && Date.now() - t < 20000) await page.waitForTimeout(100); assert(R.recus.includes('s'), 'aucune position envoyée ' + quand + ' la coupure'); };
   await positions('avant');
@@ -689,7 +687,7 @@ test('à plusieurs, réseau coupé quelques secondes : la même partie reprend e
 });
 
 test('à plusieurs, messages abîmés ou malveillants du réseau : ignorés, la partie continue', async () => {
-  const ctx = await newCtx('messages-abimes', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
+  const ctx = await newCtx('messages-abimes', { width: 900, height: 600 }), page = await ctx.newPage(); const R = await relais(ctx);
   await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); const P = 24, pose = (v, t = Date.now()) => [t, 1, ...Array(P - 2).fill(v)];
   for (const m of ['', 'pas du json', 'null', '[]', '42', '{"k":null}', { k: 'in' }, { k: 'in', p: { id: '<img src=x onerror=alert(1)>', nm: 1 } }, { k: 'in', p: { id: 'autreaut', nm: 'x', cc: '<b>', p: '<img src=x onerror="window.__xss=1">', d: { b: 'Alpine Foil', w: 'x' }, best: 'NaN' } },
     { k: 'play', f: 'fauxfaux', d: { b: 'Marque inconnue', w: 'Aile inconnue' } }, { k: 's', f: 'fauxfaux', a: [pose(null)] }, { k: 's', f: 'fauxfaux', a: [pose('x')] }, { k: 's', f: 'fauxfaux', a: [pose(1e300)] }, { k: 's', f: 'fauxfaux', a: [pose(0.5, Date.now() + 9e6)] }, { k: 's', f: 'fauxfaux', a: 'x' }, { k: 's', f: 'inconnu1', a: [pose(1)] },
@@ -701,7 +699,7 @@ test('à plusieurs, messages abîmés ou malveillants du réseau : ignorés, la 
 });
 
 test('à plusieurs, triple clic impatient : un seul départ', async () => {
-  const ctx = await newCtx('triple-clic', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
+  const ctx = await newCtx('triple-clic', { width: 900, height: 600 }), page = await ctx.newPage(); const R = await relais(ctx);
   await open(page, { lang: 'fr', ...DUO_Q }); await page.evaluate(() => { const b = document.getElementById('duob'); b.click(); b.click(); b.click(); }); await enVol(page, true); await page.waitForTimeout(1500);
   assert(R.departs === 1 && R.liaisons === 1, R.departs + ' départ(s), ' + R.liaisons + ' liaison(s)');
   await done(ctx, page);
@@ -709,7 +707,7 @@ test('à plusieurs, triple clic impatient : un seul départ', async () => {
 
 /* lien d'invitation sur un téléphone lent : un clic pendant le chargement du module ouvrait deux connexions, dont une chez des inconnus ; « Réessayer » partait aussi ailleurs */
 test('à plusieurs, lien d\'invitation : un clic pendant le chargement, puis « Réessayer » après une panne, mènent chez le pote', async () => {
-  const ctx = await newCtx('invitation', { width: 900, height: 600 }), page = await ctx.newPage(), vers = []; let sock = null, suite = null; const pret = new Promise(r => { suite = r; }); await dejaVu(ctx);
+  const ctx = await newCtx('invitation', { width: 900, height: 600 }), page = await ctx.newPage(), vers = []; let sock = null, suite = null; const pret = new Promise(r => { suite = r; });
   await ctx.route(/dock-duo\.js/, async r => { await pret; await r.continue(); });
   await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { sock = ws; const say = o => ws.send(JSON.stringify(o)); vers.push(new URL(ws.url()).pathname);
     say({ k: 'room', room: 'chezpote', me: 'moimoi22', slot: 1, cc: 'FR', now: Date.now(), rd: null, ps: [{ id: 'fauxfaux', nm: 3, cc: 'IT', best: 0 }] });
@@ -728,7 +726,7 @@ test('à plusieurs, panneau d\'attente : un joueur agité ne fait pas perdre le 
   const ctx = await newCtx('panneau', { width: 900, height: 600 }), page = await ctx.newPage(); let say = null;
   await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { say = o => ws.send(JSON.stringify(o)); say({ k: 'room', room: 'testeau2', me: 'moimoi22', slot: 1, cc: 'FR', now: Date.now(), rd: null, ps: [{ id: 'fauxfaux', nm: 3, cc: 'IT', best: 0 }] });
     ws.onMessage(msg => { const m = JSON.parse(msg); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); }); });
-  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await page.locator('.duop .m').waitFor({ timeout: 20000 });
+  await open(page, { lang: 'fr', ...DUO_Q, duo: 'testeau2' }); await page.locator('.duop .m').waitFor({ timeout: 20000 });
   await page.evaluate(() => { window.__m = document.querySelector('.duop .m'); });
   for (let i = 0; i < 5; i++) { say({ k: 'play', f: 'fauxfaux', d: { b: 'Alpine Foil', w: 'DW 1180' } }); say({ k: 'quit', f: 'fauxfaux' }); }
   say({ k: 'play', f: 'fauxfaux', d: { b: 'Alpine Foil', w: 'DW 1180' } }); await page.waitForFunction(() => { const q = window.__DUO.ps.get('fauxfaux'); return q && q.d; }, null, { timeout: 15000 });
@@ -747,6 +745,21 @@ for (const [quoi, fichier] of [['script du jeu', /dock-foil\.js/], ['petit fichi
   ctx.errors.length = 0; await done(ctx, page);
 });
 
+/* « des personnes peu à l'aise s'y perdent » (Paul, 31/12) : un seul gros bouton, lisible, visible sans défiler, tout de suite ; les autres façons de naviguer restent dans le menu ⋯ */
+test('accueil : un seul gros bouton « Jouer », prêt sans attendre la phrase, il mène au garage ; vitesse, balade et pump dans le menu ⋯', async () => {
+  for (const [w, h, doigt, lang, mot] of [[1280, 800, false, 'fr', 'Jouer'], [844, 390, true, 'de', 'Spielen'], [568, 320, true, 'it', 'Gioca']]) { const ctx = await newCtx('jouer-' + w, { width: w, height: h }, false, doigt), page = await ctx.newPage(), appui = l => doigt ? l.tap() : l.click();
+    await open(page, { lang }); const J = page.locator('#jouer'); await J.waitFor({ timeout: 5000 });
+    const r = await page.evaluate(() => { const b = document.getElementById('jouer'), q = b.getBoundingClientRect(), c = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2), gros = [...document.querySelectorAll('button, a')].filter(e => e !== b && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && e.getBoundingClientRect().height * e.getBoundingClientRect().width > q.height * q.width / 3).map(e => e.id || e.textContent); return { texte: b.textContent, l: q.width, h: q.height, dedans: q.left >= 0 && q.right <= innerWidth && q.bottom <= innerHeight && q.top >= 0, devant: c === b, police: parseFloat(getComputedStyle(b).fontSize), gros, choix: document.querySelectorAll('#ch button').length }; });
+    assert(r.texte.includes(mot) && r.l >= 240 && r.h >= 44 && r.dedans && r.devant && r.police >= 22 && !r.gros.length && r.choix === 1, w + 'x' + h + ' : ' + JSON.stringify(r)); await page.screenshot({ path: OUT + '/jouer-' + w + '.png' });
+    await appui(J); await page.waitForFunction(() => document.body.classList.contains('indock') && document.getElementById('dlg').classList.contains('hide')); await page.waitForTimeout(500);
+    await appui(page.locator('#gmoreb')); await appui(page.locator('#tabs [data-k=vite]')); await page.waitForFunction(() => document.getElementById('gmenu').classList.contains('hide') && /vit|speed|veloc|tempo/i.test(document.getElementById('cont').href) && getComputedStyle(document.getElementById('test')).display !== 'none');
+    await appui(page.locator('#gmoreb')); await appui(page.locator('#tabs [data-k=carve]')); await page.waitForFunction(() => /carve/.test(document.getElementById('cont').href) && document.querySelector('#tabs .on').dataset.k === 'carve');
+    await done(ctx, page); }
+  /* téléphone tenu vertical (lien en bio d'Instagram) : le jeu est couché, le bouton se touche aussi */
+  { const ctx = await newCtx('jouer-couche', { width: 375, height: 540 }, false, true), page = await ctx.newPage(), F = await openCouche(page, { lang: 'fr' }); await F.locator('#jouer').tap(); await F.waitForFunction(() => document.body.classList.contains('indock') && document.getElementById('dlg').classList.contains('hide')); await done(ctx, page); }
+  /* clavier : Entrée lance aussi le garage */
+  const ctx = await newCtx('jouer-clavier', { width: 1000, height: 700 }), page = await ctx.newPage(); await open(page, { lang: 'fr' }); await page.locator('#jouer').waitFor(); await page.keyboard.press('Enter'); await page.waitForFunction(() => document.body.classList.contains('indock')); await done(ctx, page);
+});
 test('« Les détails : page … » : les 4 buts mènent à une page qui existe, dans la langue du jeu', async () => {
   const ctx = await newCtx('liens-langue', { width: 900, height: 600 }), page = await ctx.newPage();
   for (const [l, dir] of [['fr', ''], ['en', 'en/'], ['es', 'es/'], ['it', 'it/'], ['de', 'en/']]) { await open(page, { lang: l, mode: 'carve' });
@@ -767,7 +780,7 @@ test('défi en solo, minuit UTC : « Retenter » passe au défi du nouveau jour'
 });
 
 test('à plusieurs, téléphone debout puis couché : la même partie continue, droite', async () => {
-  const ctx = await newCtx('debout-couche', { width: 390, height: 844 }, false, true), page = await ctx.newPage(); await dejaVu(ctx); await relais(ctx);
+  const ctx = await newCtx('debout-couche', { width: 390, height: 844 }, false, true), page = await ctx.newPage(); await relais(ctx);
   /* comme sur iPhone : pas de plein écran (et Chromium refuse de changer la taille d'une fenêtre en plein écran) */
   await ctx.addInitScript(() => { Element.prototype.requestFullscreen = undefined; });
   const F = await openCouche(page, { lang: 'fr', ...DUO_Q }); await F.locator('#duob').tap(); await enVol(F, true); const code = await F.evaluate(() => window.__DUO.code);
@@ -777,12 +790,43 @@ test('à plusieurs, téléphone debout puis couché : la même partie continue, 
 });
 /* 📱 le navigateur d'Instagram ne pivote jamais (31/12/2026 : des joueurs bloqués à « tourne ton téléphone ») : le jeu se couche tout seul */
 test('départ à plusieurs, téléphone : aucun bouton ne recouvre les notes', async () => {
-  for (const [w, h] of [[640, 360], [844, 390]]) { const ctx = await newCtx('notes-' + w, { width: w, height: h }, false, true), page = await ctx.newPage(); await dejaVu(ctx); await relais(ctx); await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').tap(); await enVol(page, true).catch(() => {}); await page.waitForSelector('#beat:not(.hide)', { timeout: 20000 }); await page.waitForTimeout(500);
+  for (const [w, h] of [[640, 360], [844, 390]]) { const ctx = await newCtx('notes-' + w, { width: w, height: h }, false, true), page = await ctx.newPage(); await relais(ctx); await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').tap(); await enVol(page, true).catch(() => {}); await page.waitForSelector('#beat:not(.hide)', { timeout: 20000 }); await page.waitForTimeout(500);
     const r = await page.evaluate(() => { const b = document.getElementById('beat').getBoundingClientRect(), vu = e => { let o = 1; for (let q = e; q; q = q.parentElement) o *= +getComputedStyle(q).opacity; return o; }, L = [...document.querySelectorAll('button, .duoe, .toast.on')].filter(e => { const q = e.getBoundingClientRect(), s = getComputedStyle(e); return !e.closest('#beat') && q.width && s.visibility === 'visible' && vu(e) > 0.05 && q.left < b.right - 2 && q.right > b.left + 2 && q.top < b.bottom - 2 && q.bottom > b.top + 2; }); return { boutons: document.querySelectorAll('.duoe button').length, L: L.map(e => (e.id || e.className) + ' ' + e.textContent.slice(0, 12)) }; });
     assert(r.boutons, 'pas de boutons de réaction à contrôler'); assert(!r.L.length, 'par-dessus les notes : ' + r.L.join(' / ')); await done(ctx, page); }
 });
+test('téléphone, au pouce : glisser d\'une flèche à l\'autre change de côté, ↩ demande avant de quitter, rien ne se chevauche', async () => {
+  for (const [w, h] of [[540, 375], [568, 320]]) { const ctx = await newCtx('pouce-' + w, { width: w, height: h }, false, true), page = await ctx.newPage(); await relais(ctx); await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').tap(); await enVol(page, true);
+    await page.evaluate(() => { const t = window.__dockTest(); window.__dockFly(0, -70, 0.2); t.sta = 100; t.v = t.vl*1.5; }); await page.waitForFunction(() => !document.getElementById('tl').classList.contains('hide2') && getComputedStyle(document.querySelector('.duoe')).opacity === '1', null, { timeout: 15000 });
+    /* au doigt, le navigateur envoie tous les mouvements au bouton touché en premier : on les rejoue tels quels */
+    const g = await page.evaluate(() => { const L = document.getElementById('tl'), R = document.getElementById('tr'), c = e => { const q = e.getBoundingClientRect(); return [q.left + q.width/2, q.top + q.height/2]; }, ev = (n, e, [x, y]) => e.dispatchEvent(new PointerEvent(n, { pointerId: 7, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true })), vu = () => (L.classList.contains('on') ? 'g' : '') + (R.classList.contains('on') ? 'd' : ''), l = c(L), r = c(R), o = [];
+      ev('pointerdown', R, r); o.push(vu()); ev('pointermove', R, l); o.push(vu()); ev('pointermove', R, r); o.push(vu()); ev('pointermove', R, l); ev('pointerup', R, l); o.push(vu()); ev('pointerdown', L, l); o.push(vu()); ev('pointermove', L, [l[0] + 20, l[1] - 60]); o.push(vu()); ev('pointerup', L, l); o.push(vu()); return o.join(','); });
+    assert(g === 'd,g,d,,g,g,', w + ' : flèches ' + g);
+    const m = await page.evaluate(() => { const B = s => document.querySelector(s).getBoundingClientRect(), croise = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1, d = B('.duoe'); return [croise(d, B('#tr')) && 'réactions sur ➡️', croise(d, B('#tp')) && 'réactions sur Pump', d.width < 100 && 'réactions absentes'].filter(Boolean).join(' / '); }); assert(!m, w + ' : ' + m);
+    await page.locator('#tback').tap(); await page.waitForTimeout(400); const q1 = await page.evaluate(() => { const t = window.__dockTest(), b = document.getElementById('tback'); return { joue: !!t && !t.done, sur: b.classList.contains('sur'), mot: b.dataset.q, dessin: getComputedStyle(b, '::before').content }; });
+    /* Firefox rend « attr(data-q) » tel quel, Chrome et Safari le texte : on lit le mot sur le bouton, et on vérifie que le style s'en sert */
+    assert(q1.joue && q1.sur && /Quitter/.test(q1.mot) && /Quitter|data-q/.test(q1.dessin), w + ' : un seul appui sur ↩ a quitté la partie, ou ne demande rien ' + JSON.stringify(q1));
+    await page.locator('#tback').tap(); await page.waitForFunction(() => !window.__dockTest(), null, { timeout: 5000 }); await done(ctx, page); }
+});
+/* « cache Objectifs pendant le vol » (Paul, 31/12) : rien en l'air, la liste s'ouvre au garage */
+test('objectifs : rien pendant le vol, la liste s\'ouvre et se ferme au garage, un objectif réussi y est coché', async () => {
+  for (const [w, h, doigt] of [[540, 375, true], [844, 390, true], [1280, 800, false]]) { const ctx = await newCtx('objectifs-' + w, { width: w, height: h }, false, doigt), page = await ctx.newPage(), appui = q => doigt ? page.locator(q).tap() : page.locator(q).click(); await relais(ctx);
+    await open(page, { lang: 'fr', ...DUO_Q }); await appui('#objg'); await page.waitForFunction(() => +getComputedStyle(document.getElementById('objp')).opacity > 0.95);
+    const L = await page.evaluate(() => { const p = document.getElementById('objp'), r = p.getBoundingClientRect(), d = [...p.querySelectorAll('.ol div')], c = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); p.scrollTop = 9999; const bas = Math.max(...d.map(e => e.getBoundingClientRect().bottom)), z = p.getBoundingClientRect().bottom; p.scrollTop = 0; return { n: d.length, puce: document.getElementById('objg').textContent, dedans: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, devant: p.contains(c), bas: bas <= z, large: p.scrollWidth <= p.clientWidth, police: parseFloat(getComputedStyle(d[0]).fontSize) }; });
+    assert(L.n > 10 && L.puce.includes('0/' + L.n) && L.dedans && L.devant && L.bas && L.large && L.police >= 12, w + 'x' + h + ' liste au garage : ' + JSON.stringify(L)); await page.screenshot({ path: OUT + '/objectifs-' + w + '.png' });
+    await appui('#objp .circ'); await page.waitForFunction(() => getComputedStyle(document.getElementById('objp')).visibility === 'hidden');
+    await appui('#duob'); await enVol(page, true); await page.evaluate(() => window.__dockFly(0, -140, 0.4)); await page.waitForTimeout(700);
+    const vu = await page.evaluate(() => [...document.querySelectorAll('body *')].filter(e => /objectifs/i.test(e.textContent) && !e.children.length && e.checkVisibility({ opacityProperty: true, visibilityProperty: true })).map(e => e.id || e.className || e.tagName)); assert(!vu.length, w + 'x' + h + ' « Objectifs » encore affiché en vol : ' + vu);
+    await page.evaluate(() => { window.__dockTest().score = 200000; }); await page.waitForFunction(() => /"s1"/.test(localStorage.getItem('dock-obj') || ''), null, { timeout: 20000 });
+    await page.evaluate(() => document.getElementById('tback').click()); await page.waitForFunction(() => !window.__dockTest() && /nouveau/.test(document.getElementById('objg').textContent)); await appui('#objg'); await page.waitForFunction(() => document.querySelectorAll('#objp .ok').length > 0 && +getComputedStyle(document.getElementById('objp')).opacity > 0.95);
+    await done(ctx, page); }
+});
+test('garage, téléphone : le menu ⋯ passe devant tout le reste, chaque ligne se touche', async () => {
+  for (const [w, h] of [[540, 375], [568, 320], [844, 390]]) { const ctx = await newCtx('menu-' + w, { width: w, height: h }, false, true), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' }); await page.locator('#gmoreb').tap(); await page.waitForTimeout(300);
+    const r = await page.evaluate(() => { const M = document.getElementById('gmenu'), m = M.getBoundingClientRect(), L = [...M.children].filter(e => e.getBoundingClientRect().height > 4); return { n: L.length, haut: Math.round(m.top), couvert: L.filter(e => { const q = e.getBoundingClientRect(), x = document.elementFromPoint(q.left + q.width/2, q.top + q.height/2); return !(x && e.contains(x)); }).map(e => e.textContent.trim().slice(0, 24)) }; });
+    assert(r.n >= 3 && r.haut >= 0, w + ' : menu ' + JSON.stringify(r)); assert(!r.couvert.length, w + ' : lignes cachées : ' + r.couvert.join(' / ')); await done(ctx, page); }
+});
 test('écran qui ne pivote jamais (Instagram) : le jeu est couché, plein écran, sans message bloquant, et se joue au doigt', async () => {
-  for (const [w, h] of [[390, 760], [360, 612]]) { const ctx = await newCtx('couche-' + w, { width: w, height: h }, false, true), page = await ctx.newPage(); await dejaVu(ctx); await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { ws.send(JSON.stringify({ k: 'no', why: 'full' })); ws.close({ code: 4001 }); }); await ctx.addInitScript(() => { Element.prototype.requestFullscreen = undefined; });
+  for (const [w, h] of [[390, 760], [360, 612]]) { const ctx = await newCtx('couche-' + w, { width: w, height: h }, false, true), page = await ctx.newPage(); await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { ws.send(JSON.stringify({ k: 'no', why: 'full' })); ws.close({ code: 4001 }); }); await ctx.addInitScript(() => { Element.prototype.requestFullscreen = undefined; });
     const F = await openCouche(page, { lang: 'fr', ...DUO_Q });
     const r = await F.evaluate(() => { const q = parent.document.querySelector('iframe').getBoundingClientRect(); return { W: innerWidth, H: innerHeight, paysage: matchMedia('(orientation: landscape)').matches, rot: !document.getElementById('rot').classList.contains('hide'), cadre: [q.left, q.top, q.width, q.height].map(Math.round), jeux: parent.document.querySelectorAll('canvas').length, reste: parent.document.querySelectorAll('plaintext, script[type=module]').length }; });
     assert(r.W === h && r.H === w && r.paysage && !r.rot && r.cadre.join() === [0, 0, w, h].join() && !r.jeux && !r.reste, 'jeu mal couché : ' + JSON.stringify(r));
@@ -794,7 +838,7 @@ test('écran qui ne pivote jamais (Instagram) : le jeu est couché, plein écran
     assert(t.x >= 0 && t.y >= 0 && t.x + t.width <= w && t.y + t.height <= h, 'le bouton sort de l\'écran : ' + JSON.stringify(t)); await done(ctx, page); }
 });
 test('jeu couché : partie, carte de fin et formulaire du classement, au doigt', async () => {
-  const [w, h] = [320, 568], ctx = await newCtx('couche-fin', { width: w, height: h }, false, true), page = await ctx.newPage(); await dejaVu(ctx); await relais(ctx); await ctx.addInitScript(() => { Element.prototype.requestFullscreen = undefined; });
+  const [w, h] = [320, 568], ctx = await newCtx('couche-fin', { width: w, height: h }, false, true), page = await ctx.newPage(); await relais(ctx); await ctx.addInitScript(() => { Element.prototype.requestFullscreen = undefined; });
   const F = await openCouche(page, { lang: 'fr', ...DUO_Q }); await F.locator('#duob').tap(); await enVol(F, true); await page.waitForTimeout(1200); await page.screenshot({ path: OUT + '/couche-vol.png' });
   await play(F, 52000); await page.waitForTimeout(900); await page.screenshot({ path: OUT + '/couche-fin.png' });
   const etat = () => F.evaluate(() => { const e = document.getElementById('endc'), q = e.getBoundingClientRect(); return { haut: e.scrollTop, max: e.scrollHeight - e.clientHeight, x: q.left + q.width/2, y: q.top + q.height/2, H: innerHeight, W: innerWidth }; }), a = await etat(); assert(a.max > 20, 'rien à faire défiler : ' + JSON.stringify(a));
@@ -803,7 +847,7 @@ test('jeu couché : partie, carte de fin et formulaire du classement, au doigt',
   await F.locator('#eagain').scrollIntoViewIfNeeded(); await F.locator('#eagain').tap(); await F.waitForFunction(() => { const t = window.__dockTest(); return t && !t.done; }, null, { timeout: 20000 }); await done(ctx, page);
 });
 test('jeu couché : clavier, encoche, langue et liens', async () => {
-  const ctx = await newCtx('couche-divers', { width: 390, height: 760 }, false, true), page = await ctx.newPage(); await dejaVu(ctx); await ctx.addInitScript(() => { Element.prototype.requestFullscreen = undefined; }); const F = await openCouche(page, { lang: 'fr', mode: 'carve' });
+  const ctx = await newCtx('couche-divers', { width: 390, height: 760 }, false, true), page = await ctx.newPage(); await ctx.addInitScript(() => { Element.prototype.requestFullscreen = undefined; }); const F = await openCouche(page, { lang: 'fr', mode: 'carve' });
   /* le clavier d'Android réduit la hauteur : le jeu ne doit pas se retourner */
   await F.evaluate(() => { const i = document.createElement('input'); i.id = 'essai'; i.style.cssText = 'position:fixed;top:40%;left:60%;z-index:99;font-size:16px'; document.body.appendChild(i); i.focus(); }); await page.setViewportSize({ width: 390, height: 340 }); await page.waitForTimeout(600);
   const k = await F.locator('#essai').boundingBox(); assert(await F.evaluate(() => innerWidth) === 760, 'le clavier a retourné le jeu'); assert(k.y >= 0 && k.y + k.height <= 340, 'le champ est caché par le clavier : ' + JSON.stringify(k));
@@ -815,13 +859,13 @@ test('jeu couché : clavier, encoche, langue et liens', async () => {
 });
 
 test('module multijoueur introuvable : départ en solo quand même', async () => {
-  const ctx = await newCtx('module-absent', { width: 900, height: 600 }), page = await ctx.newPage(); ctx.panneVoulue = /dock-duo\.js/; await dejaVu(ctx);
+  const ctx = await newCtx('module-absent', { width: 900, height: 600 }), page = await ctx.newPage(); ctx.panneVoulue = /dock-duo\.js/;
   await ctx.route(/dock-duo\.js/, r => r.abort()); await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, false);
   assert(await page.evaluate(() => !!window.__dockTest().defi), 'le solo de secours doit être le défi du jour'); await done(ctx, page);
 });
 
 test('classement en panne : la partie se joue et la carte de fin s\'affiche avec un message', async () => {
-  const ctx = await newCtx('classement-panne', { width: 900, height: 600 }), page = await ctx.newPage(); ctx.panneVoulue = new RegExp(LB); await dejaVu(ctx); await relais(ctx);
+  const ctx = await newCtx('classement-panne', { width: 900, height: 600 }), page = await ctx.newPage(); ctx.panneVoulue = new RegExp(LB); await relais(ctx);
   await ctx.addInitScript(() => localStorage.setItem('dock-lb-pseudo', 'sans.classement')); await ctx.route(LB + '/**', r => r.abort());
   await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true);
   await page.evaluate(() => { const t = window.__dockTest(); window.__dockFly(t.x || 0, (t.z || 0) - 12, 0.4); Object.assign(t, { manual: true, mt0: t.fN - 121000, score: 22000 }); });
@@ -839,8 +883,7 @@ test('navigateur sans 3D : un message clair au lieu d\'un chargement sans fin', 
 test('stockage du navigateur interdit (navigation privée) : le jeu se charge et se joue', async () => {
   const ctx = await newCtx('stockage-interdit', { width: 900, height: 600 }), page = await ctx.newPage(); await relais(ctx);
   await ctx.addInitScript(() => { for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, { get() { throw new DOMException('interdit', 'SecurityError'); } }); });
-  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await page.waitForFunction(() => window.__DUO && window.__DUO.code, null, { timeout: 20000 });
-  await page.locator('.duop .m').click(); await enVol(page, true); await done(ctx, page);
+  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); await done(ctx, page);
 });
 
 test('garage : 60 ailes à la suite, aucun « undefined » ni « NaN » affiché', async () => {
@@ -851,31 +894,31 @@ test('garage : 60 ailes à la suite, aucun « undefined » ni « NaN » affiché
 
 /* relecture du 28/12 */
 test('à plusieurs, retour d\'un autre onglet bien après la fin : la durée envoyée reste celle d\'une partie, le score est accepté', async () => {
-  const ctx = await newCtx('onglet-cache', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); await relais(ctx); let envoi = null;
+  const ctx = await newCtx('onglet-cache', { width: 900, height: 600 }), page = await ctx.newPage(); await relais(ctx); let envoi = null;
   await ctx.addInitScript(() => localStorage.setItem('dock-lb-pseudo', 'onglet.cache')); page.on('request', r => { if (r.method() === 'POST' && r.url() === LB + '/score') envoi = JSON.parse(r.postData()); });
   await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); await page.waitForFunction(() => window.__dockTest().lb.tk);
   await page.evaluate(() => { const t = window.__dockTest(); window.__dockFly(t.x || 0, (t.z || 0) - 12, 0.4); Object.assign(t, { manual: true, mt0: t.fN - 165000, score: 30000, pumps: 120, turns: 20, airT: 98 }); });
   await waitLbo(page, /Score envoyé/, 30000); assert(envoi && envoi.dur === 120, 'durée envoyée : ' + (envoi && envoi.dur)); await done(ctx, page);
 });
 test('à plusieurs, connexion figée sans être fermée : « Encore » part en solo au bout de 5 s au lieu de ne rien faire', async () => {
-  const ctx = await newCtx('fige', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
+  const ctx = await newCtx('fige', { width: 900, height: 600 }), page = await ctx.newPage(); const R = await relais(ctx);
   await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); await play(page, 43000); R.muet = true;
   await page.locator('#eagain').click(); await enVol(page, false, 25000); await done(ctx, page);
 });
 test('à plusieurs, coupure pile à la fin : le score du plan d\'eau est redit après la reconnexion', async () => {
-  const ctx = await newCtx('fin-coupee', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
+  const ctx = await newCtx('fin-coupee', { width: 900, height: 600 }), page = await ctx.newPage(); const R = await relais(ctx);
   await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); await play(page, 43000); const dit = R.corps.filter(m => m.k === 'fin').map(m => m.s); R.corps.length = 0;
   await R.sock.close({ code: 1011 }); for (let i = 0; i < 150 && !R.corps.some(m => m.k === 'fin'); i++) await page.waitForTimeout(100);
   assert(dit.length === 1 && R.corps.filter(m => m.k === 'fin').map(m => m.s).join() === dit.join(), 'score non redit : ' + JSON.stringify([dit, R.corps.map(m => m.k)])); await done(ctx, page);
 });
 test('à plusieurs, « Jouer sans classement » : le nom enregistré n\'est pas donné aux autres', async () => {
-  const ctx = await newCtx('sans-nom', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx);
+  const ctx = await newCtx('sans-nom', { width: 900, height: 600 }), page = await ctx.newPage(); const R = await relais(ctx);
   await ctx.addInitScript(() => { localStorage.setItem('dock-lb-pseudo', 'reste.cache'); localStorage.setItem('dock-lb-tok', 'jetondetestjetondetest01'); localStorage.setItem('dock-lb-off', '1'); });
   await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); assert(!R.recus.includes('me'), 'le nom est parti quand même'); await done(ctx, page);
 });
 test('à plusieurs, passage par la Prof avant de partir : l\'aile choisie est gardée, et c\'est celle que voient les autres', async () => {
   const ctx = await newCtx('aile-gardee', { width: 1100, height: 700 }), page = await ctx.newPage(), R = await relais(ctx);
-  await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await page.waitForFunction(() => window.__DUO && window.__DUO.code, null, { timeout: 20000 });
+  await open(page, { lang: 'fr', ...DUO_Q, duo: 'testeau2' }); await page.waitForFunction(() => window.__DUO && window.__DUO.code, null, { timeout: 20000 });
   for (let i = 0; i < 3; i++) await page.evaluate(() => document.getElementById('next').click()); const nom = () => page.evaluate(() => document.getElementById('wn').innerText.trim()), choisie = await nom();
   await page.evaluate(() => document.getElementById('back').click()); await page.waitForSelector('#dlg:not(.hide)'); await page.locator('.duop .m').click(); await enVol(page, true);
   const dit = R.corps.find(m => m.k === 'play'); assert(await nom() === choisie, 'aile changée : ' + choisie + ' → ' + await nom()); assert(dit && choisie.toLowerCase().includes(dit.d.w.toLowerCase()), 'les autres voient ' + (dit && dit.d.w) + ' au lieu de ' + choisie); await done(ctx, page);
@@ -903,7 +946,7 @@ test('trop au large : « reviens ! » s\'affiche seul, jamais par-dessus « tu r
   console.log('      ' + JSON.stringify(r)); assert(r.pres.ralentis > 0 && r.pres.alerte === 0, 'témoin : « tu ralentis » ne s\'affiche plus du tout ' + JSON.stringify(r)); assert(r.loin.alerte > 60, 'pas d\'alerte au large ' + JSON.stringify(r)); assert(r.loin.ensemble <= 2, 'deux messages l\'un sur l\'autre ' + JSON.stringify(r)); await done(ctx, page);
 });
 test('score final : les objectifs validés à la fin comptent (carte, partie et classement identiques)', async () => {
-  const ctx = await newCtx('score-final', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); await relais(ctx); let envoi = null;
+  const ctx = await newCtx('score-final', { width: 900, height: 600 }), page = await ctx.newPage(); await relais(ctx); let envoi = null;
   await ctx.addInitScript(() => localStorage.setItem('dock-lb-pseudo', 'score.final')); page.on('request', r => { if (r.method() === 'POST' && r.url() === LB + '/score') envoi = JSON.parse(r.postData()); });
   await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); await page.waitForFunction(() => window.__dockTest().lb.tk);
   /* aucune chute et peu de pumps : au moins 2 objectifs de fin à 2 000 points */
@@ -917,7 +960,7 @@ test('score final : les objectifs validés à la fin comptent (carte, partie et 
 
 test('à plusieurs, serveur muet : départ en solo tout seul, score publié', async () => {
   const ctx = await newCtx('panne-muet', { width: 900, height: 600 }), page = await ctx.newPage();
-  await ctx.addInitScript(() => { localStorage.setItem('dock-duo-vu', '1'); localStorage.setItem('dock-lb-pseudo', 'panne.muet'); });
+  await ctx.addInitScript(() => { localStorage.setItem('dock-lb-pseudo', 'panne.muet'); });
   await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, () => {});
   await open(page, { lang: 'fr', mode: 'carve', duosrv: 'ws://localhost:9' });
   await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && !t.duo && t.defi; }, null, { timeout: 25000 });
@@ -1001,7 +1044,7 @@ test('ordinateur : pas de flèches en double, objectif fait affiché 4 s', async
 /* ---------- la façon de rider : de vraies touches, aucune valeur de résultat injectée ---------- */
 const ESPACE = { key: ' ', code: 'Space' };
 /* partie du défi en solo (relais « plein ») : physique à pas fixe, donc le même résultat sur une machine lente ou rapide */
-async function enMer(nom) { const ctx = await newCtx(nom, { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { ws.send(JSON.stringify({ k: 'no', why: 'full' })); ws.close({ code: 4001 }); });
+async function enMer(nom) { const ctx = await newCtx(nom, { width: 900, height: 600 }), page = await ctx.newPage(); await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { ws.send(JSON.stringify({ k: 'no', why: 'full' })); ws.close({ code: 4001 }); });
   await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, false); return { ctx, page }; }
 /* pose le rider en vol face au large, joue pendant `ms` de jeu : pomper = une poussée toutes les 700 ms ; renvoie l'état à la fin */
 const vole = (page, ms, pomper, cote) => page.evaluate(([ms, pomper, cote, ESPACE]) => new Promise(ok => { window.__dockFly(0, -60, 0); const t = window.__dockTest(), P = { pumps: t.pumps, score: t.score, turns: t.turns, falls: t.falls || 0 }, tape = (type, o) => dispatchEvent(new KeyboardEvent(type, { bubbles: true, ...o }));
@@ -1016,12 +1059,12 @@ test('ordinateur, fenêtres étroites : au départ, les notes ne se chevauchent 
   const ctx = await newCtx('rythme', { width: 1000, height: 700 }), page = await ctx.newPage(); await open(page, { lang: 'en', mode: 'carve' }); await page.evaluate(() => document.getElementById('test').click()); await page.waitForSelector('#beat:not(.hide)', { state: 'attached', timeout: 20000 });
   for (const [w, h] of [[1440, 900], [1200, 760], [1000, 700], [800, 600], [750, 620], [560, 700], [900, 450]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(150);
     const r = await page.evaluate(() => { const R = e => e.getBoundingClientRect(), $ = i => document.getElementById(i), B = R($('beat')), N = [...document.querySelectorAll('#beat .note')].map(R).sort((a, b) => a.left - b.left), vu = e => e && R(e).width > 0 && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.05 && getComputedStyle(e).display !== 'none', hit = a => a.left < B.right && B.left < a.right && a.top < B.bottom && B.top < a.bottom;
-      return { fini: document.getElementById('beat').classList.contains('hide'), ecart: Math.min(...N.slice(1).map((n, i) => n.left - N[i].right)), note: N[0].height, dedans: B.left >= 0 && B.right <= innerWidth && B.bottom <= innerHeight, dessus: ['tl', 'tp', 'tr', 'objc', 'tbar', 'dban'].filter(i => vu($(i)) && hit(R($(i)))) }; });
+      return { fini: document.getElementById('beat').classList.contains('hide'), ecart: Math.min(...N.slice(1).map((n, i) => n.left - N[i].right)), note: N[0].height, dedans: B.left >= 0 && B.right <= innerWidth && B.bottom <= innerHeight, dessus: ['tl', 'tp', 'tr', 'tbar', 'dban'].filter(i => vu($(i)) && hit(R($(i)))) }; });
     assert(!r.fini, 'départ déjà fini, mesure impossible en ' + w + 'x' + h); assert(r.ecart >= 0 && r.note >= 18 && r.dedans && !r.dessus.length, w + 'x' + h + ' : ' + JSON.stringify(r)); }
   await done(ctx, page);
 });
 test('ordinateur, fenêtres moyennes : message du garage lisible sous le bandeau, barre d\'énergie jamais sous le bouton son, croix du panneau multijoueur dans le coin', async () => {
-  const ctx = await newCtx('fenetres', { width: 900, height: 560 }), page = await ctx.newPage(); await dejaVu(ctx); await relais(ctx); await open(page, { lang: 'fr', ...DUO_Q });
+  const ctx = await newCtx('fenetres', { width: 900, height: 560 }), page = await ctx.newPage(); await relais(ctx); await open(page, { lang: 'fr', ...DUO_Q });
   for (const [w, h] of [[1280, 800], [900, 560], [700, 600]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(300);
     const r = await page.evaluate(() => { const t = document.querySelector('.toast'); t.textContent = 'Un message du garage assez long pour prendre deux lignes dans une petite fenêtre.'; t.classList.add('on'); t.style.opacity = 1; const R = e => e.getBoundingClientRect(), a = R(t), b = R(document.querySelector('.banner')); return { sous: a.top - b.bottom, gauche: a.left, droite: innerWidth - a.right }; });
     assert(r.sous >= 0 && r.gauche >= 0 && r.droite >= 0, 'message du garage caché ou coupé en ' + w + 'x' + h + ' : ' + JSON.stringify(r)); }
@@ -1075,7 +1118,7 @@ const jourDeCarnon = async ctx => { await ctx.addInitScript(() => { window.__LIE
 const finLibre = async (page, score) => { await page.waitForFunction(() => { const t = window.__dockTest(); return t && !t.done && t.lb && t.lb.libre; }, null, { timeout: 20000 }); await page.evaluate(s => { const t = window.__dockTest(); t.swim = t.crashA = null; window.__dockFly(0, -140, 0.4); const now = t.fN !== undefined ? t.fN : performance.now(); Object.assign(t, { manual: true, mt0: now - 121000, score: s }); }, score); await page.waitForSelector('#endc:not(.hide) #elb .estk', { timeout: 60000 }); await page.waitForTimeout(600); };
 const choisirCarnon = async page => { await page.locator('#spotb').click(); await page.locator('#spcar').click(); await auCarnon(page); };
 test('Carnon : « Changer de spot » est aussi sur la carte de fin d\'une partie multijoueur, et ramène au choix du spot', async () => {
-  for (const [w, h] of [[900, 600], [390, 780]]) { const ctx = await newCtx('carnon-multi-' + w, { width: w, height: h }), page = await ctx.newPage(); await ctx.addInitScript(() => localStorage.setItem('dock-duo-vu', '1'));
+  for (const [w, h] of [[900, 600], [390, 780]]) { const ctx = await newCtx('carnon-multi-' + w, { width: w, height: h }), page = await ctx.newPage();
     await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { const say = o => ws.send(JSON.stringify(o)); say({ k: 'room', room: 'testeau2', me: 'moimoi22', slot: 0, cc: 'FR', now: Date.now(), rd: null, ps: [] });
       ws.onMessage(msg => { const m = JSON.parse(msg); if (m.k === 'ping') say({ k: 'pong', t: m.t, r: Date.now() }); else if (m.k === 'play') say({ k: 'go', rd: { at: Date.now() + 200, seed: 7, H: 1 } }); }); });
     await open(page, { lang: 'fr', mode: 'carve', duosrv: 'ws://localhost:9' }); await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.duo && t.fN !== undefined && t.lb && t.lb.tk; }, null, { timeout: 20000 });
@@ -1211,9 +1254,9 @@ test('jour de Carnon : le garage s\'ouvre tout seul à Carnon, même pour un nou
   } finally { mock.opt.lieu = ''; } await done(ctx, page);
 });
 test('jour de Carnon à plusieurs : la partie part dans la salle de Carnon, une invitation à Maguelone reste à Maguelone', async () => {
-  const ctx = await newCtx('jour-carnon-duo', { width: 900, height: 600 }), page = await ctx.newPage(); await jourDeCarnon(ctx); await dejaVu(ctx); const R = await relais(ctx);
+  const ctx = await newCtx('jour-carnon-duo', { width: 900, height: 600 }), page = await ctx.newPage(); await jourDeCarnon(ctx); const R = await relais(ctx);
   try { await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); assert(R.urls.join() === '/c' && await page.evaluate(() => !!window.__spot()), 'salle demandée : ' + R.urls);
-    const c2 = await newCtx('jour-carnon-invite', { width: 900, height: 600 }), ami = await c2.newPage(); await jourDeCarnon(c2); await dejaVu(c2); const R2 = await relais(c2); await open(ami, { lang: 'fr', ...DUO_Q, duo: 'testeau2' }); await ami.waitForTimeout(1500); await ami.locator('.duop .m').click(); await enVol(ami, true);
+    const c2 = await newCtx('jour-carnon-invite', { width: 900, height: 600 }), ami = await c2.newPage(); await jourDeCarnon(c2); const R2 = await relais(c2); await open(ami, { lang: 'fr', ...DUO_Q, duo: 'testeau2' }); await ami.waitForTimeout(1500); await ami.locator('.duop .m').click(); await enVol(ami, true);
     assert(R2.urls.every(u => u === '/d/testeau2') && !await ami.evaluate(() => window.__spot()), 'invité envoyé ailleurs : ' + R2.urls); await done(c2, ami);
   } finally { mock.opt.lieu = ''; } await done(ctx, page);
 });
@@ -1232,13 +1275,13 @@ test('ticket refusé (limite du jour sur ce réseau) : le joueur le sait dès le
   finally { mock.limits.startsPerDay = L; } await done(ctx, page);
 });
 test('à plusieurs : pseudo changé puis oublié, les autres le savent tout de suite', async () => {
-  const ctx = await newCtx('pseudo-change', { width: 1200, height: 800 }), page = await ctx.newPage(); await dejaVu(ctx); await ctx.addInitScript(() => { try { if (!sessionStorage.vu) { sessionStorage.vu = 1; localStorage.setItem('dock-lb-pseudo', 'avant.x'); localStorage.setItem('dock-lb-tok', 'e2etoken0123456789ab'); } } catch (e) {} }); const R = await relais(ctx), dits = () => R.corps.filter(m => m.k === 'me').map(m => m.p).join();
+  const ctx = await newCtx('pseudo-change', { width: 1200, height: 800 }), page = await ctx.newPage(); await ctx.addInitScript(() => { try { if (!sessionStorage.vu) { sessionStorage.vu = 1; localStorage.setItem('dock-lb-pseudo', 'avant.x'); localStorage.setItem('dock-lb-tok', 'e2etoken0123456789ab'); } } catch (e) {} }); const R = await relais(ctx), dits = () => R.corps.filter(m => m.k === 'me').map(m => m.p).join();
   await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); assert(dits() === 'avant.x', 'nom donné à la connexion : ' + dits()); await page.locator('#tback').click(); await page.waitForFunction(() => !window.__dockTest());
   await page.evaluate(() => document.getElementById('lbb').click()); await page.locator('#lbr .lbwho .lk').first().click(); await page.locator('#lbr .lbwho input').fill('@apres.x'); await page.locator('#lbr .lbwho button').click(); await page.waitForTimeout(200); assert(/avant\.x,apres\.x$/.test(dits()), 'changement pas annoncé : ' + dits());
   await page.locator('#lbr .lbwho .lk').nth(1).click(); await page.waitForTimeout(200); assert(/apres\.x,$/.test(dits()), 'oubli pas annoncé : ' + dits()); await done(ctx, page);
 });
 test('Carnon au garage : la digue est derrière le foil, chaque chose reprend sa place au départ puis au retour, dessin léger', async () => {
-  const ctx = await newCtx('carnon-garage', { width: 900, height: 600 }), page = await ctx.newPage(); await ctx.addInitScript(() => { try { localStorage.setItem('dock-carnon', '1'); localStorage.setItem('dock-duo-vu', '1'); } catch (e) {} });
+  const ctx = await newCtx('carnon-garage', { width: 900, height: 600 }), page = await ctx.newPage(); await ctx.addInitScript(() => { try { localStorage.setItem('dock-carnon', '1'); } catch (e) {} });
   await open(page, { lang: 'fr', mode: 'carve' }); await choisirCarnon(page); const ou = () => page.evaluate(() => { const s = window.__spot(); return s && { x: s.root.position.x, digue: s.rock(0, -45) }; });
   await page.waitForFunction(() => window.__spot().root.position.x === -88, null, { timeout: 10000 }); const g = await ou(); assert(g.digue < 0, 'au garage, la digue doit être devant la caméra : ' + JSON.stringify(g));
   await page.evaluate(() => window.__dockDefiStart()); await page.waitForFunction(() => window.__spot().root.position.x === 0 && window.__dockTest(), null, { timeout: 10000 }); const d = await ou(); assert(d.digue > 40, 'au départ, l\'ouverture (x = 0) doit être libre : ' + JSON.stringify(d));
@@ -1252,7 +1295,7 @@ test('Carnon au garage : la digue est derrière le foil, chaque chose reprend sa
   await page.evaluate(() => window.__spotSet('')); await page.waitForFunction(() => !window.__spot(), null, { timeout: 15000 }); await done(ctx, page);
 });
 test('à plusieurs : 3 messages de position par seconde au plus, 4 relevés chacun (quota gratuit du serveur)', async () => {
-  const ctx = await newCtx('debit', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx); await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true);
+  const ctx = await newCtx('debit', { width: 900, height: 600 }), page = await ctx.newPage(); const R = await relais(ctx); await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true);
   await page.waitForTimeout(600); const n0 = R.corps.length, t0 = Date.now(); await page.waitForTimeout(4000); const L = R.corps.slice(n0).filter(m => m.k === 's'), s = (Date.now() - t0) / 1000; console.log('      ' + (L.length / s).toFixed(2) + ' messages par seconde');
   assert(L.length > 0 && L.length / s < 3.6, L.length + ' messages en ' + s + ' s'); assert(L.every(m => m.a.length === 4 || m.a.length === 1), 'relevés par message (4 au plus, limite du serveur et des anciennes versions) : ' + L.map(m => m.a.length)); await done(ctx, page);
 });
@@ -1264,7 +1307,7 @@ const fauxRider = (page, R, o) => { let fin = false, x0 = null, t0 = 0, pk = [],
 /* personne ne pilote : on garde notre rider en vol au même endroit */
 const surPlace = page => page.evaluate(() => { const f = () => { const t = window.__dockTest(); if (!t || t.done) return; t.swim = t.crashA = null; Object.assign(t, { x: 0, z: -90, h: 0, v: t.vl * 1.5, sta: 100 }); requestAnimationFrame(f); }; window.__dockFly(0, -90, 0); f(); });
 test('à plusieurs : plus les autres sont loin, moins on envoie (3 messages par seconde de près, 1 au loin), et on ré-accélère tout de suite', async () => {
-  const ctx = await newCtx('debit-loin', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx); await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); await surPlace(page);
+  const ctx = await newCtx('debit-loin', { width: 900, height: 600 }), page = await ctx.newPage(); const R = await relais(ctx); await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); await surPlace(page);
   R.dis({ k: 'play', f: 'fauxfaux', d: { b: 'Alpine Foil', w: 'DW 1180' } }); const o = { ecart: 8, pas: 83 }, F = fauxRider(page, R, o);
   const debit = async ms => { const n0 = R.corps.length, t0 = Date.now(); await page.waitForTimeout(ms); return R.corps.slice(n0).filter(m => m.k === 's').length / ((Date.now() - t0) / 1000); };
   try { await page.waitForFunction(() => [...window.__DUO.ps.values()].some(p => p.opp && p.dist < 14), null, { timeout: 20000 }); await page.waitForTimeout(500); const pres = await debit(3000); o.ecart = 80;
@@ -1277,7 +1320,7 @@ test('à plusieurs : plus les autres sont loin, moins on envoie (3 messages par 
   } finally { await F.fin(); } await done(ctx, page);
 });
 test('à plusieurs : un rider lointain (1 message par seconde) avance sans à-coup, ni quand il ralentit ses envois ni après', async () => {
-  const ctx = await newCtx('loin-lisse', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); const R = await relais(ctx); await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); await surPlace(page);
+  const ctx = await newCtx('loin-lisse', { width: 900, height: 600 }), page = await ctx.newPage(); const R = await relais(ctx); await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); await surPlace(page);
   R.dis({ k: 'play', f: 'fauxfaux', d: { b: 'Alpine Foil', w: 'DW 1180' } }); const o = { ecart: 40, v: 6, pas: 83 }, F = fauxRider(page, R, o);
   try { await page.waitForFunction(() => [...window.__DUO.ps.values()].some(p => p.opp && p.dist > 30), null, { timeout: 20000 }); await page.waitForTimeout(1500);
     /* l'envoi s'espace comme dans le vrai jeu : 20 ms de plus par relevé et par seconde */
@@ -1307,7 +1350,7 @@ test('fluidité : en vol stable « PUMP ! » ne clignote pas, les chiffres chang
 test('fluidité : la carte de fin et le nom du jour sont préparés au garage, et plusieurs objectifs d\'un coup ne refont pas la mise en page', async () => {
   const ctx = await newCtx('fluide-fin', { width: 844, height: 390 }, false, true), page = await ctx.newPage();
   await ctx.addInitScript(() => { window.__N = { jour: 0, mesure: 0, carte: 0 }; new MutationObserver(L => L.forEach(m => m.addedNodes.forEach(e => { if (e.classList && e.classList.contains('endc') && !e.id) window.__N.carte++; }))).observe(document, { childList: true, subtree: true }); const f = Date.prototype.toLocaleDateString; Date.prototype.toLocaleDateString = function (l, o) { if (o && o.weekday) window.__N.jour++; return f.apply(this, arguments); };
-    for (const k of ['offsetWidth', 'offsetHeight']) { const d = Object.getOwnPropertyDescriptor(HTMLElement.prototype, k); Object.defineProperty(HTMLElement.prototype, k, { ...d, get() { if (this.id === 'objc') window.__N.mesure++; return d.get.call(this); } }); } });
+    for (const k of ['offsetWidth', 'offsetHeight']) { const d = Object.getOwnPropertyDescriptor(HTMLElement.prototype, k); Object.defineProperty(HTMLElement.prototype, k, { ...d, get() { if (this.closest && this.closest('.ofeed, .objg, .objp')) window.__N.mesure++; return d.get.call(this); } }); } });
   await open(page, { lang: 'fr', mode: 'carve' }); await page.waitForFunction(() => window.__N.jour > 0 && window.__N.carte > 0 && window.__PERSO && window.__PERSO.fini, null, { timeout: 30000 }); await page.waitForTimeout(800);
   /* la copie qui sert à préparer la carte ne laisse rien derrière elle */
   const g = await page.evaluate(() => ({ jour: window.__N.jour, cartes: document.querySelectorAll('.endc').length, doubles: [...document.querySelectorAll('[id]')].map(e => e.id).filter((x, i, l) => l.indexOf(x) !== i), titre: document.getElementById('etitle').textContent, preparee: window.__N.carte, cachee: document.getElementById('endc').classList.contains('hide') }));
@@ -1315,8 +1358,8 @@ test('fluidité : la carte de fin et le nom du jour sont préparés au garage, e
   await page.evaluate(() => window.__dockDefiStart()); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.fN !== undefined && t.objList && t.objList.includes('s3'); }, null, { timeout: 30000 });
   const jour = await page.evaluate(() => window.__N.jour); assert(jour === g.jour, 'le départ recalcule le nom du jour (' + (jour - g.jour) + ' fois)');
   await page.evaluate(() => { const t = window.__dockTest(); t.swim = t.crashA = null; window.__dockFly(0, -140, 0.4); window.__N.mesure = 0; t.score = 200000; });
-  await page.waitForFunction(() => /[3-9]\//.test(document.getElementById('objc').textContent) && document.getElementById('objc').classList.contains('opop'), null, { timeout: 30000 }).catch(() => { throw new Error('la pastille des objectifs ne s\'anime plus'); });
-  const m = await page.evaluate(() => window.__N.mesure); assert(m === 0, 'objectifs : ' + m + ' mise(s) en page forcée(s)'); await done(ctx, page);
+  await page.waitForFunction(() => document.querySelectorAll('#ofeed div').length >= 3, null, { timeout: 30000 }).catch(() => { throw new Error('les objectifs réussis ne s\'affichent plus'); });
+  const m = await page.evaluate(() => [window.__N.mesure, document.querySelectorAll('#ofeed div').length]); assert(m[0] <= 2 * m[1], 'objectifs : ' + m[0] + ' mise(s) en page forcée(s) pour ' + m[1] + ' messages');   /* largeur et hauteur du message, une fois quand une ligne arrive, jamais à chaque image */ await done(ctx, page);
 });
 test('fluidité : le premier départ ne fabrique aucun programme graphique (tout est prêt derrière l\'écran de chargement)', async () => {
   const ctx = await newCtx('fluide-depart', { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' }); await page.waitForFunction(() => window.__PERSO && window.__PERSO.fini, null, { timeout: 30000 });   /* les autres personnages se préparent au garage, avec un programme jetable : on compte une fois que c'est fini */ await page.waitForTimeout(800);
@@ -1326,7 +1369,7 @@ test('fluidité : le premier départ ne fabrique aucun programme graphique (tout
 });
 test('Carnon avec un serveur multijoueur qui ne le connaît pas : solo', async () => {
   const ctx = await newCtx('carnon-vieux', { width: 900, height: 600 }), page = await ctx.newPage(), moi = 'vieux.serveur'; ctx.panneVoulue = /WebSocket|establish a connection to the server at ws:/;   /* le site local répond 404 à /c, comme l'ancien serveur (Firefox le dit avec sa propre phrase) */
-  await ctx.addInitScript(p => { try { localStorage.setItem('dock-lb-pseudo', p); localStorage.setItem('dock-duo-vu', '1'); } catch (e) {} }, moi);
+  await ctx.addInitScript(p => { try { localStorage.setItem('dock-lb-pseudo', p); } catch (e) {} }, moi);
   { await open(page, { lang: 'fr', mode: 'carve', duosrv: SITE.replace('http', 'ws') }); await choisirCarnon(page);
     mock.vus.length = 0; const t0 = Date.now(); await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && !t.duo && window.__dockDEFI().lieu === 'carnon'; }, null, { timeout: 20000 }); console.log('      repli en solo en ' + (Date.now() - t0) + ' ms');
     await finLibre(page, 39000); assert(!mock.vus.some(x => /^POST/.test(x)), 'une partie libre a été envoyée : ' + mock.vus);
@@ -1334,7 +1377,7 @@ test('Carnon avec un serveur multijoueur qui ne le connaît pas : solo', async (
   } await done(ctx, page);
 });
 test('Carnon à plusieurs : salle à part, échelles sûres, invitation qui ouvre le bon spot, jamais une salle de Maguelone', async () => {
-  const ctx = await newCtx('carnon-duo', { width: 900, height: 600 }), page = await ctx.newPage(); await dejaVu(ctx); await ctx.addInitScript(() => { try { localStorage.setItem('dock-carnon', '1'); } catch (e) {} }); const R = await relais(ctx);
+  const ctx = await newCtx('carnon-duo', { width: 900, height: 600 }), page = await ctx.newPage(); await ctx.addInitScript(() => { try { localStorage.setItem('dock-carnon', '1'); } catch (e) {} }); const R = await relais(ctx);
   await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, true); assert(R.urls.join() === '/q', 'Maguelone : ' + R.urls); await page.locator('#tback').click(); await page.waitForFunction(() => !window.__dockTest());
   await page.locator('.duop button').last().click(); await choisirCarnon(page); assert(await page.evaluate(() => !window.__DUO.on), 'on reste dans la salle de Maguelone en changeant de spot'); await page.locator('#duob').click(); await enVol(page, true);
   assert(R.urls.join() === '/q,/c', 'chemins demandés : ' + R.urls); const s = await page.evaluate(() => ({ spot: window.__dockDEFI().lieu, duo: window.__dockDEFI().duo, la: !!window.__spot() })); assert(s.spot === 'carnon' && s.duo && s.la, 'partie à plusieurs hors de Carnon : ' + JSON.stringify(s));
@@ -1431,8 +1474,8 @@ test('garage, téléphone couché : libellés entiers après un changement d\'ai
     for (let i = 0; i < 4; i++) { await page.evaluate(() => document.getElementById('next').click()); await page.waitForTimeout(120);
       const r = await page.evaluate(() => { const q = e => e.getBoundingClientRect(), bar = q(document.querySelector('.statsbar')); return { coupes: [...document.querySelectorAll('#stats .lab b')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent), sort: [...document.querySelectorAll('#stats .st')].filter(e => q(e).right > bar.right + 1 || q(e.querySelector('.lab span')).right > bar.right + 1).length, touche: Math.min(...[...document.querySelectorAll('.go > *')].map(q).filter(b => b.height).map(b => b.top)) - bar.bottom }; });
       assert(!r.coupes.length && !r.sort, lang + ' : libellé coupé ' + JSON.stringify(r)); assert(r.touche >= 0, lang + ' : les boutons du bas touchent les chiffres ' + r.touche); }
-    const r = await page.evaluate(() => { const q = e => e.getBoundingClientRect(), pris = (id, dy) => { const b = q(document.getElementById(id)), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2 + dy); return !!t && t.id === id; }; const go = [...document.querySelectorAll('.go .main, #duob')].map(q).filter(b => b.height), T = [...document.querySelectorAll('#tabs button')];
-      return { go: Math.min(...go.map(b => b.height)), mots: T.map(b => b.querySelector('small')).map(e => [e.textContent, parseFloat(getComputedStyle(e).fontSize), q(e).width > 5 && e.scrollWidth <= e.parentElement.clientWidth]), noms: T.map(b => b.getAttribute('aria-label')), bas: q(T[3]).bottom, fleches: ['prev', 'next'].map(i => pris(i, 20) && pris(i, -20)) }; });
+    const r = await page.evaluate(() => { const q = e => e.getBoundingClientRect(), pris = (id, dy) => { const b = q(document.getElementById(id)), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2 + dy); return !!t && t.id === id; }; const go = [...document.querySelectorAll('.go .main, #duob')].map(q).filter(b => b.height), T = [...document.querySelectorAll('#tabs button')], fleches = ['prev', 'next'].map(i => pris(i, 20) && pris(i, -20)); document.getElementById('gmenu').classList.remove('hide');
+      return { go: Math.min(...go.map(b => b.height)), mots: T.map(e => [e.lastChild.textContent, parseFloat(getComputedStyle(e).fontSize), q(e).width > 40 && q(e).height >= 44 && e.scrollWidth <= e.clientWidth]), noms: T.map(b => b.getAttribute('aria-label')), bas: q(T[3]).bottom, fleches }; });
     assert(r.go >= 44, lang + ' : bouton de départ trop petit ' + r.go); assert(r.mots.every(m => m[0] && m[1] >= 11 && m[2]) && r.noms.every(Boolean) && r.bas <= h, lang + ' : onglets ' + JSON.stringify(r)); assert(r.fleches.every(Boolean), lang + ' : flèches difficiles à toucher ' + r.fleches); await done(ctx, page); }
 });
 test('garage : « l\'Atlas » et non « la Atlas » en français et en italien', async () => {
