@@ -224,10 +224,10 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   /* 🦶 gros foils : zone rouge en haut du mât = le foil sort de l'eau (ventilation) */
   .m-top{display:none; position:absolute; left:0; right:0; top:0; height:18%; background:repeating-linear-gradient(135deg, rgba(239,68,68,.85) 0 4px, rgba(239,68,68,.35) 4px 8px); border-radius:6px 6px 0 0;} .mast.ff .m-top{display:block;}
   .m-board.hot::before{background:#fff; height:8px; box-shadow:0 0 0 2px #ef4444, 0 0 12px 3px #ef4444;}
-  .objp{position:fixed; z-index:7; left:16px; bottom:92px; max-width:min(92vw, 600px); background:rgba(11,18,34,.9); border:2px solid #ff7a45; border-radius:14px; padding:10px 14px 12px; color:#cbd5e1; font-weight:700; font-size:.8rem; line-height:1.5; column-count:2; column-gap:22px; transition:opacity .3s, transform .3s; pointer-events:none;}
-  .objp.off{opacity:0; transform:translateX(-14px);} .objp h4{margin:0 0 4px; color:#ffd3bf; font-size:.9rem; letter-spacing:.08em; column-span:all;} .objp div{break-inside:avoid; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} .objp .ok{color:#86efac;} .objp .new{color:#ffd3bf;}
-  .objc{position:fixed; z-index:6; left:16px; bottom:24px; top:auto; transform:none; border:2px solid #ff7a45; border-radius:999px; padding:7px 16px; background:rgba(11,18,34,.9); box-shadow:0 0 16px rgba(255,122,69,.45); color:#ffd3bf; font:900 1.15rem/1.2 inherit; font-family:inherit; cursor:pointer; transition:opacity .3s;} .objc.off{opacity:0; pointer-events:none;} .objc small{font-size:.7rem; letter-spacing:.12em; margin:0 4px; color:#fff;} .objc b{font-style:italic;} .objc:hover{background:#1e293b;}   /* plus visible (retour Paul : « on le voit pas assez ») */ .objc{transform-origin:left center;} .objc.opop{animation:objpop .5s ease-out;} @keyframes objpop{30%{transform:scale(1.35); background:#ff7a45; color:#0b1222;}}
-  body.touch .objp{left:50%; top:auto; bottom:6px; transform:translateX(-50%); font-size:.56rem; line-height:1.3; column-count:3; column-gap:10px; padding:5px 9px; max-width:52vw;} body.touch .objp.off{transform:translateX(-50%) translateY(10px);} body.touch .objp h4{font-size:.7rem;} body.touch .objc{left:calc(8px + var(--enc-l, env(safe-area-inset-left))); top:44%; bottom:auto; font-size:.85rem; padding:5px 11px;}   /* bottom:auto : sinon il s'étire en grand ovale (retour Paul) */
+  /* liste des objectifs : au garage, en touchant « 🎯 4/36 objectifs ». Plus rien pendant le vol (retour Paul) */
+  .objp{position:fixed; z-index:31; left:50%; top:50%; transform:translate(-50%,-50%); box-sizing:border-box; width:min(680px, calc(100% - 24px - var(--enc-l, 0px) - var(--enc-r, 0px))); max-height:calc(100% - 20px - var(--enc-t, 0px) - var(--enc-b, 0px)); overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; padding:14px 18px 16px; border-radius:16px; background:rgba(7,20,48,.95); border:1px solid var(--fil); color:#d5dded; font-weight:700; font-size:.86rem; line-height:1.35; transition:opacity .2s;}
+  .objp.off{opacity:0; pointer-events:none; visibility:hidden;} .objp h4{display:flex; justify-content:space-between; align-items:center; position:sticky; top:-14px; margin:-14px -18px 6px; padding:8px 12px 6px 18px; font-size:1rem; color:#ffc3a6; background:#0a1638;} .objp h4 .circ{width:40px; height:40px; border-color:rgba(255,255,255,.4);} .objp .ol{column-count:2; column-gap:24px;} .objp .ol div{break-inside:avoid; padding:3px 0;} .objp .ok{color:#86efac;}
+  .objg{position:relative; cursor:pointer; border:0; font-family:inherit;} .objg::after{content:''; position:absolute; inset:-9px -4px;}
   body.touch > .ntime{position:fixed; z-index:8; left:50%; top:calc(4px + var(--enc-t, env(safe-area-inset-top))); transform:translateX(-50%); font-size:1.7rem; pointer-events:none; transition:opacity .3s;}   /* ⏱ chrono au centre en haut sur mobile (retour Paul) */
   body.touch .tbar{max-width:calc(50vw - 64px);}
   .eread{flex-basis:100%; text-align:center; font-size:.95rem; font-weight:800; color:#7dd3fc; margin-top:4px; max-width:min(86vw, 520px);} .eread em{font-style:normal; font-weight:700; color:#cbd5e1;}
@@ -500,7 +500,6 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
     body.touch .ofeed{top:calc(38px + var(--enc-t, env(safe-area-inset-top))); left:calc(8px + var(--enc-l, env(safe-area-inset-left))); max-width:30vw; gap:3px;}
     body.touch .ofeed div{font-size:.6rem; padding:2px 7px; border-width:1.5px; border-radius:8px; box-shadow:none; animation:ofin .4s ease-out, ofdim .6s ease-out 3s forwards;}
     body.touch .ofeed div:nth-child(n+2){display:none;}
-    body.touch .objc{top:auto; bottom:calc(84px + var(--enc-b, env(safe-area-inset-bottom))); font-size:.66rem; padding:3px 9px; box-shadow:none; opacity:.8;} body.touch .objc small{font-size:.5rem;}
     body.touch .pad button{opacity:.55; box-shadow:none;} body.touch .pad .on{opacity:.85;}
     body.touch #tl, body.touch #tr{bottom:calc(8px + var(--enc-b, env(safe-area-inset-bottom))); width:64px; height:64px; font-size:1.3rem;}
     body.touch #tl{left:calc(8px + var(--enc-l, env(safe-area-inset-left)));} body.touch #tr{left:calc(80px + var(--enc-l, env(safe-area-inset-left)));}
@@ -537,8 +536,6 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
     .rface{width:54px; height:54px; border-width:3px;} .ptrack{height:44px;} .pk{width:36px; height:36px; font-size:1.2rem; border-width:3px;} .pcur{top:-18px; font-size:1.4rem;} .plg{display:none;} .prate{font-size:1.1rem;} .pheart{font-size:.95rem;}
     .plane{top:calc(48px + var(--enc-t, env(safe-area-inset-top))); width:min(460px, 56vw); padding:5px 10px 6px;}
     /* liste des objectifs du début : en petit, 3 colonnes en bas au centre (comme sur téléphone) */
-    .objp{left:50%; top:auto; bottom:6px; transform:translateX(-50%); font-size:.56rem; line-height:1.3; column-count:3; column-gap:10px; padding:5px 9px; max-width:min(560px, 70vw);} .objp.off{transform:translateX(-50%) translateY(10px);} .objp h4{font-size:.7rem;}
-    .objc{bottom:calc(10px + var(--enc-b, env(safe-area-inset-bottom))); font-size:.85rem; padding:5px 11px;}
     /* la Prof qui gronde : plus petite */
     .scold{gap:8px;} .scold .sc-face{width:min(30vh, 220px); height:min(30vh, 220px); border-width:4px;} .scold .sc-bub{font-size:.95rem; padding:8px 14px; max-width:min(460px, 80vw);}
   }
@@ -556,18 +553,16 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   }
   @keyframes ofout{to{opacity:0; transform:translateX(-20px);}}
   /* 📱 corrections mobiles du 22/12 (vérifiées par _tests/e2e.mjs, scénarios « tactile ») */
-  body.touch .objc.off{opacity:0;}   /* pastille d'objectifs vide qui restait visible à l'accueil et au garage */
   /* pendant le jeu le doigt ne défile rien (body.playing *), sauf la carte de fin et le classement, plus hauts que l'écran */
   body.playing .endc, body.playing .endc *, body.playing .lbm, body.playing .lbm *{touch-action:pan-y;} .endc{overscroll-behavior:contain;}
   html.couche body *{touch-action:pan-x pan-y !important;} html.couche body.playing :not(.endc, .endc *, .lbm, .lbm *){touch-action:none !important;}   /* jeu couché : glisser « vers le bas » dans le jeu est horizontal pour l'écran */
-  body.touch:has(#endc:not(.hide)) .objc{display:none;}
   @media (max-height: 500px){
     /* message en vol : en bas entre les deux pouces, il ne cache plus le rider */
     body.touch.playing:not(:has(#endc:not(.hide))) .toast{bottom:calc(8px + var(--enc-b, env(safe-area-inset-bottom))); width:max-content; max-width:calc(100vw - 2*(160px + max(var(--enc-l, env(safe-area-inset-left)), var(--enc-r, env(safe-area-inset-right))))); padding:6px 12px; border-radius:14px; font-size:.75rem; line-height:1.25; text-align:center;}
     /* compteurs réduits à 45 % : textes agrandis pour rester au-dessus de 10 px à l'écran */
     body.touch .nfs-wave{width:320px;} body.touch .nfs .wlab{font-size:1.45rem !important; line-height:1.15; min-height:2.3em;}
     body.touch .nfs-score small{font-size:1.5rem; letter-spacing:.08em;} body.touch .nfs-gauge small{font-size:1.45rem; bottom:4px;} body.touch .nfs-gauge b{bottom:34px;}
-    body.touch .objc small{font-size:.64rem; letter-spacing:.06em;} body.touch .ofeed div{font-size:.66rem;}
+    body.touch .ofeed div{font-size:.66rem;}
     body.touch .ofeed{bottom:auto;}
   }
   @media (max-height: 500px) and (max-width: 640px){ body.touch .nfs-wave{width:250px;} }   /* très petit écran : le profil de houle ne touche pas la consigne au centre */
@@ -585,7 +580,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
     body:not(.touch) #tback{font-size:0; padding:7px 12px;} body:not(.touch) #tback::before{content:'↩'; font-size:1rem;}
     body:not(.touch) .slow.shore{top:17%; font-size:1.25rem; width:92vw; text-align:center;}
     body.playing:not(.touch) .toast{bottom:162px; width:max-content; max-width:92vw; padding:8px 14px; border-radius:14px; font-size:.82rem; line-height:1.3; text-align:center;}
-    body:not(.touch) .objc{bottom:118px;}
+    
   }
   /* vue ordinateur allégée (23/12) : une seule paire de flèches au garage (les marques se cliquent), objectifs faits qui s'effacent */
   body:not(.touch) #bprev, body:not(.touch) #bnext{display:none;}
@@ -596,8 +591,8 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   body.touch #tl, body.touch #tr{width:100px; height:100px; font-size:2.1rem;} body.touch #tr{left:calc(130px + var(--enc-l, env(safe-area-inset-left)));}
   @media (max-height:500px){
     body.touch #tl, body.touch #tr{width:96px; height:96px; font-size:2rem;} body.touch #tr{left:calc(120px + var(--enc-l, env(safe-area-inset-left)));}
-    body.touch .objc{bottom:calc(116px + var(--enc-b, env(safe-area-inset-bottom)));}
-    body.touch .objp{left:calc(226px + var(--enc-l, env(safe-area-inset-left))); right:calc(100px + var(--enc-r, env(safe-area-inset-right))); max-width:none; transform:none;} body.touch .objp.off{transform:translateY(10px);} body.touch .pad{z-index:8;}
+    
+    body.touch .pad{z-index:8;}
     body.touch.playing:not(:has(#endc:not(.hide))) .toast{max-width:calc(100vw - 2*(226px + max(var(--enc-l, env(safe-area-inset-left)), var(--enc-r, env(safe-area-inset-right)))));}
   }
   @media (max-width:760px) and (orientation:portrait){   /* ↓ ↑ côte à côte au-dessus du gros bouton : ils mordaient sur ➡️ */
@@ -606,17 +601,16 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   }
   /* même manette quand le téléphone ne se déclare pas tactile (stylet, souris, version ordinateur du site) : rangée « ⬅️ ␣ TAPE ➡️ » en bas */
   @media (max-height:520px), (max-width:760px), (any-pointer:coarse){
-    body:not(.touch):has(#beat:not(.hide)) .objp{opacity:0;}   /* la liste des objectifs ne cache plus les boutons ni le départ */
     body:not(.touch) .pad{z-index:8; bottom:calc(14px + var(--enc-b, env(safe-area-inset-bottom))); gap:18px; align-items:center;}
     body:not(.touch) .pad button{position:relative; white-space:nowrap; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
     body:not(.touch) #tl, body:not(.touch) #tr{flex:none; width:96px; height:88px; padding:0; font-size:2rem;} body:not(.touch) #tl::after, body:not(.touch) #tr::after{content:''; position:absolute; inset:-8px;}
     body:not(.touch) #tp{height:72px; padding:0 24px;} body:not(.touch) #td, body:not(.touch) #tu{height:64px; padding:0 18px;}
   }
-  @media (max-height:520px){ body:not(.touch) .objp{bottom:calc(112px + var(--enc-b, env(safe-area-inset-bottom)));} body:not(.touch) .objc{bottom:calc(124px + var(--enc-b, env(safe-area-inset-bottom)));} body:not(.touch) .ofeed{bottom:calc(164px + var(--enc-b, env(safe-area-inset-bottom)));} }
+  @media (max-height:520px){ body:not(.touch) .ofeed{bottom:calc(164px + var(--enc-b, env(safe-area-inset-bottom)));} }
   @media (max-width:760px) and (orientation:portrait){   /* écran étroit : ↓ ↑ passent au-dessus de TAPE, rien ne sort de l'écran */
     body:not(.touch) .pad{display:grid; grid-template-columns:96px auto auto 96px; gap:10px 14px; justify-items:center;} body:not(.touch) .pad.hide{display:none;}
     body:not(.touch) #tl{grid-area:2/1;} body:not(.touch) #tp{grid-area:2/2/3/4; padding:0 14px;} body:not(.touch) #tr{grid-area:2/4;} body:not(.touch) #td{grid-area:1/2;} body:not(.touch) #tu{grid-area:1/3;} body:not(.touch) .pad[data-k="wave"] #td{grid-area:1/2/2/4;}
-    body:not(.touch) .objc, body:not(.touch) .objp{bottom:calc(176px + var(--enc-b, env(safe-area-inset-bottom)));} body.playing:not(.touch) .toast{bottom:calc(218px + var(--enc-b, env(safe-area-inset-bottom)));} body:not(.touch) .ofeed{bottom:calc(290px + var(--enc-b, env(safe-area-inset-bottom)));}
+    body.playing:not(.touch) .toast{bottom:calc(218px + var(--enc-b, env(safe-area-inset-bottom)));} body:not(.touch) .ofeed{bottom:calc(290px + var(--enc-b, env(safe-area-inset-bottom)));}
   }
   /* GARAGE-PETIT : barre du bas toujours sur une ligne (icônes seules sous 1440 px, sauf les deux façons de jouer), vignette de l'aile sous le bandeau, rien ne se chevauche */
   body.indock .go button, body.indock .go .cont{white-space:nowrap; flex:none;} body.indock .go i{font-style:normal;}
@@ -669,7 +663,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   @media (max-width:680px) and (min-height:521px){ body:not(.touch) .beat{grid-template-columns:56px 1fr; column-gap:12px;} body:not(.touch) .bface{width:56px; height:56px; border-width:2px; border-radius:10px;} }
   @media (max-width:760px) and (min-height:521px){ body.playing:not(.touch):has(#beat:not(.hide)) .dban{top:calc(206px + var(--enc-t, env(safe-area-inset-top)));} }
   /* panneau en bas : boutons et pastille d'objectifs s'effacent pendant le départ (on tape Espace ou n'importe où) ; écran tactile : le panneau passe au-dessus des boutons */
-  @media (min-width:761px) and (min-height:521px){ body:not(.touch):has(#beat:not(.hide)) .objc{visibility:hidden;} }
+
   @media (min-width:761px) and (min-height:521px) and (not (any-pointer:coarse)){ body:not(.touch):has(#beat:not(.hide)) .pad{visibility:hidden;} }
   @media (min-width:761px) and (min-height:521px) and (any-pointer:coarse){ body:not(.touch) .beat{bottom:calc(124px + var(--enc-b, env(safe-area-inset-bottom)));} }
   @supports (width:1cqw){ #beat .lane{container-type:inline-size;} #beat .note{--n:min(36px, 6.8cqw, 100cqh); width:var(--n); height:var(--n); margin-left:calc(var(--n)/-2); top:calc(50% - var(--n)/2); box-sizing:border-box;}
@@ -698,8 +692,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   /* 🎨 affichage en jeu : mêmes places, mêmes tailles, mais plus de halos ni de liserés jaunes ; verre sombre, blanc, et l'orange du site pour ce qui compte */
   :root{--verre:rgba(7,20,48,.64); --fil:rgba(255,255,255,.16); --orange:#ff7a45;}
   body.playing .tbar, body.playing .nfs-wave{background:var(--verre); border:1px solid var(--fil);}   /* pas de flou d'arrière-plan : sur un téléphone, il serait recalculé à chaque image */
-  body.playing .dban, .objc, .objp{background:var(--verre); border:1px solid var(--fil); box-shadow:none; color:#fff;} .objp h4, .objp .new{color:#ffc3a6;} .objc:hover{background:rgba(7,20,48,.8);}
-  @keyframes objpop{30%{transform:scale(1.25); background:var(--orange); color:#fff;}}
+  body.playing .dban{background:var(--verre); border:1px solid var(--fil); box-shadow:none; color:#fff;}
   body.playing #tback{background:rgba(255,255,255,.14); color:#fff; box-shadow:none;} body.playing #tback:hover{background:rgba(255,255,255,.26);} body.playing .tbar .steer{background:rgba(255,255,255,.12);}
   .pad button{background:var(--verre); border:1px solid var(--fil); box-shadow:none;} .pad .pump{border-color:transparent;} .pad .on{background:#fff; color:#071d5c;} .pad .pump.need{background:#ff4d2e;} .pad .steer.need{background:var(--orange);} .pad .need{box-shadow:0 0 0 5px rgba(255,122,69,.35);}
   .pop, .slow, .slow.good, .slow.foot, .slow.shore, .pcue{font-style:normal; letter-spacing:-.01em; text-shadow:0 1px 2px rgba(3,18,63,.75), 0 0 12px rgba(3,18,63,.5);}
@@ -711,7 +704,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .nfs-gauge{background:radial-gradient(circle at 50% 95%, rgba(7,20,48,.74) 60%, transparent 61%);} .g-arc{stroke:#fff; filter:none;} .g-bg{stroke:rgba(255,255,255,.22);} .g-stall{stroke:#ff6a4d;}
   /* carte de fin, bulles d'objectifs et panneau du départ : droits, sans halo ; l'orange pour l'action principale, les autres boutons discrets */
   .endc{transform:translate(-50%,-50%); background:rgba(7,20,48,.9); border:1px solid var(--fil); border-radius:22px; box-shadow:0 18px 60px rgba(3,18,63,.45);} @keyframes endc{from{transform:translate(-50%,-50%) scale(.92); opacity:0;}}
-  .endc .etitle{background:none; color:#ffc3a6; font-style:normal;} .endc b, .endc .eobj b{font-style:normal; text-shadow:none;} .endc .rec, .objc b{font-style:normal;}
+  .endc .etitle{background:none; color:#ffc3a6; font-style:normal;} .endc b, .endc .eobj b{font-style:normal; text-shadow:none;} .endc .rec{font-style:normal;}
   .ebtn{border:1px solid rgba(255,255,255,.34); color:#fff; background:rgba(255,255,255,.08);} .ebtn:hover{background:rgba(255,255,255,.2); color:#fff;} body:not(.touch) .endc .erow{background:linear-gradient(transparent, rgba(7,20,48,.97) 22%);} .ebtn.main, .elb button, .pad .pump, .nfs-score i{background:var(--orange); color:#0a1638;} .pad .pump.on{background:#fff; color:#071d5c;} .ebtn.main{border-color:transparent;} .ebtn.main:hover{background:#ff9166; color:#0a1638;}
   .eobj .eo-n, .eobj .eo-l{color:#ffc3a6;} .eobj .eo-new{background:#ffc3a6; color:#0a1638;}
   .ofeed div{background:var(--verre); color:#fff; border:1px solid var(--fil); border-left:3px solid var(--orange); box-shadow:none;}
@@ -748,10 +741,10 @@ body.touch .nfs .wlab{font-size:1.6rem !important; line-height:1.15; min-height:
   body.touch .beat .beatlbl{font-size:.92rem; margin-bottom:6px; text-align:left;} body.touch .beat .lane{height:42px;} body.touch .beat .note{top:3px;}
   body.touch #beat .note{--n:min(36px, 7.6cqw, 100cqh);}
   body.touch .beat .brate{position:absolute; top:5px; right:16px; margin:0; font-size:1rem; line-height:1.2;}
-  body.touch:has(#beat:not(.hide)) .duoe, body.touch:has(#beat:not(.hide)) .objc, body.touch:has(#beat:not(.hide)) .objp, body.touch:has(#beat:not(.hide)) #tl, body.touch:has(#beat:not(.hide)) #tr{opacity:0; pointer-events:none;}
+  body.touch:has(#beat:not(.hide)) .duoe, body.touch:has(#beat:not(.hide)) #tl, body.touch:has(#beat:not(.hide)) #tr{opacity:0; pointer-events:none;}
   body.touch.playing:has(#beat:not(.hide)) .toast{bottom:calc(98px + var(--enc-b, env(safe-area-inset-bottom)));}
 }
-  body.sobre .nfs *, body.sobre .slow, body.sobre .tboost, body.sobre .objc{animation:none !important;}   /* mode « très fluide » : rien ne clignote dans l'affichage de vol ; les boutons à presser, si */
+  body.sobre .nfs *, body.sobre .slow, body.sobre .tboost{animation:none !important;}   /* mode « très fluide » : rien ne clignote dans l'affichage de vol ; les boutons à presser, si */
 </style>
 <script>/* ?debug=1 (crochets __dock* des tests et des vidéos) : seulement en local (localhost, 127.0.0.1, [::1], *.localhost, *.test), jamais sur le vrai site */
 var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /\.(localhost|test)$/.test(location.hostname));</script>
@@ -846,7 +839,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <g class="sweat"><path d="M84 52 Q90 62 84 66 Q78 62 84 52Z" fill="#7dd3fc" stroke="#0f172a" stroke-width="2"/><path d="M17 58 Q21 65 17 68 Q13 65 17 58Z" fill="#7dd3fc" stroke="#0f172a" stroke-width="2"/></g>
 </svg></div><div class="pmain"><div class="ptrack" id="ptrack"><b class="pcur" id="pcur">🏄</b></div><div class="pfoot"><div class="plg" id="plg"></div><b class="pheart" id="pheart">❤️ 110 BPM</b><div class="prate" id="prate"></div></div></div></div>
 <div class="beat hide" id="beat"><div class="bface" id="bface" aria-hidden="true"></div><div class="beatlbl" id="beatlbl"></div><div class="lane"><i class="note"></i><i class="note"></i><i class="note"></i><i class="note hop"></i><b class="bhead" id="bhead"></b></div><div class="brate" id="brate"></div></div>
-<div class="vig" id="vig"></div><div class="slow good" id="good"></div><div class="slow foot" id="foot"></div><div class="slow shore" id="shore"></div><div class="fade" id="fade"></div><div class="objp off" id="objp"></div><div class="objc off" id="objc" role="button" tabindex="0"></div><div class="slow" id="slow"></div>
+<div class="vig" id="vig"></div><div class="slow good" id="good"></div><div class="slow foot" id="foot"></div><div class="slow shore" id="shore"></div><div class="fade" id="fade"></div><div class="objp off" id="objp"></div><div class="slow" id="slow"></div>
 <div class="pops" id="pops"></div>
 <div class="lbm hide" id="lbm" role="dialog" aria-modal="true" aria-labelledby="lbt"><div class="lbw"><button class="lbx" id="lbx" type="button">✕</button><div class="lbt" id="lbt"></div><div class="lbr" id="lbr"></div><div class="lbtabs"><button type="button" id="lbtd" class="on"></button><button type="button" id="lbtw"></button><button type="button" id="lbta"></button></div><ol class="lbl" id="lbl"></ol><div class="lbmsg" id="lbmsg"></div><div class="lbwg" id="lbwg"></div><button class="lbplay" id="lbplay" type="button"></button></div></div>
 <div class="endc hide" id="endc"><div class="etitle" id="etitle"></div><div class="medal" id="emedal">🥇</div><small id="esl">SCORE</small><b id="escore">0</b><div class="estats" id="estats"></div><div class="rec" id="erec"></div><div class="eread" id="eread"></div><div class="eobj" id="eobj"></div><div class="elb" id="elb"></div><div class="erow"><button class="eshare" id="eshare" type="button"></button><button class="ebtn" id="eagain" type="button"></button><button class="ebtn" id="ewave" type="button"></button><button class="ebtn" id="espot" type="button" style="display:none"></button><button class="ebtn" id="emenu" type="button"></button></div></div>
@@ -2505,7 +2498,7 @@ const steerKey = (e, down) => { if(!test || test.done) return; const k = e.key.t
   else if(k === 'arrowup' || k === 'w' || k === 'z' || k === ' ' || k === 'arrowdown' || k === 's'){ e.preventDefault(); if(down && !e.repeat){ if(laneOn()) laneHit(k === 'w' || k === 'z' ? 'arrowup' : k === 's' ? 'arrowdown' : k); else pump(); } return; } else return;
   if(down && !e.repeat && laneOn() && (k === 'arrowleft' || k === 'arrowright')) laneHit(k);
   test.manual = true; $('tl').classList.toggle('on', keys.l); $('tr').classList.toggle('on', keys.r); };
-addEventListener('keydown', e => { if(test && test.objList && !$('objp').classList.contains('off') && performance.now() - test.objT0 > 900) objPanel(false); if(DUO && DUO.key(e, true)) return; steerKey(e, true); }); addEventListener('keyup', e => { if(DUO && DUO.key(e, false)) return; steerKey(e, false); });
+addEventListener('keydown', e => { if(e.key === 'Escape') objListe(false); if(DUO && DUO.key(e, true)) return; steerKey(e, true); }); addEventListener('keyup', e => { if(DUO && DUO.key(e, false)) return; steerKey(e, false); });
 // touche « coincée » si la fenêtre perd le focus pendant l'appui (le keyup n'arrive jamais) → on relâche tout
 const releaseAll = () => { keys.l = keys.r = keys.f = false; $('tl').classList.remove('on'); $('tr').classList.remove('on'); $('td').classList.remove('on'); };
 addEventListener('blur', releaseAll); document.addEventListener('visibilitychange', releaseAll);
@@ -2525,8 +2518,7 @@ padKey('tp', ' '); padKey('td', 'arrowdown'); padKey('tu', 'arrowup');
 // départ ponton au doigt : on tape n'importe où sur l'écran (pas seulement sur le bouton)
 cv.addEventListener('pointerdown', e => { if(test && test.takeoff && !test.done){ e.preventDefault(); beatHit(); } else if(TOUCH && test && test.pumpUp && !test.done){ e.preventDefault(); pump(); } });   // après le HOP : on tape n'importe où pour pumper (retour Paul)
 // 🎯 le panneau des objectifs se replie au premier appui ; la pastille « 🎯 5/20 » le rouvre quelques secondes
-addEventListener('pointerdown', e => { if(test && test.objList && e.target !== $('objc') && !$('objp').classList.contains('off') && performance.now() - test.objT0 > 900) objPanel(false); });
-$('objc').onclick = () => { if(test && test.objList){ test.objT0 = performance.now(); objPanel(true, 5000); } };
+addEventListener('click', e => { if(!(e.target.closest && e.target.closest('#objg'))) objListe(false); });   /* un appui n'importe où referme la liste des objectifs (glisser dedans la fait défiler) */
 // pas de menu contextuel ni de loupe sur un appui long pendant le jeu
 addEventListener('contextmenu', e => { if(test) e.preventDefault(); });
 const GMAX = 40;   // compteur gradué jusqu'à 40 km/h
@@ -2556,16 +2548,13 @@ const OBJ_LAC = ['s1', 's2', 's3', 'mi', 'trav', 'wk5', 'wk25', 'jet', 'jet3', '
 const objIds = S => (LAC() && MODE === 'carve' ? OBJ_LAC : SPOT && SPOT.obj && MODE === 'carve' ? SPOT.obj.concat(OBJ_LIST.carve) : OBJ_LIST[objMode()]).filter(id => id !== 'tamed' || S >= FOOT_S).filter(id => id !== 'canard' || SPOT.name === 'aix').concat(OBJ_DOCK);   // « foil dompté » seulement pour les grosses ailes
 const objVars = S => ({v: Math.round(liftoffKmh(S, ST.kg)*OBJ.peak), f: (ST.H < 1 ? 1.3 : 1.5).toFixed(1).replace('.', LANG === 'en' ? '.' : ','), a: OBJ.dist[0], b: OBJ.dist[1], c: OBJ.dist[2]});
 const objName = (id, S, found) => SPOT && SPOT.T && SPOT.T[id] ? SPOT.T[id] : id === 'secret' && !found ? (T.objSecret || '???') : fill((T.objN || {})[id] || id, objVars(S));
-function objPanel(on, ms){ const p = $('objp'); if(!test || !test.objList){ p.classList.add('off'); $('objc').classList.add('off'); return; } clearTimeout(objPanel.h);
-  if(on){ const saved = OBJ_SAVE[test.objKey] || [], n = test.objList.filter(id => saved.includes(id)).length;
-    p.innerHTML = '<h4>🎯 ' + (T.objTitle || 'OBJECTIFS') + ' ' + n + '/' + test.objList.length + '</h4>' + test.objList.map(id => { const ok = saved.includes(id), nw = test.objNew.includes(id);
-      return '<div class="' + (nw ? 'new' : ok ? 'ok' : '') + '">' + (ok ? '✅' : '◻️') + ' ' + objName(id, test.S, ok) + '</div>'; }).join('');
-    objPanel.h = setTimeout(() => objPanel(false), ms || 6500); }
-  p.classList.toggle('off', !on); $('objc').classList.toggle('off', on); objCount(); }
-function objCount(){ if(!test || !test.objList) return; const saved = OBJ_SAVE[test.objKey] || []; $('objc').innerHTML = '🎯 <small>' + (T.objTitle || 'OBJECTIFS') + '</small> <b>' + test.objList.filter(id => saved.includes(id)).length + '/' + test.objList.length + '</b>'; }
-function objStart(){ if(VID && !VID.obj){ test.objList = null; return; } test.objKey = VID ? 'vid-defi' : objKey(); if(VID) OBJ_SAVE[test.objKey] = []; test.objList = objIds(test.S); test.objNew = []; test.objT0 = performance.now();
+function objListe(on){ const p = $('objp'); if(on === !p.classList.contains('off')) return;
+  if(on){ const S = current()[2], ids = objIds(S), sv = OBJ_SAVE[objKey()] || [];
+    p.innerHTML = '<h4>🎯 ' + (T.objTitle || 'OBJECTIFS') + ' ' + ids.filter(id => sv.includes(id)).length + '/' + ids.length + '<button type="button" class="circ" aria-label="✕">✕</button></h4><div class="ol">' + ids.map(id => { const ok = sv.includes(id); return '<div' + (ok ? ' class="ok"' : '') + '>' + (ok ? '✅' : '◻️') + ' ' + objName(id, S, ok) + '</div>'; }).join('') + '</div>'; p.scrollTop = 0; }
+  p.classList.toggle('off', !on); if($('objg')) $('objg').setAttribute('aria-expanded', on); }
+function objStart(){ if(VID && !VID.obj){ test.objList = null; return; } test.objKey = VID ? 'vid-defi' : objKey(); if(VID) OBJ_SAVE[test.objKey] = []; test.objList = objIds(test.S); test.objNew = [];
   Object.assign(test, {snake: 0, wavesRow: 0, objShore: 0, tourS: 0, dist: 0, perfRow: 0, cardioT: 0, tempoUps: 0, ploufs: 0, tkOk: 0, puPumps: 0, letters: Array(OBJ_POS.length).fill(0), coin: 0});
-  objPanel(false); }   /* liste fermée au départ (retour Paul : trop chargé) : la pastille 🎯 l'ouvre */
+  objListe(false); }
 const gc = (p, t) => { try{ if(!VID && window.gcEv) window.gcEv(p, t); }catch(e){} };
 /* objectif fait : affiché 10 s, puis il s'efface (retour Paul) ; la liste complète reste derrière la pastille 🎯 */
 const OF_V = new THREE.Vector3(), OF_R = new THREE.Vector3();
@@ -2583,12 +2572,11 @@ function objDone(id){ if(!test || (VID && !VID.obj) || !test.objList || !test.ob
   if(bonus){ paid.push(id); test.score += bonus; }
   if(saved.includes(id)){ if(bonus){ if(VID) popUp('🎯 ' + objName(id, test.S, true) + ' +' + bonus.toLocaleString(LANG)); objFeed('✅ ' + objName(id, test.S, true) + ' +' + bonus.toLocaleString(LANG)); } return; }
   saved.push(id); test.objNew.push(id); if(!VID) try{ localStorage.setItem('dock-obj', JSON.stringify(OBJ_SAVE)); }catch(e){} OBJ_FRESH[test.objKey] = true;
-  if(VID) popUp('🎯 ' + (T.objWin || 'OBJECTIF !') + ' ' + objName(id, test.S, true) + (bonus ? ' +' + bonus.toLocaleString(LANG) : '')); objFeed('🎯 ' + (T.objWin || 'OBJECTIF !') + ' ' + objName(id, test.S, true) + (bonus ? ' +' + bonus.toLocaleString(LANG) : '')); buzz(70); beep(784, 0.09, 'triangle', 0.14); setTimeout(() => beep(1047, 0.09, 'triangle', 0.14), 90); setTimeout(() => beep(1319, 0.16, 'triangle', 0.14), 180);
-  objCount(); const c = $('objc'); c.classList.remove('opop'); requestAnimationFrame(() => requestAnimationFrame(() => c.classList.add('opop'))); }   /* relancée deux images plus tard (une seule ne suffit pas quand l'objectif est validé par une touche) : lire offsetWidth ici refaisait toute la mise en page, jusqu'à 5 fois dans la même image à la fin d'une partie */   // pas « pop » : c'est déjà la classe des popups (décalage −50 %, penché)
+  if(VID) popUp('🎯 ' + (T.objWin || 'OBJECTIF !') + ' ' + objName(id, test.S, true) + (bonus ? ' +' + bonus.toLocaleString(LANG) : '')); objFeed('🎯 ' + (T.objWin || 'OBJECTIF !') + ' ' + objName(id, test.S, true) + (bonus ? ' +' + bonus.toLocaleString(LANG) : '')); buzz(70); beep(784, 0.09, 'triangle', 0.14); setTimeout(() => beep(1047, 0.09, 'triangle', 0.14), 90); setTimeout(() => beep(1319, 0.16, 'triangle', 0.14), 180); }
 // garage : compteur d'objectifs de l'aile affichée, pour le mode choisi, à côté du badge ; « nouveau ! » si la dernière session en a coché
-function objGarage(){ if(!$('fitb')) return; let g = $('objg'); if(!g){ $('fitb').insertAdjacentHTML('afterend', '<span id="objg" class="wfit objg"></span>'); g = $('objg'); }
+function objGarage(){ if(!$('fitb')) return; let g = $('objg'); if(!g){ $('fitb').insertAdjacentHTML('afterend', '<button type="button" id="objg" class="wfit objg" aria-expanded="false" aria-controls="objp"></button>'); g = $('objg'); g.onclick = () => { g.blur(); objListe($('objp').classList.contains('off')); }; }
   const ids = objIds(current()[2]), sv = OBJ_SAVE[objKey()] || [], fresh = OBJ_FRESH[objKey()];
-  g.textContent = '🎯 ' + ids.filter(id => sv.includes(id)).length + '/' + ids.length + ' ' + (T.objTitle || 'objectifs').toLowerCase() + (fresh ? ' · ' + (T.objNew || 'nouveau !') : ''); g.title = T.objTitle || 'Objectifs'; g.classList.toggle('new', !!fresh); g.style.display = VID ? 'none' : ''; }
+  g.textContent = '🎯 ' + ids.filter(id => sv.includes(id)).length + '/' + ids.length + ' ' + (T.objTitle || 'objectifs').toLowerCase() + (fresh ? ' · ' + (T.objNew || 'nouveau !') : '') + ' ▾'; g.title = T.objTitle || 'Objectifs'; g.classList.toggle('new', !!fresh); g.style.display = VID ? 'none' : ''; }
 // 🌊 lecture de houle sur 100 : part du temps de vol passé bien placé (voir le bloc « lecture de houle » de testFrame)
 const readScore = () => { const R = test && test.read; if(!R) return 0; const tot = R.g + R.b + 0.25*R.a + 0.5*R.n; return tot > 5 ? Math.round(100*R.g/tot) : 0; };
 const readWord = r => (T.readW || ['', '', ''])[r >= 70 ? 2 : r >= 40 ? 1 : 0];
@@ -2645,7 +2633,7 @@ $('ewave').onclick = () => pickWave(() => { if(test){ endTest(true, true); start
 $('emenu').onclick = () => $('tback').click();
 const endBtns = () => { $('eagain').textContent = T.replay || '🔁 Rejouer'; $('ewave').textContent = T.waveTitle || '🌊 Choisis ta vague'; $('emenu').textContent = '↩ ' + (LANG === 'es' ? 'Garaje' : 'Garage'); $('ewave').style.display = 'none'; { const e = $('espot'), on = !VID && MODE === 'carve' && spotOpen(); e.style.display = on ? '' : 'none'; e.textContent = '📍 ' + (T.spotBtn || 'Changer de spot'); e.classList.toggle('main', on && !lbGet('dock-carnon-vu')); } ['eagain', 'emenu'].forEach(id => $(id).style.display = VID ? 'none' : ''); };
 // fin de session : récap dans la carte de fin, les nouveaux du jour en surbrillance
-function objEnd(){ const e = $('eobj'); if(!test || !test.objList){ e.innerHTML = ''; return; } const saved = OBJ_SAVE[test.objKey] || [], n = test.objList.filter(id => saved.includes(id)).length; objPanel(false); $('objc').classList.add('off');
+function objEnd(){ const e = $('eobj'); if(!test || !test.objList){ e.innerHTML = ''; return; } const saved = OBJ_SAVE[test.objKey] || [], n = test.objList.filter(id => saved.includes(id)).length;
   e.innerHTML = '<span class="eo-n">🎯 ' + n + '/' + test.objList.length + '</span>' + (test.objNew.length ? ' <span class="eo-new">' + (T.objNew || 'nouveau !') + '</span><span class="eo-l">' + test.objNew.map(id => '✅ ' + objName(id, test.S, true)).join(' · ') + '</span>' : ''); }
 // les objets à attraper en vol (Carve) : 4 bouées-lettres F-O-I-L dans la zone de surf et le foil de la Prof caché derrière la Piouz.
 // 1 InstancedMesh pour les bouées + 1 nuage de 5 points texturés (atlas dessiné au canvas) : 2 appels de dessin.
@@ -2873,7 +2861,7 @@ function startTest(){ if(SPOT && MODE !== 'carve') spotSet(''); if(!VID && MODE 
   document.querySelectorAll('.sel,.right,.statsbar,.tabs,.go').forEach(e => e.classList.add('hide')); $('tip').classList.add('hide');
   $('tcap').textContent = fill(T.testCap, {n, k: T.turnKinds[m >= 55 ? 0 : m >= 35 ? 1 : 2]}) + (MODE === 'carve' && LAC() ? ' · 🚤 ' + SPOT.T.sc : MODE === 'carve' ? ' · 🌊 ' + (((T.waveCards || [])[[0.5, 1, 1.75, 2.5].indexOf(ST.H)] || {}).n || '') + ' ' + (T.swells[[0.5, 1, 1.75, 2.5].indexOf(ST.H)] || '') : ''); setKeys('step'); $('pad').classList.remove('hide'); $('tenl').textContent = T.energy || '💪'; $('tstall').textContent = fill(T.stall || '< {v}', {v: Math.round(vs*3.6)}); $('tbar').classList.remove('hide');
 }
-function endTest(silent, keep){ if(IRR.on){ IRR.on = 0; seaU.IR.value = 0; } if(test && test.duo) DUO.exit(); if(!keep) defiExit(); $('elb').innerHTML = ''; $('ofeed').innerHTML = ''; ['good', 'shore', 'slow', 'foot'].forEach(id => $(id) && $(id).classList.remove('on')); $('ntime').classList.add('hide'); objPts.visible = objBuoys.visible = false; clearTimeout(objPanel.h); $('objp').classList.add('off'); $('objc').classList.add('off'); $('eobj').innerHTML = ''; $('eread').innerHTML = '';
+function endTest(silent, keep){ if(IRR.on){ IRR.on = 0; seaU.IR.value = 0; } if(test && test.duo) DUO.exit(); if(!keep) defiExit(); $('elb').innerHTML = ''; $('ofeed').innerHTML = ''; ['good', 'shore', 'slow', 'foot'].forEach(id => $(id) && $(id).classList.remove('on')); $('ntime').classList.add('hide'); objPts.visible = objBuoys.visible = false; $('eobj').innerHTML = ''; $('eread').innerHTML = '';
   showRot(needRotate()); document.body.classList.remove('playing');   // on reste en paysage (plein écran gardé) : tout le Dock se joue à l'horizontale
   $('pad').classList.add('hide'); slalomG.visible = false;
   test = null; keys.l = keys.r = keys.f = false; trail.visible = false; rider.visible = false; fxL.fill(0); fxP.fill(-99); fxGeo.attributes.position.needsUpdate = true; fxRings.forEach(m => m.visible = false); swimmer.visible = false; runner.visible = false; $('plane').classList.add('hide'); $('beat').classList.add('hide'); $('vig').style.opacity = 0; $('slow').classList.remove('on'); $('foot').classList.remove('on'); $('td').classList.remove('on'); cam.fov = FOV0; cam.updateProjectionMatrix(); windSnd(0); $('nfs').classList.add('hide'); $('endc').classList.add('hide'); $('pops').innerHTML = ''; plate.visible = ring.visible = pole.visible = false;
@@ -3250,7 +3238,7 @@ setInterval(lbSide, 1000); setInterval(lbChip, 1500);
   addEventListener('pointerdown', e => { if(!w.contains(e.target)) set(false); }); addEventListener('keydown', e => { if(e.key === 'Escape' && !m.classList.contains('hide')){ set(false); b.focus(); } }); } document.addEventListener('visibilitychange', lbSide); addEventListener('resize', () => { LBS.key = ''; lbSide(); });
 addEventListener('keydown', e => { if(e.key === 'Escape' && !$('lbm').classList.contains('hide')) $('lbm').classList.add('hide'); });
 /* ?debug=1 : __dockLbDemo() remplit le classement du mock (tools/leaderboard/mock_server.py) avec des données fictives, pour la démo et la future vidéo explicative */
-if(DOCK_DBG){ window.__objFeed = t => objFeed(t); window.__dockDEFI = () => DEFI; window.__dockDefiDay = d => { DEFI_DAY = d || ''; }; window.__dockBeat = () => beatHit(); window.__dockDefiStart = log => defiStart(log); window.__dockDefiSync = now => { if(!test || !test.lb) return; const tk = test.lb.tk; lbArm(test); test.lb.tk = tk; test.lb.pumps = test.pumps || 0; if(test.rp0) test.rp = {log: test.rp0, i: {p: 0, s: 0, f: 0}}; test.fN = undefined; test.last = now; test.t0 = now; test.objT0 = now; test.manual = true; test.fOff = DEFI_G0 - now; shiftT(test.fOff); test.fN = DEFI_G0 - 1000/60; test.fT = 1000; clock.elapsedTime = 1000; }; window.__dockDefiExit = () => { if(test) endTest(true); defiExit(); }; window.__dockDefiOf = defiOf; window.__dockLbEnd = lbEnd;
+if(DOCK_DBG){ window.__objFeed = t => objFeed(t); window.__dockDEFI = () => DEFI; window.__dockDefiDay = d => { DEFI_DAY = d || ''; }; window.__dockBeat = () => beatHit(); window.__dockDefiStart = log => defiStart(log); window.__dockDefiSync = now => { if(!test || !test.lb) return; const tk = test.lb.tk; lbArm(test); test.lb.tk = tk; test.lb.pumps = test.pumps || 0; if(test.rp0) test.rp = {log: test.rp0, i: {p: 0, s: 0, f: 0}}; test.fN = undefined; test.last = now; test.t0 = now; test.manual = true; test.fOff = DEFI_G0 - now; shiftT(test.fOff); test.fN = DEFI_G0 - 1000/60; test.fT = 1000; clock.elapsedTime = 1000; }; window.__dockDefiExit = () => { if(test) endTest(true); defiExit(); }; window.__dockDefiOf = defiOf; window.__dockLbEnd = lbEnd;
   window.__dockLbDemo = async () => { const r = await lbFetch('/demo', {method: 'POST'}); if(!$('lbm').classList.contains('hide')) lbList(); return r; }; }
 if(DOCK_DBG){ window.__dockKeys = keys; window.__dockST = ST; window.__dockFX = FX; window.__dockCREST = CREST; window.__dockEXIT = EXIT; window.__dockGoW = full => { for(let i = 0; i < BR.length; i++){ const w = sortW(BR[i]), j = w.findIndex(q => BR[i].n + ' ' + q[0] === full); if(j >= 0){ bi = i; showAll = true; wi = listW(BR[i]).findIndex(q => q[0] === w[j][0]); render(true, true); return true; } } return false; }; }
 if(DOCK_DBG) { window.__CHAMP = CHAMP; window.__SECT = SECT; window.__dockSRC = () => ({pad: srcPad.position, lost: srcLost.position, boost: srcBoost, SRC}); window.__gl = gl; window.__scene = scene; window.__cam = cam; window.__dockTest = () => test; window.__RID = RID; window.__dockH_ = {RID, SWM, RUN, SRF, PAD, get FSH(){ return FSH; }}; window.__WINDS = WINDS; window.__surf = () => surferHit(performance.now(), 2, 9); window.__scold = profScold; window.__tod = applyTod; window.__THREE = THREE; window.__IRR = IRR; window.__toast = toast; window.__dolph = dolphins; window.__ENV = ENV; window.__seaU = seaU; window.__pump = () => pump(); window.__FISH = FISH; window.__makeHuman = makeHuman; window.__PECHEUR = () => ({FSH, canne, sac, fisher, pose: fishPose, MANCHE}); window.__dockStep = (n, ms) => { const n0 = test.last || performance.now(); for(let k = 1; k <= n; k++){ testFrame(n0 + k*(ms || 33)); missionTick(clock.elapsedTime + k*(ms || 33)/1000, (ms || 33)/1000, n0 + k*(ms || 33)); } gl.render(scene, cam); }; window.__dockTemps = (n, ms) => { for(let k = 0; k < n; k++){ clock.elapsedTime += ms/1000; if(test.fN !== undefined) test.fT = clock.elapsedTime; seaU.t.value = clock.elapsedTime; testFrame((test.last || performance.now()) + ms); if(SPOT) SPOT.tick(ms/1000, foil.position.x, foil.position.z, false, test); } }; /* comme __dockStep, mais la mer, les bateaux et le décor avancent aussi */ window.__dockFly = (x, z, h) => { const now = pnow(); test.takeoff = null; test.pumpUp = null; runner.visible = false; rider.visible = true; $('beat').classList.add('hide'); test.x = x; test.z = z; test.h = h; test.v = test.vl*1.5; test.manual = true; test.mt0 = now - 10000; test.last = now; test.sta = 100; }; window.__dockSW = SW; window.__dockShare = () => { const d = shareData(); return d ? shareCanvas(d) : null; }; window.__dockSET = SET; window.__dockSWG = SWG; window.__dockCam = (x, y, z, tx, ty, tz) => { cam.position.set(x, y, z); cam.lookAt(tx, ty, tz); }; window.__dockFoil = () => foil; window.__dockTod = applyTod; window.__runPose = runnerPose; window.__dockTime = t => { clock.elapsedTime = t; missionTick(t, 0.033, performance.now()); }; window.__dockHold = b => { DBG_HOLD = !!b; }; window.__dockInfo = () => { let meshes = 0, vis = 0; scene.traverse(o => { if(o.isMesh || o.isLine || o.isPoints){ meshes++; let v = true; for(let q = o; q; q = q.parent) if(!q.visible){ v = false; break; } if(v) vis++; } }); return {calls: gl.info.render.calls, tris: gl.info.render.triangles, meshes, visibles: vis, geoms: gl.info.memory.geometries}; }; window.__dockTURN = TURN; window.__dockH = h => { if(h !== undefined) seaU.H.value = h; return seaU.H.value; }; window.__dockK = (k, b) => { SW.K = k; if(b !== undefined) SW.back = b; }; window.__dockFrame = (now, t) => { if(t !== undefined) clock.elapsedTime = t; stepTest(now); }; }   // tests locaux : placer le rider
