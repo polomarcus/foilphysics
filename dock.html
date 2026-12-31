@@ -997,26 +997,27 @@ performance.mark('dock-eau0'); const WTEX = waterTex(LEGER ? 256 : 512, SOFT ? 1
 // ciel : la même formule pour le dôme, le reflet dans l'eau et la brume, l'horizon se raccorde donc partout
 const CIEL_GLSL = `/* couleur du ciel dans une direction, sans les nuages ni le disque : horizon chaud côté soleil, frais de l'autre, zénith, puis le halo ; le même calcul sert au dôme, au reflet dans l'eau, à la brume au loin et aux collines */
     vec3 bord(vec2 d, vec3 sn){ float a = 0.5 + 0.5*dot(normalize(d + 1e-5), normalize(sn.xz + 1e-5)); return mix(hC, hW, a*a*(0.35 + 0.65*a)); }
-    /* halo : la couleur du ciel glisse vers celle du soleil à cette heure (gw, éclaircie), un peu plus lumineuse à mi-chemin pour ne pas passer par le gris. On mélange au lieu d'ajouter : la teinte reste juste, rien ne sature. l : lueur large (puissance 8), plus forte quand le soleil est bas ; s : lueur serrée (puissance 64), par carrés, moins cher que pow() */
-    vec3 halo(vec3 c, vec3 d, vec3 sn){ float s = max(dot(d, sn), 0.0); s *= s; s *= s; float l = s*s; s = l*l; s *= s; s *= s; float h = 0.50*(1.0 - 0.55*sn.y)*l + 0.42*s; vec3 T = sqrt(gw); return mix(c, T, h) + T*(0.35*h*(1.0 - h)); }
+    /* halo : la couleur du ciel glisse vers celle de la lueur à cette heure (lu.rgb), un peu plus lumineuse à mi-chemin pour ne pas passer par le gris. On mélange au lieu d'ajouter : la teinte reste juste, rien ne sature. l : lueur large (puissance 8), force lu.a ; s : lueur serrée (puissance 64) ; par carrés, moins cher que pow(). Loin du soleil la lueur tire un peu vers l'orangé : sinon le doré sur le bleu donne du vert */
+    vec3 halo(vec3 c, vec3 d, vec3 sn){ float s = max(dot(d, sn), 0.0); s *= s; s *= s; float l = s*s; s = l*l; s *= s; s *= s; float h = lu.a*l + 0.42*s; vec3 T = lu.rgb; T.g -= 0.16*(1.0 - T.b)*(1.0 - s); return mix(c, T, h) + T*(0.35*h*(1.0 - h)); }
     vec3 horiz(vec2 d, vec3 sn){ vec2 n = normalize(d + 1e-5); return halo(bord(d, sn), vec3(n.x, 0.0, n.y), sn); }   /* le ciel pile à l'horizon */
     vec3 ciel(vec3 d, vec3 sn){ float k = 1.0 - exp(-max(d.y, 0.0)*3.4); return halo(mix(bord(d.xz, sn), zE, k) + vec3(0.30, 0.22, 0.14)*(k*(1.0 - k)), d, sn); }`;
 const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, fog: false,
   uniforms: {wt: {value: WTEX}, sun: {value: new THREE.Vector3(-0.62, 0.07, 0.78).normalize()}, t: {value: 0}, hC: {value: new THREE.Vector3(0.88, 0.72, 0.70)}, hW: {value: new THREE.Vector3(1.0, 0.71, 0.42)}, zE: {value: new THREE.Vector3(0.36, 0.53, 0.78)},
-    gw: {value: new THREE.Vector3(1.0, 0.66, 0.34)}, cl: {value: new THREE.Vector3(1.0, 0.85, 0.74)}, cs: {value: new THREE.Vector3(0.68, 0.60, 0.68)}, cloud: {value: 1.0}},
+    gw: {value: new THREE.Vector3(1.0, 0.66, 0.34)}, lu: {value: new THREE.Vector4(1.0, 0.88, 0.50, 0.40)}, so: {value: new THREE.Vector3(1.0, 0.93, 0.56)}, cl: {value: new THREE.Vector3(1.0, 0.85, 0.74)}, cs: {value: new THREE.Vector3(0.68, 0.60, 0.68)}, cloud: {value: 1.0}},
   vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position.z = gl_Position.w*0.999999; }',   /* au fond de l'image, derrière les collines */
-  // ☁️ nuages : bancs de cumulus lus dans la texture de bruit (3 échelles), éclairés du côté du soleil, liseré clair à contre-jour, voile de cirrus  ; hC, hW : horizon loin du soleil et de son côté, zE : zénith, gw / cl / cs : soleil et nuages, couleurs de l'heure de la session (TOD)
-  fragmentShader: `uniform sampler2D wt; uniform vec3 sun; uniform float t; uniform vec3 hC, hW, zE, gw; uniform vec3 cl; uniform vec3 cs; uniform float cloud; varying vec3 vP;
+  // ☁️ nuages : bancs de cumulus lus dans la texture de bruit (3 échelles), éclairés du côté du soleil, liseré clair à contre-jour, voile de cirrus  ; hC, hW : horizon loin du soleil et de son côté, zE : zénith, gw / cl / cs : soleil et nuages, lu : lueur autour du soleil (couleur, force), so : bord du disque, couleurs de l'heure de la session (TOD)
+  fragmentShader: `uniform sampler2D wt; uniform vec3 sun; uniform float t; uniform vec3 hC, hW, zE, gw, so; uniform vec4 lu; uniform vec3 cl; uniform vec3 cs; uniform float cloud; varying vec3 vP;
     ${CIEL_GLSL}
     float dens(vec2 q){ return texture2D(wt, q*0.045 + vec2(0.31, 0.12)).a*0.50 + texture2D(wt, q*0.13 + vec2(0.7, 0.4)).a*0.27 + texture2D(wt, q*0.41).a*0.15 + texture2D(wt, q*1.15).a*0.08; }
-    /* v : la direction, remise à longueur 1. Entre deux points du dôme elle raccourcit : sans ça on voyait ses facettes (un carré pâle, une croix) au lieu du soleil. r : écart au centre du soleil ; le disque fait 2,6 degrés partout, avec une lueur courte autour */
-    void main(){ vec3 v = normalize(vP), c = ciel(v, sun); float s = max(dot(v, sun), 0.0), r = length(v - sun);
-    c = mix(mix(c, mix(gw, vec3(1.0), 0.75), exp(-r*22.0)), vec3(1.7, 1.6, 1.4), 1.0 - smoothstep(0.0175, 0.0275, r));
+    /* v : la direction, remise à longueur 1. Entre deux points du dôme elle raccourcit : sans ça on voyait ses facettes (un carré pâle, une croix) au lieu du soleil. r : écart au centre du soleil, n : épaisseur du nuage devant lui */
+    void main(){ vec3 v = normalize(vP), c = ciel(v, sun); float s = max(dot(v, sun), 0.0), r = length(v - sun), n = 0.0; c = mix(c, mix(so, vec3(1.0), 0.35), 0.95*exp(-r*20.0));
     if(cloud > 0.0 && v.y > 0.01){ vec2 q = v.xz/(v.y + 0.13)*1.35 + vec2(t*0.010, t*0.004), sd = normalize(sun.xz + 1e-4); vec3 hz = horiz(v.xz, sun);
       float ci = texture2D(wt, vec2(dot(q, vec2(0.86, 0.5))*0.022, dot(q, vec2(-0.5, 0.86))*0.10)).a; c = mix(c, mix(cl, hz, 0.4), smoothstep(0.50, 0.95, ci)*0.26*smoothstep(0.05, 0.35, v.y));
-      float d = dens(q), m = smoothstep(0.555, 0.70, d)*smoothstep(0.015, 0.10, v.y)*(1.0 - 0.55*smoothstep(0.45, 0.95, v.y));
+      float d = dens(q), e = smoothstep(0.555, 0.70, d), m = e*smoothstep(0.015, 0.10, v.y)*(1.0 - 0.55*smoothstep(0.45, 0.95, v.y)); n = e*cloud;
       if(m > 0.002){ float lit = clamp((d - dens(q + sd*0.42))*5.5 + 0.62 - 0.55*smoothstep(0.60, 0.82, d), 0.0, 1.0);
-        vec3 cc = mix(cs, cl, lit) + gw*pow(s, 6.0)*(1.0 - m*0.7)*0.35; cc = mix(cc, c, 0.45*(1.0 - smoothstep(0.03, 0.22, v.y))); c = mix(c, cc, m*0.88*cloud); } }
+        vec3 cc = mix(cs, cl, lit) + gw*pow(s, 6.0)*(1.0 - m*0.7)*0.35; cc = mix(cc, c, 0.45*(1.0 - smoothstep(0.03, 0.22, v.y))); cc = mix(cc, mix(lu.rgb, vec3(1.0), 0.4), 0.85*exp(-r*9.0)); c = mix(c, cc, m*0.88*cloud); } }
+    /* le disque, de la même taille partout (environ 2,5 degrés), bord de la couleur de l'heure et coeur plus clair. Il se pose après les nuages : net dans le ciel et sous un voile fin ; plus le nuage est épais, plus son bord fond, jusqu'à n'être qu'une lueur dans le nuage */
+    if(r < 0.16) c = mix(c, mix(mix(so, vec3(1.0), 0.8), so, smoothstep(0.013, 0.027 + 0.09*n, r)), (1.0 - 0.72*n)*(1.0 - smoothstep(0.0195*(1.0 - n), 0.0255 + 0.09*n, r)));
     gl_FragColor = vec4(c, 1.0); }`}));
 
 sky.renderOrder = 5; scene.add(sky);   /* le ciel en dernier : la mer, dessinée avant, évite de le peindre pour rien sur la moitié de l'écran */
@@ -1067,7 +1068,7 @@ const IRR = {on: 0};
 /* bosses courtes (25 m de large environ) qui avancent avec la houle, grossissent puis s'effacent ; u : position dans le repère de la vague, donc deux vagues qui se suivent n'ont pas leurs bosses au même endroit */
 const irrEnv = (x, z, t) => { if(!IRR.on) return 1; const s = WAVE.dx*x + WAVE.dz*z, c = -WAVE.dz*x + WAVE.dx*z, u = s - WAVE.w/WAVE.k*t; return Math.max(0.12, 1 + IRR.on*(0.50*Math.sin(0.23*c + 0.11*u + 0.10*t) + 0.42*Math.sin(0.13*c - 0.16*u - 0.07*t + 1.3) + 0.22*Math.sin(0.37*c + 0.05*u - 0.13*t + 4.0))); };
 const gEnv = (x, z, t) => SPOT ? (1 + SET.on*setEnv(x, z, t))*irrEnv(x, z, t)*SPOT.calm(x, z) : (1 + SET.on*setEnv(x, z, t))*irrEnv(x, z, t);
-const seaU = {wt: {value: WTEX}, botK: {value: 1}, shB: {value: new THREE.Vector4(0, 0, 0, 1)}, shK: {value: new THREE.Vector4(0, 0, 0, 0)}, seaD: {value: new THREE.Vector3(0.06, 0.19, 0.26)}, seaM: {value: new THREE.Vector3(0.11, 0.34, 0.40)}, seaT: {value: new THREE.Vector3(0.24, 0.58, 0.52)}, t: {value: 0}, sun: {value: new THREE.Vector3(-0.62, 0.07, 0.78).normalize()}, cam: {value: new THREE.Vector3()}, H: {value: 0.4}, WK: {value: new THREE.Vector3()}, WA: {value: WAVE.amp}, WS: {value: new THREE.Vector3(100, 45, 0)}, IR: {value: 0}, fxq: {value: 1}, fogC: {value: new THREE.Vector3(0.80, 0.72, 0.72)}}; ['hC', 'hW', 'zE', 'gw'].forEach(n => seaU[n] = sky.material.uniforms[n]);   /* mêmes objets que le ciel : ils changent ensemble */
+const seaU = {wt: {value: WTEX}, botK: {value: 1}, shB: {value: new THREE.Vector4(0, 0, 0, 1)}, shK: {value: new THREE.Vector4(0, 0, 0, 0)}, seaD: {value: new THREE.Vector3(0.06, 0.19, 0.26)}, seaM: {value: new THREE.Vector3(0.11, 0.34, 0.40)}, seaT: {value: new THREE.Vector3(0.24, 0.58, 0.52)}, t: {value: 0}, sun: {value: new THREE.Vector3(-0.62, 0.07, 0.78).normalize()}, cam: {value: new THREE.Vector3()}, H: {value: 0.4}, WK: {value: new THREE.Vector3()}, WA: {value: WAVE.amp}, WS: {value: new THREE.Vector3(100, 45, 0)}, IR: {value: 0}, fxq: {value: 1}, fogC: {value: new THREE.Vector3(0.80, 0.72, 0.72)}}; ['hC', 'hW', 'zE', 'gw', 'lu'].forEach(n => seaU[n] = sky.material.uniforms[n]);   /* mêmes objets que le ciel : ils changent ensemble */
 const waveSync = () => { seaU.WK.value.set(-WAVE.k*WAVE.dx, -WAVE.k*WAVE.dz, WAVE.w); seaU.WA.value = WAVE.amp; seaU.WS.value.set(WAVE.w/WAVE.k*SET.period, SET.len, SET.on); seaU.IR.value = IRR.on; }; waveSync();   // à rappeler si WAVE change
 // même fonction de hauteur dans les deux shaders (mer, shore break) et dans seaH (JS) : p = position MONDE (x, z)
 const SEA_GLSL = `uniform float t; uniform float H; uniform vec3 WK; uniform float WA; uniform vec3 WS; uniform float IR;
@@ -1086,7 +1087,7 @@ const sea = new THREE.Mesh(new THREE.PlaneGeometry(600, 600, LEGER ? 200 : 300, 
       vAm = vec3(hAm, hWo, texture2D(wt, vec2(cc/52.0 + id*0.37, id*0.173 + t*0.010)).a*0.40 + texture2D(wt, vec2(cc/15.0 + id*0.61, id*0.31 + t*0.030)).a*0.36);
       vH = y/max(H*WA*1.6, 0.05); w.y += y; vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
   // 🌊 rendu v4 (refonte) : relief de la houle calculé au pixel, vraie formule du ciel dans le reflet, eau sombre et crêtes translucides, écume qui naît sur la crête et se défait derrière ; calculs en lumière linéaire
-  fragmentShader: `uniform vec3 sun; uniform vec3 cam; uniform float t; uniform sampler2D wt; uniform float H; uniform float WA; uniform vec3 WK; uniform float fxq; uniform vec3 hC, hW, zE, gw; uniform vec3 seaD, seaM, seaT; uniform float botK; uniform vec4 shB, shK; varying vec3 vW; varying float vH; varying vec3 vAm; varying vec4 vGa;
+  fragmentShader: `uniform vec3 sun; uniform vec3 cam; uniform float t; uniform sampler2D wt; uniform float H; uniform float WA; uniform vec3 WK; uniform float fxq; uniform vec3 hC, hW, zE, gw; uniform vec4 lu; uniform vec3 seaD, seaM, seaT; uniform float botK; uniform vec4 shB, shK; varying vec3 vW; varying float vH; varying vec3 vAm; varying vec4 vGa;
     ${CIEL_GLSL}
     float seg(vec2 p, vec2 a, vec2 b){ vec2 d = b - a; return length(p - a - d*clamp(dot(p - a, d)/max(dot(d, d), 1e-4), 0.0, 1.0)); }
     vec3 lin(vec3 c){ return c*c*(0.3 + 0.7*c); }
@@ -1195,25 +1196,25 @@ const TOD = (() => { const q = (location.search.match(/[?&]tod=(\w+)/) || [])[1]
   if(!['matin', 'midi', 'coucher'].includes(k)) k = V ? 'coucher' : 'midi';
   return {k, env: k === 'coucher'}; })();
 const TODP = {
-    matin: {sun: [-0.55, 0.30, 0.78], hC: [0.78, 0.86, 0.92], hW: [0.99, 0.90, 0.77], zE: [0.33, 0.55, 0.84], gw: [1.0, 0.86, 0.62], cl: [1.0, 0.97, 0.93], cs: [0.70, 0.74, 0.84],
+    matin: {sun: [-0.55, 0.30, 0.78], hC: [0.78, 0.86, 0.92], hW: [0.99, 0.90, 0.77], zE: [0.33, 0.55, 0.84], gw: [1.0, 0.86, 0.62], lu: [1.0, 0.94, 0.80, 0.44], so: [1.0, 0.97, 0.86], cl: [1.0, 0.97, 0.93], cs: [0.70, 0.74, 0.84],
       light: ['#ffe3c0', 2.4], hemi: ['#d6e6ff', '#5a6470', 0.75], fill: ['#eaf2ff', 1.1], fog: ['#d4dde6', 0.0038], fogC: [0.80, 0.86, 0.91], seaD: [0.07, 0.22, 0.28], seaM: [0.12, 0.38, 0.43], seaT: [0.22, 0.60, 0.55], exp: 1.0},
-    midi: {sun: [-0.35, 0.80, 0.48], hC: [0.75, 0.86, 0.94], hW: [0.84, 0.91, 0.96], zE: [0.21, 0.45, 0.80], gw: [1.0, 0.97, 0.88], cl: [1.0, 1.0, 1.0], cs: [0.78, 0.82, 0.88],
+    midi: {sun: [-0.35, 0.80, 0.48], hC: [0.75, 0.86, 0.94], hW: [0.84, 0.91, 0.96], zE: [0.21, 0.45, 0.80], gw: [1.0, 0.97, 0.88], lu: [1.0, 0.985, 0.94, 0.30], so: [1.0, 1.0, 0.98], cl: [1.0, 1.0, 1.0], cs: [0.78, 0.82, 0.88],
       light: ['#fff4e2', 3.0], hemi: ['#dbeeff', '#6a6a5a', 0.8], fill: ['#ffffff', 0.9], fog: ['#cbdbe8', 0.0033], fogC: [0.77, 0.87, 0.94], seaD: [0.06, 0.24, 0.32], seaM: [0.11, 0.41, 0.48], seaT: [0.20, 0.64, 0.59], exp: 1.0},
     /* fin d'après-midi, seulement à Carnon : soleil bas et doré au large (la plage regarde le sud), ciel encore bleu ; en sortant, on voit les vagues à contre-jour */
-    soir: {sun: [0.62, 0.32, -0.72], hC: [0.74, 0.86, 0.95], hW: [1.0, 0.79, 0.54], zE: [0.20, 0.45, 0.82], gw: [1.0, 0.76, 0.42], cl: [1.0, 0.95, 0.87], cs: [0.73, 0.76, 0.85],
+    soir: {sun: [0.62, 0.32, -0.72], hC: [0.74, 0.86, 0.95], hW: [1.0, 0.84, 0.56], zE: [0.20, 0.45, 0.82], gw: [1.0, 0.76, 0.42], lu: [1.0, 0.87, 0.55, 0.52], so: [1.0, 0.96, 0.70], cl: [1.0, 0.95, 0.87], cs: [0.73, 0.76, 0.85],
       light: ['#ffd394', 3.9], hemi: ['#cfe0f7', '#75664f', 0.70], fill: ['#f1efff', 0.80], fog: ['#cddae2', 0.0022], fogC: [0.76, 0.82, 0.86], seaD: [0.07, 0.20, 0.25], seaM: [0.12, 0.35, 0.39], seaT: [0.27, 0.60, 0.48], exp: 1.02}};
 // mode vidéo « nouveau décor » : on passe d'une ambiance à l'autre en direct ; la photo de l'ambiance de départ (coucher) permet de revenir
 const TODD = (() => { const su = sky.material.uniforms, o = {sun: su.sun.value.clone(), sunPos: sun.position.clone(), lc: sun.color.clone(), li: sun.intensity, fc: fillL.color.clone(), fi: fillL.intensity, fogc: scene.fog.color.clone(), fogd: scene.fog.density, exp: gl.toneMappingExposure, envK: ENV.k};
-  ['hC', 'hW', 'zE', 'gw', 'cl', 'cs'].forEach(n => o[n] = su[n].value.clone()); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => o[n] = seaU[n].value.clone()); return o; })();
+  ['hC', 'hW', 'zE', 'gw', 'lu', 'so', 'cl', 'cs'].forEach(n => o[n] = su[n].value.clone()); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => o[n] = seaU[n].value.clone()); return o; })();
 function applyTod(k){ applyTod0(k); envTod(); if(ENV.hill) ENV.hill(TODP[k] ? k : 'coucher'); if(ENV.nef) ENV.nef(TODP[k] ? k : 'coucher'); }
 function applyTod0(k){ const P = TODP[k], su = sky.material.uniforms, D = TODD;
   if(!D.hemi && ENV.hemi) D.hemi = [ENV.hemi.color.clone(), ENV.hemi.groundColor.clone(), ENV.hemi.intensity];
   if(!P && D.hemi && ENV.hemi){ ENV.hemi.color.copy(D.hemi[0]); ENV.hemi.groundColor.copy(D.hemi[1]); ENV.hemi.intensity = ENV.sunset ? 0.42 : D.hemi[2]; }
-  if(!P){ su.sun.value.copy(D.sun); seaU.sun.value.copy(D.sun); sun.position.copy(D.sunPos); sun.color.copy(D.lc); sun.intensity = D.li; ['hC', 'hW', 'zE', 'gw', 'cl', 'cs'].forEach(n => su[n].value.copy(D[n])); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => seaU[n].value.copy(D[n]));
+  if(!P){ su.sun.value.copy(D.sun); seaU.sun.value.copy(D.sun); sun.position.copy(D.sunPos); sun.color.copy(D.lc); sun.intensity = D.li; ['hC', 'hW', 'zE', 'gw', 'lu', 'so', 'cl', 'cs'].forEach(n => su[n].value.copy(D[n])); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => seaU[n].value.copy(D[n]));
     fillL.color.copy(D.fc); fillL.intensity = D.fi; scene.fog.color.copy(D.fogc); scene.fog.density = D.fogd; gl.toneMappingExposure = D.exp; ENV.k = D.envK; TOD.k = 'coucher'; TOD.env = true; return; }
   const d = new THREE.Vector3(...P.sun).normalize();
   su.sun.value.copy(d); seaU.sun.value.copy(d); sun.position.copy(d).multiplyScalar(55); sun.color.set(P.light[0]); sun.intensity = P.light[1];
-  ['hC', 'hW', 'zE', 'gw', 'cl', 'cs'].forEach(n => su[n].value.set(...P[n])); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => seaU[n].value.set(...P[n]));
+  ['hC', 'hW', 'zE', 'gw', 'lu', 'so', 'cl', 'cs'].forEach(n => su[n].value.set(...P[n])); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => seaU[n].value.set(...P[n]));
   if(ENV.hemi){ ENV.hemi.color.set(P.hemi[0]); ENV.hemi.groundColor.set(P.hemi[1]); ENV.hemi.intensity = P.hemi[2]; } fillL.color.set(P.fill[0]); fillL.intensity = P.fill[1];
   scene.fog.color.set(P.fog[0]); scene.fog.density = P.fog[1]; gl.toneMappingExposure = P.exp; ENV.k = TODD.envK*0.6; TOD.k = k; TOD.env = false; }
 /* reflets des objets : le ciel HDRI au couchant, notre propre ciel (rendu une fois en petit cube, puis gardé) le matin et à midi */
@@ -1425,9 +1426,9 @@ function buildVillage(){
     for(let i = 0; i < n; i++){ const a = 2*i; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
     const su = sky.material.uniforms; g.setAttribute('haut', new THREE.Float32BufferAttribute(pos.filter((v, i) => i % 3 === 1).map((v, i) => i % 2), 1));
-    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({side: THREE.DoubleSide, uniforms: {wt: su.wt, sun: su.sun, hC: su.hC, hW: su.hW, zE: su.zE, gw: su.gw, col: {value: new THREE.Color(col)}, hz: {value: new THREE.Vector2(voile, seed*0.137)}},
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({side: THREE.DoubleSide, uniforms: {wt: su.wt, sun: su.sun, hC: su.hC, hW: su.hW, zE: su.zE, lu: su.lu, col: {value: new THREE.Color(col)}, hz: {value: new THREE.Vector2(voile, seed*0.137)}},
       vertexShader: 'attribute float haut; varying vec3 vW; varying float vT; void main(){ vec4 w = modelMatrix*vec4(position, 1.0); vW = w.xyz; vT = haut; gl_Position = projectionMatrix*viewMatrix*w; }',
-      fragmentShader: `uniform sampler2D wt; uniform vec3 col, sun, hC, hW, zE, gw; uniform vec2 hz; varying vec3 vW; varying float vT;
+      fragmentShader: `uniform sampler2D wt; uniform vec3 col, sun, hC, hW, zE; uniform vec4 lu; uniform vec2 hz; varying vec3 vW; varying float vT;
     ${CIEL_GLSL}
     /* versants : ravins qui descendent des crêtes, éclairés du côté du soleil ; la brume, de la couleur exacte du ciel derrière, mange le pied et les chaînes lointaines */
     float ra(vec2 q){ return texture2D(wt, vec2(q.x*0.0042 + hz.y, q.y*0.0048 + hz.y)).a*0.62 + texture2D(wt, vec2(q.x*0.017 + q.y*0.006, q.y*0.013 + hz.y)).a*0.38; }
