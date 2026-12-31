@@ -1006,7 +1006,8 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), new THREE.Shad
   fragmentShader: `uniform sampler2D wt; uniform vec3 sun; uniform float t; uniform vec3 hC, hW, zE, gw; uniform vec3 cl; uniform vec3 cs; uniform float cloud; varying vec3 vP;
     ${CIEL_GLSL}
     float dens(vec2 q){ return texture2D(wt, q*0.045 + vec2(0.31, 0.12)).a*0.50 + texture2D(wt, q*0.13 + vec2(0.7, 0.4)).a*0.27 + texture2D(wt, q*0.41).a*0.15 + texture2D(wt, q*1.15).a*0.08; }
-    void main(){ vec3 c = ciel(vP, sun); float s = max(dot(vP, sun), 0.0); c += vec3(1.0,0.97,0.85)*(smoothstep(0.9988, 0.9993, s)*3.0 + pow(s, 900.0)*0.6);
+    /* haut de gamme adouci : autour du soleil, les couleurs approchent du blanc au lieu de saturer d'un coup (on voyait des bords nets) */
+    void main(){ vec3 c = ciel(vP, sun); c = min(c, 0.86) + 0.14*(1.0 - exp(-max(c - 0.86, 0.0)/0.14)); float s = max(dot(vP, sun), 0.0); c += vec3(1.0,0.97,0.85)*(smoothstep(0.9988, 0.9993, s)*3.0 + pow(s, 900.0)*0.6);
     if(cloud > 0.0 && vP.y > 0.01){ vec2 q = vP.xz/(vP.y + 0.13)*1.35 + vec2(t*0.010, t*0.004), sd = normalize(sun.xz + 1e-4); vec3 hz = horiz(vP.xz, sun);
       float ci = texture2D(wt, vec2(dot(q, vec2(0.86, 0.5))*0.022, dot(q, vec2(-0.5, 0.86))*0.10)).a; c = mix(c, mix(cl, hz, 0.4), smoothstep(0.50, 0.95, ci)*0.26*smoothstep(0.05, 0.35, vP.y));
       float d = dens(q), m = smoothstep(0.555, 0.70, d)*smoothstep(0.015, 0.10, vP.y)*(1.0 - 0.55*smoothstep(0.45, 0.95, vP.y));
@@ -1191,7 +1192,10 @@ const TODP = {
     matin: {sun: [-0.55, 0.30, 0.78], hC: [0.78, 0.86, 0.92], hW: [0.99, 0.90, 0.77], zE: [0.33, 0.55, 0.84], gw: [1.0, 0.86, 0.62], cl: [1.0, 0.97, 0.93], cs: [0.70, 0.74, 0.84],
       light: ['#ffe3c0', 2.4], hemi: ['#d6e6ff', '#5a6470', 0.75], fill: ['#eaf2ff', 1.1], fog: ['#d4dde6', 0.0038], fogC: [0.80, 0.86, 0.91], seaD: [0.07, 0.22, 0.28], seaM: [0.12, 0.38, 0.43], seaT: [0.22, 0.60, 0.55], exp: 1.0},
     midi: {sun: [-0.35, 0.80, 0.48], hC: [0.75, 0.86, 0.94], hW: [0.84, 0.91, 0.96], zE: [0.21, 0.45, 0.80], gw: [1.0, 0.97, 0.88], cl: [1.0, 1.0, 1.0], cs: [0.78, 0.82, 0.88],
-      light: ['#fff4e2', 3.0], hemi: ['#dbeeff', '#6a6a5a', 0.8], fill: ['#ffffff', 0.9], fog: ['#cbdbe8', 0.0033], fogC: [0.77, 0.87, 0.94], seaD: [0.06, 0.24, 0.32], seaM: [0.11, 0.41, 0.48], seaT: [0.20, 0.64, 0.59], exp: 1.0}};
+      light: ['#fff4e2', 3.0], hemi: ['#dbeeff', '#6a6a5a', 0.8], fill: ['#ffffff', 0.9], fog: ['#cbdbe8', 0.0033], fogC: [0.77, 0.87, 0.94], seaD: [0.06, 0.24, 0.32], seaM: [0.11, 0.41, 0.48], seaT: [0.20, 0.64, 0.59], exp: 1.0},
+    /* fin d'après-midi, seulement à Carnon : soleil bas et doré au large (la plage regarde le sud), ciel encore bleu ; en sortant, on voit les vagues à contre-jour */
+    soir: {sun: [0.62, 0.32, -0.72], hC: [0.74, 0.86, 0.95], hW: [1.0, 0.79, 0.54], zE: [0.20, 0.45, 0.82], gw: [1.0, 0.76, 0.42], cl: [1.0, 0.95, 0.87], cs: [0.73, 0.76, 0.85],
+      light: ['#ffd394', 3.9], hemi: ['#cfe0f7', '#75664f', 0.70], fill: ['#f1efff', 0.80], fog: ['#cddae2', 0.0022], fogC: [0.76, 0.82, 0.86], seaD: [0.07, 0.20, 0.25], seaM: [0.12, 0.35, 0.39], seaT: [0.27, 0.60, 0.48], exp: 1.02}};
 // mode vidéo « nouveau décor » : on passe d'une ambiance à l'autre en direct ; la photo de l'ambiance de départ (coucher) permet de revenir
 const TODD = (() => { const su = sky.material.uniforms, o = {sun: su.sun.value.clone(), sunPos: sun.position.clone(), lc: sun.color.clone(), li: sun.intensity, fc: fillL.color.clone(), fi: fillL.intensity, fogc: scene.fog.color.clone(), fogd: scene.fog.density, exp: gl.toneMappingExposure, envK: ENV.k};
   ['hC', 'hW', 'zE', 'gw', 'cl', 'cs'].forEach(n => o[n] = su[n].value.clone()); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => o[n] = seaU[n].value.clone()); return o; })();
@@ -1427,7 +1431,7 @@ function buildVillage(){
   // 🕗 de jour, l'étang reflète le ciel bleu et les collines passent au bleu-gris de la brume (au lieu du mauve du couchant)
   // appelé à chaque changement d'heure (avant : seulement au chargement, d'où des collines roses en plein midi dans le défi)
   const RC = {coucher: ['#f1b27a', '#efcf9c', '#dba89e', '#a9808c', '#8c786a'], matin: ['#a9c6d6', '#e8d6ae', '#b9c6d6', '#93a4b6', '#7f8d7a'], midi: ['#8fbdd8', '#ead8b0', '#a9c0d6', '#7f9ab2', '#728a68']};
-  ENV.hill = k => { const c = RC[k]; lag.material.color.set(c[0]); lido.material.color.set(c[1]); rg.forEach((m, i) => m.material.uniforms.col.value.set(c[2 + i]).convertLinearToSRGB()); }; ENV.hill(TOD.k); ENV.hills = rg; }
+  ENV.hill = k => { const c = RC[k] || RC.matin; lag.material.color.set(c[0]); lido.material.color.set(c[1]); rg.forEach((m, i) => m.material.uniforms.col.value.set(c[2 + i]).convertLinearToSRGB()); }; ENV.hill(TOD.k); ENV.hills = rg; }
 
 MAG.push(...scene.children.slice(MAG0));
 // ⛵ quelques voiliers au large qui dérivent lentement (décor, aucune collision), et des mouettes qui tournent au-dessus du bord
@@ -3025,7 +3029,7 @@ async function lbOpen(fromEnd){
   const esc = x => String(x).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   $('lbr').innerHTML = '<div class="lbspot">' + esc(lbSpotOf(day)) + '</div><div class="lbcond">'
     + '<span>🌊 <b>' + esc(waveName(D.wave)) + '</b> · ' + esc(fill(T.lbSeries || 'séries toutes les {p} s', {p: D.period})) + '</span>'
-    + '<span>' + esc((T.lbTods || {})[D.tod] || D.tod) + '</span><span>' + esc(fill(T.lbBuoy || '⚡ bouée boost à {m} m', {m: Math.round(Math.hypot(D.buoy[0], D.buoy[1]))})) + '</span></div>'
+    + '<span>' + esc((T.lbTods || {})[heureDe(D)] || D.tod) + '</span><span>' + esc(fill(T.lbBuoy || '⚡ bouée boost à {m} m', {m: Math.round(Math.hypot(D.buoy[0], D.buoy[1]))})) + '</span></div>'
     + '<div class="lbmod"><b>' + esc(M[0]) + '</b> ' + esc(M[1]) + '</div>'
     + '<div class="lbrule">' + esc(T.lbRule || '') + ' ' + esc(T.lbWing || 'Ton aile') + ' <b>' + esc(BR[bi].n + ' ' + w[0]) + '</b></div><div class="lbrec" id="lbrec"></div><div class="lbmeta" id="lbmeta"></div>';
   if(lbGet('dock-lb-pseudo') && lbGet('dock-lb-off') !== '1') $('lbr').appendChild(lbWho());
@@ -3034,7 +3038,8 @@ async function lbOpen(fromEnd){
   $('lbtd').textContent = T.lbToday || "Aujourd'hui"; $('lbtw').textContent = T.lbWeek || '7 jours'; $('lbta').textContent = T.lbAll || 'Tous les temps'; $('lbplay').textContent = T.lbPlay || '▶ Jouer le défi'; $('lbplay').style.display = test ? 'none' : '';
   $('lbm').classList.remove('hide'); $('lbx').focus(); await lbList(); }
 /* la mer du jour en mots (modificateur, houle petite ou grosse, heure) : « mer d'huile puis ça rentre », « grosse série au large », « petite houle du matin » */
-const lbSeaName = D => { const v = ((T.lbSea || {})[D.mod] || [])[D.wave >= 1.75 ? 1 : 0] || ''; return fill(v, {t: (T.lbSeaT || {})[D.tod] || ''}).replace(/\s+/g, ' ').trim(); };
+const heureDe = D => D.lieu === 'carnon' ? 'soir' : D.tod;   /* Carnon : toujours en fin d'après-midi (le tirage du défi, lui, ne change pas) */
+const lbSeaName = D => { const v = ((T.lbSea || {})[D.mod] || [])[D.wave >= 1.75 ? 1 : 0] || ''; return fill(v, {t: (T.lbSeaT || {})[heureDe(D)] || ''}).replace(/\s+/g, ' ').trim(); };
 /* « Samedi : mer d'huile puis ça rentre », « Mercredi : Carnon, grosse série au large » : jour de la semaine et mer d'une date de défi (aussi le titre de la carte du défi dans la vidéo) */
 const LB_JOUR = {}, lbSpotOf = day => LB_JOUR[LANG + day] || (LB_JOUR[LANG + day] = lbSpotDe(day)), lbSpotDe = day => { const D = defiD(day); const wd = new Date(day + 'T12:00:00Z').toLocaleDateString(LANG, {weekday: 'long', timeZone: 'UTC'}); return wd.charAt(0).toUpperCase() + wd.slice(1) + (LANG === 'fr' ? ' : ' : ': ') + (D.lieu ? lieuNom(D.lieu) + ', ' : '') + lbSeaName(D); };
 /* série de jours joués 🔥 (localStorage dock-lb-streak = {last, n}, rien n'est envoyé) : jours du défi (UTC, donc le même jour pour tous les fuseaux) consécutifs avec au moins une partie */

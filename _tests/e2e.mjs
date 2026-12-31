@@ -1297,6 +1297,20 @@ test('Carnon : le port au loin, ses deux phares posés sur l\'horizon à l\'oues
   console.log('      ' + JSON.stringify(r)); assert(!avant, 'le port est aussi à Maguelone'); assert(r.tri < 900, 'port trop lourd : ' + r.tri); for (const [x0, x1, y0, y1] of r.vues) assert(x0 > -1 && x1 < 1 && x1 - x0 > 0.15 && y0 > -0.04 && y0 < 0.01 && y1 > 0.02 && y1 < 0.12, 'le port n\'est pas posé sur l\'horizon : ' + JSON.stringify([x0, x1, y0, y1])); await done(ctx, page);
 });
 
+/* soleil bas et doré à Carnon : seulement des couleurs. Le tirage du défi garde « midi » (il est partagé avec le serveur), et Maguelone retrouve sa lumière au retour */
+test('Carnon en fin d\'après-midi : soleil bas au large, dit dans les 5 langues, tirage du défi inchangé, Maguelone garde son midi', async () => {
+  const ctx = await newCtx('carnon-soir', { width: 900, height: 600 }), page = await ctx.newPage(); await ctx.addInitScript(() => { try { localStorage.setItem('dock-carnon', '1'); } catch (e) {} }); await open(page, { lang: 'fr', mode: 'carve' });
+  const lum = () => page.evaluate(() => { const U = window.__seaU, s = U.sun.value.clone().normalize(), g = U.gw.value; return { haut: +(Math.asin(s.y) * 180 / Math.PI).toFixed(1), large: +s.z.toFixed(2), chaud: +(g.x - g.z).toFixed(2) }; });
+  const m0 = await lum(); await choisirCarnon(page); const c = await lum(), tirage = await page.evaluate(() => { const D = window.__dockDefiOf('2026-12-30'); return D.lieu + ' ' + D.tod; });
+  /* une partie jouée à Carnon ne doit pas laisser sa lumière dorée à Maguelone */
+  await page.evaluate(() => window.__dockDefiStart()); await page.waitForFunction(() => window.__dockTest(), null, { timeout: 15000 }); const j = await lum(); assert(JSON.stringify(j) === JSON.stringify(c), 'la lumière change en jouant à Carnon : ' + JSON.stringify([c, j])); await page.locator('#tback').click(); await page.waitForFunction(() => !window.__dockTest(), null, { timeout: 15000 });
+  await page.evaluate(() => window.__spotSet('')); await page.waitForFunction(() => !window.__spot(), null, { timeout: 15000 }); const m1 = await lum(); console.log('      ' + JSON.stringify({ m0, c, m1, tirage }));
+  assert(c.haut > 8 && c.haut < 28 && c.large < -0.4 && c.chaud > 0.4, 'à Carnon, le soleil devrait être bas, au large et doré : ' + JSON.stringify(c)); assert(m0.haut > 45 && JSON.stringify(m0) === JSON.stringify(m1), 'Maguelone a perdu sa lumière de midi : ' + JSON.stringify([m0, m1])); assert(tirage === 'carnon midi', 'le tirage du défi a changé : ' + tirage); await done(ctx, page);
+  for (const [l, oui, non] of [['fr', /fin d'après-midi/i, /midi(?!\S)(?<!après-midi)/i], ['en', /late afternoon/i, /midday|noon(?<!afternoon)/i], ['es', /última hora de la tarde/i, /mediod[ií]a/i], ['it', /tardo pomeriggio/i, /mezzogiorno/i], ['de', /Spätnachmittag/i, /Mittag(?<!nachmittag)/i]]) {
+    const x = await newCtx('carnon-soir-' + l, { width: 1280, height: 800 }), p = await x.newPage(); await jourDeCarnon(x); await open(p, { lang: l }); await p.waitForFunction(() => /Carnon/.test((document.querySelector('#lbside .lbst') || {}).textContent || ''), null, { timeout: 15000 });
+    await p.locator('#lbside .lbsee').click(); await p.waitForSelector('#lbm:not(.hide)'); const t = await p.locator('#lbm').innerText(); assert(oui.test(t) && !non.test(t), l + ' : le défi de Carnon ne dit pas « fin d\'après-midi » : ' + t.slice(0, 300)); await done(x, p); }
+});
+
 test('Carnon au garage : la digue est derrière le foil, chaque chose reprend sa place au départ puis au retour, dessin léger', async () => {
   const ctx = await newCtx('carnon-garage', { width: 900, height: 600 }), page = await ctx.newPage(); await ctx.addInitScript(() => { try { localStorage.setItem('dock-carnon', '1'); } catch (e) {} });
   await open(page, { lang: 'fr', mode: 'carve' }); await choisirCarnon(page); const ou = () => page.evaluate(() => { const s = window.__spot(); return s && { x: s.root.position.x, digue: s.rock(0, -45) }; });

@@ -231,7 +231,7 @@ export function makeCarnon(C){
   /* l'arrière-pays, bleu de distance : garrigue, puis le pic Saint-Loup (agrandi, pour le reconnaître depuis l'eau) */
   { const V = [], K = [], I = [], crete = (P, z, col) => { TMP.set(col); P.forEach(([x, y], i) => { const b = V.length/3; V.push(x, -2, z, x, y, z); K.push(TMP.r, TMP.g, TMP.b, TMP.r, TMP.g, TMP.b); if(i) I.push(b - 2, b, b - 1, b, b + 1, b - 1); }); };
     crete([[-300, 9], [-240, 14], [-190, 12], [-130, 17], [-70, 14], [-20, 18], [28, 21], [50, 26], [68, 33], [79, 37.5], [84, 38.5], [88, 37.5], [92, 32], [98, 26.5], [106, 22], [122, 20], [146, 22.5], [164, 26], [184, 26.5], [190, 21], [230, 16], [300, 10]], 330, '#a9c6e2'); crete([[-320, 8], [-220, 12.5], [-150, 9.5], [-60, 13], [10, 10], [90, 14.5], [160, 11], [240, 14], [320, 8]], 318, '#8fb0cf');
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(I); root.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({vertexColors: true, fog: false, toneMapped: false, side: THREE.DoubleSide}))); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(I); root.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({color: '#ece2de', vertexColors: true, fog: false, toneMapped: false, side: THREE.DoubleSide}))); }   /* color : la même lumière dorée que le reste */
 
   /* ---------- le port de Carnon, à 900 m à l'ouest : deux jetées basses, un phare blanc au bout de chacune (feu rouge au large, feu vert côté plage), des promeneurs dessus ----------
      placé d'après la vue aérienne. La mer dessinée s'arrête à 300 m : on le rapetisse autour de la caméra, l'image est la même et il pose sur l'horizon. Dessiné juste après le ciel : tout le reste passe devant */
@@ -248,7 +248,7 @@ export function makeCarnon(C){
     { const B = []; for(let z = 40; z < 250; z += 15 + 14*q()) B.push([955 + 90*q(), z, 13 + 13*q(), 6 + 9*q()]); B.sort((a, b) => b[0] - a[0]).forEach(([x, z, l, h]) => { bloc(x, z, l, 14, 0, h, ['#dfe4e6', '#dcdcd8', '#d6dde1'][Math.floor(q()*3)], '#c6d1d9'); if(q() < 0.45) bloc(x, z - 0.6, l + 1.2, 15, h, 1.5, '#cbab9f', '#c0a59d'); }); }
     mur(935, 2, 935, 280, -2, 1.5, 1.7, '#dbd6c9');
     const H = 4.6, large = [[1000, -249], [1090, -203], [1140, -100], [1193, 10]], plage = [[990, -169], [955, -80], [922, 4]]; jetee(large, H); gensLoin(large, H, 9); phare(1006, -244, H, '#c2473b'); jetee(plage, H - 0.8); gensLoin(plage, H - 0.8, 12); phare(990, -165, H - 0.8, '#2f7d5b');
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); const mt = new THREE.MeshBasicMaterial({vertexColors: true, fog: false, toneMapped: false, depthWrite: false, side: THREE.DoubleSide}); mt.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n gl_Position.z = gl_Position.w*0.99999;'); }; const me = new THREE.Mesh(g, mt); me.name = 'port'; me.renderOrder = 6; me.frustumCulled = false; me.matrixAutoUpdate = me.matrixWorldAutoUpdate = false; root.add(me);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); const mt = new THREE.MeshBasicMaterial({color: '#c4b6ab', vertexColors: true, fog: false, toneMapped: false, depthWrite: false, side: THREE.DoubleSide}); mt.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n gl_Position.z = gl_Position.w*0.99999;'); }; const me = new THREE.Mesh(g, mt); me.name = 'port'; me.renderOrder = 6; me.frustumCulled = false; me.matrixAutoUpdate = me.matrixWorldAutoUpdate = false; root.add(me);
     me.onBeforeRender = (_, sc, cm) => { const c = cm.matrixWorld.elements, k = 290/(990 + root.position.x - c[12]); me.matrixWorld.makeScale(k, k, k).setPosition(c[12]*(1 - k) + root.position.x*k, 0.5, c[14]*(1 - k) + SZ*k); }; }
 
   /* ---------- gerbes : la vague casse sur la digue ----------
@@ -289,9 +289,8 @@ export function makeCarnon(C){
 
   /* ---------- entrer, sortir ---------- */
   const O0 = {sea: sea.material, shM: shoreMesh.material, shG: shoreMesh.geometry}; let was = null;
-  /* lumière de Carnon : le midi du jeu, mais le soleil est au large (la plage regarde le sud), eau vert-bleu, moins de brume */
-  const light = () => { applyTod('midi'); const s = new THREE.Vector3(0.50, 0.62, -0.60).normalize(), su = sky.material.uniforms; su.sun.value.copy(s); seaU.sun.value.copy(s); sun.position.copy(s).multiplyScalar(55);
-    scene.fog.color.set('#c3d8e8'); scene.fog.density = 0.0024; seaU.fogC.value.set(0.70, 0.82, 0.90); seaU.seaD.value.set(0.07, 0.21, 0.25); seaU.seaM.value.set(0.12, 0.36, 0.39); seaU.seaT.value.set(0.25, 0.59, 0.50); seaU.botK.value = 0.22; };
+  /* lumière de Carnon : fin d'après-midi, soleil bas et doré au large (couleurs : TODP.soir dans dock.html), eau vert-bleu, peu de brume */
+  const light = () => { applyTod('soir'); seaU.botK.value = 0.22; };
   /* pêcheur inventé, debout au bout de la digue est ; sa ligne part vers le large, à l'écart de l'ouverture */
   const FC = {bx: -70.4, bz: -71.7 + SZ, hx: -84.9, hz: -126.2 + SZ, tx: -62.9, tz: -76.2 + SZ};
   /* on cherche tout près deux appuis à la même hauteur, puis on pose ses affaires sur les blocs voisins : juste aussi sur téléphone, où les blocs sont rangés autrement */
