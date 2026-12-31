@@ -1005,14 +1005,16 @@ const CIEL_GLSL = `/* couleur du ciel dans une direction, sans les nuages : hori
     vec3 ciel(vec3 d, vec3 sn){ float s = max(dot(d, sn), 0.0), k = 1.0 - exp(-max(d.y, 0.0)*3.4); return mix(horiz(d.xz, sn), zE, k) + vec3(0.30, 0.22, 0.14)*(k*(1.0 - k)) + gw*(pow(s, 6.0)*0.16 + pow(s, 40.0)*0.30); }`;
 const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, fog: false,
   uniforms: {wt: {value: WTEX}, sun: {value: new THREE.Vector3(-0.62, 0.07, 0.78).normalize()}, t: {value: 0}, hC: {value: new THREE.Vector3(0.88, 0.72, 0.70)}, hW: {value: new THREE.Vector3(1.0, 0.71, 0.42)}, zE: {value: new THREE.Vector3(0.36, 0.53, 0.78)},
-    gw: {value: new THREE.Vector3(1.0, 0.66, 0.34)}, cl: {value: new THREE.Vector3(1.0, 0.85, 0.74)}, cs: {value: new THREE.Vector3(0.68, 0.60, 0.68)}, cloud: {value: 1.0}},
+    gw: {value: new THREE.Vector3(1.0, 0.66, 0.34)}, cl: {value: new THREE.Vector3(1.0, 0.85, 0.74)}, cs: {value: new THREE.Vector3(0.68, 0.60, 0.68)}, cloud: {value: 1.0}, rond: {value: 0.0}},
   vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position.z = gl_Position.w*0.999999; }',   /* au fond de l'image, derrière les collines */
   // ☁️ nuages : bancs de cumulus lus dans la texture de bruit (3 échelles), éclairés du côté du soleil, liseré clair à contre-jour, voile de cirrus  ; hC, hW : horizon loin du soleil et de son côté, zE : zénith, gw / cl / cs : soleil et nuages, couleurs de l'heure de la session (TOD)
-  fragmentShader: `uniform sampler2D wt; uniform vec3 sun; uniform float t; uniform vec3 hC, hW, zE, gw; uniform vec3 cl; uniform vec3 cs; uniform float cloud; varying vec3 vP;
+  fragmentShader: `uniform sampler2D wt; uniform vec3 sun; uniform float t; uniform vec3 hC, hW, zE, gw; uniform vec3 cl; uniform vec3 cs; uniform float cloud, rond; varying vec3 vP;
     ${CIEL_GLSL}
     float dens(vec2 q){ return texture2D(wt, q*0.045 + vec2(0.31, 0.12)).a*0.50 + texture2D(wt, q*0.13 + vec2(0.7, 0.4)).a*0.27 + texture2D(wt, q*0.41).a*0.15 + texture2D(wt, q*1.15).a*0.08; }
-    /* haut de gamme adouci : autour du soleil, les couleurs approchent du blanc au lieu de saturer d'un coup (on voyait des bords nets) */
-    void main(){ vec3 c = ciel(vP, sun); c = min(c, 0.86) + 0.14*(1.0 - exp(-max(c - 0.86, 0.0)/0.14)); float s = max(dot(vP, sun), 0.0); c += vec3(1.0,0.97,0.85)*(smoothstep(0.9988, 0.9993, s)*3.0 + pow(s, 900.0)*0.6);
+    /* rond (Carnon en fin d'après-midi) : la direction est remise à longueur 1. Sans ça on voit les facettes du dôme : une colonne pâle à bords droits au lieu du soleil. Halo doré par-dessus, qui s'éteint à l'horizon pour se raccorder à la mer, et couleurs vives adoucies au lieu de saturer. Les autres lumières ne changent pas */
+    void main(){ vec3 d = rond > 0.0 ? normalize(vP) : vP, c = ciel(d, sun); float s = max(dot(d, sun), 0.0);
+    if(rond > 0.0){ c = mix(c, vec3(1.0, 0.80, 0.53), rond*smoothstep(0.0, 0.16, d.y)*(0.42*pow(s, 9.0) + 0.45*pow(s, 70.0))); c = min(c, 0.86) + 0.14*(1.0 - exp(-max(c - 0.86, 0.0)/0.14)); }
+    c += vec3(1.0,0.97,0.85)*(smoothstep(0.9988, 0.9993, s)*3.0 + pow(s, 900.0)*0.6);
     if(cloud > 0.0 && vP.y > 0.01){ vec2 q = vP.xz/(vP.y + 0.13)*1.35 + vec2(t*0.010, t*0.004), sd = normalize(sun.xz + 1e-4); vec3 hz = horiz(vP.xz, sun);
       float ci = texture2D(wt, vec2(dot(q, vec2(0.86, 0.5))*0.022, dot(q, vec2(-0.5, 0.86))*0.10)).a; c = mix(c, mix(cl, hz, 0.4), smoothstep(0.50, 0.95, ci)*0.26*smoothstep(0.05, 0.35, vP.y));
       float d = dens(q), m = smoothstep(0.555, 0.70, d)*smoothstep(0.015, 0.10, vP.y)*(1.0 - 0.55*smoothstep(0.45, 0.95, vP.y));
@@ -1202,7 +1204,7 @@ const TODP = {
       light: ['#fff4e2', 3.0], hemi: ['#dbeeff', '#6a6a5a', 0.8], fill: ['#ffffff', 0.9], fog: ['#cbdbe8', 0.0033], fogC: [0.77, 0.87, 0.94], seaD: [0.06, 0.24, 0.32], seaM: [0.11, 0.41, 0.48], seaT: [0.20, 0.64, 0.59], exp: 1.0},
     /* fin d'après-midi, seulement à Carnon : soleil bas et doré au large (la plage regarde le sud), ciel encore bleu ; en sortant, on voit les vagues à contre-jour */
     soir: {sun: [0.62, 0.32, -0.72], hC: [0.74, 0.86, 0.95], hW: [1.0, 0.79, 0.54], zE: [0.20, 0.45, 0.82], gw: [1.0, 0.76, 0.42], cl: [1.0, 0.95, 0.87], cs: [0.73, 0.76, 0.85],
-      light: ['#ffd394', 3.9], hemi: ['#cfe0f7', '#75664f', 0.70], fill: ['#f1efff', 0.80], fog: ['#cddae2', 0.0022], fogC: [0.76, 0.82, 0.86], seaD: [0.07, 0.20, 0.25], seaM: [0.12, 0.35, 0.39], seaT: [0.27, 0.60, 0.48], exp: 1.02}};
+      light: ['#ffd394', 3.9], hemi: ['#cfe0f7', '#75664f', 0.70], fill: ['#f1efff', 0.80], fog: ['#cddae2', 0.0022], fogC: [0.76, 0.82, 0.86], seaD: [0.07, 0.20, 0.25], seaM: [0.12, 0.35, 0.39], seaT: [0.27, 0.60, 0.48], exp: 1.02, rond: 1}};
 // mode vidéo « nouveau décor » : on passe d'une ambiance à l'autre en direct ; la photo de l'ambiance de départ (coucher) permet de revenir
 const TODD = (() => { const su = sky.material.uniforms, o = {sun: su.sun.value.clone(), sunPos: sun.position.clone(), lc: sun.color.clone(), li: sun.intensity, fc: fillL.color.clone(), fi: fillL.intensity, fogc: scene.fog.color.clone(), fogd: scene.fog.density, exp: gl.toneMappingExposure, envK: ENV.k};
   ['hC', 'hW', 'zE', 'gw', 'cl', 'cs'].forEach(n => o[n] = su[n].value.clone()); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => o[n] = seaU[n].value.clone()); return o; })();
@@ -1210,11 +1212,11 @@ function applyTod(k){ applyTod0(k); envTod(); if(ENV.hill) ENV.hill(TODP[k] ? k 
 function applyTod0(k){ const P = TODP[k], su = sky.material.uniforms, D = TODD;
   if(!D.hemi && ENV.hemi) D.hemi = [ENV.hemi.color.clone(), ENV.hemi.groundColor.clone(), ENV.hemi.intensity];
   if(!P && D.hemi && ENV.hemi){ ENV.hemi.color.copy(D.hemi[0]); ENV.hemi.groundColor.copy(D.hemi[1]); ENV.hemi.intensity = ENV.sunset ? 0.42 : D.hemi[2]; }
-  if(!P){ su.sun.value.copy(D.sun); seaU.sun.value.copy(D.sun); sun.position.copy(D.sunPos); sun.color.copy(D.lc); sun.intensity = D.li; ['hC', 'hW', 'zE', 'gw', 'cl', 'cs'].forEach(n => su[n].value.copy(D[n])); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => seaU[n].value.copy(D[n]));
+  if(!P){ su.sun.value.copy(D.sun); seaU.sun.value.copy(D.sun); sun.position.copy(D.sunPos); sun.color.copy(D.lc); sun.intensity = D.li; ['hC', 'hW', 'zE', 'gw', 'cl', 'cs'].forEach(n => su[n].value.copy(D[n])); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => seaU[n].value.copy(D[n])); su.rond.value = 0;
     fillL.color.copy(D.fc); fillL.intensity = D.fi; scene.fog.color.copy(D.fogc); scene.fog.density = D.fogd; gl.toneMappingExposure = D.exp; ENV.k = D.envK; TOD.k = 'coucher'; TOD.env = true; return; }
   const d = new THREE.Vector3(...P.sun).normalize();
   su.sun.value.copy(d); seaU.sun.value.copy(d); sun.position.copy(d).multiplyScalar(55); sun.color.set(P.light[0]); sun.intensity = P.light[1];
-  ['hC', 'hW', 'zE', 'gw', 'cl', 'cs'].forEach(n => su[n].value.set(...P[n])); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => seaU[n].value.set(...P[n]));
+  ['hC', 'hW', 'zE', 'gw', 'cl', 'cs'].forEach(n => su[n].value.set(...P[n])); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => seaU[n].value.set(...P[n])); su.rond.value = P.rond || 0;
   if(ENV.hemi){ ENV.hemi.color.set(P.hemi[0]); ENV.hemi.groundColor.set(P.hemi[1]); ENV.hemi.intensity = P.hemi[2]; } fillL.color.set(P.fill[0]); fillL.intensity = P.fill[1];
   scene.fog.color.set(P.fog[0]); scene.fog.density = P.fog[1]; gl.toneMappingExposure = P.exp; ENV.k = TODD.envK*0.6; TOD.k = k; TOD.env = false; }
 /* reflets des objets : le ciel HDRI au couchant, notre propre ciel (rendu une fois en petit cube, puis gardé) le matin et à midi */
