@@ -41,6 +41,8 @@ const grosse = (u, a) => { if(u < -GV.B || u > GV.D || a > GV.L) return 0; const
 
 /* le lac se fabrique par morceaux, avec une image dessinée entre chaque : l'écran ne se fige pas. Tout ce qui lit la mer du jeu est avant le premier souffle */
 const souffle = () => new Promise(f => setTimeout(f, 0));
+/* même chose, et rend la durée du prochain morceau : autant de travail que d'attente (une machine lente perd beaucoup de temps à chaque pause) */
+const reprise = async () => { const t = performance.now(); await souffle(); return Math.max(12, Math.min(120, performance.now() - t)); };
 export async function makeLac(C, nom){
   const {scene, cam, sea, shoreMesh, seaU, sky, sun, WTEX, MAG, applyTod, TOD, MOB, piouz} = C, L = LIEU[nom], T = {...(TX[C.lang] || TX.en)}, AIX = nom === 'aix'; T.salut = T['salut_' + nom]; T.miam = T['miam_' + nom]; T.trav = T['trav_' + nom];
   /* ---------- la rive, le ponton ---------- */
@@ -199,7 +201,7 @@ export async function makeLac(C, nom){
     course: p => { p.pel.set(0, 0.93, 0); p.neck.set(0, 1.44, -0.07); p.fL.set(-0.10, 0.36, -0.34); p.fR.set(0.10, 0.20, 0.42); p.toeL.set(0, -0.2, -1); p.toeR.set(0, -0.9, -0.4); p.hL.set(-0.36, 1.86, -0.10); p.hR.set(0.36, 1.84, 0.02); p.eL.set(-1, 0.1, 0.2); p.eR.set(1, 0.1, 0.2); },
     boule: p => { p.pel.set(0, 0.86, 0.10); p.neck.set(0, 1.27, -0.18); p.look.set(0, -0.2, -1); p.fL.set(-0.09, 0.66, -0.26); p.fR.set(0.09, 0.66, -0.26); p.toeL.set(0, -0.6, -1); p.toeR.set(0, -0.6, -1); p.kL.set(-0.15, 0.9, -1); p.kR.set(0.15, 0.9, -1); p.hL.set(-0.13, 0.84, -0.44); p.hR.set(0.13, 0.84, -0.44); p.eL.set(-1, -0.1, -0.2); p.eR.set(1, -0.1, -0.2); }};
   /* fabrique un visage par petits morceaux, puis le pose et le fige */
-  const fab = async o => { for(const e of K5.etapes(o)){ while(e() === true) await souffle(); await souffle(); } return o; };
+  const fab = async o => { let ms = 12; for(const e of K5.etapes(o)){ while(e(ms) === true) ms = await reprise(); ms = await reprise(); } return o; };
   const NET = {pres: MOB ? 2.2 : 1.3, moyen: MOB ? 3 : 2.2, loin: MOB ? 4.4 : 3.4};   /* finesse : plus le nombre est grand, moins il y a de triangles */
   /* la pique et son bout de pain au fromage, tenus par la main droite */
   const pique = g => { const L0 = [new THREE.CylinderGeometry(0.0065, 0.0065, 0.52, 5, 1, true).translate(0, -0.20, 0), new THREE.BoxGeometry(0.075, 0.075, 0.075).translate(0, -0.46, 0)], dir = new THREE.Vector3(-0.10, -0.24, -0.62).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir), A = {position: [], normal: [], rp: [], zone: [], bras: []}, I = [...g.index.array]; let n0 = g.attributes.position.count;
@@ -430,7 +432,7 @@ export async function makeLac(C, nom){
     v(tube([0, 2.9, 0], [0.15, 4.6, 0.1], 0.12, 5), 1); v(new THREE.IcosahedronGeometry(0.2, 0).translate(0.15, 4.6, 0.1), 1); feu(0.1, 5.5, 0.1, 1.35);
     const g = mergeGeometries(parts, false), im = new THREE.InstancedMesh(g, LM({vertexColors: true}), L0.length); im.material.onBeforeCompile = s => { s.uniforms.wt = {value: WTEX}; s.vertexShader = 'varying vec3 vT; varying float vB;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vT = (instanceMatrix*vec4(position, 1.0)).xyz;').replace('#include <color_vertex>', '#include <color_vertex>\n vB = step(0.5, color.r); vColor.rgb = vB > 0.5 ? vec3(0.50, 0.49, 0.40) : instanceColor.rgb*(0.66 + 0.12*max(0.0, position.y - 3.6));');
       s.fragmentShader = 'uniform sampler2D wt; varying vec3 vT; varying float vB;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + FEU('mix(0.62, 1.25, smoothstep(0.42, 0.58, texture2D(wt, vec2(vT.x + vT.z, vT.y*0.7)/2.1).a))')); };
-    L0.forEach(([x, z, k, col], i) => { O3.position.set(x, 0.22, z); O3.rotation.set(0, 6.28*q(), 0); O3.scale.set(k, k, k); O3.updateMatrix(); im.setMatrixAt(i, O3.matrix); im.setColorAt(i, TMP.set(col).multiplyScalar(0.88 + 0.24*q())); }); im.computeBoundingSphere(); root.add(im); }
+    L0.forEach(([x, z, k, col], i) => { O3.position.set(x, 0.22, z); O3.rotation.set(0, 6.28*q(), 0); O3.scale.set(k, k, k); O3.updateMatrix(); im.setMatrixAt(i, O3.matrix); im.setColorAt(i, TMP.set(col).multiplyScalar(0.88 + 0.24*q())); }); im.computeBoundingSphere(); root.add(im); C.champ && C.champ(im); /* hors champ : pas dessiné */ }
 
   /* arbres : un seul maillage en instances, tronc clair et boule de feuilles ; taille = platane aplati */
   function arbres(A, par = root){ const parts = [], q = rng(8), v = (g, col) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); const n = g.attributes.position.count, c = new Float32Array(3*n), t = new THREE.Color(col); for(let i = 0; i < n; i++) c.set([t.r, t.g, t.b], 3*i); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); parts.push(g); };

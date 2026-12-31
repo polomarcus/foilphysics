@@ -5,6 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Le Dock : jeu de pump foil, choisis ton aile et lis la houle | Foil House</title>
 <meta name="description" content="Jeu gratuit de pump foil dans le navigateur : choisis ton aile parmi plus de 400 modèles, départ ponton en rythme, pump et carve dans la houle. Mêmes calculs que le simulateur Foil House.">
+<script>
+/* 📱 téléphone vertical : le jeu se couche tout seul. Le navigateur d'Instagram (et un iPhone à la rotation verrouillée) ne pivote jamais : « tourne ton téléphone » y était sans issue.
+   La page se remplace par un cadre qui contient le même jeu, tourné d'un quart de tour ; si l'écran pivote pour de vrai, le cadre se remet droit, partie en cours comprise */
+(function(){ var W = window, D = document, q = location.search;
+  if(W.top !== W){ try{ if(W.name === 'dock-couche' && parent.dockPlace){ W.DOCK_CADRE = true; D.write('<base target="_top">'); parent.dockPlace(); } }catch(e){} return; }
+  if(/[?&]video=1/.test(q) || !(/[?&]touch=1/.test(q) || matchMedia('(pointer: coarse)').matches) || !matchMedia('(orientation: portrait)').matches || /bot\b|crawl|spider|lighthouse|externalhit/i.test(navigator.userAgent)) return;
+  /* la suite de la page est lue comme du texte caché : rien n'est lancé deux fois */
+  D.write('<style>html,body{margin:0;position:fixed;top:0;right:0;bottom:0;left:0;overflow:hidden;background:#03123f;overscroll-behavior:none;touch-action:pan-x pan-y}iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0}#enc{position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}plaintext{display:none}</style><div id="enc"></div><iframe name="dock-couche" title="Le Dock" allow="fullscreen; web-share; clipboard-write"></iframe><plaintext>');
+  var f = D.querySelector('iframe'), l0 = 0, h0 = 0;
+  W.dockPlace = function(){ var w = W.innerWidth, h = W.innerHeight, d = null, a, v = W.visualViewport; try{ d = f.contentDocument; a = d.activeElement; }catch(e){}
+    var ecrit = a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/range|checkbox/.test(a.type);
+    if(!(ecrit && w === l0 && h <= h0)){ l0 = w; h0 = h;   /* le clavier réduit la hauteur : ce n'est pas une rotation */
+      W.dockCouche = w < h; f.style.width = Math.max(w, h) + 'px'; f.style.height = Math.min(w, h) + 'px'; f.style.transform = W.dockCouche ? 'translateX(' + w + 'px) rotate(90deg)' : 'none'; }
+    /* champ de texte sous le clavier : le jeu glisse pour le montrer, puis revient */
+    var r0 = ecrit && a.getBoundingClientRect(), glisse = r0 ? Math.min(0, (v ? v.offsetTop + v.height : h) - 16 - (W.dockCouche ? r0.right : r0.bottom)) : 0; f.style.top = glisse + 'px'; if(!ecrit) W.scrollTo(0, 0);
+    var e = getComputedStyle(D.getElementById('enc')), m = [e.paddingTop, e.paddingRight, e.paddingBottom, e.paddingLeft], r = d && d.documentElement; if(!r) return;
+    /* encoche : le haut du téléphone est la gauche du jeu couché */ if(W.dockCouche) m = [m[1], m[2], m[3], m[0]];
+    ['t', 'r', 'b', 'l'].forEach(function(k, i){ r.style.setProperty('--enc-' + k, m[i]); }); r.classList.toggle('couche', W.dockCouche); };
+  dockPlace(); f.src = location.href;
+  ['resize', 'orientationchange', 'load', 'pageshow'].forEach(function(t){ W.addEventListener(t, function(){ dockPlace(); setTimeout(dockPlace, 350); }); });
+  if(W.visualViewport) visualViewport.addEventListener('resize', function(){ dockPlace(); });
+  D.addEventListener('DOMContentLoaded', function(){ var p = D.querySelector('plaintext'); if(p) p.remove(); dockPlace(); });
+  ['gesturestart', 'gesturechange'].forEach(function(t){ D.addEventListener(t, function(e){ e.preventDefault(); }, {passive: false}); });
+})();
+</script>
 <link rel="alternate" hreflang="fr" href="https://simulator.foil-house.com/dock.html">
 <link rel="alternate" hreflang="en" href="https://simulator.foil-house.com/en/dock.html">
 <link rel="alternate" hreflang="es" href="https://simulator.foil-house.com/es/dock.html">
@@ -91,7 +116,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .bp.off{opacity:.35;}
   /* 🏷️ toutes les marques d'un coup d'œil : une grille, un clic */
   .bal{flex:none; display:flex; align-items:center; gap:7px; height:42px; padding:0 15px; border-radius:999px; border:2px solid rgba(255,255,255,.7); background:rgba(11,18,34,.55); color:#fff; font:inherit; font-weight:900; font-size:.9rem; white-space:nowrap; cursor:pointer;} .bal:hover, .bal:focus-visible{border-color:var(--amber); color:var(--amber);} .bal svg{width:16px; height:16px; fill:currentColor; flex:none;}
-  .ball{position:fixed; inset:0; z-index:45; display:flex; justify-content:center; align-items:flex-start; background:rgba(11,18,34,.6); padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));} .ball.hide{display:none;}
+  .ball{position:fixed; inset:0; z-index:45; display:flex; justify-content:center; align-items:flex-start; background:rgba(11,18,34,.6); padding:calc(12px + var(--enc-t, env(safe-area-inset-top))) calc(12px + var(--enc-r, env(safe-area-inset-right))) calc(12px + var(--enc-b, env(safe-area-inset-bottom))) calc(12px + var(--enc-l, env(safe-area-inset-left)));} .ball.hide{display:none;}
   .ballw{width:min(860px, 100%); max-height:100%; overflow:auto; background:#0f172a; color:#fff; border-radius:20px; padding:14px; box-shadow:0 20px 60px rgba(0,0,0,.5);} .ballh{display:flex; align-items:center; justify-content:space-between; margin:0 4px 10px; font-size:1.15rem; font-weight:900;}
   .ballg{display:grid; grid-template-columns:repeat(auto-fill, minmax(185px, 1fr)); gap:8px;}
   .bt{display:flex; align-items:center; gap:9px; min-width:0; min-height:48px; padding:6px 12px 6px 7px; border-radius:14px; border:2px solid transparent; background:rgba(255,255,255,.08); color:#e2e8f0; font:inherit; font-weight:800; font-size:.95rem; text-align:left; cursor:pointer;} .bt i{flex:none; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font-style:normal; font-size:.8rem; font-weight:900;} .bt span{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} .bt em{font-style:normal; font-size:.78rem; opacity:.75;}
@@ -202,8 +227,8 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .objp{position:fixed; z-index:7; left:16px; bottom:92px; max-width:min(92vw, 600px); background:rgba(11,18,34,.9); border:2px solid #ff7a45; border-radius:14px; padding:10px 14px 12px; color:#cbd5e1; font-weight:700; font-size:.8rem; line-height:1.5; column-count:2; column-gap:22px; transition:opacity .3s, transform .3s; pointer-events:none;}
   .objp.off{opacity:0; transform:translateX(-14px);} .objp h4{margin:0 0 4px; color:#ffd3bf; font-size:.9rem; letter-spacing:.08em; column-span:all;} .objp div{break-inside:avoid; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} .objp .ok{color:#86efac;} .objp .new{color:#ffd3bf;}
   .objc{position:fixed; z-index:6; left:16px; bottom:24px; top:auto; transform:none; border:2px solid #ff7a45; border-radius:999px; padding:7px 16px; background:rgba(11,18,34,.9); box-shadow:0 0 16px rgba(255,122,69,.45); color:#ffd3bf; font:900 1.15rem/1.2 inherit; font-family:inherit; cursor:pointer; transition:opacity .3s;} .objc.off{opacity:0; pointer-events:none;} .objc small{font-size:.7rem; letter-spacing:.12em; margin:0 4px; color:#fff;} .objc b{font-style:italic;} .objc:hover{background:#1e293b;}   /* plus visible (retour Paul : « on le voit pas assez ») */ .objc{transform-origin:left center;} .objc.opop{animation:objpop .5s ease-out;} @keyframes objpop{30%{transform:scale(1.35); background:#ff7a45; color:#0b1222;}}
-  body.touch .objp{left:50%; top:auto; bottom:6px; transform:translateX(-50%); font-size:.56rem; line-height:1.3; column-count:3; column-gap:10px; padding:5px 9px; max-width:52vw;} body.touch .objp.off{transform:translateX(-50%) translateY(10px);} body.touch .objp h4{font-size:.7rem;} body.touch .objc{left:calc(8px + env(safe-area-inset-left)); top:44%; bottom:auto; font-size:.85rem; padding:5px 11px;}   /* bottom:auto : sinon il s'étire en grand ovale (retour Paul) */
-  body.touch > .ntime{position:fixed; z-index:8; left:50%; top:calc(4px + env(safe-area-inset-top)); transform:translateX(-50%); font-size:1.7rem; pointer-events:none; transition:opacity .3s;}   /* ⏱ chrono au centre en haut sur mobile (retour Paul) */
+  body.touch .objp{left:50%; top:auto; bottom:6px; transform:translateX(-50%); font-size:.56rem; line-height:1.3; column-count:3; column-gap:10px; padding:5px 9px; max-width:52vw;} body.touch .objp.off{transform:translateX(-50%) translateY(10px);} body.touch .objp h4{font-size:.7rem;} body.touch .objc{left:calc(8px + var(--enc-l, env(safe-area-inset-left))); top:44%; bottom:auto; font-size:.85rem; padding:5px 11px;}   /* bottom:auto : sinon il s'étire en grand ovale (retour Paul) */
+  body.touch > .ntime{position:fixed; z-index:8; left:50%; top:calc(4px + var(--enc-t, env(safe-area-inset-top))); transform:translateX(-50%); font-size:1.7rem; pointer-events:none; transition:opacity .3s;}   /* ⏱ chrono au centre en haut sur mobile (retour Paul) */
   body.touch .tbar{max-width:calc(50vw - 64px);}
   .eread{flex-basis:100%; text-align:center; font-size:.95rem; font-weight:800; color:#7dd3fc; margin-top:4px; max-width:min(86vw, 520px);} .eread em{font-style:normal; font-weight:700; color:#cbd5e1;}
   .estats{font-weight:800; color:#cbd5e1; font-size:.95rem; margin:2px 0 6px;} .estats em{display:block; font-style:normal; color:#fca5a5; margin-top:4px;}
@@ -332,7 +357,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .ofeed div{background:rgba(11,18,34,.86); color:#ffd3bf; border:2px solid #22c55e; border-radius:12px; padding:6px 10px; font-weight:800; font-size:.85rem; line-height:1.25; box-shadow:0 4px 14px rgba(0,0,0,.35); animation:ofin .4s ease-out;}
   .ofeed div:nth-child(n+6){display:none;}
   @keyframes ofin{from{transform:translateX(-40px); opacity:0} to{transform:none; opacity:1}}
-  body.touch .ofeed{top:calc(96px + env(safe-area-inset-top)); left:8px; max-width:40vw;} body.touch .ofeed div{font-size:.72rem; padding:4px 8px;}
+  body.touch .ofeed{top:calc(96px + var(--enc-t, env(safe-area-inset-top))); left:8px; max-width:40vw;} body.touch .ofeed div{font-size:.72rem; padding:4px 8px;}
   .big{position:fixed; z-index:4; left:auto; right:5%; bottom:200px; transform:none; width:330px; height:330px; border-radius:50%; overflow:hidden; border:5px solid #0f172a; box-shadow:0 20px 60px rgba(0,0,0,.45); transition:opacity .35s, transform .35s;}
   .big.hide{transform:scale(.6);}
 
@@ -350,8 +375,8 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .boot{position:fixed; inset:0; z-index:300; display:grid; place-items:center; background:radial-gradient(120% 80% at 50% 110%, #ff7a4555, transparent 60%), linear-gradient(#ff7a45 0%, #f97316 38%, #0e7490 62%, #0b1222 100%); transition:opacity .5s; color:#fff; font-family:system-ui, sans-serif;}
   .boot.off{opacity:0; pointer-events:none;} .boot[hidden]{display:none;}
   /* version discrète : au menu seulement, jamais au garage ni pendant une partie ; sur téléphone, à gauche du portrait de la Prof */
-  .mver{position:fixed; top:calc(10px + env(safe-area-inset-top)); right:calc(14px + env(safe-area-inset-right)); font-size:.7rem; font-weight:600; color:#0a1638; opacity:.6; pointer-events:none; z-index:1;} body.touch .mver{right:calc(192px + env(safe-area-inset-right)); font-size:.66rem;} body.indock .mver, body.playing .mver, body.rotating .mver{display:none;}
-  .bver{position:absolute; left:0; right:0; bottom:calc(14px + env(safe-area-inset-bottom)); text-align:center; font-size:.8rem; font-weight:600; color:rgba(255,255,255,.78); padding:0 12px;}
+  .mver{position:fixed; top:calc(10px + var(--enc-t, env(safe-area-inset-top))); right:calc(14px + var(--enc-r, env(safe-area-inset-right))); font-size:.7rem; font-weight:600; color:#0a1638; opacity:.6; pointer-events:none; z-index:1;} body.touch .mver{right:calc(192px + var(--enc-r, env(safe-area-inset-right))); font-size:.66rem;} body.indock .mver, body.playing .mver, body.rotating .mver{display:none;}
+  .bver{position:absolute; left:0; right:0; bottom:calc(14px + var(--enc-b, env(safe-area-inset-bottom))); text-align:center; font-size:.8rem; font-weight:600; color:rgba(255,255,255,.78); padding:0 12px;}
   .bwrap{display:flex; flex-direction:column; align-items:center; gap:18px; padding:24px; text-align:center;}
   .blogo{font-weight:900; font-style:italic; font-size:clamp(2.2rem, 7vw, 3.6rem); letter-spacing:.02em; text-shadow:0 4px 0 #0b1222, 0 8px 24px #0006;}
   .bwave{display:flex; gap:7px; height:46px; align-items:flex-end;} .bwave i{display:block; width:12px; height:46px; border-radius:7px; background:#fff; transform-origin:50% 100%; animation:bwv 1s ease-in-out infinite; will-change:transform;}
@@ -367,59 +392,59 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   /* manette à deux pouces : ⬅️ ➡️ à gauche, ↓ ↑ + gros ␣/Pump à droite (cibles ≥ 64 px, hors des encoches) */
   body.touch .pad{left:0; right:0; bottom:0; transform:none; height:0;}
   body.touch .pad button{position:fixed; display:grid; place-items:center; padding:0; border-radius:50%; font-size:1.7rem; touch-action:none;}
-  body.touch #tl, body.touch #tr{bottom:calc(14px + env(safe-area-inset-bottom)); width:84px; height:84px;}
-  body.touch #tl{left:calc(14px + env(safe-area-inset-left));} body.touch #tr{left:calc(110px + env(safe-area-inset-left));}
-  body.touch #tp{right:calc(14px + env(safe-area-inset-right)); bottom:calc(14px + env(safe-area-inset-bottom)); width:110px; height:110px; font-size:1.05rem; line-height:1.1;}
-  body.touch #td, body.touch #tu{right:calc(136px + env(safe-area-inset-right)); width:66px; height:66px; font-size:1.8rem;}
-  body.touch #td{bottom:calc(10px + env(safe-area-inset-bottom));} body.touch #tu{bottom:calc(86px + env(safe-area-inset-bottom));}
+  body.touch #tl, body.touch #tr{bottom:calc(14px + var(--enc-b, env(safe-area-inset-bottom))); width:84px; height:84px;}
+  body.touch #tl{left:calc(14px + var(--enc-l, env(safe-area-inset-left)));} body.touch #tr{left:calc(110px + var(--enc-l, env(safe-area-inset-left)));}
+  body.touch #tp{right:calc(14px + var(--enc-r, env(safe-area-inset-right))); bottom:calc(14px + var(--enc-b, env(safe-area-inset-bottom))); width:110px; height:110px; font-size:1.05rem; line-height:1.1;}
+  body.touch #td, body.touch #tu{right:calc(136px + var(--enc-r, env(safe-area-inset-right))); width:66px; height:66px; font-size:1.8rem;}
+  body.touch #td{bottom:calc(10px + var(--enc-b, env(safe-area-inset-bottom)));} body.touch #tu{bottom:calc(86px + var(--enc-b, env(safe-area-inset-bottom)));}
   body.touch .pad .on{transform:scale(.92);}
   /* HUD de jeu compact : barre en haut à gauche, compteurs en haut à droite, partition au centre-haut */
-  body.touch .tbar{left:calc(8px + env(safe-area-inset-left)); top:calc(6px + env(safe-area-inset-top)); transform:none; width:auto; max-width:calc(50vw - 64px - env(safe-area-inset-left)); padding:4px 4px 4px 12px; gap:6px;}
+  body.touch .tbar{left:calc(8px + var(--enc-l, env(safe-area-inset-left))); top:calc(6px + var(--enc-t, env(safe-area-inset-top))); transform:none; width:auto; max-width:calc(50vw - 64px - var(--enc-l, env(safe-area-inset-left))); padding:4px 4px 4px 12px; gap:6px;}
   body.touch .tmid{min-width:0;} body.touch .keys, body.touch .thint{display:none !important;}
   body.touch .tbar b{font-size:.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;} body.touch .tbar button{padding:8px 11px; font-size:.85rem;}
   .tboost{background:#3aaa9a; color:#fff; border-radius:999px; padding:1px 9px; font-weight:900; font-size:.85rem; box-shadow:0 0 0 2px #fff6, 0 0 12px #3aaa9acc; white-space:nowrap;} .tboost.low{animation:tbl .4s ease-in-out infinite alternate;} @keyframes tbl{to{opacity:.45;}}
   body.touch .tst{width:150px; height:16px;} body.touch .tlab{font-size:.7rem;}
-  body.touch .nfs{right:calc(8px + env(safe-area-inset-right)); top:calc(6px + env(safe-area-inset-top)); bottom:auto; transform:scale(.55); transform-origin:top right; gap:6px;}
-  body.touch .plane, body.touch .beat{top:calc(54px + env(safe-area-inset-top)); bottom:auto; left:50%; width:min(620px, 66vw); padding:6px 12px 8px;}
+  body.touch .nfs{right:calc(8px + var(--enc-r, env(safe-area-inset-right))); top:calc(6px + var(--enc-t, env(safe-area-inset-top))); bottom:auto; transform:scale(.55); transform-origin:top right; gap:6px;}
+  body.touch .plane, body.touch .beat{top:calc(54px + var(--enc-t, env(safe-area-inset-top))); bottom:auto; left:50%; width:min(620px, 66vw); padding:6px 12px 8px;}
   body.touch .plane{border-width:3px; box-shadow:0 5px 0 #9d174d;} body.touch .ptrack{height:44px;} body.touch .pk{width:36px; height:36px; font-size:1.2rem; border-width:3px;}
   body.touch .pcur{top:-18px; font-size:1.4rem;} body.touch .plg{display:none;} body.touch .prate{font-size:1.1rem; margin-top:4px;} body.touch .pheart{font-size:.95rem; margin-top:4px;}
   body.touch .beatlbl{font-size:.95rem; margin-bottom:6px;} body.touch .brate{font-size:1.1rem; margin-top:4px;}
   body.touch .pcue{font-size:1.7rem; top:46%;} body.touch .slow{font-size:1.25rem; top:34%;} body.touch .slow.good{font-size:1.4rem; top:40%;} body.touch .slow.foot{font-size:1.5rem; top:40%;} body.touch .slow.shore{font-size:1.4rem; top:34%;} body.touch .pop{font-size:1.4rem;}
   body.touch .vig{--s:24; --b:80;}
   body.touch .endc{padding:10px 26px;} body.touch .endc b{font-size:2rem;} body.touch .endc .medal{font-size:1.6rem;}
-  @media (orientation: portrait){ body.touch .plane, body.touch .beat{top:auto; bottom:calc(190px + env(safe-area-inset-bottom)); width:94vw;} body.touch .tbar{max-width:calc(50vw - 64px);} }
+  @media (orientation: portrait){ body.touch .plane, body.touch .beat{top:auto; bottom:calc(190px + var(--enc-b, env(safe-area-inset-bottom))); width:94vw;} body.touch .tbar{max-width:calc(50vw - 64px);} }
 
   /* 📱 P1 : téléphone en portrait (accueil + garage) */
   @media (max-width: 700px){
-    .dlg{left:8px; right:8px; width:auto; transform:none; bottom:calc(8px + env(safe-area-inset-bottom));}
+    .dlg{left:8px; right:8px; width:auto; transform:none; bottom:calc(8px + var(--enc-b, env(safe-area-inset-bottom)));}
     .dlg .face{display:none;} .dlg .box{min-height:0; padding:12px 14px; gap:8px;} .dlg .say{font-size:1.05rem; min-height:4.2em;} .dlg .ch{grid-template-columns:1fr;}
-    .big{width:min(56vw, 230px); height:min(56vw, 230px); right:50%; transform:translateX(50%); top:auto; bottom:calc(190px + env(safe-area-inset-bottom));} .big.hide{transform:translateX(50%) scale(.6);}
-    .tabs{top:calc(8px + env(safe-area-inset-top)); left:8px; right:8px; flex-direction:row; flex-wrap:wrap; gap:6px;}
+    .big{width:min(56vw, 230px); height:min(56vw, 230px); right:50%; transform:translateX(50%); top:auto; bottom:calc(190px + var(--enc-b, env(safe-area-inset-bottom)));} .big.hide{transform:translateX(50%) scale(.6);}
+    .tabs{top:calc(8px + var(--enc-t, env(safe-area-inset-top))); left:8px; right:8px; flex-direction:row; flex-wrap:wrap; gap:6px;}
     .tabs button{width:calc(50% - 3px); padding:10px 10px; font-size:.9rem; border:3px solid #0b1222; border-radius:12px; clip-path:none;}
     .tabs button:hover, .tabs button.on{transform:none;} .tabs.pulse button{animation-name:tabpm;} @keyframes tabpm{50%{box-shadow:0 0 0 3px #ff7a45, 0 6px 18px rgba(0,0,0,.35);}}
-    body.indock .tabs{top:calc(8px + env(safe-area-inset-top)); right:auto; gap:6px;} body.indock .tabs button{width:48px; padding:6px 0; font-size:1.3rem;} body.indock .tabs button:hover, body.indock .tabs button.on{transform:none;}
-    #lang{position:fixed; top:calc(12px + env(safe-area-inset-top)); right:8px; margin:0 !important;}
-    .sel{left:8px; right:8px; top:calc(64px + env(safe-area-inset-top)); gap:6px;} .selbar{gap:6px;} .track{display:none;}
+    body.indock .tabs{top:calc(8px + var(--enc-t, env(safe-area-inset-top))); right:auto; gap:6px;} body.indock .tabs button{width:48px; padding:6px 0; font-size:1.3rem;} body.indock .tabs button:hover, body.indock .tabs button.on{transform:none;}
+    #lang{position:fixed; top:calc(12px + var(--enc-t, env(safe-area-inset-top))); right:8px; margin:0 !important;}
+    .sel{left:8px; right:8px; top:calc(64px + var(--enc-t, env(safe-area-inset-top))); gap:6px;} .selbar{gap:6px;} .track{display:none;}
     .cat{padding:3px; gap:4px;} .circ{width:36px; height:36px; font-size:.95rem; flex:none;}
     .bp{font-size:.82rem; padding:3px 10px 3px 3px;} .bp i{width:22px; height:22px;} .bp.on{transform:scale(1.06); margin:0 6px; font-size:.88rem;}
     body.indock .banner{grid-template-columns:1fr 40px 40px; gap:8px; padding:8px 10px;} body.indock .bn b{font-size:1.35rem;}
     #q, #setb, .cmp, .tip .mini{display:none !important;} .mine{padding:4px 9px; font-size:.78rem;} .chips span{font-size:.72rem; padding:2px 7px;} .fitrow{flex-wrap:wrap;}
-    body.indock .statsbar{left:8px; right:8px; bottom:calc(66px + env(safe-area-inset-bottom)); padding:8px 12px 6px;}
+    body.indock .statsbar{left:8px; right:8px; bottom:calc(66px + var(--enc-b, env(safe-area-inset-bottom))); padding:8px 12px 6px;}
     body.indock #stats{grid-template-columns:1fr 1fr; gap:8px 14px;} body.indock .st .lab{font-size:.78rem !important;}
-    .go{left:8px !important; right:8px !important; bottom:calc(10px + env(safe-area-inset-bottom)) !important; justify-content:space-between; gap:6px;}
+    .go{left:8px !important; right:8px !important; bottom:calc(10px + var(--enc-b, env(safe-area-inset-bottom))) !important; justify-content:space-between; gap:6px;}
     .go button, .go .cont{padding:11px 12px; font-size:.88rem; white-space:nowrap;} .go .wchip span{display:none;} .go .cont{overflow:hidden; text-overflow:ellipsis; max-width:34vw;}
-    body.indock .tip{top:auto; bottom:calc(196px + env(safe-area-inset-bottom)); left:8px; right:8px; max-width:none;} .tip .bub{font-size:.85rem; padding:8px 10px;}
+    body.indock .tip{top:auto; bottom:calc(196px + var(--enc-b, env(safe-area-inset-bottom))); left:8px; right:8px; max-width:none;} .tip .bub{font-size:.85rem; padding:8px 10px;}
   }
   /* 📱 téléphone en paysage (accueil + garage, après une partie) */
   @media (max-height: 500px){
-    .tabs{top:calc(8px + env(safe-area-inset-top)); gap:5px; flex-direction:column; flex-wrap:nowrap; right:auto; left:calc(8px + env(safe-area-inset-left));} .tabs button{width:220px; padding:7px 14px 7px 18px; font-size:.88rem;}
+    .tabs{top:calc(8px + var(--enc-t, env(safe-area-inset-top))); gap:5px; flex-direction:column; flex-wrap:nowrap; right:auto; left:calc(8px + var(--enc-l, env(safe-area-inset-left)));} .tabs button{width:220px; padding:7px 14px 7px 18px; font-size:.88rem;}
     .big{width:150px; height:150px; right:3%; bottom:auto; top:10px; transform:none;} .big.hide{transform:scale(.6);}
-    .dlg{left:calc(236px + env(safe-area-inset-left)); right:12px; width:auto; transform:none; bottom:8px;}
+    .dlg{left:calc(236px + var(--enc-l, env(safe-area-inset-left))); right:12px; width:auto; transform:none; bottom:8px;}
     .dlg .face{display:none;} .dlg .box{min-height:0; padding:10px 14px; gap:6px;} .dlg .say{font-size:1rem; min-height:3em;} .dlg .ch button{padding:7px 10px; font-size:.88rem;}
-    .sel{top:6px; left:calc(12px + env(safe-area-inset-left)); right:calc(12px + env(safe-area-inset-right)); gap:4px;} .track, #q, .cmp, .tip .mini{display:none !important;}
+    .sel{top:6px; left:calc(12px + var(--enc-l, env(safe-area-inset-left))); right:calc(12px + var(--enc-r, env(safe-area-inset-right))); gap:4px;} .track, #q, .cmp, .tip .mini{display:none !important;}
     .circ{width:34px; height:34px;} body.indock .banner{padding:5px 12px;} body.indock .bn b{font-size:1.25rem;} .bn small{font-size:.7rem;}
-    body.indock .tabs{top:calc(6px + env(safe-area-inset-top)); left:env(safe-area-inset-left);} body.indock .sel{left:calc(66px + env(safe-area-inset-left));} .sel{right:calc(76px + env(safe-area-inset-right));} body.indock .tabs button{width:50px; padding:6px 0; font-size:1.2rem;}
-    body.indock .statsbar{left:calc(70px + env(safe-area-inset-left)); bottom:54px; padding:6px 12px 4px;} body.indock .st .lab{font-size:.74rem !important;} .st .bar{height:7px; margin-top:3px;}
+    body.indock .tabs{top:calc(6px + var(--enc-t, env(safe-area-inset-top))); left:var(--enc-l, env(safe-area-inset-left));} body.indock .sel{left:calc(66px + var(--enc-l, env(safe-area-inset-left)));} .sel{right:calc(76px + var(--enc-r, env(safe-area-inset-right)));} body.indock .tabs button{width:50px; padding:6px 0; font-size:1.2rem;}
+    body.indock .statsbar{left:calc(70px + var(--enc-l, env(safe-area-inset-left))); bottom:54px; padding:6px 12px 4px;} body.indock .st .lab{font-size:.74rem !important;} .st .bar{height:7px; margin-top:3px;}
     .go{bottom:8px !important;} .go button, .go .cont{padding:8px 14px; font-size:.85rem;}
     body.indock .tip{display:none;}   /* pas la place à côté du bandeau : la bulle du Prof reste en portrait et sur ordinateur */
     body.indock.showset .set{bottom:100px !important; max-height:calc(100vh - 120px); overflow:auto;}
@@ -463,24 +488,24 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
     body.touch .tbar button{padding:5px 9px; font-size:.78rem;}
     body.touch #tback{font-size:0; padding:5px 10px;} body.touch #tback::before{content:'↩'; font-size:1rem; font-weight:900;}
     body.touch .thud{gap:6px;} body.touch .tst{width:96px; height:11px; border-width:1.5px;} body.touch .tlab{font-size:.62rem;} body.touch #tenl{display:none;}
-    body.touch > .ntime{font-size:1.25rem; top:calc(2px + env(safe-area-inset-top));}
+    body.touch > .ntime{font-size:1.25rem; top:calc(2px + var(--enc-t, env(safe-area-inset-top)));}
     body.touch .nfs{transform:scale(.45);}
-    body.touch .plane, body.touch .beat{top:calc(40px + env(safe-area-inset-top)); width:min(440px, 54vw); padding:4px 10px 6px; border-width:1.5px; background:rgba(11,18,34,.7);}
+    body.touch .plane, body.touch .beat{top:calc(40px + var(--enc-t, env(safe-area-inset-top))); width:min(440px, 54vw); padding:4px 10px 6px; border-width:1.5px; background:rgba(11,18,34,.7);}
     body.touch .beat{grid-template-columns:1fr; transform:translateX(-50%);} body.touch .bface{display:none;}
     body.touch .beatlbl{font-size:.72rem; margin-bottom:4px; font-style:normal;} body.touch .brate{font-size:.9rem; margin-top:2px;}
     body.touch .lane{height:30px; border-radius:15px;} body.touch .note{top:3px; width:24px; height:24px; margin-left:-12px; border-width:2px;}
     body.touch .ptrack{height:32px;} body.touch .pk{width:26px; height:26px; font-size:.9rem; border-width:2px;} body.touch .rface{display:none;} body.touch .pheart{font-size:.75rem;} body.touch .prate{font-size:.9rem;}
     body.touch .pcue{font-size:1.05rem; top:21%;} body.touch .slow, body.touch .slow.shore{font-size:.9rem; top:15%;} body.touch .slow.good, body.touch .slow.foot{font-size:.95rem; top:21%;}
     body.touch .pops{top:27%;} body.touch:has(#beat:not(.hide)) .pops, body.touch:has(#plane:not(.hide)) .pops{top:38%;} body.touch .pop{font-size:1rem; animation-duration:1s;}
-    body.touch .ofeed{top:calc(38px + env(safe-area-inset-top)); left:calc(8px + env(safe-area-inset-left)); max-width:30vw; gap:3px;}
+    body.touch .ofeed{top:calc(38px + var(--enc-t, env(safe-area-inset-top))); left:calc(8px + var(--enc-l, env(safe-area-inset-left))); max-width:30vw; gap:3px;}
     body.touch .ofeed div{font-size:.6rem; padding:2px 7px; border-width:1.5px; border-radius:8px; box-shadow:none; animation:ofin .4s ease-out, ofdim .6s ease-out 3s forwards;}
     body.touch .ofeed div:nth-child(n+2){display:none;}
-    body.touch .objc{top:auto; bottom:calc(84px + env(safe-area-inset-bottom)); font-size:.66rem; padding:3px 9px; box-shadow:none; opacity:.8;} body.touch .objc small{font-size:.5rem;}
+    body.touch .objc{top:auto; bottom:calc(84px + var(--enc-b, env(safe-area-inset-bottom))); font-size:.66rem; padding:3px 9px; box-shadow:none; opacity:.8;} body.touch .objc small{font-size:.5rem;}
     body.touch .pad button{opacity:.55; box-shadow:none;} body.touch .pad .on{opacity:.85;}
-    body.touch #tl, body.touch #tr{bottom:calc(8px + env(safe-area-inset-bottom)); width:64px; height:64px; font-size:1.3rem;}
-    body.touch #tl{left:calc(8px + env(safe-area-inset-left));} body.touch #tr{left:calc(80px + env(safe-area-inset-left));}
-    body.touch #tp{right:calc(8px + env(safe-area-inset-right)); bottom:calc(8px + env(safe-area-inset-bottom)); width:84px; height:84px; font-size:.85rem; opacity:.7;}
-    body.touch #td, body.touch #tu{right:calc(100px + env(safe-area-inset-right)); width:52px; height:52px; font-size:1.4rem;} body.touch #tu{bottom:calc(66px + env(safe-area-inset-bottom));}
+    body.touch #tl, body.touch #tr{bottom:calc(8px + var(--enc-b, env(safe-area-inset-bottom))); width:64px; height:64px; font-size:1.3rem;}
+    body.touch #tl{left:calc(8px + var(--enc-l, env(safe-area-inset-left)));} body.touch #tr{left:calc(80px + var(--enc-l, env(safe-area-inset-left)));}
+    body.touch #tp{right:calc(8px + var(--enc-r, env(safe-area-inset-right))); bottom:calc(8px + var(--enc-b, env(safe-area-inset-bottom))); width:84px; height:84px; font-size:.85rem; opacity:.7;}
+    body.touch #td, body.touch #tu{right:calc(100px + var(--enc-r, env(safe-area-inset-right))); width:52px; height:52px; font-size:1.4rem;} body.touch #tu{bottom:calc(66px + var(--enc-b, env(safe-area-inset-bottom)));}
     body.touch .pad .pump.need, body.touch .pad .steer.need{opacity:1;}
     body.touch .vig{--s:12; --b:50; --a:.7;} body.touch .vig.up{--a:.65;}
     body.touch .endc{top:50%; max-height:calc(100vh - 12px); overflow-y:auto; padding:6px 20px 8px; max-width:min(560px, 80vw);}
@@ -494,33 +519,33 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   @media (max-height:520px), (max-width:760px){
     .thint, #tstall{display:none !important;}
     .keys{font-size:.72rem; gap:4px 8px;} .keys kbd{min-width:22px; height:22px; font-size:.8rem; padding:0 5px; box-shadow:0 2px 0 #94a3b8;} .keys kbd.wide{min-width:40px;}
-    .tbar{left:calc(8px + env(safe-area-inset-left)); top:calc(6px + env(safe-area-inset-top)); transform:none; width:auto; max-width:calc(55vw - env(safe-area-inset-left)); padding:4px 4px 4px 12px; gap:6px;}
+    .tbar{left:calc(8px + var(--enc-l, env(safe-area-inset-left))); top:calc(6px + var(--enc-t, env(safe-area-inset-top))); transform:none; width:auto; max-width:calc(55vw - var(--enc-l, env(safe-area-inset-left))); padding:4px 4px 4px 12px; gap:6px;}
     .tmid{min-width:0;} .tbar b{font-size:.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;} .tbar button{padding:7px 10px; font-size:.8rem;}
     .thud b{font-size:1rem; min-width:4.5em;} .tst{width:140px; height:14px;} .tlab{font-size:.7rem;}
-    .nfs{right:calc(8px + env(safe-area-inset-right)); top:calc(6px + env(safe-area-inset-top)); bottom:auto; transform:scale(.55); transform-origin:top right; gap:6px;}
+    .nfs{right:calc(8px + var(--enc-r, env(safe-area-inset-right))); top:calc(6px + var(--enc-t, env(safe-area-inset-top))); bottom:auto; transform:scale(.55); transform-origin:top right; gap:6px;}
     /* objectifs réussis : seulement le dernier, qui s'efface après 4 s (le compteur 🎯 garde le total) */
-    .ofeed{top:auto; bottom:calc(64px + env(safe-area-inset-bottom)); left:calc(8px + env(safe-area-inset-left)); max-width:38vw;}
+    .ofeed{top:auto; bottom:calc(64px + var(--enc-b, env(safe-area-inset-bottom))); left:calc(8px + var(--enc-l, env(safe-area-inset-left))); max-width:38vw;}
     .ofeed div{font-size:.72rem; padding:4px 8px; border-width:1.5px; animation:ofin .4s ease-out, ofout .6s ease-in 4s forwards;}
     .ofeed div:nth-child(n+2){display:none;}
     /* départ en rythme : petit bandeau en haut au centre, le Prof en vignette */
-    .beat{top:calc(48px + env(safe-area-inset-top)); bottom:auto; left:50%; width:min(380px, 46vw); padding:5px 10px 6px 6px; grid-template-columns:40px 1fr; column-gap:8px; border-width:1.5px; border-radius:12px;}
-    body:not(.touch) .beat, body:not(.touch) .plane{top:calc(64px + env(safe-area-inset-top));} body:has(#beat:not(.hide)) .keys, body:has(#plane:not(.hide)) .keys{display:none;}   /* au clavier : la ligne des touches se tait pendant le départ (le bandeau dit déjà quoi faire), le bandeau passe sous la barre */
+    .beat{top:calc(48px + var(--enc-t, env(safe-area-inset-top))); bottom:auto; left:50%; width:min(380px, 46vw); padding:5px 10px 6px 6px; grid-template-columns:40px 1fr; column-gap:8px; border-width:1.5px; border-radius:12px;}
+    body:not(.touch) .beat, body:not(.touch) .plane{top:calc(64px + var(--enc-t, env(safe-area-inset-top)));} body:has(#beat:not(.hide)) .keys, body:has(#plane:not(.hide)) .keys{display:none;}   /* au clavier : la ligne des touches se tait pendant le départ (le bandeau dit déjà quoi faire), le bandeau passe sous la barre */
     .bface{width:40px; height:40px; border-width:2px; border-radius:8px;}
     .beatlbl{font-size:.72rem; margin-bottom:4px; line-height:1.2;}
     .lane{height:26px;} .note{top:3px; width:20px; height:20px; margin-left:-10px; border-width:2px;} .note::after{font-size:.6rem;} .note.hop{width:34px; margin-left:-17px; border-radius:10px;} .bhead{top:-3px; bottom:-3px; width:3px;}
     .brate{font-size:.85rem; margin-top:2px;}
     .rface{width:54px; height:54px; border-width:3px;} .ptrack{height:44px;} .pk{width:36px; height:36px; font-size:1.2rem; border-width:3px;} .pcur{top:-18px; font-size:1.4rem;} .plg{display:none;} .prate{font-size:1.1rem;} .pheart{font-size:.95rem;}
-    .plane{top:calc(48px + env(safe-area-inset-top)); width:min(460px, 56vw); padding:5px 10px 6px;}
+    .plane{top:calc(48px + var(--enc-t, env(safe-area-inset-top))); width:min(460px, 56vw); padding:5px 10px 6px;}
     /* liste des objectifs du début : en petit, 3 colonnes en bas au centre (comme sur téléphone) */
     .objp{left:50%; top:auto; bottom:6px; transform:translateX(-50%); font-size:.56rem; line-height:1.3; column-count:3; column-gap:10px; padding:5px 9px; max-width:min(560px, 70vw);} .objp.off{transform:translateX(-50%) translateY(10px);} .objp h4{font-size:.7rem;}
-    .objc{bottom:calc(10px + env(safe-area-inset-bottom)); font-size:.85rem; padding:5px 11px;}
+    .objc{bottom:calc(10px + var(--enc-b, env(safe-area-inset-bottom))); font-size:.85rem; padding:5px 11px;}
     /* la Prof qui gronde : plus petite */
     .scold{gap:8px;} .scold .sc-face{width:min(30vh, 220px); height:min(30vh, 220px); border-width:4px;} .scold .sc-bub{font-size:.95rem; padding:8px 14px; max-width:min(460px, 80vw);}
   }
   @media (max-width:760px) and (orientation:portrait){ .beat, .plane{width:min(420px, 90vw);} .ofeed{max-width:70vw;} }
   /* 📱 départ sur téléphone : bandeau PLEINE LARGEUR, opaque, notes grosses (retour Paul : « améliore la lisibilité du départ, on peut prendre la full width ») ; le compteur est caché pendant le départ, la place est libre */
   @media (max-height:520px), (max-width:760px){
-    body.touch .beat{left:calc(8px + env(safe-area-inset-left)); right:calc(8px + env(safe-area-inset-right)); width:auto; transform:none; top:calc(46px + env(safe-area-inset-top)); bottom:auto; grid-template-columns:1fr; padding:8px 16px 10px; border-width:2px; border-radius:14px; background:rgba(11,18,34,.94);}
+    body.touch .beat{left:calc(8px + var(--enc-l, env(safe-area-inset-left))); right:calc(8px + var(--enc-r, env(safe-area-inset-right))); width:auto; transform:none; top:calc(46px + var(--enc-t, env(safe-area-inset-top))); bottom:auto; grid-template-columns:1fr; padding:8px 16px 10px; border-width:2px; border-radius:14px; background:rgba(11,18,34,.94);}
     body.touch .beat .bface{display:none;} body.touch .beat > .beatlbl, body.touch .beat > .lane, body.touch .beat > .brate{grid-column:1;}
     body.touch .beat .beatlbl{font-size:1.05rem; font-style:italic; margin-bottom:8px; line-height:1.2;}
     body.touch .beat .lane{height:46px; border-radius:23px; background:rgba(255,255,255,.14);}
@@ -534,10 +559,11 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   body.touch .objc.off{opacity:0;}   /* pastille d'objectifs vide qui restait visible à l'accueil et au garage */
   /* pendant le jeu le doigt ne défile rien (body.playing *), sauf la carte de fin et le classement, plus hauts que l'écran */
   body.playing .endc, body.playing .endc *, body.playing .lbm, body.playing .lbm *{touch-action:pan-y;} .endc{overscroll-behavior:contain;}
+  html.couche body *{touch-action:pan-x pan-y !important;} html.couche body.playing :not(.endc, .endc *, .lbm, .lbm *){touch-action:none !important;}   /* jeu couché : glisser « vers le bas » dans le jeu est horizontal pour l'écran */
   body.touch:has(#endc:not(.hide)) .objc{display:none;}
   @media (max-height: 500px){
     /* message en vol : en bas entre les deux pouces, il ne cache plus le rider */
-    body.touch.playing:not(:has(#endc:not(.hide))) .toast{bottom:calc(8px + env(safe-area-inset-bottom)); width:max-content; max-width:calc(100vw - 2*(160px + max(env(safe-area-inset-left), env(safe-area-inset-right)))); padding:6px 12px; border-radius:14px; font-size:.75rem; line-height:1.25; text-align:center;}
+    body.touch.playing:not(:has(#endc:not(.hide))) .toast{bottom:calc(8px + var(--enc-b, env(safe-area-inset-bottom))); width:max-content; max-width:calc(100vw - 2*(160px + max(var(--enc-l, env(safe-area-inset-left)), var(--enc-r, env(safe-area-inset-right))))); padding:6px 12px; border-radius:14px; font-size:.75rem; line-height:1.25; text-align:center;}
     /* compteurs réduits à 45 % : textes agrandis pour rester au-dessus de 10 px à l'écran */
     body.touch .nfs-wave{width:320px;} body.touch .nfs .wlab{font-size:1.45rem !important; line-height:1.15; min-height:2.3em;}
     body.touch .nfs-score small{font-size:1.5rem; letter-spacing:.08em;} body.touch .nfs-gauge small{font-size:1.45rem; bottom:4px;} body.touch .nfs-gauge b{bottom:34px;}
@@ -548,8 +574,8 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   /* bandeau « Défi du jour » du départ : sous la barre sur ordinateur ; sur téléphone, à droite de la barre, et le chrono attend qu'il s'efface (il cachait le chrono et le bouton retour) */
   body.playing .dban{top:96px;}
   @media (max-height:520px), (max-width:760px){
-    body.playing:not(.touch) .dban{top:calc(146px + env(safe-area-inset-top)); font-size:.78rem;}
-    body.touch.playing .dban{top:calc(8px + env(safe-area-inset-top)); left:calc(206px + env(safe-area-inset-left)); right:calc(8px + env(safe-area-inset-right)); width:fit-content; box-sizing:border-box; max-width:calc(100vw - 214px - env(safe-area-inset-left) - env(safe-area-inset-right)); margin:0 auto; transform:none; font-size:min(.76rem, 2vw); padding:5px 10px;}
+    body.playing:not(.touch) .dban{top:calc(146px + var(--enc-t, env(safe-area-inset-top))); font-size:.78rem;}
+    body.touch.playing .dban{top:calc(8px + var(--enc-t, env(safe-area-inset-top))); left:calc(206px + var(--enc-l, env(safe-area-inset-left))); right:calc(8px + var(--enc-r, env(safe-area-inset-right))); width:fit-content; box-sizing:border-box; max-width:calc(100vw - 214px - var(--enc-l, env(safe-area-inset-left)) - var(--enc-r, env(safe-area-inset-right))); margin:0 auto; transform:none; font-size:min(.76rem, 2vw); padding:5px 10px;}
     body.touch.playing:has(#dban:not(.off)) > .ntime{opacity:0;}
   }
   /* fenêtre d'ordinateur étroite et haute (les téléphones, eux, se jouent couchés) : barre sur toute la largeur, retour en icône, textes au-dessus et en dessous du rider */
@@ -567,30 +593,30 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .keys:empty{display:none;}
   /* 👍 gauche et droite faciles à toucher au pouce (retour Paul, 27/12 : « les boutons sont tout petits sur mobile ») ; ::after = zone de toucher 8 px plus large que le dessin */
   body.touch #tl::after, body.touch #tr::after{content:''; position:absolute; inset:-8px;}
-  body.touch #tl, body.touch #tr{width:100px; height:100px; font-size:2.1rem;} body.touch #tr{left:calc(130px + env(safe-area-inset-left));}
+  body.touch #tl, body.touch #tr{width:100px; height:100px; font-size:2.1rem;} body.touch #tr{left:calc(130px + var(--enc-l, env(safe-area-inset-left)));}
   @media (max-height:500px){
-    body.touch #tl, body.touch #tr{width:96px; height:96px; font-size:2rem;} body.touch #tr{left:calc(120px + env(safe-area-inset-left));}
-    body.touch .objc{bottom:calc(116px + env(safe-area-inset-bottom));}
-    body.touch .objp{left:calc(226px + env(safe-area-inset-left)); right:calc(100px + env(safe-area-inset-right)); max-width:none; transform:none;} body.touch .objp.off{transform:translateY(10px);} body.touch .pad{z-index:8;}
-    body.touch.playing:not(:has(#endc:not(.hide))) .toast{max-width:calc(100vw - 2*(226px + max(env(safe-area-inset-left), env(safe-area-inset-right))));}
+    body.touch #tl, body.touch #tr{width:96px; height:96px; font-size:2rem;} body.touch #tr{left:calc(120px + var(--enc-l, env(safe-area-inset-left)));}
+    body.touch .objc{bottom:calc(116px + var(--enc-b, env(safe-area-inset-bottom)));}
+    body.touch .objp{left:calc(226px + var(--enc-l, env(safe-area-inset-left))); right:calc(100px + var(--enc-r, env(safe-area-inset-right))); max-width:none; transform:none;} body.touch .objp.off{transform:translateY(10px);} body.touch .pad{z-index:8;}
+    body.touch.playing:not(:has(#endc:not(.hide))) .toast{max-width:calc(100vw - 2*(226px + max(var(--enc-l, env(safe-area-inset-left)), var(--enc-r, env(safe-area-inset-right)))));}
   }
   @media (max-width:760px) and (orientation:portrait){   /* ↓ ↑ côte à côte au-dessus du gros bouton : ils mordaient sur ➡️ */
-    body.touch #td, body.touch #tu{bottom:calc(132px + env(safe-area-inset-bottom));} body.touch #tu{right:calc(14px + env(safe-area-inset-right));} body.touch #td{right:calc(92px + env(safe-area-inset-right));} body.touch #tl, body.touch #tr{width:96px; height:96px;} body.touch #tr{left:calc(126px + env(safe-area-inset-left));}
-    body.touch .ofeed{bottom:auto;} body.touch .plane{bottom:calc(210px + env(safe-area-inset-bottom));}
+    body.touch #td, body.touch #tu{bottom:calc(132px + var(--enc-b, env(safe-area-inset-bottom)));} body.touch #tu{right:calc(14px + var(--enc-r, env(safe-area-inset-right)));} body.touch #td{right:calc(92px + var(--enc-r, env(safe-area-inset-right)));} body.touch #tl, body.touch #tr{width:96px; height:96px;} body.touch #tr{left:calc(126px + var(--enc-l, env(safe-area-inset-left)));}
+    body.touch .ofeed{bottom:auto;} body.touch .plane{bottom:calc(210px + var(--enc-b, env(safe-area-inset-bottom)));}
   }
   /* même manette quand le téléphone ne se déclare pas tactile (stylet, souris, version ordinateur du site) : rangée « ⬅️ ␣ TAPE ➡️ » en bas */
   @media (max-height:520px), (max-width:760px), (any-pointer:coarse){
     body:not(.touch):has(#beat:not(.hide)) .objp{opacity:0;}   /* la liste des objectifs ne cache plus les boutons ni le départ */
-    body:not(.touch) .pad{z-index:8; bottom:calc(14px + env(safe-area-inset-bottom)); gap:18px; align-items:center;}
+    body:not(.touch) .pad{z-index:8; bottom:calc(14px + var(--enc-b, env(safe-area-inset-bottom))); gap:18px; align-items:center;}
     body:not(.touch) .pad button{position:relative; white-space:nowrap; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
     body:not(.touch) #tl, body:not(.touch) #tr{flex:none; width:96px; height:88px; padding:0; font-size:2rem;} body:not(.touch) #tl::after, body:not(.touch) #tr::after{content:''; position:absolute; inset:-8px;}
     body:not(.touch) #tp{height:72px; padding:0 24px;} body:not(.touch) #td, body:not(.touch) #tu{height:64px; padding:0 18px;}
   }
-  @media (max-height:520px){ body:not(.touch) .objp{bottom:calc(112px + env(safe-area-inset-bottom));} body:not(.touch) .objc{bottom:calc(124px + env(safe-area-inset-bottom));} body:not(.touch) .ofeed{bottom:calc(164px + env(safe-area-inset-bottom));} }
+  @media (max-height:520px){ body:not(.touch) .objp{bottom:calc(112px + var(--enc-b, env(safe-area-inset-bottom)));} body:not(.touch) .objc{bottom:calc(124px + var(--enc-b, env(safe-area-inset-bottom)));} body:not(.touch) .ofeed{bottom:calc(164px + var(--enc-b, env(safe-area-inset-bottom)));} }
   @media (max-width:760px) and (orientation:portrait){   /* écran étroit : ↓ ↑ passent au-dessus de TAPE, rien ne sort de l'écran */
     body:not(.touch) .pad{display:grid; grid-template-columns:96px auto auto 96px; gap:10px 14px; justify-items:center;} body:not(.touch) .pad.hide{display:none;}
     body:not(.touch) #tl{grid-area:2/1;} body:not(.touch) #tp{grid-area:2/2/3/4; padding:0 14px;} body:not(.touch) #tr{grid-area:2/4;} body:not(.touch) #td{grid-area:1/2;} body:not(.touch) #tu{grid-area:1/3;} body:not(.touch) .pad[data-k="wave"] #td{grid-area:1/2/2/4;}
-    body:not(.touch) .objc, body:not(.touch) .objp{bottom:calc(176px + env(safe-area-inset-bottom));} body.playing:not(.touch) .toast{bottom:calc(218px + env(safe-area-inset-bottom));} body:not(.touch) .ofeed{bottom:calc(290px + env(safe-area-inset-bottom));}
+    body:not(.touch) .objc, body:not(.touch) .objp{bottom:calc(176px + var(--enc-b, env(safe-area-inset-bottom)));} body.playing:not(.touch) .toast{bottom:calc(218px + var(--enc-b, env(safe-area-inset-bottom)));} body:not(.touch) .ofeed{bottom:calc(290px + var(--enc-b, env(safe-area-inset-bottom)));}
   }
   /* GARAGE-PETIT : barre du bas toujours sur une ligne (icônes seules sous 1440 px, sauf les deux façons de jouer), vignette de l'aile sous le bandeau, rien ne se chevauche */
   body.indock .go button, body.indock .go .cont{white-space:nowrap; flex:none;} body.indock .go i{font-style:normal;}
@@ -603,7 +629,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   @media (max-width:430px){ body.indock .go #cont{display:none;} body.indock .go #duob span{display:none;} }
   /* connecté à plusieurs : le panneau prend la place de la barre du bas, la marque et l'aile restent accessibles en haut */
   body.indock.duoon:not(.playing) .go{visibility:hidden;} body.indock.duoon .lbside{display:none;}
-  body.indock.duoon .duop{top:auto; bottom:calc(14px + env(safe-area-inset-bottom));}
+  body.indock.duoon .duop{top:auto; bottom:calc(14px + var(--enc-b, env(safe-area-inset-bottom)));}
   @media (min-width:900px) and (min-height:540px){ body.indock.duoon .duop{left:auto; right:24px; transform:none; max-width:min(560px, calc(100vw - 440px));} }
   @media (max-width:899px), (max-height:539px){ body.indock.duoon:not(.playing) .statsbar{visibility:hidden;} body.indock.duoon .tip{display:none;} }
   /* GARAGE-EPURE : autour du foil, seulement choisir l'aile et jouer ; le reste est dans le menu ⋯ */
@@ -632,11 +658,11 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   /* panneau de rythme : fenêtre étroite sur ordinateur, il prend la largeur et la Prof rapetisse ; les notes suivent la largeur de la piste, elles ne se chevauchent jamais */
   @media (max-width:1360px) and (min-height:521px){ body:not(.touch) .beat{left:50%; width:min(760px, calc(100vw - 48px)); grid-template-columns:104px 1fr; padding:10px 22px 12px 14px;} body:not(.touch) .bface{width:104px; height:104px;} }
   @media (max-width:680px) and (min-height:521px){ body:not(.touch) .beat{grid-template-columns:56px 1fr; column-gap:12px;} body:not(.touch) .bface{width:56px; height:56px; border-width:2px; border-radius:10px;} }
-  @media (max-width:760px) and (min-height:521px){ body.playing:not(.touch):has(#beat:not(.hide)) .dban{top:calc(206px + env(safe-area-inset-top));} }
+  @media (max-width:760px) and (min-height:521px){ body.playing:not(.touch):has(#beat:not(.hide)) .dban{top:calc(206px + var(--enc-t, env(safe-area-inset-top)));} }
   /* panneau en bas : boutons et pastille d'objectifs s'effacent pendant le départ (on tape Espace ou n'importe où) ; écran tactile : le panneau passe au-dessus des boutons */
   @media (min-width:761px) and (min-height:521px){ body:not(.touch):has(#beat:not(.hide)) .objc{visibility:hidden;} }
   @media (min-width:761px) and (min-height:521px) and (not (any-pointer:coarse)){ body:not(.touch):has(#beat:not(.hide)) .pad{visibility:hidden;} }
-  @media (min-width:761px) and (min-height:521px) and (any-pointer:coarse){ body:not(.touch) .beat{bottom:calc(124px + env(safe-area-inset-bottom));} }
+  @media (min-width:761px) and (min-height:521px) and (any-pointer:coarse){ body:not(.touch) .beat{bottom:calc(124px + var(--enc-b, env(safe-area-inset-bottom)));} }
   @supports (width:1cqw){ #beat .lane{container-type:inline-size;} #beat .note{--n:min(36px, 6.8cqw, 100cqh); width:var(--n); height:var(--n); margin-left:calc(var(--n)/-2); top:calc(50% - var(--n)/2); box-sizing:border-box;}
     #beat .note.hop{--w:min(58px, 10.8cqw); width:var(--w); margin-left:calc(var(--w)/-2);} #beat .note.hop::after{font-size:min(.8rem, 3.6cqw);} }
   /* FENETRES-MOYENNES : le message du garage passe sous le bandeau (il était caché derrière) ; la barre d'énergie rétrécit au lieu de glisser sous le bouton son */
@@ -649,16 +675,16 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .st .lab s{text-decoration:none;}
   @media (max-width:900px), (max-height:500px){ body.indock .tabs button{width:58px; padding:6px 0 5px;}
     body.indock .banner .circ, body.indock .cat .circ, body.indock .bn .wl{position:relative;} body.indock .banner .circ::after{content:""; position:absolute; inset:-8px -5px;} body.indock .cat .circ::after{content:""; position:absolute; inset:-6px -2px;} body.indock .bn .wl::after{content:""; position:absolute; inset:-9px 0;} }
-  @media (max-height:430px){ body.indock .sel{left:calc(74px + env(safe-area-inset-left));} body.indock .statsbar{left:calc(78px + env(safe-area-inset-left)); bottom:58px;}
+  @media (max-height:430px){ body.indock .sel{left:calc(74px + var(--enc-l, env(safe-area-inset-left)));} body.indock .statsbar{left:calc(78px + var(--enc-l, env(safe-area-inset-left))); bottom:58px;}
     body.indock .st .lab{font-size:11.2px !important;} body.indock .st .lab span{font-size:11.2px;} body.indock .bn .chips span{font-size:11px;} body.indock .banner #objg, body.indock .bn .objg{font-size:11px;}
     body.indock .go .alt#duob, body.indock .go .main{min-height:44px; padding:6px 18px; font-size:.95rem;} }
   @media (max-height:430px) and (max-width:799px){ body.indock #stats{grid-template-columns:1fr 1fr;} }
   @media (max-height:430px) and (min-width:800px){ body.indock #stats{grid-template-columns:repeat(4, minmax(max-content, 1fr));} body.indock .st.vs .val s, body.indock .st.vs .dl s{display:none;} }
   /* ordinateur : les points gagnés passent sous le bandeau du défi tant qu'il est là */
   body.playing:not(.touch):has(#dban:not(.off)) .pops{top:max(16%, 134px);}
-  @media (max-height:520px), (max-width:760px){ body.playing:not(.touch):has(#dban:not(.off)) .pops{top:calc(184px + env(safe-area-inset-top));} }
+  @media (max-height:520px), (max-width:760px){ body.playing:not(.touch):has(#dban:not(.off)) .pops{top:calc(184px + var(--enc-t, env(safe-area-inset-top)));} }
   /* un conseil ou le bandeau du défi qui tombe pile à la fin ne recouvre plus les boutons de la carte ; sur petite fenêtre, « tu ralentis » attend que le bandeau s'efface */
-  body.playing:has(#endc:not(.hide)) .toast{top:calc(8px + env(safe-area-inset-top)); bottom:auto;} body:has(#endc:not(.hide)) .dban{opacity:0;}
+  body.playing:has(#endc:not(.hide)) .toast{top:calc(8px + var(--enc-t, env(safe-area-inset-top))); bottom:auto;} body:has(#endc:not(.hide)) .dban{opacity:0;}
   @media (max-height:520px), (max-width:760px){ body.playing:not(.touch):has(#dban:not(.off)) .slow:not(.shore){opacity:0;} }
   /* 🎨 affichage en jeu : mêmes places, mêmes tailles, mais plus de halos ni de liserés jaunes ; verre sombre, blanc, et l'orange du site pour ce qui compte */
   :root{--verre:rgba(7,20,48,.64); --fil:rgba(255,255,255,.16); --orange:#ff7a45;}
@@ -707,13 +733,23 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
 #wset{display:none; position:absolute; left:16px; top:13px; font:900 .74rem/1 'Anybody', 'Instrument Sans', sans-serif; font-stretch:85%; color:#0a1638; background:#ff7a45; border-radius:6px; padding:4px 7px;} #wset.on{display:block;}
 .mast{overflow:hidden; background:linear-gradient(#2a4a78, #16305c);} .m-red{height:24%; background:linear-gradient(#58b7f0, #1c6fb8); border-radius:0;} .m-pole{background:rgba(255,255,255,.5);} .m-board::before{box-shadow:none;}
 body.touch .nfs .wlab{font-size:1.6rem !important; line-height:1.15; min-height:0;} body.touch #wset{font-size:1.25rem;} body.touch .wlab span{font-size:1.02em;} @media (max-height:500px) and (max-width:640px){ body.touch .nfs-wave{width:270px;} body.touch .wlab span{font-size:.91em;} }
+/* 📱 téléphone couché : pendant le départ, le panneau des notes passe en bas, à la place des flèches (inutiles à ce moment), pour laisser voir le rider en entier */
+@media (max-height:520px) and (orientation:landscape){
+  body.touch .beat{top:auto; bottom:calc(8px + var(--enc-b, env(safe-area-inset-bottom))); left:calc(12px + var(--enc-l, env(safe-area-inset-left))); right:calc(118px + var(--enc-r, env(safe-area-inset-right))); padding:6px 14px 8px; background:rgba(7,20,48,.72);}
+  body.touch .beat .beatlbl{font-size:.92rem; margin-bottom:6px; text-align:left;} body.touch .beat .lane{height:42px;} body.touch .beat .note{top:3px;}
+  body.touch #beat .note{--n:min(36px, 7.6cqw, 100cqh);}
+  body.touch .beat .brate{position:absolute; top:5px; right:16px; margin:0; font-size:1rem; line-height:1.2;}
+  body.touch:has(#beat:not(.hide)) .duoe, body.touch:has(#beat:not(.hide)) .objc, body.touch:has(#beat:not(.hide)) .objp, body.touch:has(#beat:not(.hide)) #tl, body.touch:has(#beat:not(.hide)) #tr{opacity:0; pointer-events:none;}
+  body.touch.playing:has(#beat:not(.hide)) .toast{bottom:calc(98px + var(--enc-b, env(safe-area-inset-bottom)));}
+}
+  body.sobre .nfs *, body.sobre .slow, body.sobre .tboost, body.sobre .objc{animation:none !important;}   /* mode « très fluide » : rien ne clignote dans l'affichage de vol ; les boutons à presser, si */
 </style>
 <script>/* ?debug=1 (crochets __dock* des tests et des vidéos) : seulement en local (localhost, 127.0.0.1, [::1], *.localhost, *.test), jamais sur le vrai site */
 var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /\.(localhost|test)$/.test(location.hostname));</script>
 <script type="importmap">{"imports":{"three":"./assets/three/three.module.min.js","three/addons/":"./assets/three/jsm/"}}</script>
 <!-- ⚡ modules demandés tout de suite et en parallèle ; mêmes adresses (?v= compris) que les imports, vérifié par _tests/static_checks.mjs -->
 <link rel="modulepreload" href="assets/three/three.module.min.js">
-<link rel="modulepreload" href="dock-corps.js?v=20261231a">
+<link rel="modulepreload" href="dock-corps.js?v=20261231g">
 <link rel="modulepreload" href="dock-egg.js?v=20261230ze">
 <link rel="modulepreload" href="dock-foil.js?v=20261230ze">
 <link rel="modulepreload" href="assets/three/jsm/controls/OrbitControls.js">
@@ -731,7 +767,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 </head>
 <body>
 <!-- ⏳ écran de chargement (retour Paul : l'intro « freeze » pendant que le ciel, l'eau et le décor se préparent). Animations CSS en transform/opacity : elles restent fluides même quand le navigateur calcule. -->
-<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261231a" aria-hidden="true"></div></div>
+<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261231g" aria-hidden="true"></div></div>
 <div class="mver" id="mver" aria-hidden="true"></div>
 <script>(function(){ var b = document.getElementById('boot'); if(/[?&](video=1|poselab=|posecam=)/.test(location.search)){ b.hidden = true; return; }
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
@@ -826,7 +862,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   window.gcEv = function(){};
   var dbg = /[?&]gcdebug=1/.test(location.search);
   if(!dbg && (location.protocol === 'file:' || /^(localhost|127\.|192\.168\.|10\.|\[::1\]$)/.test(location.hostname) || /[?&]video=1/.test(location.search))) return;
-  if(!dbg){ window.goatcounter = {path: function(){ return location.pathname; }};
+  if(!dbg){ window.goatcounter = {path: function(){ return location.pathname; }}; if(window.DOCK_CADRE){ window.goatcounter.allow_frame = true; window.goatcounter.referrer = parent.document.referrer; }
     var s = document.createElement('script'); s.async = true; s.src = 'https://gc.zgo.at/count.js'; s.setAttribute('data-goatcounter', 'https://foilhouse.goatcounter.com/count'); document.head.appendChild(s); }
   var seen = {};
   window.gcEv = function(p, title){ p = 'dock/' + p; if(seen[p]) return; seen[p] = 1;
@@ -850,7 +886,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-import {attachSkin, humeur, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, forme, pret, gensEte, cuire, fouleMat, skinMat} from './dock-corps.js?v=20261231a';
+import {attachSkin, humeur, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, niveaux, forme, pret, gensEte, cuire, fouleMat, skinMat} from './dock-corps.js?v=20261231g';
 import {makeEgg} from './dock-egg.js?v=20261230ze';
 import {makeGear, makeLoupe, sansCarte} from './dock-foil.js?v=20261230ze';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -940,7 +976,20 @@ const sortW = B => B.w.slice().sort((a, c) => a[2] - c[2]);
 { const w = sortW(BR[bi]); wi = Math.max(0, w.findIndex(x => x[0] === 'RSX 1400 G2')); }
 
 /* ---------- scène 3D : plage au coucher du soleil, ponton, plateau tournant ---------- */
-const cv = $('scene'), gl = new THREE.WebGLRenderer({canvas: cv, antialias: true});
+/* 🪶 mode « très fluide » : des compromis à l'image pour les machines faibles. Par défaut : auto (choisi selon la machine).
+   ?fluide=1 : l'ensemble conseillé ; ?fluide=lisse,mer : au détail ; ou la même valeur dans localStorage « dock-fluide » (pour un futur bouton)
+   lisse : bords sans anticrénelage (le plus gros gain) · mer : clapot fin, caustiques et dentelle fine en moins · ciel : sans nuages · decor : un tiers de l'herbe et des buissons · hud : affichage sans animations en boucle · net : image un cran moins fine · i30 : 30 images par seconde, régulières
+   ?fluide=auto : choix selon la machine (sans carte graphique : l'ensemble ; puce modeste, ou téléphone qui a peiné dans les 14 derniers jours : bords seulement ; les autres : rien). ?fluide= (vide) : tout éteint. Pour l'éteindre chez tout le monde : FLUIDE_DEFAUT = '' */
+const FLUIDE_DEFAUT = 'auto', SANS_CARTE = /swiftshader|llvmpipe|softpipe|basic render/i;
+const modeste = g => (/\bintel\b/i.test(g) && !/\barc\b/i.test(g)) || /radeon(\(tm\))? (rx )?(graphics|vega (3|5|6|7|8|9|10|11)|r[2-7])\b|geforce (gt|mx) ?\d|geforce (gtx )?[6-9]\d\dm\b/i.test(g);
+const TF = (() => { let v = null, auto = false; try{ v = new URLSearchParams(location.search).get('fluide'); if(v === null) v = localStorage.getItem('dock-fluide'); }catch(e){} if(v === null) v = FLUIDE_DEFAUT;
+  /* l'anticrénelage se choisit avant de dessiner : on demande son nom à la carte graphique sur une toile d'un pixel, aussitôt rendue */
+  if(v === 'auto'){ auto = true; v = ''; try{ const x = document.createElement('canvas').getContext('webgl2'), e = x.getExtension('WEBGL_debug_renderer_info'), g = String(x.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : x.RENDERER)); x.getExtension('WEBGL_lose_context').loseContext(); v = SANS_CARTE.test(g) ? '1' : !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && modeste(g) || Date.now() - localStorage.getItem('dock-lent') < 12096e5 ? 'lisse' : ''; }catch(e){} }
+  const L = new Set(String(v).split(',')), TOUT = ['lisse', 'mer', 'ciel', 'decor', 'hud'], f = k => L.has(k) || (L.has('1') && TOUT.includes(k)); f.auto = auto; return f; })();
+if(TF('hud')) document.body.classList.add('sobre');
+const cv = $('scene'), gl = new THREE.WebGLRenderer({canvas: cv, antialias: !TF('lisse')});
+/* perf : sans ?debug=1, on n'attend pas le journal d'erreurs de chaque programme graphique au chargement */
+gl.debug.checkShaderErrors = DOCK_DBG;
 // ⏳ écran de chargement : barre selon les fichiers chargés (ciel, décor), puis les shaders sont compilés en tâche de fond (compileAsync) avant de lever le rideau ; l'accueil du Prof attend la fin
 const BOOT = (() => { const el = document.getElementById('boot'), bar = document.getElementById('bootbar'), q = []; let ok = !el || el.hidden;
   const fin = () => { if(ok) return; ok = true; performance.mark('dock-boot-off'); if(el){ el.classList.add('off'); setTimeout(() => el.remove(), 650); } q.splice(0).forEach(f => f()); };
@@ -952,9 +1001,8 @@ BG.onProgress = (u, l, t) => { BOOT.pc = Math.max(BOOT.pc, Math.round(8 + 72*l/M
 /* 🖥️ PC modeste : puce graphique intégrée (portable Windows de quelques années), petite carte de portable, ou aucune carte (SOFT : dessin par le processeur).
    Ces machines reçoivent dès le départ les réglages allégés du téléphone : pas d'ombres portées, mer et arbres avec moins de triangles, netteté 1 */
 const GPU = (() => { try { const x = gl.getContext(), e = x.getExtension('WEBGL_debug_renderer_info'); return String(x.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : x.RENDERER)); } catch(e){ return ''; } })();
-const SOFT = /swiftshader|llvmpipe|softpipe|basic render/i.test(GPU), VIDEO = /[?&]video=1/.test(location.search);
+const SOFT = SANS_CARTE.test(GPU), VIDEO = /[?&]video=1/.test(location.search);
 if(SOFT) sansCarte();
-const modeste = g => (/\bintel\b/i.test(g) && !/\barc\b/i.test(g)) || /radeon(\(tm\))? (rx )?(graphics|vega (3|5|6|7|8|9|10|11)|r[2-7])\b|geforce (gt|mx) ?\d|geforce (gtx )?[6-9]\d\dm\b/i.test(g);
 const PETIT = !MOB && !VIDEO && (SOFT || modeste(GPU)), LEGER = MOB || PETIT;
 gl.setPixelRatio(Math.min(MOB ? 1.5 : PETIT ? 1 : 2, devicePixelRatio)); gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.1;
 gl.shadowMap.enabled = !LEGER;   // 📱 téléphone : pas d'ombres portées (le plus gros coût)
@@ -1110,6 +1158,24 @@ const sea = new THREE.Mesh(new THREE.PlaneGeometry(600, 600, LEGER ? 200 : 300, 
       if(shK.x > 0.0){ vec2 pj = p + g*0.9, s0 = shB.xy + s2*-shK.y, f = shB.zw; float b = 1.0 - smoothstep(0.0, 0.40, seg(pj, s0 - f*0.34, s0 + f*0.34)), m = 1.0 - smoothstep(0.0, 0.34, seg(pj, s0, s0 - s2*shK.z)); c *= 1.0 - shK.x*max(b, 0.5*m); }
       c = mix(c, horiz(-V.xz, sun), smoothstep(70.0, 300.0, dist)*0.90); gl_FragColor = vec4(c, 1.0); }`}));
 sea.position.y = -0.4; sea.frustumCulled = false; scene.add(sea);
+/* 🪶 mer simplifiée : la houle, l'écume, le fond marin et le chemin de soleil restent ; le clapot de 1,7 m et les dentelles les plus fines partent */
+if(TF('mer')) sea.material.fragmentShader = [['D = texture2D(wt, q2/1.7 + vec2(-t*0.17, t*0.05));', 'D = C;'], ['float c1 = texture2D(wt, p/7.5 + g*0.10 + t*0.012).b, c2 = texture2D(wt, p.yx/9.0 - g*0.10 - t*0.010).b; deep += ', 'if(false) deep += '], ['c1*c2*2.2', '0.0'], ['n3 = large < 0.99 ? texture2D(wt, b/4.3).a : n2', 'n3 = n2'], ['ca = fxq > 0.7 && large < 0.99 ? ', 'ca = false ? '], ['l3 = mix(l2, texture2D(wt, p/1.1 + g*0.05).b, fade)', 'l3 = l2']].reduce((f, [a, b]) => { if(!f.includes(a)) throw Error('mer simplifiée : ' + a.slice(0, 40)); return f.replace(a, b); }, sea.material.fragmentShader);
+if(TF('ciel')) sky.material.fragmentShader = sky.material.fragmentShader.replace('if(cloud > 0.0 &&', 'if(false &&');
+/* la mer hors champ n'est pas dessinée : les mailles sont rangées par secteurs autour du centre (64 parts de gâteau, écrites deux fois à la suite),
+   donc la part que voit la caméra est toujours un seul morceau d'un trait. Le disque du centre, sous la caméra, est toujours dessiné. Même image, 3 fois moins de triangles. */
+const SECT = {n: 64, r: 12, o: null, c: null};
+{ const N = sea.geometry.parameters.widthSegments, n = SECT.n, A = sea.geometry.index.array, B = Array.from({length: n}, () => []), C = [];
+  for(let q = 0; q < N*N; q++){ const z = (q/N | 0) + 0.5 - N/2, x = q % N + 0.5 - N/2, L = x*x + z*z < SECT.r*SECT.r ? C : B[Math.min(n - 1, Math.floor((Math.atan2(z, x)/Math.PI + 1)/2*n))]; L.push(6*q); }
+  const I = new A.constructor(2*(A.length - 6*C.length)), D = new A.constructor(6*C.length), O = SECT.o = new Uint32Array(2*n + 1); let k = 0;
+  for(let s = 0; s < 2*n; s++){ O[s] = k; for(const q of B[s % n]) for(let i = 0; i < 6; i++) I[k++] = A[q + i]; } O[2*n] = k;
+  k = 0; for(const q of C) for(let i = 0; i < 6; i++) D[k++] = A[q + i];
+  const g = new THREE.BufferGeometry(); for(const a in sea.geometry.attributes) g.setAttribute(a, sea.geometry.attributes[a]); g.setIndex(new THREE.BufferAttribute(D, 1)); sea.geometry.setIndex(new THREE.BufferAttribute(I, 1));
+  const c = SECT.c = new THREE.Mesh(g, sea.material); Object.defineProperty(c, 'material', {get: () => sea.material}); c.frustumCulled = false; sea.add(c);
+  /* angles horizontaux des 4 coins de l'image ; caméra trop penchée ou trop loin du centre : on dessine tout */
+  sea.onBeforeRender = (r, sc, cm) => { const n = SECT.n, O = SECT.o, G = sea.geometry, M = cm.matrixWorld.elements, P = cm.projectionMatrix.elements, cell = 600/N, off = Math.hypot(M[12] - sea.position.x, M[14] - sea.position.z), fx = -M[8], fz = -M[10]; let lo = 9, hi = -9;
+    G.setDrawRange(0, O[n]); if(!(off < 1.5*cell) || !cm.isPerspectiveCamera) return;
+    for(let i = 0; i < 4; i++){ const x = ((i & 1 ? 1 : -1) + P[8])/P[0], y = ((i & 2 ? 1 : -1) + P[9])/P[5], X = M[0]*x + M[4]*y - M[8], Z = M[2]*x + M[6]*y - M[10], d = X*fx + Z*fz; if(!(d > 0)) return; const a = Math.atan2(fx*Z - fz*X, d); lo = Math.min(lo, a); hi = Math.max(hi, a); }
+    const st = 2*Math.PI/n, m = Math.asin((0.7072*cell + off)/((SECT.r - 0.8)*cell)), f = Math.atan2(fz, fx) + Math.PI, a = Math.floor((f + lo - m)/st), w = Math.floor((f + hi + m)/st) - a + 1, k = (a % n + n) % n; if(w < n) G.setDrawRange(O[k], O[k + w] - O[k]); }; }
 // 🌊 shore break (demande Paul) : devant la plage les vagues déferlent, rouleaux et écume blanche visibles de loin. Entrer dedans = chute certaine (voir testFrame).
 // Le bord de l'eau suit la géométrie du sable (SAND) : un V très ouvert, z = z0 + tan(a)·|x|. Une bande de 17 m de large suit ce bord ;
 // elle épouse la houle (même fonction h que la mer) et un petit shader y fait rouler 2 à 3 fronts d'écume vers la plage. 1 appel de dessin, ~1 700 sommets.
@@ -1189,17 +1255,26 @@ for(let i = 0; i < 9; i++){ const d = new THREE.Mesh(new THREE.SphereGeometry(14
 // 🌲 décor « Stylized Nature MegaKit » de Quaternius (CC0, embellissement) : pins parasols (arbres tortueux à large couronne), pins, buissons de garrigue, herbes des dunes, rochers.
 // Un InstancedMesh par pièce de modèle : quelques appels de dessin pour des centaines d'objets. Tant que les modèles ne sont pas chargés, l'ancien décor en primitives reste visible (repli).
 const NAT = {loader: new GLTFLoader(BG), done: 0, need: 0, prim: null};
+/* hors champ : de chaque modèle, on ne dessine que les exemplaires que la caméra voit (ils restent dans le même ordre, un seul appel de dessin) */
+const CHAMP = {f: new THREE.Frustum(), m: new THREE.Matrix4(), s: new THREE.Sphere(), L: []};
+CHAMP.add = im => { im.geometry.computeBoundingSphere(); const n = im.count, S = new Float32Array(4*n); for(let i = 0; i < n; i++){ im.getMatrixAt(i, CHAMP.m); const s = CHAMP.s.copy(im.geometry.boundingSphere).applyMatrix4(CHAMP.m); S.set([s.center.x, s.center.y, s.center.z, s.radius], 4*i); }
+  CHAMP.L.push({im, n, S, vu: new Uint8Array(n).fill(1), M: im.instanceMatrix.array.slice(), C: im.instanceColor && im.instanceColor.array.slice(), X: Object.values(im.geometry.attributes).filter(a => a.isInstancedBufferAttribute).map(a => [a, a.itemSize, a.array.slice()])}); };
+CHAMP.tri = () => { cam.updateMatrixWorld(); CHAMP.f.setFromProjectionMatrix(CHAMP.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const F = CHAMP.f.planes;
+  for(const q of CHAMP.L){ const {im, n, S, vu, M, C, X} = q; if(!im.parent || !im.parent.parent) continue; if(!q.vu1){ q.vu1 = 1; continue; }   /* dessiné une fois en entier au garage : textures et formes prêtes avant de partir */
+    let neuf = false; for(let i = 0; i < n; i++){ let v = 1; for(let k = 0; k < 6 && v; k++){ const p = F[k], a = p.normal; if(a.x*S[4*i] + a.y*S[4*i + 1] + a.z*S[4*i + 2] + p.constant < -S[4*i + 3]) v = 0; } if(v !== vu[i]){ vu[i] = v; neuf = true; } }
+    if(!neuf) continue; let k = 0; const A = im.instanceMatrix.array, B = C && im.instanceColor.array; for(let i = 0; i < n; i++) if(vu[i]){ for(let j = 0; j < 16; j++) A[16*k + j] = M[16*i + j]; if(C) for(let j = 0; j < 3; j++) B[3*k + j] = C[3*i + j]; for(const [a, e, V] of X) for(let j = 0; j < e; j++) a.array[e*k + j] = V[e*i + j]; k++; }
+    im.count = k; im.visible = k > 0; im.instanceMatrix.needsUpdate = true; if(C) im.instanceColor.needsUpdate = true; for(const x of X) x[0].needsUpdate = true; } };
 function natPlace(n, seed, fn){ let sd = seed; const r = () => (sd = (sd*16807) % 2147483647)/2147483647; const out = []; for(let i = 0; i < n; i++){ const p = fn(r, i); if(p) out.push(p); } return out; }
 function natInst(url, places, opt){ NAT.need++; NAT.loader.load(url, g => {
     g.scene.updateMatrixWorld(true); const grp = new THREE.Group(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(), E = new THREE.Euler();
     g.scene.traverse(o => { if(!o.isMesh) return; const mat = o.material; mat.envMapIntensity = ENV.k*0.6; if(opt && opt.alpha){ mat.alphaTest = 0.5; mat.transparent = false; } if(mat.map) mat.map.anisotropy = 4;
       const im = new THREE.InstancedMesh(o.geometry, mat, places.length); im.castShadow = false; im.receiveShadow = false;
       places.forEach((p, i) => { M.compose(P.set(p.x, p.y, p.z), Q.setFromEuler(E.set(0, p.ry, 0)), S.set(p.s, p.s*(p.sy || 1), p.s)).multiply(o.matrixWorld); im.setMatrixAt(i, M); if(p.c && im.setColorAt) im.setColorAt(i, p.c); });
-      im.instanceMatrix.needsUpdate = true; if(im.instanceColor) im.instanceColor.needsUpdate = true; im.frustumCulled = false; grp.add(im); });
+      im.instanceMatrix.needsUpdate = true; if(im.instanceColor) im.instanceColor.needsUpdate = true; im.frustumCulled = false; grp.add(im); CHAMP.add(im); });
     const show = () => { MAG.push(grp); if(!SPOT) scene.add(grp); if(NAT.done + 1 === NAT.need) performance.mark('dock-nat-done');
       if(++NAT.done === NAT.need && NAT.prim) NAT.prim.forEach(o => o.visible = false); };
     (gl.compileAsync ? gl.compileAsync(grp, cam, scene) : Promise.resolve()).then(show, show); }, undefined, () => {}); }
-{ const D = 'assets/decor/', nb = LEGER ? 0.45 : 1, tint = (r, a, b) => new THREE.Color(a).lerp(new THREE.Color(b), r());
+{ const D = 'assets/decor/', nb = (LEGER ? 0.45 : 1)*(TF('decor') ? 0.33 : 1), tint = (r, a, b) => new THREE.Color(a).lerp(new THREE.Color(b), r());
   // pins parasols sur l'arrière-dune, autour de la cathédrale et des mas
   const umb = natPlace(Math.round(18*nb), 11, (r, i) => ({x: -235 + 470*(i + r()*0.6)/Math.round(18*nb), y: -0.2, z: 142 + r()*38, s: 0.5 + 0.18*r(), ry: r()*6.28})).filter(p => Math.abs(p.x + 38) > 58);   // place libre autour de la cathédrale
  
@@ -1401,21 +1476,24 @@ const JELLY = (() => { const C = {x: 84, z: -78}, n = MOB ? 3 : 4, nG = MOB ? 1 
   const paint = (g, f) => { if(g.type === 'IcosahedronGeometry'){ g.deleteAttribute('uv'); g.deleteAttribute('normal'); g = mergeVertices(g, 1e-4); } g.computeVertexNormals(); g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); const q = g.attributes.position, a = new Float32Array(q.count*3); for(let i = 0; i < q.count; i++){ f(q.getX(i), q.getY(i), q.getZ(i), col); a[3*i] = col.r; a[3*i + 1] = col.g; a[3*i + 2] = col.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
   const mix = (c, a, b, k) => c.set(a).lerp(TMPC.set(b), Math.max(0, Math.min(1, k))), TMPC = new THREE.Color();
   /* ombrelle : dôme laiteux bleuté, liseré violet festonné ; bras buccaux en bouquet de chou-fleur dessous */
-  const prof = []; for(let i = 0; i <= 14; i++){ const a = i/14*1.75; prof.push(new THREE.Vector2(Math.max(0.0001, 0.5*Math.sin(a)*(1 + 0.03*Math.sin(a*3))), 0.30*Math.cos(a))); }
-  const bell = new THREE.LatheGeometry(prof, 64), bp = bell.attributes.position; for(let i = 0; i < bp.count; i++){ const y = bp.getY(i), k = Math.max(0, (0.05 - y)/0.12), a = Math.atan2(bp.getZ(i), bp.getX(i)); bp.setY(i, y - 0.025*k*Math.pow(Math.sin(a*8), 2)); }
+  /* fin de près ; léger (8 fois moins de triangles) au-delà de 45 m, où une méduse fait moins de 20 pixels */
+  const modele = (nP, nT, det) => { const prof = []; for(let i = 0; i <= nP; i++){ const a = i/nP*1.75; prof.push(new THREE.Vector2(Math.max(0.0001, 0.5*Math.sin(a)*(1 + 0.03*Math.sin(a*3))), 0.30*Math.cos(a))); }
+  const bell = new THREE.LatheGeometry(prof, nT), bp = bell.attributes.position; for(let i = 0; i < bp.count; i++){ const y = bp.getY(i), k = Math.max(0, (0.05 - y)/0.12), a = Math.atan2(bp.getZ(i), bp.getX(i)); bp.setY(i, y - 0.025*k*Math.pow(Math.sin(a*8), 2)); }
   const parts = [paint(bell, (x, y, z, c) => { const R = Math.hypot(x, z); y > 0.05 ? mix(c, '#aebfe0', '#6d86c6', R/0.5 + 0.22*Math.pow(Math.abs(Math.sin(Math.atan2(z, x)*8)), 6)*(R/0.5)) : mix(c, '#5a48c0', '#3a249c', (0.05 - y)/0.10); })]; let sd = 41; const r = () => (sd = (sd*16807) % 2147483647)/2147483647;
-  for(let i = 0; i < 8; i++) for(let k = 0; k < 4; k++){ const a = i*Math.PI/4 + 0.3*(r() - 0.5), R = 0.25 - 0.03*k, e = 0.155 - 0.014*k; const g = new THREE.IcosahedronGeometry(e, 1), q = g.attributes.position; for(let j = 0; j < q.count; j++){ const w = 1 + 0.22*Math.sin(q.getX(j)*70)*Math.sin(q.getY(j)*64 + 1)*Math.sin(q.getZ(j)*67 + 2); q.setXYZ(j, q.getX(j)*w, q.getY(j)*w, q.getZ(j)*w); }
+  for(let i = 0; i < 8; i++) for(let k = 0; k < 4; k++){ const a = i*Math.PI/4 + 0.3*(r() - 0.5), R = 0.25 - 0.03*k, e = 0.155 - 0.014*k; const g = new THREE.IcosahedronGeometry(e, det), q = g.attributes.position; for(let j = 0; j < q.count; j++){ const w = 1 + 0.22*Math.sin(q.getX(j)*70)*Math.sin(q.getY(j)*64 + 1)*Math.sin(q.getZ(j)*67 + 2); q.setXYZ(j, q.getX(j)*w, q.getY(j)*w, q.getZ(j)*w); }
     const cy = -0.20 - 0.17*k; g.translate(R*Math.cos(a), cy, R*Math.sin(a)); parts.push(paint(g, (x, y, z, c) => mix(c, '#eadbe2', '#6d63b0', 0.15 + (-y - 0.1)/0.7 + 0.45*(cy - y)/e + 0.5*Math.sin(x*48)*Math.sin(z*48 + y*30)))); }
-  const jm = new THREE.InstancedMesh(mergeGeometries(parts, false), new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.25, emissive: '#6f8cc0', emissiveIntensity: 0.16, side: THREE.DoubleSide, transparent: true, opacity: 0.9}), n); jm.frustumCulled = false; scene.add(jm);
+    return mergeGeometries(parts, false); };
+  const G1 = modele(14, 64, 1), G2 = modele(7, 16, 0);
+  const jm = new THREE.InstancedMesh(G1, new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.25, emissive: '#6f8cc0', emissiveIntensity: 0.16, side: THREE.DoubleSide, transparent: true, opacity: 0.9}), n); jm.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 16); scene.add(jm);
   /* partie immergée : la mer est opaque, on la dessine donc juste après elle, en transparence, seulement là où l'eau la cache (le rider et la planche passent ensuite par-dessus) */
-  const um = new THREE.InstancedMesh(jm.geometry, new THREE.MeshBasicMaterial({vertexColors: true, blending: THREE.CustomBlending, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, opacity: 0.45, depthFunc: THREE.GreaterDepth, depthWrite: false}), n); um.instanceMatrix = jm.instanceMatrix; const TINT = {matin: '#9fb9c6', midi: '#a9ccd6', coucher: '#8d8a9c'}; let tod = ''; um.frustumCulled = false; um.renderOrder = -1;
+  const um = new THREE.InstancedMesh(jm.geometry, new THREE.MeshBasicMaterial({vertexColors: true, blending: THREE.CustomBlending, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, opacity: 0.45, depthFunc: THREE.GreaterDepth, depthWrite: false}), n); um.instanceMatrix = jm.instanceMatrix; const TINT = {matin: '#9fb9c6', midi: '#a9ccd6', coucher: '#8d8a9c'}; let tod = ''; um.boundingSphere = jm.boundingSphere; um.renderOrder = -1;
   /* eau : plan de surface de chaque méduse (normale x et z, décalage) et visibilité (une crête devant la cache). Sous l'eau, on voit d'autant moins que la lumière traverse d'eau :
      de près et d'en haut les bras se devinent, au ras de la surface ils disparaissent. Hors de l'eau, le bord se fond dans la surface. */
-  const see = new THREE.InstancedBufferAttribute(new Float32Array(n*4), 4); jm.geometry.setAttribute('see', see);
+  const see = new THREE.InstancedBufferAttribute(new Float32Array(n*4), 4); G1.setAttribute('see', see); G2.setAttribute('see', see);
   const wet = (m, body) => m.onBeforeCompile = sh => { sh.vertexShader = 'attribute vec4 see; varying vec4 vSee; varying vec3 vJ, vNj;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vNj = mat3(modelMatrix)*mat3(instanceMatrix)*normal; vSee = see; vJ = (modelMatrix*instanceMatrix*vec4(position, 1.0)).xyz;');
     sh.fragmentShader = 'varying vec4 vSee; varying vec3 vJ, vNj;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n { vec3 wn = vec3(vSee.x, sqrt(max(0.0, 1.0 - vSee.x*vSee.x - vSee.y*vSee.y)), vSee.y); float dw = vSee.z - dot(wn, vJ), ci = max(dot(wn, normalize(cameraPosition - vJ)), 0.03);' + body + '}'); };
   wet(um.material, 'float len = max(dw, 0.0)/ci; float nv = clamp(dot(normalize(vNj), normalize(cameraPosition - vJ)), 0.0, 1.0); diffuseColor.a = 0.8*nv*sqrt(nv)*vSee.w*exp(-0.62*len)*smoothstep(0.03, 0.24, ci); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.17, 0.22), 1.0 - exp(-0.45*len));');
-  wet(jm.material, 'diffuseColor.a *= smoothstep(-0.03, 0.07, -dw);'); sea.renderOrder = -2; scene.add(um);
+  wet(jm.material, 'diffuseColor.a *= smoothstep(-0.03, 0.07, -dw);'); sea.renderOrder = SECT.c.renderOrder = -2; scene.add(um);
   const J = []; for(let i = 0; i < n; i++) J.push({ox: 0, oz: 0, x: [0, 2.7, -2.2, 1.0][i], z: [0, 1.5, 2.1, -2.6][i], s: [1.25, 1.0, 1.1, 0.85][i], ph: i*1.9, tx: [-0.3, 0.18, 0.26, -0.2][i], tz: [0.15, -0.26, 0.22, 0.18][i]});
   /* goéland : corps blanc, dessous d'aile gris, bouts noirs, bec jaune, bande sombre à la queue, pattes repliées (photo de Paul) ; envergure ~1,4 m, agrandie x1,9 pour se voir de loin */
   const W = '#fbfaf6', gm = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, emissive: '#ffffff', emissiveIntensity: 0.06});
@@ -1434,11 +1512,11 @@ const JELLY = (() => { const C = {x: 84, z: -78}, n = MOB ? 3 : 4, nG = MOB ? 1 
   const armG = [wing(1, 0, 3), wing(-1, 0, 3)], handG = [wing(1, 2, 6), wing(-1, 2, 6)].map((g, i) => g.translate(i ? 0.33 : -0.33, 0, 0));
   const G = []; for(let i = 0; i < nG; i++){ const g = new THREE.Group(); g.rotation.order = 'YXZ'; g.scale.setScalar(1.9); g.add(new THREE.Mesh(body, gm)); const w = [0, 1].map(k => { const a = new THREE.Mesh(armG[k], gm), h = new THREE.Mesh(handG[k], gm); h.position.x = k ? -0.33 : 0.33; a.add(h); g.add(a); return [a, h, k ? -1 : 1]; }); scene.add(g); G.push({g, w, R: 4.2 + 2.2*i, y: 4.6 + 1.7*i, v: i ? -0.36 : 0.44, ph: i*2.4}); }
   let last;
-  return {C, J, G, jm, hit: (x, z) => !VID && !LAC() && J.some(j => j.wx !== undefined && Math.hypot(x - j.wx, z - j.wz) < 0.5*j.s + 0.3), tick(t){ const on = !VID && !LAC(); jm.visible = um.visible = on; for(const b of G) b.g.visible = on; if(!on) return; if(TOD.k !== tod){ tod = TOD.k; um.material.color.set(TINT[tod] || TINT.midi); }
+  return {C, J, G, jm, um, G1, G2, hit: (x, z) => !VID && !LAC() && J.some(j => j.wx !== undefined && Math.hypot(x - j.wx, z - j.wz) < 0.5*j.s + 0.3), tick(t){ const on = !VID && !LAC(); jm.visible = um.visible = on; for(const b of G) b.g.visible = on; if(!on) return; if(TOD.k !== tod){ tod = TOD.k; um.material.color.set(TINT[tod] || TINT.midi); }
     const dt = Math.min(0.1, Math.max(0, t - (last ?? t))); last = t;
     /* après une chute ou pendant le redécollage : les remous écartent les méduses du nageur et de la planche (plus de rider qui passe au travers), puis elles reviennent doucement */
     const busy = test && test.surf && (test.swim || test.crashA || test.pumpUp), PU = busy ? [[test.x, test.z, 1.5], [foil.position.x, foil.position.z, 1.5]] : []; if(busy && swimmer.visible) PU.push([swimmer.position.x, swimmer.position.z, 2.0]); if(busy && runner.visible) PU.push([runner.position.x, runner.position.z, 1.8]);
-    const X = C.x + 3.5*Math.sin(t*0.021), Z = C.z + 3*Math.sin(t*0.016 + 1);   /* dérive très lente : moins de 10 cm/s */
+    const X = C.x + 3.5*Math.sin(t*0.021), Z = C.z + 3*Math.sin(t*0.016 + 1); jm.boundingSphere.center.set(X, 0, Z); jm.geometry = um.geometry = Math.hypot(cam.position.x - X, cam.position.z - Z) > 45 ? G2 : G1;   /* dérive très lente : moins de 10 cm/s */
     J.forEach((j, i) => { if(j.wx !== undefined){ let px = 0, pz = 0; for(const [a, b, R] of PU){ const dx = j.wx - a, dz = j.wz - b, D = Math.hypot(dx, dz) || 0.01, q = R + 0.5*j.s - D; if(q > 0){ px += dx/D*q; pz += dz/D*q; } }
         if(PU.length) J.forEach((o, m) => { if(m === i || o.wx === undefined) return; const dx = j.wx - o.wx, dz = j.wz - o.wz, D = Math.hypot(dx, dz) || 0.01, q = 0.55*(j.s + o.s) - D; if(q > 0){ px += dx/D*q; pz += dz/D*q; } });
         const P = Math.hypot(px, pz), v = Math.min(3, 6*P); if(P > 0.001){ j.ox += px/P*v*dt; j.oz += pz/P*v*dt; } else if(!PU.length){ const O = Math.hypot(j.ox, j.oz), k = O > 0.01 ? Math.max(0, 1 - 0.3*dt/O) : 0; j.ox *= k; j.oz *= k; } }
@@ -1889,12 +1967,12 @@ function fishPose(t, k){ if(!FSH) return; const p = FSH.p, b = Math.sin(t*1.5), 
   canne.position.set(0, ROD.y0 - 0.04*k, ROD.z0 + 0.03*k); canne.rotation.x = -(Math.PI/2 - a); const [d, x, w, c] = fv; d.set(0, Math.sin(a), -Math.cos(a)); p.gk = 1;
   for(const [s, u, q, h] of [[1, 0.235, 'gR', p.hR], [-1, 0.60, 'gL', p.hL]]){ const f = s*0.72; x.set(1, 0, 0).applyAxisAngle(d, f); w.copy(d).negate(); c.crossVectors(w, x); fm.makeBasis(x, c, w); (p[q] || (p[q] = new THREE.Quaternion())).setFromRotationMatrix(fm); h.copy(canne.position).addScaledVector(d, u).sub(c.set(s*MANCHE[0], MANCHE[1], 0).multiplyScalar(1.06).applyQuaternion(p[q])); }
   FSH.apply(); }
-const fishQ = [...etapes(PECHEUR), () => { FSH = makeHuman(PECHEUR); fisher.add(FSH.g); fishPose(0, 0); }], fishPas = () => { if(FSH) return false; if(fishQ[0]() !== true) fishQ.shift(); return !FSH; };   // rend true tant qu'il reste du travail
+const fishQ = [...etapes(PECHEUR), () => { FSH = makeHuman(PECHEUR); fisher.add(FSH.g); fishPose(0, 0); }], fishPas = ms => { if(FSH) return false; if(fishQ[0](ms) !== true) fishQ.shift(); return !FSH; };   // rend true tant qu'il reste du travail
 fisher.position.set(FISH.bx, -0.3, FISH.bz); fisher.rotation.y = FISH.h;
 const fishLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({length: 24}, () => new THREE.Vector3())), new THREE.LineBasicMaterial({color: '#f8fafc', transparent: true, opacity: 0.85}));
 fishLine.frustumCulled = false; fishLine.visible = false; scene.add(fishLine);
 const rodTip = () => canne.localToWorld(rodAt(ROD.L, new THREE.Vector3()));
-function fishTick(t, on){ if(on && !FSH) fishPas(); fisher.visible = fishLine.visible = on = on && !!FSH; if(!on) return; const S = test && test.swim && test.swim.reel ? test.swim : null; if(S || Math.hypot(cam.position.x - fisher.position.x, cam.position.z - fisher.position.z) < 80) fishPose(t, S ? 1 : 0); fisher.updateMatrixWorld(true);
+function fishTick(t, on){ if(on && !FSH) fishPas(2); fisher.visible = fishLine.visible = on = on && !!FSH; if(!on) return; const S = test && test.swim && test.swim.reel ? test.swim : null; if(S || Math.hypot(cam.position.x - fisher.position.x, cam.position.z - fisher.position.z) < 80) fishPose(t, S ? 1 : 0); fisher.updateMatrixWorld(true);
   const a = rodTip(), ex = S ? swimmer.position.x : FISH.hx, ez = S ? swimmer.position.z : FISH.hz, ey = S ? swimmer.position.y + 0.3 : seaVis(FISH.hx, FISH.hz, t) - 0.2;
   const P = fishLine.geometry.attributes.position; for(let i = 0; i < 24; i++){ const k = i/23, sag = (S ? 0.3 : 2.4)*Math.sin(Math.PI*k); P.setXYZ(i, a.x + (ex - a.x)*k, a.y + (ey - a.y)*k - sag, a.z + (ez - a.z)*k); } P.needsUpdate = true; }
 // distance du foil à la ligne (dans l'eau seulement, à plus de 6 m du sable)
@@ -2257,7 +2335,7 @@ applyUI(); $('setb').textContent = '⚙️ ' + (T.settings || 'Réglages'); $('r
 /* adresse du jeu dans une langue ; en local, les copies /en/… peuvent manquer : on garde ?lang= */
 const DOCK_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname), DOCK_ROOT = location.origin + location.pathname.replace(DOCK_DIR ? /[^/]+\/[^/]*$/ : /[^/]*$/, '');
 const dockUrl = l => DOCK_LOCAL ? DOCK_ROOT + 'dock.html' : DOCK_ROOT + (l === 'fr' ? '' : l + '/') + 'dock.html';
-const setLang = l => { try{ localStorage.setItem('dock-lang', l); }catch(x){} const u = new URL(dockUrl(l)); new URLSearchParams(location.search).forEach((v, k) => { if(k !== 'lang') u.searchParams.set(k, v); }); if(DOCK_LOCAL) u.searchParams.set('lang', l); location.href = u; };
+const setLang = l => { try{ localStorage.setItem('dock-lang', l); }catch(x){} const u = new URL(dockUrl(l)); new URLSearchParams(location.search).forEach((v, k) => { if(k !== 'lang') u.searchParams.set(k, v); }); if(DOCK_LOCAL) u.searchParams.set('lang', l); HAUT.location.href = u; };
 $('lang').onchange = e => setLang(e.target.value); $('lang').value = LANG;
 // 🌍 choix de la langue dès l'accueil, dans la bulle du Prof (le bandeau du haut est caché à ce moment-là)
 LANGS.forEach(l => { const b = document.createElement('button'); b.textContent = l.toUpperCase(); b.className = l === LANG ? 'on' : ''; b.setAttribute('aria-pressed', l === LANG ? 'true' : 'false');
@@ -2448,7 +2526,8 @@ function visages(t){ if(!test) return; const on = EMO.fin > performance.now(), a
   if(runner.visible) humeur(RUN, t, c ? (c.land ? {penaud: 1} : {peur: 1}) : tk ? (tk.phase === 'jump' ? {wahou: 0.45, effort: 0.4} : tk.phase === 'plouf' ? {peur: 1} : avec({concentre: tk.phase === 'run' ? 0.75 : 0.25}, 0.3)) : {});
   if(swimmer.visible) humeur(SWM, t, test.swim && test.swim.reel ? {peur: 0.9} : {penaud: 0.85}); }
 const popUp = (txt, pts, bad) => { buzz(bad ? 45 : 12); if(bad) emo('penaud', 1100, 0.8); else if(pts >= 2000) emo('joie', 1900, 1); else if(pts > 0) emo('joie', 900, 0.7); if(test) test.popT = pnow(); if(VID){ VID.pops.push({txt, pts, bad, t0: pnow()}); VID.punch = 1; } const d = document.createElement('div'); d.className = 'pop' + (bad ? ' bad' : ''); d.innerHTML = txt + (pts ? '<em>+' + pts + '</em>' : '');
-  d.style.marginLeft = (Math.random()*80 - 40) + 'px'; $('pops').appendChild(d); setTimeout(() => d.remove(), 1400); };
+  d.style.marginLeft = (Math.random()*80 - 40) + 'px'; if(test && test.takeoff) $('pops').textContent = '';   /* au départ : un seul message à la fois (« RATÉ » ne passe plus sur « PLOUF ») */
+  $('pops').appendChild(d); setTimeout(() => d.remove(), 1400); };
 const mult = () => 1 + test.flow/50;   // ×1 à ×3, un seul multiplicateur affiché
 const award = (key, base, extra) => { const pts = Math.round(base*mult()); test.score += pts; popUp((T[key] || key) + (extra || ''), pts); test.lastPop = pnow(); };
 const bumpFlow = d => { const m0 = mult().toFixed(1); test.flow = Math.max(0, Math.min(100, test.flow + d)); if(d > 0 && mult().toFixed(1) !== m0){ const m = $('nmult'); m.className = m.className === 'up' ? 'up up2' : 'up'; } };
@@ -2629,18 +2708,21 @@ function camCut(px, py, pz, lx, ly, lz){ if(VID) return; cam.position.set(px, py
 PERSO.mets = i => { PERSO.i = i; for(const [H, b] of [[RID, 0.4], [SWM, 0], [RUN, 0]]) H.tenue(habit(b)); };
 /* seulement parmi ceux qui sont prêts : le départ n'attend jamais */
 PERSO.tire = () => { if(PERSO.fixe || !PERSO.n++) return; const L = PERSO.noms.map((_, i) => i).filter(i => i !== PERSO.i && pret(habit(0, i))); if(L.length) PERSO.mets(L[Math.floor(Math.random()*L.length)]); };
-/* les autres personnages se fabriquent au garage, un petit morceau à la fois, puis partent dans la carte graphique (image d'un pixel, hors écran) ; jamais pendant qu'on ride */
-PERSO.prepare = () => { const q = [fishPas], s = new THREE.Scene(), mt = new THREE.MeshBasicMaterial(), rt = new THREE.WebGLRenderTarget(1, 1);
-  PERSO.noms.forEach((_, i) => q.push(...etapes(habit(0, i)), () => { const m = new THREE.Mesh(forme(habit(0, i)), mt), r0 = gl.getRenderTarget(); m.frustumCulled = false; s.add(m); gl.setRenderTarget(rt); gl.render(s, cam); gl.setRenderTarget(r0); s.remove(m); }));
-  const pas = () => { if(!q.length){ PERSO.fini = true; mt.dispose(); rt.dispose(); return; } if(!test || test.done || test.takeoff && test.takeoff.phase === 'show'){ const f = q.shift(); if(f() === true){ q.unshift(f); return setTimeout(pas, 40); } } setTimeout(pas, 120); }; pas(); };
+/* les autres personnages se fabriquent au garage, un petit morceau à la fois, puis partent dans la carte graphique (image d'un pixel, hors écran) ; jamais pendant une partie */
+PERSO.prepare = () => { const s = new THREE.Scene(), mt = new THREE.MeshBasicMaterial(), rt = new THREE.WebGLRenderTarget(1, 1), monte = g => { const m = new THREE.Mesh(g, mt), r0 = gl.getRenderTarget(); m.frustumCulled = false; s.add(m); gl.setRenderTarget(rt); gl.render(s, cam); gl.setRenderTarget(r0); s.remove(m); };
+  const q = [fishPas, () => { chauffe.suite = [fisher, fishLine]; }, () => monte(JELLY.G1)];
+  PERSO.noms.forEach((_, i) => q.push(...etapes(habit(0, i)), ms => niveaux(ms), () => monte(forme(habit(0, i)))));
+  /* une tranche courte par image (4 ms), au garage ou carte de fin affichée ; rien pendant le départ, qui se figeait 0,1 s sur les petites machines */
+  let fin = performance.now();   /* une machine lente attend longtemps son tour : elle fait alors un plus gros morceau, sinon la préparation traînerait des dizaines de secondes */
+  const pas = () => { const ms = Math.max(4, Math.min(60, 0.25*(performance.now() - fin))); if(!q.length){ PERSO.fini = true; mt.dispose(); rt.dispose(); return; } if(test && !test.done) return setTimeout(pas, 250); if(q[0](ms) !== true) q.shift(); fin = performance.now(); setTimeout(pas, 24); }; pas(); };
 if(!VID) BOOT.then(() => { setTimeout(PERSO.prepare, 600); setTimeout(() => lbSpotOf(dayUTC()), 300); setTimeout(() => FIN_PRETE(), 450); });   /* le nom du jour : la première fois, le navigateur charge ses calendriers ; mieux vaut au garage qu'au départ */
 /* la carte de fin, mise en page une fois au garage sur une copie invisible : la première fois, le navigateur cherche la police de chaque émoji et de chaque taille (60 ms d'un coup sur un téléphone) */
 function FIN_PRETE(){ if(test) return; const c = $('endc').cloneNode(true), L = {etitle: T.endSession || '⏱', emedal: MEDALS.map(m => m[1]).join(''), escore: '0123456789 ' + (88888).toLocaleString(LANG), estats: '🏁 💦 0123456789 s · km/h · 🏄', erec: (T.newBest || '') + ' ' + (T.best || ''), eread: '🌊 ' + (T.readLbl || '') + ' 0/100', eobj: '🎯 ✅ ⬜ 🏆 🔥 ' + Object.values(T.obj || {}).join(' '), elb: '🏆 🥇🥈🥉 🔥 🎲 👇 ' + (T.lbBanner || ''), eshare: '📤 ' + (T.share || ''), eagain: '🔁 ▶ ' + (T.replay || ''), ewave: '🌊', espot: '🏖️ 📍', emenu: '↩ 🏠'};
   for(const e of [c, ...c.querySelectorAll('[id]')]){ if(L[e.id]) e.textContent = L[e.id]; e.removeAttribute('id'); } c.classList.remove('hide'); c.setAttribute('aria-hidden', 'true'); c.style.cssText = 'visibility:hidden;pointer-events:none;animation:none'; document.body.appendChild(c); FIN_PRETE.l = c.offsetWidth; c.remove(); }
- if(DOCK_DBG){ window.__PERSO = PERSO; PERSO.forme = i => forme(habit(0, i)); PERSO.haut = () => habit(0).top; }
+ if(DOCK_DBG){ window.__PERSO = PERSO; PERSO.forme = i => forme(habit(0, i)); PERSO.haut = () => habit(0).top; PERSO.prets = () => PERSO.noms.map((_, i) => pret(habit(0, i))); PERSO.etapes = i => etapes(habit(0, i)); }
 /* une image de 8 pixels de côté avec tout visible : programmes, formes et textures du jeu prêts avant le premier départ */
-function chauffe(){ if(VID) return; try{ const F = [], V = [rider, runner, swimmer, surfer, srcBoost, srcPad, srcLost, ...buoys, ...WINDS.map(w => w.g)].map(o => [o, o.visible]), v = gl.getViewport(new THREE.Vector4());
-  if(SUBM.sync) SUBM.roots.forEach(SUBM.sync); V.forEach(([o]) => { o.visible = true; }); scene.traverse(o => { if(o.frustumCulled){ o.frustumCulled = false; F.push(o); } }); gl.setViewport(0, 0, 8, 8); gl.render(scene, cam); gl.setViewport(v); F.forEach(o => { o.frustumCulled = true; }); V.forEach(([o, b]) => { o.visible = b; }); if(FLOU.on) FLOU.dessine(); }catch(e){ console.warn('chauffe', e.message); } }
+function chauffe(L){ if(VID) return; try{ const F = [], V = (L || [rider, runner, swimmer, surfer, srcBoost, srcPad, srcLost, ...buoys, ...WINDS.map(w => w.g), shoreMesh, ...dolphins.map(d => d.g), objPts, objBuoys, ...fxRings]).map(o => [o, o.visible]), v = gl.getViewport(new THREE.Vector4());
+  if(SUBM.sync) SUBM.roots.forEach(SUBM.sync); V.forEach(([o]) => { o.visible = true; }); scene.traverse(o => { if(o.frustumCulled){ o.frustumCulled = false; F.push(o); } }); gl.setViewport(0, 0, 8, 8); const J = []; scene.traverse(o => { if(o.userData.mats) J.push(o); }); for(const k of [0, 1]){ J.forEach(o => { o.material = o.userData.mats[k]; }); gl.render(scene, cam); if(!J.length) break; } gl.setViewport(v); F.forEach(o => { o.frustumCulled = true; }); V.forEach(([o, b]) => { o.visible = b; }); if(FLOU.on) FLOU.dessine(); }catch(e){ console.warn('chauffe', e.message); } }
 function beginTakeoff(){ SOL_S = 0; if(test){ test.sta = 100; test.sol = 0; } setKeys('step'); swimHud(false); if(test.didDemo) camCut(RUN_X - 5.1, 2.3, RUN_Z0 + 2.8, RUN_X + 0.1, 0.5, RUN_Z0 - 2.2); const first = !test.didDemo; test.didDemo = true; const now = pnow();
   const demo0 = first ? 1.3 : -9, you = first ? 1.3 + 1.02 + 0.9 : 0.4, P0 = VID ? 0.6 : you + 3*BEAT + 0.15;   // démo du Prof (1re fois), « à toi », décompte 3-2-1, puis tes 4 notes
   test.takeoff = {t0: now, demo0, you, P0, hits: [null, null, null, null], phase: 'show', step: -1, zt: RUN_Z0, beeped: {}};
@@ -2754,7 +2836,7 @@ function setKeys(kind){ const ff = kind === 'wave' && test && test.ff; $('pad').
   const K = (a, l, w) => '<span>' + a.map(k => '<kbd' + (w ? ' class="wide"' : '') + '>' + k + '</kbd>').join('') + ' ' + l + '</span>';
   /* en haut, seulement les touches que les boutons du bas ne montrent pas (retour Paul : « les flèches en haut sont en doublon ») */
   $('tkeys').innerHTML = kind === 'flat' ? K(['↓'], T.kPress || 'press') + K(['↑'], T.kUnw || 'unweight') : ff ? K(['↓'], T.kFoot || 'front foot') : ''; }
-function startTest(){ if(SPOT && MODE !== 'carve') spotSet(''); if(!VID && MODE === 'carve' && (!DEFI || !DEFI.duo && !DEFI.replayLog && DEFI.day !== dayUTC())) defiSetup(); else if(DEFI && (VID || MODE !== 'carve')) defiExit(); if(SPOT && !(DEFI && DEFI.duo)){ piouz.position.x = SPOT.slots[0]; RUN_X = SPOT.slots[0] - 0.9; } $('ntime').classList.remove('hide'); gc('test/' + MODE);
+function startTest(){ if(SPOT && MODE !== 'carve') spotSet(''); if(!VID && MODE === 'carve' && (!DEFI || !DEFI.duo && !DEFI.replayLog && DEFI.day !== dayUTC())) defiSetup(); else if(DEFI && (VID || MODE !== 'carve')) defiExit(); if(SPOT && !(DEFI && DEFI.duo)){ piouz.position.x = SPOT.slots[0]; RUN_X = SPOT.slots[0] - 0.9; } $('ntime').classList.remove('hide'); gc('test/' + MODE); if(window.DOCK_CADRE && HAUT.dockCouche) gc('ecran-couche');
   if(test) return; PERSO.tire(); const [n, b, S] = current(), m = manGame(b, S), L = turnLimits(m);
   const vl = liftoffKmh(S, ST.kg)/3.6, vs = vl/1.15*0.88, g = glideScore(b, S), P = takeoffPower(b, S, ST.kg);
   test = {t0: performance.now(), last: performance.now(), m, n, L, S, x: -5, z: TEST.z0, h: Math.PI/2, om: 0, v: vl*1.4, vl, vs, vmax: 0,
@@ -2794,9 +2876,9 @@ let rotWait = null;
 const needRotate = () => TOUCH && PORTRAIT.matches;
 function showRot(on){ $('rot').classList.toggle('hide', !on); document.body.classList.toggle('rotating', on); }
 const within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);   // certains navigateurs ne répondent jamais : on n'attend pas plus de 0,7 s
-async function lockLandscape(){ if(!TOUCH) return; try{ if(!document.fullscreenElement && document.documentElement.requestFullscreen) await within(document.documentElement.requestFullscreen({navigationUI: 'hide'}), 700); }catch(e){}
-  try{ if(screen.orientation && screen.orientation.lock) await within(screen.orientation.lock('landscape'), 700); }catch(e){} }
-function unlockLandscape(){ if(!TOUCH) return; try{ screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); }catch(e){} try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} }
+const HAUT = window.DOCK_CADRE ? parent : window;   // jeu couché dans son cadre (voir en haut du fichier) : le plein écran et la rotation se demandent à la page entière
+async function lockLandscape(){ if(!TOUCH) return; const D = HAUT.document, O = HAUT.screen.orientation; try{ if(!D.fullscreenElement && D.documentElement.requestFullscreen) await within(D.documentElement.requestFullscreen({navigationUI: 'hide'}), 700); }catch(e){}
+  try{ if(O && O.lock) await within(O.lock('landscape'), 700); }catch(e){} }
 const audioWake = () => { if(!SND) return; try{ AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if(AC.state === 'suspended') AC.resume(); }catch(e){} };   // Safari : l'audio doit naître d'un geste
 function playTest(){ audioWake(); if(test) return; if(!TOUCH){ startTest(); return; }
   lockLandscape().finally(() => setTimeout(() => { if(needRotate()){ rotWait = startTest; showRot(true); } else startTest(); }, 250)); }
@@ -3158,7 +3240,7 @@ addEventListener('keydown', e => { if(e.key === 'Escape' && !$('lbm').classList.
 if(DOCK_DBG){ window.__objFeed = t => objFeed(t); window.__dockDEFI = () => DEFI; window.__dockDefiDay = d => { DEFI_DAY = d || ''; }; window.__dockBeat = () => beatHit(); window.__dockDefiStart = log => defiStart(log); window.__dockDefiSync = now => { if(!test || !test.lb) return; const tk = test.lb.tk; lbArm(test); test.lb.tk = tk; test.lb.pumps = test.pumps || 0; if(test.rp0) test.rp = {log: test.rp0, i: {p: 0, s: 0, f: 0}}; test.fN = undefined; test.last = now; test.t0 = now; test.objT0 = now; test.manual = true; test.fOff = DEFI_G0 - now; shiftT(test.fOff); test.fN = DEFI_G0 - 1000/60; test.fT = 1000; clock.elapsedTime = 1000; }; window.__dockDefiExit = () => { if(test) endTest(true); defiExit(); }; window.__dockDefiOf = defiOf; window.__dockLbEnd = lbEnd;
   window.__dockLbDemo = async () => { const r = await lbFetch('/demo', {method: 'POST'}); if(!$('lbm').classList.contains('hide')) lbList(); return r; }; }
 if(DOCK_DBG){ window.__dockKeys = keys; window.__dockST = ST; window.__dockFX = FX; window.__dockCREST = CREST; window.__dockEXIT = EXIT; window.__dockGoW = full => { for(let i = 0; i < BR.length; i++){ const w = sortW(BR[i]), j = w.findIndex(q => BR[i].n + ' ' + q[0] === full); if(j >= 0){ bi = i; showAll = true; wi = listW(BR[i]).findIndex(q => q[0] === w[j][0]); render(true, true); return true; } } return false; }; }
-if(DOCK_DBG) { window.__dockSRC = () => ({pad: srcPad.position, lost: srcLost.position, boost: srcBoost, SRC}); window.__gl = gl; window.__scene = scene; window.__cam = cam; window.__dockTest = () => test; window.__RID = RID; window.__dockH_ = {RID, SWM, RUN, SRF, PAD, get FSH(){ return FSH; }}; window.__WINDS = WINDS; window.__surf = () => surferHit(performance.now(), 2, 9); window.__scold = profScold; window.__tod = applyTod; window.__THREE = THREE; window.__IRR = IRR; window.__toast = toast; window.__dolph = dolphins; window.__ENV = ENV; window.__seaU = seaU; window.__pump = () => pump(); window.__FISH = FISH; window.__makeHuman = makeHuman; window.__PECHEUR = () => ({FSH, canne, sac, fisher, pose: fishPose, MANCHE}); window.__dockStep = (n, ms) => { const n0 = test.last || performance.now(); for(let k = 1; k <= n; k++){ testFrame(n0 + k*(ms || 33)); missionTick(clock.elapsedTime + k*(ms || 33)/1000, (ms || 33)/1000, n0 + k*(ms || 33)); } gl.render(scene, cam); }; window.__dockTemps = (n, ms) => { for(let k = 0; k < n; k++){ clock.elapsedTime += ms/1000; if(test.fN !== undefined) test.fT = clock.elapsedTime; seaU.t.value = clock.elapsedTime; testFrame((test.last || performance.now()) + ms); if(SPOT) SPOT.tick(ms/1000, foil.position.x, foil.position.z, false, test); } }; /* comme __dockStep, mais la mer, les bateaux et le décor avancent aussi */ window.__dockFly = (x, z, h) => { const now = pnow(); test.takeoff = null; test.pumpUp = null; runner.visible = false; rider.visible = true; $('beat').classList.add('hide'); test.x = x; test.z = z; test.h = h; test.v = test.vl*1.5; test.manual = true; test.mt0 = now - 10000; test.last = now; test.sta = 100; }; window.__dockSW = SW; window.__dockShare = () => { const d = shareData(); return d ? shareCanvas(d) : null; }; window.__dockSET = SET; window.__dockSWG = SWG; window.__dockCam = (x, y, z, tx, ty, tz) => { cam.position.set(x, y, z); cam.lookAt(tx, ty, tz); }; window.__dockFoil = () => foil; window.__dockTod = applyTod; window.__runPose = runnerPose; window.__dockTime = t => { clock.elapsedTime = t; missionTick(t, 0.033, performance.now()); }; window.__dockHold = b => { DBG_HOLD = !!b; }; window.__dockInfo = () => { let meshes = 0, vis = 0; scene.traverse(o => { if(o.isMesh || o.isLine || o.isPoints){ meshes++; let v = true; for(let q = o; q; q = q.parent) if(!q.visible){ v = false; break; } if(v) vis++; } }); return {calls: gl.info.render.calls, tris: gl.info.render.triangles, meshes, visibles: vis, geoms: gl.info.memory.geometries}; }; window.__dockTURN = TURN; window.__dockH = h => { if(h !== undefined) seaU.H.value = h; return seaU.H.value; }; window.__dockK = (k, b) => { SW.K = k; if(b !== undefined) SW.back = b; }; window.__dockFrame = (now, t) => { if(t !== undefined) clock.elapsedTime = t; stepTest(now); }; }   // tests locaux : placer le rider
+if(DOCK_DBG) { window.__CHAMP = CHAMP; window.__SECT = SECT; window.__dockSRC = () => ({pad: srcPad.position, lost: srcLost.position, boost: srcBoost, SRC}); window.__gl = gl; window.__scene = scene; window.__cam = cam; window.__dockTest = () => test; window.__RID = RID; window.__dockH_ = {RID, SWM, RUN, SRF, PAD, get FSH(){ return FSH; }}; window.__WINDS = WINDS; window.__surf = () => surferHit(performance.now(), 2, 9); window.__scold = profScold; window.__tod = applyTod; window.__THREE = THREE; window.__IRR = IRR; window.__toast = toast; window.__dolph = dolphins; window.__ENV = ENV; window.__seaU = seaU; window.__pump = () => pump(); window.__FISH = FISH; window.__makeHuman = makeHuman; window.__PECHEUR = () => ({FSH, canne, sac, fisher, pose: fishPose, MANCHE}); window.__dockStep = (n, ms) => { const n0 = test.last || performance.now(); for(let k = 1; k <= n; k++){ testFrame(n0 + k*(ms || 33)); missionTick(clock.elapsedTime + k*(ms || 33)/1000, (ms || 33)/1000, n0 + k*(ms || 33)); } gl.render(scene, cam); }; window.__dockTemps = (n, ms) => { for(let k = 0; k < n; k++){ clock.elapsedTime += ms/1000; if(test.fN !== undefined) test.fT = clock.elapsedTime; seaU.t.value = clock.elapsedTime; testFrame((test.last || performance.now()) + ms); if(SPOT) SPOT.tick(ms/1000, foil.position.x, foil.position.z, false, test); } }; /* comme __dockStep, mais la mer, les bateaux et le décor avancent aussi */ window.__dockFly = (x, z, h) => { const now = pnow(); test.takeoff = null; test.pumpUp = null; runner.visible = false; rider.visible = true; $('beat').classList.add('hide'); test.x = x; test.z = z; test.h = h; test.v = test.vl*1.5; test.manual = true; test.mt0 = now - 10000; test.last = now; test.sta = 100; }; window.__dockSW = SW; window.__dockShare = () => { const d = shareData(); return d ? shareCanvas(d) : null; }; window.__dockSET = SET; window.__dockSWG = SWG; window.__dockCam = (x, y, z, tx, ty, tz) => { cam.position.set(x, y, z); cam.lookAt(tx, ty, tz); }; window.__dockFoil = () => foil; window.__dockTod = applyTod; window.__runPose = runnerPose; window.__dockTime = t => { clock.elapsedTime = t; missionTick(t, 0.033, performance.now()); }; window.__dockHold = b => { DBG_HOLD = !!b; }; window.__dockInfo = () => { let meshes = 0, vis = 0; scene.traverse(o => { if(o.isMesh || o.isLine || o.isPoints){ meshes++; let v = true; for(let q = o; q; q = q.parent) if(!q.visible){ v = false; break; } if(v) vis++; } }); return {calls: gl.info.render.calls, tris: gl.info.render.triangles, meshes, visibles: vis, geoms: gl.info.memory.geometries}; }; window.__dockTURN = TURN; window.__dockH = h => { if(h !== undefined) seaU.H.value = h; return seaU.H.value; }; window.__dockK = (k, b) => { SW.K = k; if(b !== undefined) SW.back = b; }; window.__dockFrame = (now, t) => { if(t !== undefined) clock.elapsedTime = t; stepTest(now); }; }   // tests locaux : placer le rider
 /* 🔎 parties immergées vues à travers l'eau claire : chaque pièce a un double dessiné juste après la mer (opaque), en transparence et seulement là où l'eau la cache ; le reste de la scène passe ensuite par-dessus. Plus il y a d'eau à traverser, plus la pièce s'efface. Rien en mode vidéo. */
 const SUBM = (() => { if(VID) return {tick(){}}; const T0 = {value: 0}, V = new THREE.Vector3(), N = new THREE.Vector3(), roots = [], skip = new Set([rider]);
   const mat = (m, R) => { const k = new THREE.MeshLambertMaterial({map: m.map || null, vertexColors: !!m.vertexColors, side: m.side, blending: THREE.CustomBlending, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthFunc: THREE.GreaterDepth, depthWrite: false}); if(m.color) k.color.copy(m.color);
@@ -3617,9 +3699,10 @@ addEventListener('resize', resize); resize();
 // niveaux : 1) netteté 1,5 (presque invisible sur écran Retina), 2) netteté 1, 3) reflets de la mer simplifiés, 4) et 5) image calculée plus petite puis agrandie
 const nette = v => () => { if(gl.getPixelRatio() > v){ gl.setPixelRatio(v); resize(); } };
 const QUAL = {lvl: 0, fps: 0, ms: 0, steps: [nette(1.5), nette(1), () => { seaU.fxq.value = 0.6; ENV.k *= 0.6; scene.traverse(o => { if(o.material && o.material.envMapIntensity !== undefined) o.material.envMapIntensity *= 0.6; }); }, nette(0.8), nette(0.65)]};
-QUAL.down = n => { for(let i = 0; i < (n || 1) && QUAL.lvl < QUAL.steps.length; i++) QUAL.steps[QUAL.lvl++](); };
+QUAL.down = n => { for(let i = 0; i < (n || 1) && QUAL.lvl < QUAL.steps.length; i++) QUAL.steps[QUAL.lvl++](); if(TF.auto && MOB && QUAL.lvl > 1) try{ localStorage.setItem('dock-lent', Date.now()); }catch(e){} };
 if(/[?&]q=low\b/.test(location.search)) QUAL.down(3);
 if(SOFT) QUAL.down(9); else if(PETIT) QUAL.down(2);
+if(TF('net')) nette(MOB ? 1 : 0.8)();
 /* combien de crans descendre pour une image qui prend `ms` ; un écran de téléphone, petit et tenu à la main, tolère un peu plus */
 QUAL.crans = ms => (ms *= MOB ? 0.7 : 1) < 18 ? 0 : ms < 26 ? 1 : ms < 40 ? 2 : 3;
 /* on dessine la mer quelques fois, cachée par l'écran de chargement, et on attend la carte graphique (lecture d'un pixel) : le jeu démarre déjà au bon niveau, sans 20 s de saccades. Une seconde au plus */
@@ -3631,7 +3714,7 @@ QUAL.mesure = () => { if(VID || QUAL.lvl >= QUAL.steps.length) return; const P =
 if(!VID){ let n = 0, t0 = 0, skip = performance.now() + 3000; const mon = (t) => { if(document.visibilityState === 'visible' && t > skip){ if(!t0) t0 = t; else n++;
   if(t - t0 > 1500){ const f = QUAL.fps = n*1000/(t - t0); if(f > (document.hasFocus() ? 4 : 10) && f < (MOB ? 40 : 48) && QUAL.lvl < QUAL.steps.length){ QUAL.down(f < 20 ? 3 : f < 32 ? 2 : 1); skip = t + 1200; } n = 0; t0 = 0; } } else { n = 0; t0 = 0; }
   if(QUAL.lvl < QUAL.steps.length) requestAnimationFrame(mon); }; (QUAL.veille = () => requestAnimationFrame(mon))(); }
-if(DOCK_DBG){ window.__QUAL = QUAL; window.__GPU = {nom: GPU, modeste, petit: PETIT, leger: LEGER}; }
+if(DOCK_DBG){ window.__TF = TF; window.__QUAL = QUAL; window.__GPU = {nom: GPU, modeste, petit: PETIT, leger: LEGER}; }
 // ✨ halo lumineux (embellissement) : bloom léger à seuil haut sur les reflets du soleil, l'écume et les éclaboussures. Ordinateur et vidéo seulement (jamais sur téléphone), ?bloom=0 pour couper.
 // La scène est rendue dans une cible « comme l'écran » (tone mapping + sRGB appliqués, drapeau isXRRenderTarget) pour que l'image reste identique à celle sans halo ; le halo s'ajoute par-dessus, puis copie brute à l'écran.
 // Les shaders maison (ciel, mer, shore break, sillage, lettres) écrivent directement des couleurs d'écran : en mode halo ils les repassent en linéaire (LINU), et la dernière passe réencode en sRGB.
@@ -3698,12 +3781,12 @@ function duoStart(c){ if(test) endTest(true); duoCarve();
   DEFI = Object.assign({day, lieu: SPOT ? SPOT.name : '', duo: true, t0: c.t0, prev, rng: null, brand: BR[bi].n, wing: current()[0]}, D); defiApply(D); RUN_X = -0.9 + c.dx; piouz.position.x = c.dx; startTest(); gc('plusieurs'); }
 /* en Carve, on joue en ligne par défaut ; le solo ne sert que de secours (serveur plein ou qui ne répond pas) */
 function duoBtn(){ const b = $('duob'); if(!b) return; if(SPOT && MODE !== 'carve' && !test) spotSet(''); if(duoBtn.ok) spotJour(); if($('spotb')) $('spotb').style.display = MODE === 'carve' && spotOpen() ? '' : 'none'; const on = MODE === 'carve' && !LAC() && !(SPOT && SPOT.solo); b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; }
-const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261230d', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], perso: () => PERSO.i, fit: i => habit(0.4, i), pret: i => pret(habit(0.4, i)), touch: TOUCH, who: () => lbGet('dock-lb-off') === '1' ? null : {p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}, prep: () => { if(!test) duoCarve(); audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
+const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261231g', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], perso: () => PERSO.i, fit: i => habit(0.4, i), pret: i => pret(habit(0.4, i)), touch: TOUCH, who: () => lbGet('dock-lb-off') === '1' ? null : {p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}, prep: () => { if(!test) duoCarve(); audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
   actor: () => rider.visible ? RID : runner.visible ? RUN : swimmer.visible ? SWM : null, test: () => test, mode: () => MODE, wing: () => ({brand: BR[bi].n, w: current()}), wave: () => ST.H, brand: n => BR.find(b => b.n === n), start: duoStart, spot: () => SPOT ? SPOT.name : '', slots: () => SPOT && SPOT.slots, rock: (x, z) => SPOT ? SPOT.rock(x, z) : 99, solo: () => { if(test) endTest(true); playTest(); }, pump: () => pump(), beat: s => beatHit(s)}); if(DOCK_DBG) window.__DUO = DUO; return DUO; }).catch(e => { duoLoad.p = null; throw e; }));
 if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); spotJour().then(duoLoad).then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 /* 🪨 choix du spot : un bouton 📍 au garage, deux cartes. Carnon s'ouvre dès qu'une partie a été terminée dans ce navigateur ; une partie d'avant compte si elle a laissé une trace (record, chrono, nom ou série du classement).
    Simple encouragement, pas une protection. Un lien d'invitation (?duo=…&spot=carnon) ouvre le spot à l'invité ; en local, ?spot=carnon suffit. */
-const SPOTS = {v: '20261231a', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
+const SPOTS = {v: '20261231g', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
 /* 🤫 spots cachés, à l'essai : ouverts seulement par l'adresse (?spot=aix, ?spot=annecy ou ?spot=kuhlungsborn), absents du choix de spot et du tirage du défi. En solo, rien n'est envoyé au classement. Un lien d'invitation (?duo=…) passe avant. */
 const LACS = {mods: {}, est: k => k === 'aix' || k === 'annecy'}, BALT = {n: 'kuhlungsborn', mod: null};
 SPOTS.cache = !SPOTS.test && !/[?&]duo=/.test(location.search) && (/[?&]spot=(aix|annecy|kuhlungsborn)\b/.exec(location.search) || [])[1] || ''; if(SPOTS.cache) SPOTS.test = true;
@@ -3711,12 +3794,12 @@ if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search) || SPOTS.test) SPOTS.jour = day
 const spotOpen = () => SPOTS.test || ['dock-carnon', 'dock-lb-pseudo', 'dock-lb-tok', 'dock-lb-streak'].some(lbGet) || Object.keys(BEST).length > 0 || Object.keys(BESTT).length > 0;
 /* un spot se construit toujours à partir de la mer de Maguelone : celui qui est affiché s'efface le temps du calcul (aucune image dessinée entre les deux) */
 const neutre = f => { const h = SPOT; if(h){ SPOT = null; h.leave(); } try{ return f(); }finally{ if(h){ SPOT = h; h.enter(); } } };
-const lacLoad = k => LACS.mods[k] ? Promise.resolve() : import(new URL('dock-lacs.js?v=' + SPOTS.v, document.baseURI).href).then(async M => { const L = await neutre(() => M.makeLac({scene, cam, sea, shoreMesh, seaU, sky, sun, WTEX, MAG, TOD, applyTod, MOB, piouz, lang: LANG, deckY, popUp, toast, beep, splash, ripple, objDone, makeHuman, corps: {gensEte, cuire, fouleMat, skinMat, etapes}, audio: () => SND && AC && AC.state === 'running' ? {AC, out: BUS || AC.destination} : null, now: () => clock.elapsedTime}, k)); LACS.mods[k] = L; return L.pret; });
+const lacLoad = k => LACS.mods[k] ? Promise.resolve() : import(new URL('dock-lacs.js?v=' + SPOTS.v, document.baseURI).href).then(async M => { const L = await neutre(() => M.makeLac({scene, cam, sea, shoreMesh, seaU, sky, sun, WTEX, MAG, TOD, applyTod, MOB, piouz, lang: LANG, deckY, popUp, toast, beep, splash, ripple, objDone, makeHuman, corps: {gensEte, cuire, fouleMat, skinMat, etapes}, audio: () => SND && AC && AC.state === 'running' ? {AC, out: BUS || AC.destination} : null, now: () => clock.elapsedTime, champ: CHAMP.add}, k)); LACS.mods[k] = L; return L.pret; });
 const spotMod = k => LACS.est(k) ? LACS.mods[k] : k === BALT.n ? BALT.mod : SPOTS.mod, spotLoad = k => LACS.est(k) ? lacLoad(k) : k === BALT.n ? baltLoad() : SPOTS.p || (SPOTS.p = import(new URL('dock-carnon.js?v=' + SPOTS.v, document.baseURI).href).then(M => SPOTS.mod = neutre(() => M.makeCarnon({scene, gl, cam, sea, shoreMesh, seaU, sky, sun, WTEX, sandTex, MAG, FISH, fisher, JELLY, TOD, applyTod, MOB, ENV, S0: SAND.z0.toFixed(1), KS: Math.tan(SAND.a).toFixed(5)}))).catch(e => { SPOTS.p = null; throw e; }));
 /* les effets d'un spot se préparent pendant qu'on regarde encore l'ancien : plus d'image figée à l'ouverture. Une seule fois par spot, 4 s au plus */
 const spotChaud = async L => { if(!L || !L.root || L.chaud || !gl.compileAsync) return; L.chaud = true; const O = [L.root]; if(L.eau){ const m = sea.clone(false); m.material = L.eau; O.push(m); }
   try{ await Promise.race([Promise.all(O.map(o => gl.compileAsync(o, cam, scene))), new Promise(f => setTimeout(f, 4000))]); }catch(e){} };
-const baltLoad = () => BALT.p || (BALT.p = import(new URL('dock-baltique.js?v=' + SPOTS.v, document.baseURI).href).then(M => { BALT.mod = neutre(() => M.makeBaltique({scene, gl, cam, sea, shoreMesh, seaU, sky, sun, WTEX, sandTex, MAG, FISH, fisher, JELLY, TOD, applyTod, MOB: LEGER, ENV, S0: SAND.z0.toFixed(1), KS: Math.tan(SAND.a).toFixed(5), lang: LANG, seaVis, OBJ_POS, popUp, toast, objDone, audio: () => SND && AC && AC.state === 'running' ? {AC, out: BUS || AC.destination} : null})); }).catch(e => { BALT.p = null; throw e; }));
+const baltLoad = () => BALT.p || (BALT.p = import(new URL('dock-baltique.js?v=' + SPOTS.v, document.baseURI).href).then(M => { BALT.mod = neutre(() => M.makeBaltique({champ: CHAMP.add, scene, gl, cam, sea, shoreMesh, seaU, sky, sun, WTEX, sandTex, MAG, FISH, fisher, JELLY, TOD, applyTod, MOB: LEGER, ENV, S0: SAND.z0.toFixed(1), KS: Math.tan(SAND.a).toFixed(5), lang: LANG, seaVis, OBJ_POS, popUp, toast, objDone, audio: () => SND && AC && AC.state === 'running' ? {AC, out: BUS || AC.destination} : null})); }).catch(e => { BALT.p = null; throw e; }));
 function spotSet(k){ const had = SPOT; if((had ? had.name : '') === (k || '')) return; const lac0 = LAC(), ail0 = MODE === 'carve' && current() ? current()[0] : '', aut0 = !!ail0 && wingRnd.nom === fullName(); if(DEFI) defiExit(); if(had){ SPOT = null; had.leave(); } const M = spotMod(k); if(k && M){ SPOT = M; SPOT.enter(); if($('dban')) $('dban').classList.add('off'); } srcFlags.forEach(f => { f.g.position.z = shoreZ(f.g.position.x) + 4; }); document.body.classList.toggle('carnon', !!SPOT); if(DUO) DUO.spot(); duoBtn(); lbChip(); if(lac0 !== LAC()) spotAile(ail0, aut0); if((SPOT && SPOT.obj) || (had && had.obj)) objGarage(); }
 /* auto : spot du jour ouvert tout seul (même sans avoir débloqué le choix) ; sinon choix du joueur, gardé jusqu'au lendemain */
 const spotGo = (k, auto) => SPOTS.busy ? SPOTS.now : (SPOTS.now = spotVa(k, auto));
@@ -3744,7 +3827,9 @@ duoBtn.ok = true; if(!VID && lieuDu(dayUTC())) setTimeout(() => import(new URL('
   /* lien d'invitation, spot caché, ou essai en local : le garage s'ouvre directement sur le spot */
   if(SPOTS.test && !VID){ SPOTS.veut = SPOTS.cache || 'carnon'; const go = setInterval(() => { if(MODE === 'carve' && document.body.classList.contains('indock') && !test){ clearInterval(go); spotGo(SPOTS.veut); } }, 200); }
   if(DOCK_DBG){ window.__spot = () => SPOT; window.__spotSet = spotGo; window.__seaH = seaH; } }
+let I30 = 0;
 gl.setAnimationLoop(now => {
+  if(TF('i30')){ if(now - I30 < 30) return; I30 = now; }   /* une image sur deux (60 Hz) ou sur quatre (120 Hz) : la physique garde ses pas fixes */
   const dt = clock.getDelta(); if(DBG_HOLD) clock.elapsedTime -= dt; if(VID && VID.warp) clock.elapsedTime += dt*(VID.warp - 1);   // vidéo « défi » : accéléré   // en pause debug la houle est figée elle aussi (sinon la mer continue de bouger sous des objets figés)
   let t = clock.elapsedTime; seaU.t.value = t; sky.material.uniforms.t.value = t; seaU.cam.value.copy(cam.position);
   sea.position.x = Math.round(cam.position.x/SEA_CELL)*SEA_CELL; sea.position.z = Math.round(cam.position.z/SEA_CELL)*SEA_CELL; sky.position.set(cam.position.x, 0, cam.position.z);
@@ -3779,8 +3864,10 @@ gl.setAnimationLoop(now => {
   else if(POSECAM === 'face' && rider.visible){ const hp = RID.head.getWorldPosition(new THREE.Vector3()), q = RID.head.getWorldQuaternion(new THREE.Quaternion()), fwd = new THREE.Vector3(0.35, 0.12, -1).normalize().applyQuaternion(q);
     cam.position.copy(hp).addScaledVector(fwd, 0.75); cam.lookAt(hp); }
   else if(POSECAM && rider.visible){ const P = {side: [5.2, 0.9, -0.2], front: [0.4, 0.95, -5.4], nose: [3.8, 0.95, -3.8], back: [0.3, 0.95, 5.4], close: [3.4, 1.05, -0.9], face: [1.5, 1.72, -0.75]}[POSECAM] || [5.2, 0.9, -0.2]; cam.position.copy(foil.localToWorld(new THREE.Vector3(...P))); cam.lookAt(foil.localToWorld(new THREE.Vector3(0, POSECAM === "face" ? 1.65 : POSECAM === "close" ? 0.95 : 0.75, -0.18))); }
+  if(chauffe.suite){ if(!test) chauffe(chauffe.suite); chauffe.suite = null; }   /* juste avant l'image normale, qui la recouvre */
   SUBM.tick(t); if(SPOT) SPOT.tick(dt, foil.position.x, foil.position.z, !test, test);
   if(SPOT && !LAC() && test && cam.position.y < 5){ const k = sstep((2.6 - SPOT.rock(cam.position.x, cam.position.z))/2.6); if(k > 0) cam.position.y = Math.max(cam.position.y, 1.6 + 3.4*k); }   /* la caméra passe au-dessus des rochers, jamais dedans */
+  CHAMP.tri();
   if(BLOOM.c && QUAL.lvl === 0){ LINU.value = 1; BLOOM.render(); } else { LINU.value = 0; { const z = LP.on && LP.show(); if(z) foil.visible = false; gl.render(scene, cam); if(z) foil.visible = true; LP.draw(t); } } FLOU.tick(dt); if(EGG) EGG.after(gl); if(VID) VID.frame(t);
 
 

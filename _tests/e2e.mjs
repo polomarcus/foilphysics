@@ -84,7 +84,8 @@ function watch(ctx, page) {
   /* refus attendus du faux classement (400, 403, 409, 429 : réponses voulues par les scénarios de refus) : pas des erreurs du jeu */
   page.on('console', m => { const u = m.location().url || ''; if (m.type() !== 'error' || /favicon\.ico/.test(m.text() + u) || (u.startsWith(LB) && /status of 4\d\d/.test(m.text())) || (ctx.prodCalls && /workers\.dev/.test(u)) || (ctx.panneVoulue && ctx.panneVoulue.test(m.text() + ' ' + u))) return; ctx.errors.push('console: ' + m.text().slice(0, 300) + (u ? '  [' + u + ']' : '')); });
 }
-const url = (q = {}) => SITE + '/' + PAGE + '?' + new URLSearchParams({ mute: '1', debug: '1', alea: '0', lb: LB, ...q }).toString();
+/* fluide vide : image complète partout, même sans carte graphique (GitHub) ; fluide: null = comme chez un joueur (choix automatique) */
+const url = (q = {}) => SITE + '/' + PAGE + '?' + new URLSearchParams(Object.entries({ mute: '1', debug: '1', alea: '0', lb: LB, fluide: '', ...q }).filter(e => e[1] !== null)).toString();
 async function open(page, q, quand = 'load') {
   const u = url(q); if (!u.includes('lb=http%3A%2F%2Flocalhost%3A' + P0)) throw new Error('adresse sans mock : ' + u);
   await page.goto(u, { waitUntil: quand });
@@ -92,6 +93,11 @@ async function open(page, q, quand = 'load') {
   try { await page.waitForSelector('#boot', { state: 'detached', timeout: 45000 }); }
   catch (e) { console.log('      (relance du chargement : bloqué après 45 s ; en cours : ' + [...(page.pending || [])].slice(0, 6).join(', ') + ')');
     await page.reload({ waitUntil: 'load' }); await page.waitForSelector('#boot', { state: 'detached', timeout: 60000 }); }
+}
+/* téléphone vertical : la page se remplace par un cadre qui contient le jeu, couché. Rend le cadre, jeu prêt */
+async function openCouche(page, q) {
+  await page.goto(url(q), { waitUntil: 'load' }); const F = page.frame({ name: 'dock-couche' }); assert(F, 'pas de cadre sur un téléphone vertical');
+  await F.waitForSelector('#boot', { state: 'attached', timeout: 20000 }).catch(() => {}); await F.waitForSelector('#boot', { state: 'detached', timeout: 60000 }); await F.waitForFunction(() => window.__dockTest, null, { timeout: 20000 }); return F;
 }
 /* une partie du défi : vraie partie lancée (ticket demandé au faux classement), puis fin injectée : 2 min de vol écoulées, score et compteurs posés ;
    la vraie fin de partie du jeu s'exécute à l'image suivante (carte de fin, envoi du score) */
@@ -347,9 +353,9 @@ for (const [w, h] of [[750, 342], [568, 320]]) test('tactile ' + w + 'x' + h + '
   await page.evaluate(() => document.getElementById('test').click());
   await page.waitForSelector('#beat:not(.hide)', { state: 'attached', timeout: 20000 });
   const b = await page.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(), l = r('#beat .lane'); return { beat: r('#beat').width, lane: l.width, note: r('#beat .note').height }; });
-  assert(b.beat > w * 0.9 && b.lane > w * 0.8 && b.note >= 30, 'bandeau de départ trop petit : ' + JSON.stringify(b));
+  /* le panneau prend toute la largeur à gauche du gros bouton (118 px) */ assert(b.beat > w - 145 && b.lane > w - 175 && b.note >= 30, 'bandeau de départ trop petit : ' + JSON.stringify(b));
   /* en vol : compteurs et message affichés comme après un vrai décollage */
-  const v = await page.evaluate(() => { const $ = i => document.getElementById(i), t = $('toast'); $('nfs').classList.remove('hide'); $('wl1').textContent = 'ÇA FREINE'; $('wl2').textContent = 'Ça descend : laisse filer';
+  const v = await page.evaluate(() => { const $ = i => document.getElementById(i), t = $('toast'); $('beat').classList.add('hide'); $('nfs').classList.remove('hide'); $('wl1').textContent = 'ÇA FREINE'; $('wl2').textContent = 'Ça descend : laisse filer';
     t.textContent = 'Lis la houle : regarde la vague arriver et place-toi devant la crête. Une série plus grosse arrive toutes les 25 s.'; t.classList.add('on');
     const px = e => parseFloat(getComputedStyle(e).fontSize) * e.getBoundingClientRect().width / e.offsetWidth, R = e => e.getBoundingClientRect(), hit = (a, c) => a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom;
     const o = { kmh: px(document.querySelector('.nfs-gauge small')), score: px($('nsl')), houle: px($('wl2')), haut: R(t).top / innerHeight, bas: R(t).bottom, pouces: ['tl', 'tr', 'tp'].filter(i => hit(R(t), R($(i)))), jauge: hit(R($('nfs')), R($('tp'))), fil: (() => { const f = $('ofeed'), d = document.createElement('div'); d.textContent = '✅ Petit carve (50°) +2 000'; f.prepend(d); const q = R(f).height; d.remove(); return q; })() }; t.classList.remove('on'); return o; });
@@ -514,6 +520,71 @@ for (const [cote, a, mode] of [['à gauche, la police des dauphins', -1, 'cop'],
   assert(await page.evaluate(() => window.__dockTest().duo), 'la partie doit être en multijoueur'); if (mode === 'ghost') assert(await page.evaluate(() => window.__dockEGG.state().pareil), 'le double n\'a pas mon personnage');
   await page.waitForFunction(() => window.__DUO.gh.a === 0, null, { timeout: 20000 });   /* la Prof fantôme laisse la place au secret */
   await done(ctx, page);
+});
+
+/* ---------- fluidité : ce qui a été allégé doit rester invisible, et le rester ---------- */
+/* image de la scène lue pixel par pixel, sans l'affichage par-dessus ; deux rendus de suite de la même scène sont identiques */
+const LIRE = `window.__lire = () => { const g = window.__gl, x = g.getContext(), W = x.drawingBufferWidth, H = x.drawingBufferHeight, b = new Uint8Array(W*H*4); g.render(window.__scene, window.__cam); x.readPixels(0, 0, W, H, x.RGBA, x.UNSIGNED_BYTE, b); return b; }; window.__ecart = (a, b, s = 0) => { let d = 0; for(let i = 0; i < a.length; i += 4) if(Math.abs(a[i] - b[i]) > s || Math.abs(a[i + 1] - b[i + 1]) > s || Math.abs(a[i + 2] - b[i + 2]) > s) d++; return d*400/a.length; };`;
+test('fluidité : aucun personnage ne se fabrique pendant une partie, et la fabrication se coupe en petits morceaux', async () => {
+  const ctx = await newCtx('fluide-prep', { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' });
+  /* départ aussitôt : la préparation du garage n'est pas finie */
+  await page.evaluate(() => document.getElementById('test').click()); await page.waitForFunction(() => window.__dockTest(), null, { timeout: 20000 });
+  const r = await page.evaluate(async () => { const P = window.__PERSO, a = P.prets(), fini = !!P.fini; /* 25 s de jeu simulées, avec de vraies pauses pour laisser passer les minuteries */ const V = []; for (let i = 0; i < 25; i++) { window.__dockStep(60, 1000/60); await new Promise(z => setTimeout(z, 60)); if (!window.__dockTest() || window.__dockTest().done) break; V.push(P.prets().join()); }
+    /* le nombre de morceaux ne dépend pas de la vitesse de la machine : tranche de 0 ms = un pas à la fois */
+    const j = P.prets().indexOf(false); let n = 0; if (j >= 0) { const e = P.etapes(j)[0]; while (e(0) && n < 1e5) n++; } return { a, fini, V: [...new Set(V)], j, n, apres: P.prets() }; });
+  assert(!r.fini && r.a.includes(false), 'préparation déjà finie au départ : le test ne prouve rien ' + JSON.stringify(r)); assert(r.V.length === 1 && r.V[0] === r.a.join(), 'un personnage s\'est fabriqué en pleine partie : ' + JSON.stringify(r)); assert(r.n > 100 && r.apres[r.j], 'fabrication en trop gros morceaux : ' + r.n);
+  await done(ctx, page);
+});
+test('fluidité : ce qui est hors champ n\'est pas dessiné, et l\'image reste la même (40 caméras au hasard, sauts compris)', async () => {
+  const ctx = await newCtx('fluide-champ', { width: 640, height: 400 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' }); await page.evaluate(LIRE); await page.waitForFunction(() => window.__CHAMP.L.length >= 5 && window.__CHAMP.L.every(q => q.vu1), null, { timeout: 40000 });
+  const r = await page.evaluate(async () => { const g = window.__gl, cam = window.__cam, S = window.__SECT, sea = S.c.parent, C = window.__CHAMP, J = window.__JELLY, tout = S.o[S.n], N = 40, O = []; let sd = 7, mer = 0, dec = 0, nt = 0; const al = () => (sd = (sd*16807) % 2147483647)/2147483647, cell = 600/sea.geometry.parameters.widthSegments, obr = sea.onBeforeRender, par = cam.parent;
+    J.jm.visible = J.um.visible = true;
+    for (let i = 0; i < N; i++) { cam.position.set((al() - 0.5)*240, 0.4 + 9*al()*al(), 20 - 220*al()); cam.rotation.order = 'YXZ'; cam.rotation.set((al() - 0.62)*(i % 5 === 4 ? 3 : 1), al()*6.2832, (al() - 0.5)*0.5); cam.updateMatrixWorld();
+      /* une fois sur dix, la caméra saute et la mer ne l'a pas encore suivie */
+      if (i % 10 !== 9) { sea.position.x = Math.round(cam.position.x/cell)*cell; sea.position.z = Math.round(cam.position.z/cell)*cell; }
+      C.tri(); const A = window.__lire(); mer += sea.geometry.drawRange.count/tout; for (const q of C.L) { dec += q.im.visible ? q.im.count : 0; nt += q.n; }
+      const sv = C.L.map(q => [q.im.count, q.im.visible, q.im.instanceMatrix.array.slice(), q.C && q.im.instanceColor.array.slice()]); sea.onBeforeRender = () => sea.geometry.setDrawRange(0, tout); J.jm.frustumCulled = J.um.frustumCulled = false;
+      C.L.forEach(q => { q.im.count = q.n; q.im.visible = true; q.im.instanceMatrix.array.set(q.M); q.im.instanceMatrix.needsUpdate = true; if (q.C) { q.im.instanceColor.array.set(q.C); q.im.instanceColor.needsUpdate = true; } });
+      const B = window.__lire(), d = window.__ecart(A, B); if (d) O.push([i, d]); sea.onBeforeRender = obr; J.jm.frustumCulled = J.um.frustumCulled = true;
+      C.L.forEach((q, k) => { const [n, v, M, K] = sv[k]; q.im.count = n; q.im.visible = v; q.im.instanceMatrix.array.set(M); q.im.instanceMatrix.needsUpdate = true; if (K) { q.im.instanceColor.array.set(K); q.im.instanceColor.needsUpdate = true; } }); if (i % 4 === 0) await new Promise(z => setTimeout(z, 0)); }
+    return { O, mer: mer/N, dec: dec/nt }; });
+  assert(!r.O.length, 'images différentes (caméra, % de pixels) : ' + JSON.stringify(r.O)); assert(r.mer < 0.6 && r.dec < 0.4, 'le tri ne trie plus rien : ' + JSON.stringify(r)); await done(ctx, page);
+});
+test('fluidité : personnages et méduses allégés de loin seulement, sans différence visible', async () => {
+  const ctx = await newCtx('fluide-loin', { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' }); await page.evaluate(LIRE); await page.waitForFunction(() => window.__PERSO.fini, null, { timeout: 60000 });
+  const r = await page.evaluate(() => { const T = window.__THREE, g = window.__gl, cam = window.__cam, H = window.__dockH_.PAD, m = H.skin, tete = H.skinT, N = m.geometry.userData.niv, par = [...Array(12)].reduce(a => a && a.parent, m); const e = m.matrixWorld.elements, R = [], mm = d => 1000*2*d/(cam.projectionMatrix.elements[5]*g.domElement.height);
+    for (let q = m; q; q = q.parent) q.visible = true; cam.fov = 38; cam.updateProjectionMatrix(); const voir = d => { cam.position.set(e[12] + d*0.6, e[13] + 0.95 + d*0.05, e[14] - d*0.8); cam.lookAt(e[12], e[13] + 0.95, e[14]); cam.updateMatrixWorld(true); };
+    for (const px of [5, 15, 19, 40, 62, 120]) { const d = px/mm(1); voir(d); const A = window.__lire(), k = m.userData.niv, kt = tete.userData.niv, sv = m.geometry.userData.niv; /* la même, forcée au niveau de près */ m.geometry.userData.niv = [N[0]]; const B = window.__lire(); m.geometry.userData.niv = sv; /* part de SES pixels qui changent nettement (il couvre environ 0,8 m²) */ R.push([px, k, kt, +(window.__ecart(A, B, 24)/100*A.length/4/(0.8e6/px/px)).toFixed(3), (N[k][1] + N[k][2])/3]); }
+    const J = window.__JELLY, M = [20, 60].map(d => { const c = J.jm.boundingSphere.center; cam.position.set(c.x + d, 2, c.z); J.tick(5); return J.jm.geometry === J.G2 && J.um.geometry === J.G2; }); return { R, M, niv: N }; });
+  assert(r.niv.length === 3, 'niveaux de loin absents : ' + JSON.stringify(r)); assert(r.R.map(x => x[1]).join() === '0,0,1,1,2,2' && r.R.every(x => x[1] === x[2]), 'mauvais niveau choisi : ' + JSON.stringify(r.R)); assert(r.R[2][4] < 0.5*r.R[0][4] && r.R[4][4] < 0.2*r.R[0][4], 'pas assez allégé de loin : ' + JSON.stringify(r.R)); if (process.env.DOCK_VOIR) console.log('      ' + JSON.stringify(r.R)); assert(r.R.every(x => x[3] < 0.2), 'différence visible de loin (part de ses pixels nettement différents) : ' + JSON.stringify(r.R)); assert(!r.M[0] && r.M[1], 'méduses : mauvais modèle selon la distance ' + r.M);
+  await done(ctx, page);
+});
+test('fluidité : le mode « très fluide » s\'éteint ; allumé, le jeu marche et la physique ne change pas', async () => {
+  const ctx = await newCtx('fluide-mode', { width: 900, height: 600 }), page = await ctx.newPage(), lis = () => page.evaluate(() => ({ L: ['lisse', 'mer', 'ciel', 'decor', 'hud', 'net', 'i30'].filter(k => window.__TF(k)).join(), aa: window.__gl.getContextAttributes().antialias, prog: window.__gl.info.programs.length }));
+  await open(page, { lang: 'fr', mode: 'carve' }); const a = await lis(); assert(a.L === '' && a.aa, 'mode pas éteint : ' + JSON.stringify(a));
+  await open(page, { lang: 'fr', mode: 'carve', fluide: '1' }); const b = await lis(); assert(b.L === 'lisse,mer,ciel,decor,hud' && !b.aa, 'mode incomplet : ' + JSON.stringify(b));
+  /* même vol posé au même pas de calcul, aucune touche : chaque pas doit donner exactement la même position, avec une image sur deux comme avec toutes */
+  const vol = () => page.evaluate(async () => { const T = []; let n = 0; window.__TR = []; window.__TRF = t => { n++; if (n === 30) { t.takeoff = null; window.__dockFly(5.5, -60, 0.4); } if (n > 30 && n <= 270) T.push([t.fN - t.t0, t.x, t.z, t.v, t.h].map(v => (+v).toFixed(6)).join(' ')); return 0; };
+    document.getElementById('test').click(); let images = 0, raf = 0; const f0 = window.__gl.info.render.frame; await new Promise(ok => { const f = () => { raf++; n > 270 || raf > 4000 ? ok() : requestAnimationFrame(f); }; requestAnimationFrame(f); }); images = window.__gl.info.render.frame - f0; const x = window.__gl.getContext(); return { T, images, raf, err: x.getError() }; });
+  const m1 = await vol(); assert(!m1.err && m1.T.length === 240, 'le jeu ne tourne pas en mode « très fluide » : ' + m1.T.length + ' pas, erreur ' + m1.err);
+  await open(page, { lang: 'fr', mode: 'carve' }); const m0 = await vol(); await open(page, { lang: 'fr', mode: 'carve', fluide: 'i30' }); const m30 = await vol();
+  for (const [k, m] of [['ensemble', m1], ['30 images', m30]]) { const d = m.T.filter((l, i) => l !== m0.T[i]).length; assert(m0.T.length === 240 && !d, k + ' : la physique change à ' + d + ' pas sur 240 : ' + m0.T.find((l, i) => l !== m.T[i]) + ' / ' + m.T.find((l, i) => l !== m0.T[i])); }
+  console.log('      images dessinées par rafraîchissement : normal ' + (m0.images/m0.raf).toFixed(2) + ', i30 ' + (m30.images/m30.raf).toFixed(2));
+  await done(ctx, page);
+});
+
+test('fluidité : le mode automatique choisit selon la machine, et la partie se lance avec', async () => {
+  const PHONE = { width: 844, height: 390 }, TOUT = 'lisse,mer,ciel,decor,hud', M4 = 'ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)', jour = 864e5;
+  const cas = [['PC sans carte graphique', 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)', TOUT], ['vieux portable', INTEL, 'lisse'], ['bon PC', 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11)', ''], ['Mac récent', M4, ''],
+    ['téléphone', 'Apple GPU', '', 0], ['téléphone qui a peiné hier', 'Apple GPU', 'lisse', jour], ['téléphone qui a peiné il y a 20 jours', 'Apple GPU', '', 20*jour]];
+  for (const [nom, carte, attendu, peine] of cas) { const tel = peine !== undefined, ctx = await newCtx('auto', tel ? PHONE : { width: 900, height: 500 }, tel, tel), page = await ctx.newPage(); await modeste(ctx, carte, 0);
+    if (peine) await ctx.addInitScript(t => localStorage.setItem('dock-lent', t), Date.now() - peine);
+    await page.goto(url({ lang: 'fr', mode: 'carve', fluide: null }), { waitUntil: 'commit' }); await page.waitForFunction(() => window.__TF && window.__gl, null, { timeout: 45000 });
+    const r = await page.evaluate(() => ({ L: ['lisse', 'mer', 'ciel', 'decor', 'hud', 'net', 'i30'].filter(k => window.__TF(k)).join(), auto: window.__TF.auto, aa: window.__gl.getContextAttributes().antialias, sobre: document.body.classList.contains('sobre') }));
+    assert(r.auto && r.L === attendu && r.aa === !attendu && r.sobre === (attendu === TOUT), nom + ' : attendu « ' + attendu + ' », obtenu ' + JSON.stringify(r)); await ctx.close(); }
+  /* la page telle qu'un joueur l'ouvre : la partie démarre et avance */
+  const ctx = await newCtx('auto-partie', { width: 900, height: 500 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve', fluide: null }); await page.evaluate(() => document.getElementById('test').click());
+  await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.takeoff; }, null, { timeout: 30000 }); await done(ctx, page);
 });
 
 /* 🎲 le rider, Lou, Inès ou Maya. Les autres tests gardent toujours le rider (alea=0) */
@@ -695,14 +766,52 @@ test('défi en solo, minuit UTC : « Retenter » passe au défi du nouveau jour'
   await done(ctx, page);
 });
 
-test('à plusieurs, téléphone debout puis couché : la partie est jouable', async () => {
+test('à plusieurs, téléphone debout puis couché : la même partie continue, droite', async () => {
   const ctx = await newCtx('debout-couche', { width: 390, height: 844 }, false, true), page = await ctx.newPage(); await dejaVu(ctx); await relais(ctx);
   /* comme sur iPhone : pas de plein écran (et Chromium refuse de changer la taille d'une fenêtre en plein écran) */
   await ctx.addInitScript(() => { Element.prototype.requestFullscreen = undefined; });
-  await open(page, { lang: 'fr', ...DUO_Q }); await page.evaluate(() => document.getElementById('duob').click()); await page.waitForFunction(() => window.__DUO && window.__DUO.code, null, { timeout: 20000 });
-  await page.setViewportSize({ width: 844, height: 390 }); await enVol(page, true);
-  await page.waitForFunction(() => document.getElementById('rot').classList.contains('hide'), null, { timeout: 15000 });
-  await play(page, 21000); await done(ctx, page);
+  const F = await openCouche(page, { lang: 'fr', ...DUO_Q }); await F.locator('#duob').tap(); await enVol(F, true); const code = await F.evaluate(() => window.__DUO.code);
+  await page.setViewportSize({ width: 844, height: 390 }); await F.waitForFunction(() => innerWidth === 844 && !document.documentElement.classList.contains('couche'), null, { timeout: 15000 });
+  assert(await page.evaluate(() => getComputedStyle(document.querySelector('iframe')).transform) === 'none', 'le cadre est resté tourné'); assert(await F.evaluate(() => window.__DUO.code) === code && await F.evaluate(() => document.getElementById('rot').classList.contains('hide')), 'la partie a été relancée en tournant le téléphone');
+  await play(F, 21000); await done(ctx, page);
+});
+/* 📱 le navigateur d'Instagram ne pivote jamais (31/12/2026 : des joueurs bloqués à « tourne ton téléphone ») : le jeu se couche tout seul */
+test('départ à plusieurs, téléphone : aucun bouton ne recouvre les notes', async () => {
+  for (const [w, h] of [[640, 360], [844, 390]]) { const ctx = await newCtx('notes-' + w, { width: w, height: h }, false, true), page = await ctx.newPage(); await dejaVu(ctx); await relais(ctx); await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').tap(); await enVol(page, true).catch(() => {}); await page.waitForSelector('#beat:not(.hide)', { timeout: 20000 }); await page.waitForTimeout(500);
+    const r = await page.evaluate(() => { const b = document.getElementById('beat').getBoundingClientRect(), vu = e => { let o = 1; for (let q = e; q; q = q.parentElement) o *= +getComputedStyle(q).opacity; return o; }, L = [...document.querySelectorAll('button, .duoe, .toast.on')].filter(e => { const q = e.getBoundingClientRect(), s = getComputedStyle(e); return !e.closest('#beat') && q.width && s.visibility === 'visible' && vu(e) > 0.05 && q.left < b.right - 2 && q.right > b.left + 2 && q.top < b.bottom - 2 && q.bottom > b.top + 2; }); return { boutons: document.querySelectorAll('.duoe button').length, L: L.map(e => (e.id || e.className) + ' ' + e.textContent.slice(0, 12)) }; });
+    assert(r.boutons, 'pas de boutons de réaction à contrôler'); assert(!r.L.length, 'par-dessus les notes : ' + r.L.join(' / ')); await done(ctx, page); }
+});
+test('écran qui ne pivote jamais (Instagram) : le jeu est couché, plein écran, sans message bloquant, et se joue au doigt', async () => {
+  for (const [w, h] of [[390, 760], [360, 612]]) { const ctx = await newCtx('couche-' + w, { width: w, height: h }, false, true), page = await ctx.newPage(); await dejaVu(ctx); await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { ws.send(JSON.stringify({ k: 'no', why: 'full' })); ws.close({ code: 4001 }); }); await ctx.addInitScript(() => { Element.prototype.requestFullscreen = undefined; });
+    const F = await openCouche(page, { lang: 'fr', ...DUO_Q });
+    const r = await F.evaluate(() => { const q = parent.document.querySelector('iframe').getBoundingClientRect(); return { W: innerWidth, H: innerHeight, paysage: matchMedia('(orientation: landscape)').matches, rot: !document.getElementById('rot').classList.contains('hide'), cadre: [q.left, q.top, q.width, q.height].map(Math.round), jeux: parent.document.querySelectorAll('canvas').length, reste: parent.document.querySelectorAll('plaintext, script[type=module]').length }; });
+    assert(r.W === h && r.H === w && r.paysage && !r.rot && r.cadre.join() === [0, 0, w, h].join() && !r.jeux && !r.reste, 'jeu mal couché : ' + JSON.stringify(r));
+    /* le haut du jeu est à droite de l'écran : on tourne le téléphone vers la gauche, comme d'habitude */
+    const b = await F.locator('#duob').boundingBox(), g = await F.evaluate(() => { const q = document.getElementById('duob').getBoundingClientRect(); return [innerHeight - q.bottom, q.left]; }); assert(Math.abs(b.x - g[0]) < 2 && Math.abs(b.y - g[1]) < 2, 'le jeu est tourné du mauvais côté : ' + JSON.stringify({ b, g }));
+    await F.locator('#duob').tap(); await F.waitForFunction(() => { const t = window.__dockTest(); return t && t.takeoff; }, null, { timeout: 30000 });
+    /* le gros bouton répond là où on le voit */
+    await F.evaluate(() => { window.__tp = 0; document.getElementById('tp').addEventListener('pointerdown', () => window.__tp++); }); const t = await F.locator('#tp').boundingBox(); await page.touchscreen.tap(t.x + t.width/2, t.y + t.height/2); await F.waitForFunction(() => window.__tp > 0, null, { timeout: 5000 });
+    assert(t.x >= 0 && t.y >= 0 && t.x + t.width <= w && t.y + t.height <= h, 'le bouton sort de l\'écran : ' + JSON.stringify(t)); await done(ctx, page); }
+});
+test('jeu couché : partie, carte de fin et formulaire du classement, au doigt', async () => {
+  const [w, h] = [320, 568], ctx = await newCtx('couche-fin', { width: w, height: h }, false, true), page = await ctx.newPage(); await dejaVu(ctx); await relais(ctx); await ctx.addInitScript(() => { Element.prototype.requestFullscreen = undefined; });
+  const F = await openCouche(page, { lang: 'fr', ...DUO_Q }); await F.locator('#duob').tap(); await enVol(F, true); await page.waitForTimeout(1200); await page.screenshot({ path: OUT + '/couche-vol.png' });
+  await play(F, 52000); await page.waitForTimeout(900); await page.screenshot({ path: OUT + '/couche-fin.png' });
+  const etat = () => F.evaluate(() => { const e = document.getElementById('endc'), q = e.getBoundingClientRect(); return { haut: e.scrollTop, max: e.scrollHeight - e.clientHeight, x: q.left + q.width/2, y: q.top + q.height/2, H: innerHeight, W: innerWidth }; }), a = await etat(); assert(a.max > 20, 'rien à faire défiler : ' + JSON.stringify(a));
+  if (CHROME) {   /* glisser vers le haut du jeu = vers la droite de l'écran */ const cdp = await ctx.newCDPSession(page), y = a.x, x0 = a.H - (a.y + 90), t = (type, d) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: d === null ? [] : [{ x: x0 + d, y }] });
+    await t('touchStart', 0); for (let d = 10; d <= 170; d += 10) { await t('touchMove', d); await page.waitForTimeout(16); } await t('touchEnd', null); await page.waitForTimeout(500); const b = await etat(); assert(b.haut > Math.min(60, a.max*0.6), 'la carte de fin ne défile pas au doigt : ' + JSON.stringify({ a, b })); }
+  await F.locator('#eagain').scrollIntoViewIfNeeded(); await F.locator('#eagain').tap(); await F.waitForFunction(() => { const t = window.__dockTest(); return t && !t.done; }, null, { timeout: 20000 }); await done(ctx, page);
+});
+test('jeu couché : clavier, encoche, langue et liens', async () => {
+  const ctx = await newCtx('couche-divers', { width: 390, height: 760 }, false, true), page = await ctx.newPage(); await dejaVu(ctx); await ctx.addInitScript(() => { Element.prototype.requestFullscreen = undefined; }); const F = await openCouche(page, { lang: 'fr', mode: 'carve' });
+  /* le clavier d'Android réduit la hauteur : le jeu ne doit pas se retourner */
+  await F.evaluate(() => { const i = document.createElement('input'); i.id = 'essai'; i.style.cssText = 'position:fixed;top:40%;left:60%;z-index:99;font-size:16px'; document.body.appendChild(i); i.focus(); }); await page.setViewportSize({ width: 390, height: 340 }); await page.waitForTimeout(600);
+  const k = await F.locator('#essai').boundingBox(); assert(await F.evaluate(() => innerWidth) === 760, 'le clavier a retourné le jeu'); assert(k.y >= 0 && k.y + k.height <= 340, 'le champ est caché par le clavier : ' + JSON.stringify(k));
+  await page.setViewportSize({ width: 390, height: 760 }); await page.waitForTimeout(500); const z = await page.evaluate(() => { const q = document.querySelector('iframe').getBoundingClientRect(); return [q.left, q.top, q.width, q.height].join(); }); assert(z === '0,0,390,760', 'le jeu ne revient pas en place après le clavier : ' + z); await F.evaluate(() => document.getElementById('essai').remove());
+  /* encoche en haut du téléphone : elle est à gauche du jeu couché */
+  const m = await page.evaluate(() => { document.getElementById('enc').style.padding = '47px 1px 34px 2px'; window.dockPlace(); const s = document.querySelector('iframe').contentDocument.documentElement.style; return ['t', 'r', 'b', 'l'].map(k => s.getPropertyValue('--enc-' + k)).join(); }); assert(m === '1px,34px,2px,47px', 'marges de l\'encoche : ' + m);
+  assert(await F.evaluate(() => document.querySelector('base').target) === '_top', 'un lien s\'ouvrirait dans le cadre couché');
+  await F.evaluate(() => { const l = document.getElementById('lang'); l.value = 'en'; l.dispatchEvent(new Event('change')); }); await page.waitForURL(/lang=en/, { timeout: 20000 }); await done(ctx, page);
 });
 
 test('module multijoueur introuvable : départ en solo quand même', async () => {
@@ -1077,7 +1186,7 @@ for (const tel of [false, true]) test('Kühlungsborn : dessin léger, ' + (tel ?
   const { ctx, page } = await auxBaltes('baltique-leger' + tel, tel ? { width: 844, height: 390 } : { width: 1280, height: 720 }, tel); await baltJoue(page); const b = await mesure(page); await done(ctx, page);
   const c2 = await newCtx('baltique-ref' + tel, tel ? { width: 844, height: 390 } : { width: 1280, height: 720 }, false, tel), p2 = await c2.newPage(); await c2.addInitScript(() => { window.__LIEU = ''; }); await open(p2, { lang: 'fr', mode: 'carve' });
   const etat = p => p.evaluate(() => { const s = window.__scene, F = window.__FISH; return JSON.stringify([s.children.length, F.bx, F.bz, F.hx, F.hz, F.tx, F.tz, window.__JELLY.C.x, window.__JELLY.C.z, s.fog.color.getHexString(), s.fog.density, window.__seaU.botK.value, window.__spot()]); }); assert(!await p2.evaluate(() => performance.getEntriesByType('resource').some(r => /dock-baltique/.test(r.name))), 'le décor du spot est chargé alors qu\'on n\'y va pas');
-  await baltJoue(p2); const m = await mesure(p2); await done(c2, p2); console.log(`      Kühlungsborn ${b.c} dessins, ${b.k} triangles ; Maguelone ${m.c} dessins, ${m.k} triangles`); assert(b.c <= m.c + 1 && b.k <= m.k, 'plus lourd que Maguelone : ' + JSON.stringify([b, m]));
+  await baltJoue(p2); const m = await mesure(p2); await done(c2, p2); console.log(`      Kühlungsborn ${b.c} dessins, ${b.k} triangles ; Maguelone ${m.c} dessins, ${m.k} triangles`); /* plafond fixe : mesuré 56 à 59 dessins, 137 000 triangles sur téléphone et 188 000 sur ordinateur (moitié moins qu'avant le tri du hors champ) */ assert(b.c <= 70 && b.k <= (tel ? 165000 : 225000), 'trop lourd : ' + JSON.stringify([b, m]));
   if (!tel) { const c3 = await newCtx('baltique-retour'), p3 = await c3.newPage(); await c3.addInitScript(() => { window.__LIEU = ''; }); await open(p3, { lang: 'fr', mode: 'carve' }); const avant = await etat(p3); await c3.close(); const { ctx: c4, page: p4 } = await auxBaltes('baltique-retour2'); await p4.evaluate(() => window.__spotSet('')); await p4.waitForTimeout(400); const apres = await etat(p4); assert(avant === apres, 'traces du spot après le retour : ' + avant + ' / ' + apres); await done(c4, p4); }
 });
 test('Kühlungsborn : textes dans les 5 langues, sans tiret cadratin, et nom bien écrit', async () => {
@@ -1664,7 +1773,7 @@ const mainsPecheur = (page, k) => page.evaluate(k => { const T = window.__THREE,
   for (const os of [4, 7]) { let pres = 9, n = 0, x = 0, z = 0, y0 = 9, y1 = -9; for (let i = 0; i < si.count; i++) { if (si.getX(i) !== os || g.attributes.skinWeight.getX(i) < 0.99) continue; m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv); const d = Math.hypot(v.x, v.z); if (d < 0.034) { n++; x += v.x/d; z += v.z/d; y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } pres = Math.min(pres, d); } R.push([pres, n, Math.hypot(x, z)/Math.max(1, n), (y0 + y1)/2]); } } return R; }, k);
 test('pêcheur : un vrai bonhomme d\'un seul dessin, les deux mains fermées sur la canne, qu\'il attende ou qu\'il ramène', async () => {
   const ctx = await newCtx('pecheur', { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' }); await page.evaluate(() => document.getElementById('test').click()); await page.waitForFunction(() => window.__dockTest() && window.__PECHEUR().FSH, null, { timeout: 30000 });
-  const c = await page.evaluate(() => { const P = window.__PECHEUR(), L = []; P.fisher.traverseVisible(o => { if (o.isMesh) L.push(o.geometry.index ? o.geometry.index.count/3 : o.geometry.attributes.position.count/3); }); return { L, rider: window.__RID.skin.geometry.index.count/3, nan: [...P.canne.geometry.attributes.position.array, ...P.sac.geometry.attributes.position.array, ...P.FSH.skin.geometry.attributes.position.array].some(x => !Number.isFinite(x)) }; });
+  const c = await page.evaluate(() => { const P = window.__PECHEUR(), L = []; P.fisher.traverseVisible(o => { if (!o.isMesh || o.userData.tete) return; const n = o.geometry.userData.niv; L.push(n ? (n[0][1] + n[0][2])/3 : o.geometry.index ? o.geometry.index.count/3 : o.geometry.attributes.position.count/3); }); return { L, rider: (n => (n[0][1] + n[0][2])/3)(window.__RID.skin.geometry.userData.niv), nan: [...P.canne.geometry.attributes.position.array, ...P.sac.geometry.attributes.position.array, ...P.FSH.skin.geometry.attributes.position.array].some(x => !Number.isFinite(x)) }; });
   assert(c.L.length === 3 && !c.nan && c.L.reduce((s, x) => s + x, 0) < 45000, 'pêcheur trop lourd ou abîmé (3 dessins : lui, la canne, ses affaires) : ' + JSON.stringify(c));
   for (const k of [0, 1]) { const M = await mainsPecheur(page, k); /* version légère (téléphone, vieux PC) : moins de points, les doigts coupent un peu le rond ; 7 mm du centre du manche, c'est encore bien autour */ assert(M.every(([pres, n, cote]) => pres > 0.005 && n > 20 && cote < 0.75), (k ? 'il ramène' : 'il attend') + ' : une main ne tient pas la canne (écart mini, sommets autour, répartition, hauteur) : ' + JSON.stringify(M.map(m => m.map(x => +x.toFixed(3))))); }
   /* la ligne part du bout de la canne, et la canne vise le large */
@@ -1775,6 +1884,17 @@ for (const spot of ['', 'carnon']) test('départ raté, ' + (spot || 'maguelone'
   const r = await page.evaluate(() => new Promise(ok => { const g = window.__dockH_.RUN.g.parent.position, y0 = g.y, P = [], t0 = performance.now(); let bas = 9; const f = () => { const tk = window.__dockTest().takeoff; if (!tk || tk.phase !== 'plouf' || performance.now() - t0 > 6000) return ok({ y0, P, bas, n: P.length }); bas = Math.min(bas, g.y); P.push([g.x, g.y, g.z]); requestAnimationFrame(f); }; f(); }));
   /* le bord du départ est à z = -1,2 : dès qu'il est nettement plus bas que le plateau, il doit être devant */
   const trav = r.P.filter(p => p[1] < r.y0 - 0.45 && p[2] > -1.2); console.log('      ' + (spot || 'maguelone') + ' : ' + r.n + ' images, le plus bas à ' + r.bas.toFixed(2) + ' m, ' + trav.length + ' dans le bois'); assert(r.n > 10 && r.bas < r.y0 - 0.45, 'pas de chute vue : ' + JSON.stringify({ n: r.n, bas: r.bas, y0: r.y0 })); assert(!trav.length, 'il traverse le départ en ' + JSON.stringify(trav[0])); await done(ctx, page);
+});
+/* 📱 départ sur téléphone couché : le panneau des notes ne cache plus le rider (30/12/2026 : il couvrait la tête et le buste) */
+for (const [w, h] of [[640, 360], [812, 375], [932, 430]]) test('départ, téléphone ' + w + 'x' + h + ' : le rider se voit de la tête aux pieds, les notes tiennent à côté du bouton, un seul message à la fois', async () => {
+  const ctx = await newCtx('depart-' + w, { width: w, height: h }, false, true), page = await ctx.newPage(); await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { ws.send(JSON.stringify({ k: 'no', why: 'full' })); ws.close({ code: 4001 }); });   /* serveur plein : on part seul */ await open(page, { lang: 'de', mode: 'carve', duosrv: 'ws://localhost:9' });
+  await page.evaluate(() => { const d = document.getElementById('duob'); (d && d.offsetParent ? d : document.getElementById('test')).click(); }); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.takeoff; }, null, { timeout: 30000 }); await page.waitForTimeout(400);
+  const r = await page.evaluate(() => { const R = window.__dockH_.RUN.g.parent, cam = window.__cam, V = cam.position.clone(), px = y => { V.set(0, y, 0).applyMatrix4(R.matrixWorld).project(cam); return [(V.x + 1) / 2 * innerWidth, (1 - V.y) / 2 * innerHeight]; }, b = i => { const q = document.getElementById(i).getBoundingClientRect(); return { l: q.left, r: q.right, t: q.top, b: q.bottom }; }; R.updateWorldMatrix(true, false);
+    return { tete: px(1.75), pieds: px(0.02), P: b('beat'), T: b('tp'), notes: [...document.querySelectorAll('#beat .note')].map(e => { const q = e.getBoundingClientRect(); return [q.left, q.right]; }) }; });
+  const cache = [r.tete, r.pieds].filter(([x, y]) => x > r.P.l && x < r.P.r && y > r.P.t && y < r.P.b); assert(!cache.length && r.tete[1] > 30 && r.P.t > r.pieds[1], 'le panneau cache le rider : ' + JSON.stringify(r)); assert(r.P.r <= r.T.l + 1 && r.P.b <= h, 'le panneau touche le bouton TAPE ou sort de l\'écran : ' + JSON.stringify(r)); assert(r.notes.every((n, i) => !i || n[0] >= r.notes[i - 1][1]), 'les notes se chevauchent : ' + JSON.stringify(r.notes));
+  /* aucune note jouée : « RATÉ » quatre fois puis « PLOUF ! » ; jamais deux messages en même temps */
+  const m = await page.evaluate(async () => { let n = 0, vu = 0; const t0 = performance.now(), T = window.__dockTest(); while (performance.now() - t0 < 20000 && !(T.ploufs > 0 && vu)) { const k = document.querySelectorAll('#pops .pop').length; n = Math.max(n, k); if (k) vu = 1; await new Promise(f => requestAnimationFrame(f)); } for (let i = 0; i < 20; i++) { n = Math.max(n, document.querySelectorAll('#pops .pop').length); await new Promise(f => setTimeout(f, 30)); } return { n, ploufs: T.ploufs || 0 }; });
+  assert(m.ploufs >= 1 && m.n === 1, 'messages superposés au départ raté : ' + JSON.stringify(m)); await done(ctx, page);
 });
 /* 🤫 spots cachés : seule l'adresse les ouvre */
 const CACHES = { aix: 'dock-lacs.js', annecy: 'dock-lacs.js', kuhlungsborn: 'dock-baltique.js' };
