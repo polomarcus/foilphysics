@@ -7,6 +7,31 @@
 <title>El Dock: juego de pump foil, elige tu ala y lee las olas | Foil House</title>
 <meta name="description" content="Juego gratuito de pump foil en el navegador: elige tu ala entre más de 400 modelos, salida desde el pantalán, pump y carve en las olas. Los mismos cálculos que el simulador Foil House.">
 <link rel="canonical" href="https://simulator.foil-house.com/es/dock.html">
+<script>
+/* 📱 téléphone vertical : le jeu se couche tout seul. Le navigateur d'Instagram (et un iPhone à la rotation verrouillée) ne pivote jamais : « tourne ton téléphone » y était sans issue.
+   La page se remplace par un cadre qui contient le même jeu, tourné d'un quart de tour ; si l'écran pivote pour de vrai, le cadre se remet droit, partie en cours comprise */
+(function(){ var W = window, D = document, q = location.search;
+  if(W.top !== W){ try{ if(W.name === 'dock-couche' && parent.dockPlace){ W.DOCK_CADRE = true; D.write('<base target="_top">'); parent.dockPlace(); } }catch(e){} return; }
+  if(/[?&]video=1/.test(q) || !(/[?&]touch=1/.test(q) || matchMedia('(pointer: coarse)').matches) || !matchMedia('(orientation: portrait)').matches || /bot\b|crawl|spider|lighthouse|externalhit/i.test(navigator.userAgent)) return;
+  /* la suite de la page est lue comme du texte caché : rien n'est lancé deux fois */
+  D.write('<style>html,body{margin:0;position:fixed;top:0;right:0;bottom:0;left:0;overflow:hidden;background:#03123f;overscroll-behavior:none;touch-action:pan-x pan-y}iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0}#enc{position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}plaintext{display:none}</style><div id="enc"></div><iframe name="dock-couche" title="Le Dock" allow="fullscreen; web-share; clipboard-write"></iframe><plaintext>');
+  var f = D.querySelector('iframe'), l0 = 0, h0 = 0;
+  W.dockPlace = function(){ var w = W.innerWidth, h = W.innerHeight, d = null, a, v = W.visualViewport; try{ d = f.contentDocument; a = d.activeElement; }catch(e){}
+    var ecrit = a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/range|checkbox/.test(a.type);
+    if(!(ecrit && w === l0 && h <= h0)){ l0 = w; h0 = h;   /* le clavier réduit la hauteur : ce n'est pas une rotation */
+      W.dockCouche = w < h; f.style.width = Math.max(w, h) + 'px'; f.style.height = Math.min(w, h) + 'px'; f.style.transform = W.dockCouche ? 'translateX(' + w + 'px) rotate(90deg)' : 'none'; }
+    /* champ de texte sous le clavier : le jeu glisse pour le montrer, puis revient */
+    var r0 = ecrit && a.getBoundingClientRect(), glisse = r0 ? Math.min(0, (v ? v.offsetTop + v.height : h) - 16 - (W.dockCouche ? r0.right : r0.bottom)) : 0; f.style.top = glisse + 'px'; if(!ecrit) W.scrollTo(0, 0);
+    var e = getComputedStyle(D.getElementById('enc')), m = [e.paddingTop, e.paddingRight, e.paddingBottom, e.paddingLeft], r = d && d.documentElement; if(!r) return;
+    /* encoche : le haut du téléphone est la gauche du jeu couché */ if(W.dockCouche) m = [m[1], m[2], m[3], m[0]];
+    ['t', 'r', 'b', 'l'].forEach(function(k, i){ r.style.setProperty('--enc-' + k, m[i]); }); r.classList.toggle('couche', W.dockCouche); };
+  dockPlace(); f.src = location.href;
+  ['resize', 'orientationchange', 'load', 'pageshow'].forEach(function(t){ W.addEventListener(t, function(){ dockPlace(); setTimeout(dockPlace, 350); }); });
+  if(W.visualViewport) visualViewport.addEventListener('resize', function(){ dockPlace(); });
+  D.addEventListener('DOMContentLoaded', function(){ var p = D.querySelector('plaintext'); if(p) p.remove(); dockPlace(); });
+  ['gesturestart', 'gesturechange'].forEach(function(t){ D.addEventListener(t, function(e){ e.preventDefault(); }, {passive: false}); });
+})();
+</script>
 <link rel="alternate" hreflang="fr" href="https://simulator.foil-house.com/dock.html">
 <link rel="alternate" hreflang="en" href="https://simulator.foil-house.com/en/dock.html">
 <link rel="alternate" hreflang="es" href="https://simulator.foil-house.com/es/dock.html">
@@ -96,7 +121,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .bp.off{opacity:.35;}
   /* 🏷️ toutes les marques d'un coup d'œil : une grille, un clic */
   .bal{flex:none; display:flex; align-items:center; gap:7px; height:42px; padding:0 15px; border-radius:999px; border:2px solid rgba(255,255,255,.7); background:rgba(11,18,34,.55); color:#fff; font:inherit; font-weight:900; font-size:.9rem; white-space:nowrap; cursor:pointer;} .bal:hover, .bal:focus-visible{border-color:var(--amber); color:var(--amber);} .bal svg{width:16px; height:16px; fill:currentColor; flex:none;}
-  .ball{position:fixed; inset:0; z-index:45; display:flex; justify-content:center; align-items:flex-start; background:rgba(11,18,34,.6); padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));} .ball.hide{display:none;}
+  .ball{position:fixed; inset:0; z-index:45; display:flex; justify-content:center; align-items:flex-start; background:rgba(11,18,34,.6); padding:calc(12px + var(--enc-t, env(safe-area-inset-top))) calc(12px + var(--enc-r, env(safe-area-inset-right))) calc(12px + var(--enc-b, env(safe-area-inset-bottom))) calc(12px + var(--enc-l, env(safe-area-inset-left)));} .ball.hide{display:none;}
   .ballw{width:min(860px, 100%); max-height:100%; overflow:auto; background:#0f172a; color:#fff; border-radius:20px; padding:14px; box-shadow:0 20px 60px rgba(0,0,0,.5);} .ballh{display:flex; align-items:center; justify-content:space-between; margin:0 4px 10px; font-size:1.15rem; font-weight:900;}
   .ballg{display:grid; grid-template-columns:repeat(auto-fill, minmax(185px, 1fr)); gap:8px;}
   .bt{display:flex; align-items:center; gap:9px; min-width:0; min-height:48px; padding:6px 12px 6px 7px; border-radius:14px; border:2px solid transparent; background:rgba(255,255,255,.08); color:#e2e8f0; font:inherit; font-weight:800; font-size:.95rem; text-align:left; cursor:pointer;} .bt i{flex:none; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font-style:normal; font-size:.8rem; font-weight:900;} .bt span{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} .bt em{font-style:normal; font-size:.78rem; opacity:.75;}
@@ -207,8 +232,8 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .objp{position:fixed; z-index:7; left:16px; bottom:92px; max-width:min(92vw, 600px); background:rgba(11,18,34,.9); border:2px solid #ff7a45; border-radius:14px; padding:10px 14px 12px; color:#cbd5e1; font-weight:700; font-size:.8rem; line-height:1.5; column-count:2; column-gap:22px; transition:opacity .3s, transform .3s; pointer-events:none;}
   .objp.off{opacity:0; transform:translateX(-14px);} .objp h4{margin:0 0 4px; color:#ffd3bf; font-size:.9rem; letter-spacing:.08em; column-span:all;} .objp div{break-inside:avoid; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} .objp .ok{color:#86efac;} .objp .new{color:#ffd3bf;}
   .objc{position:fixed; z-index:6; left:16px; bottom:24px; top:auto; transform:none; border:2px solid #ff7a45; border-radius:999px; padding:7px 16px; background:rgba(11,18,34,.9); box-shadow:0 0 16px rgba(255,122,69,.45); color:#ffd3bf; font:900 1.15rem/1.2 inherit; font-family:inherit; cursor:pointer; transition:opacity .3s;} .objc.off{opacity:0; pointer-events:none;} .objc small{font-size:.7rem; letter-spacing:.12em; margin:0 4px; color:#fff;} .objc b{font-style:italic;} .objc:hover{background:#1e293b;}   /* plus visible (retour Paul : « on le voit pas assez ») */ .objc{transform-origin:left center;} .objc.opop{animation:objpop .5s ease-out;} @keyframes objpop{30%{transform:scale(1.35); background:#ff7a45; color:#0b1222;}}
-  body.touch .objp{left:50%; top:auto; bottom:6px; transform:translateX(-50%); font-size:.56rem; line-height:1.3; column-count:3; column-gap:10px; padding:5px 9px; max-width:52vw;} body.touch .objp.off{transform:translateX(-50%) translateY(10px);} body.touch .objp h4{font-size:.7rem;} body.touch .objc{left:calc(8px + env(safe-area-inset-left)); top:44%; bottom:auto; font-size:.85rem; padding:5px 11px;}   /* bottom:auto : sinon il s'étire en grand ovale (retour Paul) */
-  body.touch > .ntime{position:fixed; z-index:8; left:50%; top:calc(4px + env(safe-area-inset-top)); transform:translateX(-50%); font-size:1.7rem; pointer-events:none; transition:opacity .3s;}   /* ⏱ chrono au centre en haut sur mobile (retour Paul) */
+  body.touch .objp{left:50%; top:auto; bottom:6px; transform:translateX(-50%); font-size:.56rem; line-height:1.3; column-count:3; column-gap:10px; padding:5px 9px; max-width:52vw;} body.touch .objp.off{transform:translateX(-50%) translateY(10px);} body.touch .objp h4{font-size:.7rem;} body.touch .objc{left:calc(8px + var(--enc-l, env(safe-area-inset-left))); top:44%; bottom:auto; font-size:.85rem; padding:5px 11px;}   /* bottom:auto : sinon il s'étire en grand ovale (retour Paul) */
+  body.touch > .ntime{position:fixed; z-index:8; left:50%; top:calc(4px + var(--enc-t, env(safe-area-inset-top))); transform:translateX(-50%); font-size:1.7rem; pointer-events:none; transition:opacity .3s;}   /* ⏱ chrono au centre en haut sur mobile (retour Paul) */
   body.touch .tbar{max-width:calc(50vw - 64px);}
   .eread{flex-basis:100%; text-align:center; font-size:.95rem; font-weight:800; color:#7dd3fc; margin-top:4px; max-width:min(86vw, 520px);} .eread em{font-style:normal; font-weight:700; color:#cbd5e1;}
   .estats{font-weight:800; color:#cbd5e1; font-size:.95rem; margin:2px 0 6px;} .estats em{display:block; font-style:normal; color:#fca5a5; margin-top:4px;}
@@ -337,7 +362,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .ofeed div{background:rgba(11,18,34,.86); color:#ffd3bf; border:2px solid #22c55e; border-radius:12px; padding:6px 10px; font-weight:800; font-size:.85rem; line-height:1.25; box-shadow:0 4px 14px rgba(0,0,0,.35); animation:ofin .4s ease-out;}
   .ofeed div:nth-child(n+6){display:none;}
   @keyframes ofin{from{transform:translateX(-40px); opacity:0} to{transform:none; opacity:1}}
-  body.touch .ofeed{top:calc(96px + env(safe-area-inset-top)); left:8px; max-width:40vw;} body.touch .ofeed div{font-size:.72rem; padding:4px 8px;}
+  body.touch .ofeed{top:calc(96px + var(--enc-t, env(safe-area-inset-top))); left:8px; max-width:40vw;} body.touch .ofeed div{font-size:.72rem; padding:4px 8px;}
   .big{position:fixed; z-index:4; left:auto; right:5%; bottom:200px; transform:none; width:330px; height:330px; border-radius:50%; overflow:hidden; border:5px solid #0f172a; box-shadow:0 20px 60px rgba(0,0,0,.45); transition:opacity .35s, transform .35s;}
   .big.hide{transform:scale(.6);}
 
@@ -355,8 +380,8 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .boot{position:fixed; inset:0; z-index:300; display:grid; place-items:center; background:radial-gradient(120% 80% at 50% 110%, #ff7a4555, transparent 60%), linear-gradient(#ff7a45 0%, #f97316 38%, #0e7490 62%, #0b1222 100%); transition:opacity .5s; color:#fff; font-family:system-ui, sans-serif;}
   .boot.off{opacity:0; pointer-events:none;} .boot[hidden]{display:none;}
   /* version discrète : au menu seulement, jamais au garage ni pendant une partie ; sur téléphone, à gauche du portrait de la Prof */
-  .mver{position:fixed; top:calc(10px + env(safe-area-inset-top)); right:calc(14px + env(safe-area-inset-right)); font-size:.7rem; font-weight:600; color:#0a1638; opacity:.6; pointer-events:none; z-index:1;} body.touch .mver{right:calc(192px + env(safe-area-inset-right)); font-size:.66rem;} body.indock .mver, body.playing .mver, body.rotating .mver{display:none;}
-  .bver{position:absolute; left:0; right:0; bottom:calc(14px + env(safe-area-inset-bottom)); text-align:center; font-size:.8rem; font-weight:600; color:rgba(255,255,255,.78); padding:0 12px;}
+  .mver{position:fixed; top:calc(10px + var(--enc-t, env(safe-area-inset-top))); right:calc(14px + var(--enc-r, env(safe-area-inset-right))); font-size:.7rem; font-weight:600; color:#0a1638; opacity:.6; pointer-events:none; z-index:1;} body.touch .mver{right:calc(192px + var(--enc-r, env(safe-area-inset-right))); font-size:.66rem;} body.indock .mver, body.playing .mver, body.rotating .mver{display:none;}
+  .bver{position:absolute; left:0; right:0; bottom:calc(14px + var(--enc-b, env(safe-area-inset-bottom))); text-align:center; font-size:.8rem; font-weight:600; color:rgba(255,255,255,.78); padding:0 12px;}
   .bwrap{display:flex; flex-direction:column; align-items:center; gap:18px; padding:24px; text-align:center;}
   .blogo{font-weight:900; font-style:italic; font-size:clamp(2.2rem, 7vw, 3.6rem); letter-spacing:.02em; text-shadow:0 4px 0 #0b1222, 0 8px 24px #0006;}
   .bwave{display:flex; gap:7px; height:46px; align-items:flex-end;} .bwave i{display:block; width:12px; height:46px; border-radius:7px; background:#fff; transform-origin:50% 100%; animation:bwv 1s ease-in-out infinite; will-change:transform;}
@@ -372,59 +397,59 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   /* manette à deux pouces : ⬅️ ➡️ à gauche, ↓ ↑ + gros ␣/Pump à droite (cibles ≥ 64 px, hors des encoches) */
   body.touch .pad{left:0; right:0; bottom:0; transform:none; height:0;}
   body.touch .pad button{position:fixed; display:grid; place-items:center; padding:0; border-radius:50%; font-size:1.7rem; touch-action:none;}
-  body.touch #tl, body.touch #tr{bottom:calc(14px + env(safe-area-inset-bottom)); width:84px; height:84px;}
-  body.touch #tl{left:calc(14px + env(safe-area-inset-left));} body.touch #tr{left:calc(110px + env(safe-area-inset-left));}
-  body.touch #tp{right:calc(14px + env(safe-area-inset-right)); bottom:calc(14px + env(safe-area-inset-bottom)); width:110px; height:110px; font-size:1.05rem; line-height:1.1;}
-  body.touch #td, body.touch #tu{right:calc(136px + env(safe-area-inset-right)); width:66px; height:66px; font-size:1.8rem;}
-  body.touch #td{bottom:calc(10px + env(safe-area-inset-bottom));} body.touch #tu{bottom:calc(86px + env(safe-area-inset-bottom));}
+  body.touch #tl, body.touch #tr{bottom:calc(14px + var(--enc-b, env(safe-area-inset-bottom))); width:84px; height:84px;}
+  body.touch #tl{left:calc(14px + var(--enc-l, env(safe-area-inset-left)));} body.touch #tr{left:calc(110px + var(--enc-l, env(safe-area-inset-left)));}
+  body.touch #tp{right:calc(14px + var(--enc-r, env(safe-area-inset-right))); bottom:calc(14px + var(--enc-b, env(safe-area-inset-bottom))); width:110px; height:110px; font-size:1.05rem; line-height:1.1;}
+  body.touch #td, body.touch #tu{right:calc(136px + var(--enc-r, env(safe-area-inset-right))); width:66px; height:66px; font-size:1.8rem;}
+  body.touch #td{bottom:calc(10px + var(--enc-b, env(safe-area-inset-bottom)));} body.touch #tu{bottom:calc(86px + var(--enc-b, env(safe-area-inset-bottom)));}
   body.touch .pad .on{transform:scale(.92);}
   /* HUD de jeu compact : barre en haut à gauche, compteurs en haut à droite, partition au centre-haut */
-  body.touch .tbar{left:calc(8px + env(safe-area-inset-left)); top:calc(6px + env(safe-area-inset-top)); transform:none; width:auto; max-width:calc(50vw - 64px - env(safe-area-inset-left)); padding:4px 4px 4px 12px; gap:6px;}
+  body.touch .tbar{left:calc(8px + var(--enc-l, env(safe-area-inset-left))); top:calc(6px + var(--enc-t, env(safe-area-inset-top))); transform:none; width:auto; max-width:calc(50vw - 64px - var(--enc-l, env(safe-area-inset-left))); padding:4px 4px 4px 12px; gap:6px;}
   body.touch .tmid{min-width:0;} body.touch .keys, body.touch .thint{display:none !important;}
   body.touch .tbar b{font-size:.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;} body.touch .tbar button{padding:8px 11px; font-size:.85rem;}
   .tboost{background:#3aaa9a; color:#fff; border-radius:999px; padding:1px 9px; font-weight:900; font-size:.85rem; box-shadow:0 0 0 2px #fff6, 0 0 12px #3aaa9acc; white-space:nowrap;} .tboost.low{animation:tbl .4s ease-in-out infinite alternate;} @keyframes tbl{to{opacity:.45;}}
   body.touch .tst{width:150px; height:16px;} body.touch .tlab{font-size:.7rem;}
-  body.touch .nfs{right:calc(8px + env(safe-area-inset-right)); top:calc(6px + env(safe-area-inset-top)); bottom:auto; transform:scale(.55); transform-origin:top right; gap:6px;}
-  body.touch .plane, body.touch .beat{top:calc(54px + env(safe-area-inset-top)); bottom:auto; left:50%; width:min(620px, 66vw); padding:6px 12px 8px;}
+  body.touch .nfs{right:calc(8px + var(--enc-r, env(safe-area-inset-right))); top:calc(6px + var(--enc-t, env(safe-area-inset-top))); bottom:auto; transform:scale(.55); transform-origin:top right; gap:6px;}
+  body.touch .plane, body.touch .beat{top:calc(54px + var(--enc-t, env(safe-area-inset-top))); bottom:auto; left:50%; width:min(620px, 66vw); padding:6px 12px 8px;}
   body.touch .plane{border-width:3px; box-shadow:0 5px 0 #9d174d;} body.touch .ptrack{height:44px;} body.touch .pk{width:36px; height:36px; font-size:1.2rem; border-width:3px;}
   body.touch .pcur{top:-18px; font-size:1.4rem;} body.touch .plg{display:none;} body.touch .prate{font-size:1.1rem; margin-top:4px;} body.touch .pheart{font-size:.95rem; margin-top:4px;}
   body.touch .beatlbl{font-size:.95rem; margin-bottom:6px;} body.touch .brate{font-size:1.1rem; margin-top:4px;}
   body.touch .pcue{font-size:1.7rem; top:46%;} body.touch .slow{font-size:1.25rem; top:34%;} body.touch .slow.good{font-size:1.4rem; top:40%;} body.touch .slow.foot{font-size:1.5rem; top:40%;} body.touch .slow.shore{font-size:1.4rem; top:34%;} body.touch .pop{font-size:1.4rem;}
   body.touch .vig{--s:24; --b:80;}
   body.touch .endc{padding:10px 26px;} body.touch .endc b{font-size:2rem;} body.touch .endc .medal{font-size:1.6rem;}
-  @media (orientation: portrait){ body.touch .plane, body.touch .beat{top:auto; bottom:calc(190px + env(safe-area-inset-bottom)); width:94vw;} body.touch .tbar{max-width:calc(50vw - 64px);} }
+  @media (orientation: portrait){ body.touch .plane, body.touch .beat{top:auto; bottom:calc(190px + var(--enc-b, env(safe-area-inset-bottom))); width:94vw;} body.touch .tbar{max-width:calc(50vw - 64px);} }
 
   /* 📱 P1 : téléphone en portrait (accueil + garage) */
   @media (max-width: 700px){
-    .dlg{left:8px; right:8px; width:auto; transform:none; bottom:calc(8px + env(safe-area-inset-bottom));}
+    .dlg{left:8px; right:8px; width:auto; transform:none; bottom:calc(8px + var(--enc-b, env(safe-area-inset-bottom)));}
     .dlg .face{display:none;} .dlg .box{min-height:0; padding:12px 14px; gap:8px;} .dlg .say{font-size:1.05rem; min-height:4.2em;} .dlg .ch{grid-template-columns:1fr;}
-    .big{width:min(56vw, 230px); height:min(56vw, 230px); right:50%; transform:translateX(50%); top:auto; bottom:calc(190px + env(safe-area-inset-bottom));} .big.hide{transform:translateX(50%) scale(.6);}
-    .tabs{top:calc(8px + env(safe-area-inset-top)); left:8px; right:8px; flex-direction:row; flex-wrap:wrap; gap:6px;}
+    .big{width:min(56vw, 230px); height:min(56vw, 230px); right:50%; transform:translateX(50%); top:auto; bottom:calc(190px + var(--enc-b, env(safe-area-inset-bottom)));} .big.hide{transform:translateX(50%) scale(.6);}
+    .tabs{top:calc(8px + var(--enc-t, env(safe-area-inset-top))); left:8px; right:8px; flex-direction:row; flex-wrap:wrap; gap:6px;}
     .tabs button{width:calc(50% - 3px); padding:10px 10px; font-size:.9rem; border:3px solid #0b1222; border-radius:12px; clip-path:none;}
     .tabs button:hover, .tabs button.on{transform:none;} .tabs.pulse button{animation-name:tabpm;} @keyframes tabpm{50%{box-shadow:0 0 0 3px #ff7a45, 0 6px 18px rgba(0,0,0,.35);}}
-    body.indock .tabs{top:calc(8px + env(safe-area-inset-top)); right:auto; gap:6px;} body.indock .tabs button{width:48px; padding:6px 0; font-size:1.3rem;} body.indock .tabs button:hover, body.indock .tabs button.on{transform:none;}
-    #lang{position:fixed; top:calc(12px + env(safe-area-inset-top)); right:8px; margin:0 !important;}
-    .sel{left:8px; right:8px; top:calc(64px + env(safe-area-inset-top)); gap:6px;} .selbar{gap:6px;} .track{display:none;}
+    body.indock .tabs{top:calc(8px + var(--enc-t, env(safe-area-inset-top))); right:auto; gap:6px;} body.indock .tabs button{width:48px; padding:6px 0; font-size:1.3rem;} body.indock .tabs button:hover, body.indock .tabs button.on{transform:none;}
+    #lang{position:fixed; top:calc(12px + var(--enc-t, env(safe-area-inset-top))); right:8px; margin:0 !important;}
+    .sel{left:8px; right:8px; top:calc(64px + var(--enc-t, env(safe-area-inset-top))); gap:6px;} .selbar{gap:6px;} .track{display:none;}
     .cat{padding:3px; gap:4px;} .circ{width:36px; height:36px; font-size:.95rem; flex:none;}
     .bp{font-size:.82rem; padding:3px 10px 3px 3px;} .bp i{width:22px; height:22px;} .bp.on{transform:scale(1.06); margin:0 6px; font-size:.88rem;}
     body.indock .banner{grid-template-columns:1fr 40px 40px; gap:8px; padding:8px 10px;} body.indock .bn b{font-size:1.35rem;}
     #q, #setb, .cmp, .tip .mini{display:none !important;} .mine{padding:4px 9px; font-size:.78rem;} .chips span{font-size:.72rem; padding:2px 7px;} .fitrow{flex-wrap:wrap;}
-    body.indock .statsbar{left:8px; right:8px; bottom:calc(66px + env(safe-area-inset-bottom)); padding:8px 12px 6px;}
+    body.indock .statsbar{left:8px; right:8px; bottom:calc(66px + var(--enc-b, env(safe-area-inset-bottom))); padding:8px 12px 6px;}
     body.indock #stats{grid-template-columns:1fr 1fr; gap:8px 14px;} body.indock .st .lab{font-size:.78rem !important;}
-    .go{left:8px !important; right:8px !important; bottom:calc(10px + env(safe-area-inset-bottom)) !important; justify-content:space-between; gap:6px;}
+    .go{left:8px !important; right:8px !important; bottom:calc(10px + var(--enc-b, env(safe-area-inset-bottom))) !important; justify-content:space-between; gap:6px;}
     .go button, .go .cont{padding:11px 12px; font-size:.88rem; white-space:nowrap;} .go .wchip span{display:none;} .go .cont{overflow:hidden; text-overflow:ellipsis; max-width:34vw;}
-    body.indock .tip{top:auto; bottom:calc(196px + env(safe-area-inset-bottom)); left:8px; right:8px; max-width:none;} .tip .bub{font-size:.85rem; padding:8px 10px;}
+    body.indock .tip{top:auto; bottom:calc(196px + var(--enc-b, env(safe-area-inset-bottom))); left:8px; right:8px; max-width:none;} .tip .bub{font-size:.85rem; padding:8px 10px;}
   }
   /* 📱 téléphone en paysage (accueil + garage, après une partie) */
   @media (max-height: 500px){
-    .tabs{top:calc(8px + env(safe-area-inset-top)); gap:5px; flex-direction:column; flex-wrap:nowrap; right:auto; left:calc(8px + env(safe-area-inset-left));} .tabs button{width:220px; padding:7px 14px 7px 18px; font-size:.88rem;}
+    .tabs{top:calc(8px + var(--enc-t, env(safe-area-inset-top))); gap:5px; flex-direction:column; flex-wrap:nowrap; right:auto; left:calc(8px + var(--enc-l, env(safe-area-inset-left)));} .tabs button{width:220px; padding:7px 14px 7px 18px; font-size:.88rem;}
     .big{width:150px; height:150px; right:3%; bottom:auto; top:10px; transform:none;} .big.hide{transform:scale(.6);}
-    .dlg{left:calc(236px + env(safe-area-inset-left)); right:12px; width:auto; transform:none; bottom:8px;}
+    .dlg{left:calc(236px + var(--enc-l, env(safe-area-inset-left))); right:12px; width:auto; transform:none; bottom:8px;}
     .dlg .face{display:none;} .dlg .box{min-height:0; padding:10px 14px; gap:6px;} .dlg .say{font-size:1rem; min-height:3em;} .dlg .ch button{padding:7px 10px; font-size:.88rem;}
-    .sel{top:6px; left:calc(12px + env(safe-area-inset-left)); right:calc(12px + env(safe-area-inset-right)); gap:4px;} .track, #q, .cmp, .tip .mini{display:none !important;}
+    .sel{top:6px; left:calc(12px + var(--enc-l, env(safe-area-inset-left))); right:calc(12px + var(--enc-r, env(safe-area-inset-right))); gap:4px;} .track, #q, .cmp, .tip .mini{display:none !important;}
     .circ{width:34px; height:34px;} body.indock .banner{padding:5px 12px;} body.indock .bn b{font-size:1.25rem;} .bn small{font-size:.7rem;}
-    body.indock .tabs{top:calc(6px + env(safe-area-inset-top)); left:env(safe-area-inset-left);} body.indock .sel{left:calc(66px + env(safe-area-inset-left));} .sel{right:calc(76px + env(safe-area-inset-right));} body.indock .tabs button{width:50px; padding:6px 0; font-size:1.2rem;}
-    body.indock .statsbar{left:calc(70px + env(safe-area-inset-left)); bottom:54px; padding:6px 12px 4px;} body.indock .st .lab{font-size:.74rem !important;} .st .bar{height:7px; margin-top:3px;}
+    body.indock .tabs{top:calc(6px + var(--enc-t, env(safe-area-inset-top))); left:var(--enc-l, env(safe-area-inset-left));} body.indock .sel{left:calc(66px + var(--enc-l, env(safe-area-inset-left)));} .sel{right:calc(76px + var(--enc-r, env(safe-area-inset-right)));} body.indock .tabs button{width:50px; padding:6px 0; font-size:1.2rem;}
+    body.indock .statsbar{left:calc(70px + var(--enc-l, env(safe-area-inset-left))); bottom:54px; padding:6px 12px 4px;} body.indock .st .lab{font-size:.74rem !important;} .st .bar{height:7px; margin-top:3px;}
     .go{bottom:8px !important;} .go button, .go .cont{padding:8px 14px; font-size:.85rem;}
     body.indock .tip{display:none;}   /* pas la place à côté du bandeau : la bulle du Prof reste en portrait et sur ordinateur */
     body.indock.showset .set{bottom:100px !important; max-height:calc(100vh - 120px); overflow:auto;}
@@ -468,24 +493,24 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
     body.touch .tbar button{padding:5px 9px; font-size:.78rem;}
     body.touch #tback{font-size:0; padding:5px 10px;} body.touch #tback::before{content:'↩'; font-size:1rem; font-weight:900;}
     body.touch .thud{gap:6px;} body.touch .tst{width:96px; height:11px; border-width:1.5px;} body.touch .tlab{font-size:.62rem;} body.touch #tenl{display:none;}
-    body.touch > .ntime{font-size:1.25rem; top:calc(2px + env(safe-area-inset-top));}
+    body.touch > .ntime{font-size:1.25rem; top:calc(2px + var(--enc-t, env(safe-area-inset-top)));}
     body.touch .nfs{transform:scale(.45);}
-    body.touch .plane, body.touch .beat{top:calc(40px + env(safe-area-inset-top)); width:min(440px, 54vw); padding:4px 10px 6px; border-width:1.5px; background:rgba(11,18,34,.7);}
+    body.touch .plane, body.touch .beat{top:calc(40px + var(--enc-t, env(safe-area-inset-top))); width:min(440px, 54vw); padding:4px 10px 6px; border-width:1.5px; background:rgba(11,18,34,.7);}
     body.touch .beat{grid-template-columns:1fr; transform:translateX(-50%);} body.touch .bface{display:none;}
     body.touch .beatlbl{font-size:.72rem; margin-bottom:4px; font-style:normal;} body.touch .brate{font-size:.9rem; margin-top:2px;}
     body.touch .lane{height:30px; border-radius:15px;} body.touch .note{top:3px; width:24px; height:24px; margin-left:-12px; border-width:2px;}
     body.touch .ptrack{height:32px;} body.touch .pk{width:26px; height:26px; font-size:.9rem; border-width:2px;} body.touch .rface{display:none;} body.touch .pheart{font-size:.75rem;} body.touch .prate{font-size:.9rem;}
     body.touch .pcue{font-size:1.05rem; top:21%;} body.touch .slow, body.touch .slow.shore{font-size:.9rem; top:15%;} body.touch .slow.good, body.touch .slow.foot{font-size:.95rem; top:21%;}
     body.touch .pops{top:27%;} body.touch:has(#beat:not(.hide)) .pops, body.touch:has(#plane:not(.hide)) .pops{top:38%;} body.touch .pop{font-size:1rem; animation-duration:1s;}
-    body.touch .ofeed{top:calc(38px + env(safe-area-inset-top)); left:calc(8px + env(safe-area-inset-left)); max-width:30vw; gap:3px;}
+    body.touch .ofeed{top:calc(38px + var(--enc-t, env(safe-area-inset-top))); left:calc(8px + var(--enc-l, env(safe-area-inset-left))); max-width:30vw; gap:3px;}
     body.touch .ofeed div{font-size:.6rem; padding:2px 7px; border-width:1.5px; border-radius:8px; box-shadow:none; animation:ofin .4s ease-out, ofdim .6s ease-out 3s forwards;}
     body.touch .ofeed div:nth-child(n+2){display:none;}
-    body.touch .objc{top:auto; bottom:calc(84px + env(safe-area-inset-bottom)); font-size:.66rem; padding:3px 9px; box-shadow:none; opacity:.8;} body.touch .objc small{font-size:.5rem;}
+    body.touch .objc{top:auto; bottom:calc(84px + var(--enc-b, env(safe-area-inset-bottom))); font-size:.66rem; padding:3px 9px; box-shadow:none; opacity:.8;} body.touch .objc small{font-size:.5rem;}
     body.touch .pad button{opacity:.55; box-shadow:none;} body.touch .pad .on{opacity:.85;}
-    body.touch #tl, body.touch #tr{bottom:calc(8px + env(safe-area-inset-bottom)); width:64px; height:64px; font-size:1.3rem;}
-    body.touch #tl{left:calc(8px + env(safe-area-inset-left));} body.touch #tr{left:calc(80px + env(safe-area-inset-left));}
-    body.touch #tp{right:calc(8px + env(safe-area-inset-right)); bottom:calc(8px + env(safe-area-inset-bottom)); width:84px; height:84px; font-size:.85rem; opacity:.7;}
-    body.touch #td, body.touch #tu{right:calc(100px + env(safe-area-inset-right)); width:52px; height:52px; font-size:1.4rem;} body.touch #tu{bottom:calc(66px + env(safe-area-inset-bottom));}
+    body.touch #tl, body.touch #tr{bottom:calc(8px + var(--enc-b, env(safe-area-inset-bottom))); width:64px; height:64px; font-size:1.3rem;}
+    body.touch #tl{left:calc(8px + var(--enc-l, env(safe-area-inset-left)));} body.touch #tr{left:calc(80px + var(--enc-l, env(safe-area-inset-left)));}
+    body.touch #tp{right:calc(8px + var(--enc-r, env(safe-area-inset-right))); bottom:calc(8px + var(--enc-b, env(safe-area-inset-bottom))); width:84px; height:84px; font-size:.85rem; opacity:.7;}
+    body.touch #td, body.touch #tu{right:calc(100px + var(--enc-r, env(safe-area-inset-right))); width:52px; height:52px; font-size:1.4rem;} body.touch #tu{bottom:calc(66px + var(--enc-b, env(safe-area-inset-bottom)));}
     body.touch .pad .pump.need, body.touch .pad .steer.need{opacity:1;}
     body.touch .vig{--s:12; --b:50; --a:.7;} body.touch .vig.up{--a:.65;}
     body.touch .endc{top:50%; max-height:calc(100vh - 12px); overflow-y:auto; padding:6px 20px 8px; max-width:min(560px, 80vw);}
@@ -499,33 +524,33 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   @media (max-height:520px), (max-width:760px){
     .thint, #tstall{display:none !important;}
     .keys{font-size:.72rem; gap:4px 8px;} .keys kbd{min-width:22px; height:22px; font-size:.8rem; padding:0 5px; box-shadow:0 2px 0 #94a3b8;} .keys kbd.wide{min-width:40px;}
-    .tbar{left:calc(8px + env(safe-area-inset-left)); top:calc(6px + env(safe-area-inset-top)); transform:none; width:auto; max-width:calc(55vw - env(safe-area-inset-left)); padding:4px 4px 4px 12px; gap:6px;}
+    .tbar{left:calc(8px + var(--enc-l, env(safe-area-inset-left))); top:calc(6px + var(--enc-t, env(safe-area-inset-top))); transform:none; width:auto; max-width:calc(55vw - var(--enc-l, env(safe-area-inset-left))); padding:4px 4px 4px 12px; gap:6px;}
     .tmid{min-width:0;} .tbar b{font-size:.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;} .tbar button{padding:7px 10px; font-size:.8rem;}
     .thud b{font-size:1rem; min-width:4.5em;} .tst{width:140px; height:14px;} .tlab{font-size:.7rem;}
-    .nfs{right:calc(8px + env(safe-area-inset-right)); top:calc(6px + env(safe-area-inset-top)); bottom:auto; transform:scale(.55); transform-origin:top right; gap:6px;}
+    .nfs{right:calc(8px + var(--enc-r, env(safe-area-inset-right))); top:calc(6px + var(--enc-t, env(safe-area-inset-top))); bottom:auto; transform:scale(.55); transform-origin:top right; gap:6px;}
     /* objectifs réussis : seulement le dernier, qui s'efface après 4 s (le compteur 🎯 garde le total) */
-    .ofeed{top:auto; bottom:calc(64px + env(safe-area-inset-bottom)); left:calc(8px + env(safe-area-inset-left)); max-width:38vw;}
+    .ofeed{top:auto; bottom:calc(64px + var(--enc-b, env(safe-area-inset-bottom))); left:calc(8px + var(--enc-l, env(safe-area-inset-left))); max-width:38vw;}
     .ofeed div{font-size:.72rem; padding:4px 8px; border-width:1.5px; animation:ofin .4s ease-out, ofout .6s ease-in 4s forwards;}
     .ofeed div:nth-child(n+2){display:none;}
     /* départ en rythme : petit bandeau en haut au centre, le Prof en vignette */
-    .beat{top:calc(48px + env(safe-area-inset-top)); bottom:auto; left:50%; width:min(380px, 46vw); padding:5px 10px 6px 6px; grid-template-columns:40px 1fr; column-gap:8px; border-width:1.5px; border-radius:12px;}
-    body:not(.touch) .beat, body:not(.touch) .plane{top:calc(64px + env(safe-area-inset-top));} body:has(#beat:not(.hide)) .keys, body:has(#plane:not(.hide)) .keys{display:none;}   /* au clavier : la ligne des touches se tait pendant le départ (le bandeau dit déjà quoi faire), le bandeau passe sous la barre */
+    .beat{top:calc(48px + var(--enc-t, env(safe-area-inset-top))); bottom:auto; left:50%; width:min(380px, 46vw); padding:5px 10px 6px 6px; grid-template-columns:40px 1fr; column-gap:8px; border-width:1.5px; border-radius:12px;}
+    body:not(.touch) .beat, body:not(.touch) .plane{top:calc(64px + var(--enc-t, env(safe-area-inset-top)));} body:has(#beat:not(.hide)) .keys, body:has(#plane:not(.hide)) .keys{display:none;}   /* au clavier : la ligne des touches se tait pendant le départ (le bandeau dit déjà quoi faire), le bandeau passe sous la barre */
     .bface{width:40px; height:40px; border-width:2px; border-radius:8px;}
     .beatlbl{font-size:.72rem; margin-bottom:4px; line-height:1.2;}
     .lane{height:26px;} .note{top:3px; width:20px; height:20px; margin-left:-10px; border-width:2px;} .note::after{font-size:.6rem;} .note.hop{width:34px; margin-left:-17px; border-radius:10px;} .bhead{top:-3px; bottom:-3px; width:3px;}
     .brate{font-size:.85rem; margin-top:2px;}
     .rface{width:54px; height:54px; border-width:3px;} .ptrack{height:44px;} .pk{width:36px; height:36px; font-size:1.2rem; border-width:3px;} .pcur{top:-18px; font-size:1.4rem;} .plg{display:none;} .prate{font-size:1.1rem;} .pheart{font-size:.95rem;}
-    .plane{top:calc(48px + env(safe-area-inset-top)); width:min(460px, 56vw); padding:5px 10px 6px;}
+    .plane{top:calc(48px + var(--enc-t, env(safe-area-inset-top))); width:min(460px, 56vw); padding:5px 10px 6px;}
     /* liste des objectifs du début : en petit, 3 colonnes en bas au centre (comme sur téléphone) */
     .objp{left:50%; top:auto; bottom:6px; transform:translateX(-50%); font-size:.56rem; line-height:1.3; column-count:3; column-gap:10px; padding:5px 9px; max-width:min(560px, 70vw);} .objp.off{transform:translateX(-50%) translateY(10px);} .objp h4{font-size:.7rem;}
-    .objc{bottom:calc(10px + env(safe-area-inset-bottom)); font-size:.85rem; padding:5px 11px;}
+    .objc{bottom:calc(10px + var(--enc-b, env(safe-area-inset-bottom))); font-size:.85rem; padding:5px 11px;}
     /* la Prof qui gronde : plus petite */
     .scold{gap:8px;} .scold .sc-face{width:min(30vh, 220px); height:min(30vh, 220px); border-width:4px;} .scold .sc-bub{font-size:.95rem; padding:8px 14px; max-width:min(460px, 80vw);}
   }
   @media (max-width:760px) and (orientation:portrait){ .beat, .plane{width:min(420px, 90vw);} .ofeed{max-width:70vw;} }
   /* 📱 départ sur téléphone : bandeau PLEINE LARGEUR, opaque, notes grosses (retour Paul : « améliore la lisibilité du départ, on peut prendre la full width ») ; le compteur est caché pendant le départ, la place est libre */
   @media (max-height:520px), (max-width:760px){
-    body.touch .beat{left:calc(8px + env(safe-area-inset-left)); right:calc(8px + env(safe-area-inset-right)); width:auto; transform:none; top:calc(46px + env(safe-area-inset-top)); bottom:auto; grid-template-columns:1fr; padding:8px 16px 10px; border-width:2px; border-radius:14px; background:rgba(11,18,34,.94);}
+    body.touch .beat{left:calc(8px + var(--enc-l, env(safe-area-inset-left))); right:calc(8px + var(--enc-r, env(safe-area-inset-right))); width:auto; transform:none; top:calc(46px + var(--enc-t, env(safe-area-inset-top))); bottom:auto; grid-template-columns:1fr; padding:8px 16px 10px; border-width:2px; border-radius:14px; background:rgba(11,18,34,.94);}
     body.touch .beat .bface{display:none;} body.touch .beat > .beatlbl, body.touch .beat > .lane, body.touch .beat > .brate{grid-column:1;}
     body.touch .beat .beatlbl{font-size:1.05rem; font-style:italic; margin-bottom:8px; line-height:1.2;}
     body.touch .beat .lane{height:46px; border-radius:23px; background:rgba(255,255,255,.14);}
@@ -539,10 +564,11 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   body.touch .objc.off{opacity:0;}   /* pastille d'objectifs vide qui restait visible à l'accueil et au garage */
   /* pendant le jeu le doigt ne défile rien (body.playing *), sauf la carte de fin et le classement, plus hauts que l'écran */
   body.playing .endc, body.playing .endc *, body.playing .lbm, body.playing .lbm *{touch-action:pan-y;} .endc{overscroll-behavior:contain;}
+  html.couche body *{touch-action:pan-x pan-y !important;} html.couche body.playing :not(.endc, .endc *, .lbm, .lbm *){touch-action:none !important;}   /* jeu couché : glisser « vers le bas » dans le jeu est horizontal pour l'écran */
   body.touch:has(#endc:not(.hide)) .objc{display:none;}
   @media (max-height: 500px){
     /* message en vol : en bas entre les deux pouces, il ne cache plus le rider */
-    body.touch.playing:not(:has(#endc:not(.hide))) .toast{bottom:calc(8px + env(safe-area-inset-bottom)); width:max-content; max-width:calc(100vw - 2*(160px + max(env(safe-area-inset-left), env(safe-area-inset-right)))); padding:6px 12px; border-radius:14px; font-size:.75rem; line-height:1.25; text-align:center;}
+    body.touch.playing:not(:has(#endc:not(.hide))) .toast{bottom:calc(8px + var(--enc-b, env(safe-area-inset-bottom))); width:max-content; max-width:calc(100vw - 2*(160px + max(var(--enc-l, env(safe-area-inset-left)), var(--enc-r, env(safe-area-inset-right))))); padding:6px 12px; border-radius:14px; font-size:.75rem; line-height:1.25; text-align:center;}
     /* compteurs réduits à 45 % : textes agrandis pour rester au-dessus de 10 px à l'écran */
     body.touch .nfs-wave{width:320px;} body.touch .nfs .wlab{font-size:1.45rem !important; line-height:1.15; min-height:2.3em;}
     body.touch .nfs-score small{font-size:1.5rem; letter-spacing:.08em;} body.touch .nfs-gauge small{font-size:1.45rem; bottom:4px;} body.touch .nfs-gauge b{bottom:34px;}
@@ -553,8 +579,8 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   /* bandeau « Défi du jour » du départ : sous la barre sur ordinateur ; sur téléphone, à droite de la barre, et le chrono attend qu'il s'efface (il cachait le chrono et le bouton retour) */
   body.playing .dban{top:96px;}
   @media (max-height:520px), (max-width:760px){
-    body.playing:not(.touch) .dban{top:calc(146px + env(safe-area-inset-top)); font-size:.78rem;}
-    body.touch.playing .dban{top:calc(8px + env(safe-area-inset-top)); left:calc(206px + env(safe-area-inset-left)); right:calc(8px + env(safe-area-inset-right)); width:fit-content; box-sizing:border-box; max-width:calc(100vw - 214px - env(safe-area-inset-left) - env(safe-area-inset-right)); margin:0 auto; transform:none; font-size:min(.76rem, 2vw); padding:5px 10px;}
+    body.playing:not(.touch) .dban{top:calc(146px + var(--enc-t, env(safe-area-inset-top))); font-size:.78rem;}
+    body.touch.playing .dban{top:calc(8px + var(--enc-t, env(safe-area-inset-top))); left:calc(206px + var(--enc-l, env(safe-area-inset-left))); right:calc(8px + var(--enc-r, env(safe-area-inset-right))); width:fit-content; box-sizing:border-box; max-width:calc(100vw - 214px - var(--enc-l, env(safe-area-inset-left)) - var(--enc-r, env(safe-area-inset-right))); margin:0 auto; transform:none; font-size:min(.76rem, 2vw); padding:5px 10px;}
     body.touch.playing:has(#dban:not(.off)) > .ntime{opacity:0;}
   }
   /* fenêtre d'ordinateur étroite et haute (les téléphones, eux, se jouent couchés) : barre sur toute la largeur, retour en icône, textes au-dessus et en dessous du rider */
@@ -572,30 +598,30 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .keys:empty{display:none;}
   /* 👍 gauche et droite faciles à toucher au pouce (retour Paul, 27/12 : « les boutons sont tout petits sur mobile ») ; ::after = zone de toucher 8 px plus large que le dessin */
   body.touch #tl::after, body.touch #tr::after{content:''; position:absolute; inset:-8px;}
-  body.touch #tl, body.touch #tr{width:100px; height:100px; font-size:2.1rem;} body.touch #tr{left:calc(130px + env(safe-area-inset-left));}
+  body.touch #tl, body.touch #tr{width:100px; height:100px; font-size:2.1rem;} body.touch #tr{left:calc(130px + var(--enc-l, env(safe-area-inset-left)));}
   @media (max-height:500px){
-    body.touch #tl, body.touch #tr{width:96px; height:96px; font-size:2rem;} body.touch #tr{left:calc(120px + env(safe-area-inset-left));}
-    body.touch .objc{bottom:calc(116px + env(safe-area-inset-bottom));}
-    body.touch .objp{left:calc(226px + env(safe-area-inset-left)); right:calc(100px + env(safe-area-inset-right)); max-width:none; transform:none;} body.touch .objp.off{transform:translateY(10px);} body.touch .pad{z-index:8;}
-    body.touch.playing:not(:has(#endc:not(.hide))) .toast{max-width:calc(100vw - 2*(226px + max(env(safe-area-inset-left), env(safe-area-inset-right))));}
+    body.touch #tl, body.touch #tr{width:96px; height:96px; font-size:2rem;} body.touch #tr{left:calc(120px + var(--enc-l, env(safe-area-inset-left)));}
+    body.touch .objc{bottom:calc(116px + var(--enc-b, env(safe-area-inset-bottom)));}
+    body.touch .objp{left:calc(226px + var(--enc-l, env(safe-area-inset-left))); right:calc(100px + var(--enc-r, env(safe-area-inset-right))); max-width:none; transform:none;} body.touch .objp.off{transform:translateY(10px);} body.touch .pad{z-index:8;}
+    body.touch.playing:not(:has(#endc:not(.hide))) .toast{max-width:calc(100vw - 2*(226px + max(var(--enc-l, env(safe-area-inset-left)), var(--enc-r, env(safe-area-inset-right)))));}
   }
   @media (max-width:760px) and (orientation:portrait){   /* ↓ ↑ côte à côte au-dessus du gros bouton : ils mordaient sur ➡️ */
-    body.touch #td, body.touch #tu{bottom:calc(132px + env(safe-area-inset-bottom));} body.touch #tu{right:calc(14px + env(safe-area-inset-right));} body.touch #td{right:calc(92px + env(safe-area-inset-right));} body.touch #tl, body.touch #tr{width:96px; height:96px;} body.touch #tr{left:calc(126px + env(safe-area-inset-left));}
-    body.touch .ofeed{bottom:auto;} body.touch .plane{bottom:calc(210px + env(safe-area-inset-bottom));}
+    body.touch #td, body.touch #tu{bottom:calc(132px + var(--enc-b, env(safe-area-inset-bottom)));} body.touch #tu{right:calc(14px + var(--enc-r, env(safe-area-inset-right)));} body.touch #td{right:calc(92px + var(--enc-r, env(safe-area-inset-right)));} body.touch #tl, body.touch #tr{width:96px; height:96px;} body.touch #tr{left:calc(126px + var(--enc-l, env(safe-area-inset-left)));}
+    body.touch .ofeed{bottom:auto;} body.touch .plane{bottom:calc(210px + var(--enc-b, env(safe-area-inset-bottom)));}
   }
   /* même manette quand le téléphone ne se déclare pas tactile (stylet, souris, version ordinateur du site) : rangée « ⬅️ ␣ TAPE ➡️ » en bas */
   @media (max-height:520px), (max-width:760px), (any-pointer:coarse){
     body:not(.touch):has(#beat:not(.hide)) .objp{opacity:0;}   /* la liste des objectifs ne cache plus les boutons ni le départ */
-    body:not(.touch) .pad{z-index:8; bottom:calc(14px + env(safe-area-inset-bottom)); gap:18px; align-items:center;}
+    body:not(.touch) .pad{z-index:8; bottom:calc(14px + var(--enc-b, env(safe-area-inset-bottom))); gap:18px; align-items:center;}
     body:not(.touch) .pad button{position:relative; white-space:nowrap; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
     body:not(.touch) #tl, body:not(.touch) #tr{flex:none; width:96px; height:88px; padding:0; font-size:2rem;} body:not(.touch) #tl::after, body:not(.touch) #tr::after{content:''; position:absolute; inset:-8px;}
     body:not(.touch) #tp{height:72px; padding:0 24px;} body:not(.touch) #td, body:not(.touch) #tu{height:64px; padding:0 18px;}
   }
-  @media (max-height:520px){ body:not(.touch) .objp{bottom:calc(112px + env(safe-area-inset-bottom));} body:not(.touch) .objc{bottom:calc(124px + env(safe-area-inset-bottom));} body:not(.touch) .ofeed{bottom:calc(164px + env(safe-area-inset-bottom));} }
+  @media (max-height:520px){ body:not(.touch) .objp{bottom:calc(112px + var(--enc-b, env(safe-area-inset-bottom)));} body:not(.touch) .objc{bottom:calc(124px + var(--enc-b, env(safe-area-inset-bottom)));} body:not(.touch) .ofeed{bottom:calc(164px + var(--enc-b, env(safe-area-inset-bottom)));} }
   @media (max-width:760px) and (orientation:portrait){   /* écran étroit : ↓ ↑ passent au-dessus de TAPE, rien ne sort de l'écran */
     body:not(.touch) .pad{display:grid; grid-template-columns:96px auto auto 96px; gap:10px 14px; justify-items:center;} body:not(.touch) .pad.hide{display:none;}
     body:not(.touch) #tl{grid-area:2/1;} body:not(.touch) #tp{grid-area:2/2/3/4; padding:0 14px;} body:not(.touch) #tr{grid-area:2/4;} body:not(.touch) #td{grid-area:1/2;} body:not(.touch) #tu{grid-area:1/3;} body:not(.touch) .pad[data-k="wave"] #td{grid-area:1/2/2/4;}
-    body:not(.touch) .objc, body:not(.touch) .objp{bottom:calc(176px + env(safe-area-inset-bottom));} body.playing:not(.touch) .toast{bottom:calc(218px + env(safe-area-inset-bottom));} body:not(.touch) .ofeed{bottom:calc(290px + env(safe-area-inset-bottom));}
+    body:not(.touch) .objc, body:not(.touch) .objp{bottom:calc(176px + var(--enc-b, env(safe-area-inset-bottom)));} body.playing:not(.touch) .toast{bottom:calc(218px + var(--enc-b, env(safe-area-inset-bottom)));} body:not(.touch) .ofeed{bottom:calc(290px + var(--enc-b, env(safe-area-inset-bottom)));}
   }
   /* GARAGE-PETIT : barre du bas toujours sur une ligne (icônes seules sous 1440 px, sauf les deux façons de jouer), vignette de l'aile sous le bandeau, rien ne se chevauche */
   body.indock .go button, body.indock .go .cont{white-space:nowrap; flex:none;} body.indock .go i{font-style:normal;}
@@ -608,7 +634,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   @media (max-width:430px){ body.indock .go #cont{display:none;} body.indock .go #duob span{display:none;} }
   /* connecté à plusieurs : le panneau prend la place de la barre du bas, la marque et l'aile restent accessibles en haut */
   body.indock.duoon:not(.playing) .go{visibility:hidden;} body.indock.duoon .lbside{display:none;}
-  body.indock.duoon .duop{top:auto; bottom:calc(14px + env(safe-area-inset-bottom));}
+  body.indock.duoon .duop{top:auto; bottom:calc(14px + var(--enc-b, env(safe-area-inset-bottom)));}
   @media (min-width:900px) and (min-height:540px){ body.indock.duoon .duop{left:auto; right:24px; transform:none; max-width:min(560px, calc(100vw - 440px));} }
   @media (max-width:899px), (max-height:539px){ body.indock.duoon:not(.playing) .statsbar{visibility:hidden;} body.indock.duoon .tip{display:none;} }
   /* GARAGE-EPURE : autour du foil, seulement choisir l'aile et jouer ; le reste est dans le menu ⋯ */
@@ -637,11 +663,11 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   /* panneau de rythme : fenêtre étroite sur ordinateur, il prend la largeur et la Prof rapetisse ; les notes suivent la largeur de la piste, elles ne se chevauchent jamais */
   @media (max-width:1360px) and (min-height:521px){ body:not(.touch) .beat{left:50%; width:min(760px, calc(100vw - 48px)); grid-template-columns:104px 1fr; padding:10px 22px 12px 14px;} body:not(.touch) .bface{width:104px; height:104px;} }
   @media (max-width:680px) and (min-height:521px){ body:not(.touch) .beat{grid-template-columns:56px 1fr; column-gap:12px;} body:not(.touch) .bface{width:56px; height:56px; border-width:2px; border-radius:10px;} }
-  @media (max-width:760px) and (min-height:521px){ body.playing:not(.touch):has(#beat:not(.hide)) .dban{top:calc(206px + env(safe-area-inset-top));} }
+  @media (max-width:760px) and (min-height:521px){ body.playing:not(.touch):has(#beat:not(.hide)) .dban{top:calc(206px + var(--enc-t, env(safe-area-inset-top)));} }
   /* panneau en bas : boutons et pastille d'objectifs s'effacent pendant le départ (on tape Espace ou n'importe où) ; écran tactile : le panneau passe au-dessus des boutons */
   @media (min-width:761px) and (min-height:521px){ body:not(.touch):has(#beat:not(.hide)) .objc{visibility:hidden;} }
   @media (min-width:761px) and (min-height:521px) and (not (any-pointer:coarse)){ body:not(.touch):has(#beat:not(.hide)) .pad{visibility:hidden;} }
-  @media (min-width:761px) and (min-height:521px) and (any-pointer:coarse){ body:not(.touch) .beat{bottom:calc(124px + env(safe-area-inset-bottom));} }
+  @media (min-width:761px) and (min-height:521px) and (any-pointer:coarse){ body:not(.touch) .beat{bottom:calc(124px + var(--enc-b, env(safe-area-inset-bottom)));} }
   @supports (width:1cqw){ #beat .lane{container-type:inline-size;} #beat .note{--n:min(36px, 6.8cqw, 100cqh); width:var(--n); height:var(--n); margin-left:calc(var(--n)/-2); top:calc(50% - var(--n)/2); box-sizing:border-box;}
     #beat .note.hop{--w:min(58px, 10.8cqw); width:var(--w); margin-left:calc(var(--w)/-2);} #beat .note.hop::after{font-size:min(.8rem, 3.6cqw);} }
   /* FENETRES-MOYENNES : le message du garage passe sous le bandeau (il était caché derrière) ; la barre d'énergie rétrécit au lieu de glisser sous le bouton son */
@@ -654,16 +680,16 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .st .lab s{text-decoration:none;}
   @media (max-width:900px), (max-height:500px){ body.indock .tabs button{width:58px; padding:6px 0 5px;}
     body.indock .banner .circ, body.indock .cat .circ, body.indock .bn .wl{position:relative;} body.indock .banner .circ::after{content:""; position:absolute; inset:-8px -5px;} body.indock .cat .circ::after{content:""; position:absolute; inset:-6px -2px;} body.indock .bn .wl::after{content:""; position:absolute; inset:-9px 0;} }
-  @media (max-height:430px){ body.indock .sel{left:calc(74px + env(safe-area-inset-left));} body.indock .statsbar{left:calc(78px + env(safe-area-inset-left)); bottom:58px;}
+  @media (max-height:430px){ body.indock .sel{left:calc(74px + var(--enc-l, env(safe-area-inset-left)));} body.indock .statsbar{left:calc(78px + var(--enc-l, env(safe-area-inset-left))); bottom:58px;}
     body.indock .st .lab{font-size:11.2px !important;} body.indock .st .lab span{font-size:11.2px;} body.indock .bn .chips span{font-size:11px;} body.indock .banner #objg, body.indock .bn .objg{font-size:11px;}
     body.indock .go .alt#duob, body.indock .go .main{min-height:44px; padding:6px 18px; font-size:.95rem;} }
   @media (max-height:430px) and (max-width:799px){ body.indock #stats{grid-template-columns:1fr 1fr;} }
   @media (max-height:430px) and (min-width:800px){ body.indock #stats{grid-template-columns:repeat(4, minmax(max-content, 1fr));} body.indock .st.vs .val s, body.indock .st.vs .dl s{display:none;} }
   /* ordinateur : les points gagnés passent sous le bandeau du défi tant qu'il est là */
   body.playing:not(.touch):has(#dban:not(.off)) .pops{top:max(16%, 134px);}
-  @media (max-height:520px), (max-width:760px){ body.playing:not(.touch):has(#dban:not(.off)) .pops{top:calc(184px + env(safe-area-inset-top));} }
+  @media (max-height:520px), (max-width:760px){ body.playing:not(.touch):has(#dban:not(.off)) .pops{top:calc(184px + var(--enc-t, env(safe-area-inset-top)));} }
   /* un conseil ou le bandeau du défi qui tombe pile à la fin ne recouvre plus les boutons de la carte ; sur petite fenêtre, « tu ralentis » attend que le bandeau s'efface */
-  body.playing:has(#endc:not(.hide)) .toast{top:calc(8px + env(safe-area-inset-top)); bottom:auto;} body:has(#endc:not(.hide)) .dban{opacity:0;}
+  body.playing:has(#endc:not(.hide)) .toast{top:calc(8px + var(--enc-t, env(safe-area-inset-top))); bottom:auto;} body:has(#endc:not(.hide)) .dban{opacity:0;}
   @media (max-height:520px), (max-width:760px){ body.playing:not(.touch):has(#dban:not(.off)) .slow:not(.shore){opacity:0;} }
   /* 🎨 affichage en jeu : mêmes places, mêmes tailles, mais plus de halos ni de liserés jaunes ; verre sombre, blanc, et l'orange du site pour ce qui compte */
   :root{--verre:rgba(7,20,48,.64); --fil:rgba(255,255,255,.16); --orange:#ff7a45;}
@@ -714,12 +740,12 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
 body.touch .nfs .wlab{font-size:1.6rem !important; line-height:1.15; min-height:0;} body.touch #wset{font-size:1.25rem;} body.touch .wlab span{font-size:1.02em;} @media (max-height:500px) and (max-width:640px){ body.touch .nfs-wave{width:270px;} body.touch .wlab span{font-size:.91em;} }
 /* 📱 téléphone couché : pendant le départ, le panneau des notes passe en bas, à la place des flèches (inutiles à ce moment), pour laisser voir le rider en entier */
 @media (max-height:520px) and (orientation:landscape){
-  body.touch .beat{top:auto; bottom:calc(8px + env(safe-area-inset-bottom)); left:calc(12px + env(safe-area-inset-left)); right:calc(118px + env(safe-area-inset-right)); padding:6px 14px 8px; background:rgba(7,20,48,.72);}
+  body.touch .beat{top:auto; bottom:calc(8px + var(--enc-b, env(safe-area-inset-bottom))); left:calc(12px + var(--enc-l, env(safe-area-inset-left))); right:calc(118px + var(--enc-r, env(safe-area-inset-right))); padding:6px 14px 8px; background:rgba(7,20,48,.72);}
   body.touch .beat .beatlbl{font-size:.92rem; margin-bottom:6px; text-align:left;} body.touch .beat .lane{height:42px;} body.touch .beat .note{top:3px;}
   body.touch #beat .note{--n:min(36px, 7.6cqw, 100cqh);}
   body.touch .beat .brate{position:absolute; top:5px; right:16px; margin:0; font-size:1rem; line-height:1.2;}
-  body.touch:has(#beat:not(.hide)) .objc, body.touch:has(#beat:not(.hide)) .objp, body.touch:has(#beat:not(.hide)) #tl, body.touch:has(#beat:not(.hide)) #tr{opacity:0; pointer-events:none;}
-  body.touch.playing:has(#beat:not(.hide)) .toast{bottom:calc(98px + env(safe-area-inset-bottom));}
+  body.touch:has(#beat:not(.hide)) .duoe, body.touch:has(#beat:not(.hide)) .objc, body.touch:has(#beat:not(.hide)) .objp, body.touch:has(#beat:not(.hide)) #tl, body.touch:has(#beat:not(.hide)) #tr{opacity:0; pointer-events:none;}
+  body.touch.playing:has(#beat:not(.hide)) .toast{bottom:calc(98px + var(--enc-b, env(safe-area-inset-bottom)));}
 }
   body.sobre .nfs *, body.sobre .slow, body.sobre .tboost, body.sobre .objc{animation:none !important;}   /* mode « très fluide » : rien ne clignote dans l'affichage de vol ; les boutons à presser, si */
 </style>
@@ -728,7 +754,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <script type="importmap">{"imports":{"three":"./assets/three/three.module.min.js","three/addons/":"./assets/three/jsm/"}}</script>
 <!-- ⚡ modules demandés tout de suite et en parallèle ; mêmes adresses (?v= compris) que les imports, vérifié par _tests/static_checks.mjs -->
 <link rel="modulepreload" href="assets/three/three.module.min.js">
-<link rel="modulepreload" href="dock-corps.js?v=20261231e">
+<link rel="modulepreload" href="dock-corps.js?v=20261231f">
 <link rel="modulepreload" href="dock-egg.js?v=20261230ze">
 <link rel="modulepreload" href="dock-foil.js?v=20261230ze">
 <link rel="modulepreload" href="assets/three/jsm/controls/OrbitControls.js">
@@ -746,7 +772,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 </head>
 <body>
 <!-- ⏳ écran de chargement (retour Paul : l'intro « freeze » pendant que le ciel, l'eau et le décor se préparent). Animations CSS en transform/opacity : elles restent fluides même quand le navigateur calcule. -->
-<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261231e" aria-hidden="true"></div></div>
+<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261231f" aria-hidden="true"></div></div>
 <div class="mver" id="mver" aria-hidden="true"></div>
 <script>(function(){ var b = document.getElementById('boot'); if(/[?&](video=1|poselab=|posecam=)/.test(location.search)){ b.hidden = true; return; }
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
@@ -841,7 +867,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   window.gcEv = function(){};
   var dbg = /[?&]gcdebug=1/.test(location.search);
   if(!dbg && (location.protocol === 'file:' || /^(localhost|127\.|192\.168\.|10\.|\[::1\]$)/.test(location.hostname) || /[?&]video=1/.test(location.search))) return;
-  if(!dbg){ window.goatcounter = {path: function(){ return location.pathname; }};
+  if(!dbg){ window.goatcounter = {path: function(){ return location.pathname; }}; if(window.DOCK_CADRE){ window.goatcounter.allow_frame = true; window.goatcounter.referrer = parent.document.referrer; }
     var s = document.createElement('script'); s.async = true; s.src = 'https://gc.zgo.at/count.js'; s.setAttribute('data-goatcounter', 'https://foilhouse.goatcounter.com/count'); document.head.appendChild(s); }
   var seen = {};
   window.gcEv = function(p, title){ p = 'dock/' + p; if(seen[p]) return; seen[p] = 1;
@@ -865,7 +891,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-import {attachSkin, humeur, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, niveaux, forme, pret, gensEte, cuire, fouleMat, skinMat} from './dock-corps.js?v=20261231e';
+import {attachSkin, humeur, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, niveaux, forme, pret, gensEte, cuire, fouleMat, skinMat} from './dock-corps.js?v=20261231f';
 import {makeEgg} from './dock-egg.js?v=20261230ze';
 import {makeGear, makeLoupe, sansCarte} from './dock-foil.js?v=20261230ze';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -2314,7 +2340,7 @@ applyUI(); $('setb').textContent = '⚙️ ' + (T.settings || 'Réglages'); $('r
 /* adresse du jeu dans une langue ; en local, les copies /en/… peuvent manquer : on garde ?lang= */
 const DOCK_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname), DOCK_ROOT = location.origin + location.pathname.replace(DOCK_DIR ? /[^/]+\/[^/]*$/ : /[^/]*$/, '');
 const dockUrl = l => DOCK_LOCAL ? DOCK_ROOT + 'dock.html' : DOCK_ROOT + (l === 'fr' ? '' : l + '/') + 'dock.html';
-const setLang = l => { try{ localStorage.setItem('dock-lang', l); }catch(x){} const u = new URL(dockUrl(l)); new URLSearchParams(location.search).forEach((v, k) => { if(k !== 'lang') u.searchParams.set(k, v); }); if(DOCK_LOCAL) u.searchParams.set('lang', l); location.href = u; };
+const setLang = l => { try{ localStorage.setItem('dock-lang', l); }catch(x){} const u = new URL(dockUrl(l)); new URLSearchParams(location.search).forEach((v, k) => { if(k !== 'lang') u.searchParams.set(k, v); }); if(DOCK_LOCAL) u.searchParams.set('lang', l); HAUT.location.href = u; };
 $('lang').onchange = e => setLang(e.target.value); $('lang').value = LANG;
 // 🌍 choix de la langue dès l'accueil, dans la bulle du Prof (le bandeau du haut est caché à ce moment-là)
 LANGS.forEach(l => { const b = document.createElement('button'); b.textContent = l.toUpperCase(); b.className = l === LANG ? 'on' : ''; b.setAttribute('aria-pressed', l === LANG ? 'true' : 'false');
@@ -2814,7 +2840,7 @@ function setKeys(kind){ const ff = kind === 'wave' && test && test.ff; $('pad').
   const K = (a, l, w) => '<span>' + a.map(k => '<kbd' + (w ? ' class="wide"' : '') + '>' + k + '</kbd>').join('') + ' ' + l + '</span>';
   /* en haut, seulement les touches que les boutons du bas ne montrent pas (retour Paul : « les flèches en haut sont en doublon ») */
   $('tkeys').innerHTML = kind === 'flat' ? K(['↓'], T.kPress || 'press') + K(['↑'], T.kUnw || 'unweight') : ff ? K(['↓'], T.kFoot || 'front foot') : ''; }
-function startTest(){ if(SPOT && MODE !== 'carve') spotSet(''); if(!VID && MODE === 'carve' && (!DEFI || !DEFI.duo && !DEFI.replayLog && DEFI.day !== dayUTC())) defiSetup(); else if(DEFI && (VID || MODE !== 'carve')) defiExit(); if(SPOT && !(DEFI && DEFI.duo)){ piouz.position.x = SPOT.slots[0]; RUN_X = SPOT.slots[0] - 0.9; } $('ntime').classList.remove('hide'); gc('test/' + MODE);
+function startTest(){ if(SPOT && MODE !== 'carve') spotSet(''); if(!VID && MODE === 'carve' && (!DEFI || !DEFI.duo && !DEFI.replayLog && DEFI.day !== dayUTC())) defiSetup(); else if(DEFI && (VID || MODE !== 'carve')) defiExit(); if(SPOT && !(DEFI && DEFI.duo)){ piouz.position.x = SPOT.slots[0]; RUN_X = SPOT.slots[0] - 0.9; } $('ntime').classList.remove('hide'); gc('test/' + MODE); if(window.DOCK_CADRE && HAUT.dockCouche) gc('ecran-couche');
   if(test) return; PERSO.tire(); const [n, b, S] = current(), m = manGame(b, S), L = turnLimits(m);
   const vl = liftoffKmh(S, ST.kg)/3.6, vs = vl/1.15*0.88, g = glideScore(b, S), P = takeoffPower(b, S, ST.kg);
   test = {t0: performance.now(), last: performance.now(), m, n, L, S, x: -5, z: TEST.z0, h: Math.PI/2, om: 0, v: vl*1.4, vl, vs, vmax: 0,
@@ -2854,9 +2880,9 @@ let rotWait = null;
 const needRotate = () => TOUCH && PORTRAIT.matches;
 function showRot(on){ $('rot').classList.toggle('hide', !on); document.body.classList.toggle('rotating', on); }
 const within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);   // certains navigateurs ne répondent jamais : on n'attend pas plus de 0,7 s
-async function lockLandscape(){ if(!TOUCH) return; try{ if(!document.fullscreenElement && document.documentElement.requestFullscreen) await within(document.documentElement.requestFullscreen({navigationUI: 'hide'}), 700); }catch(e){}
-  try{ if(screen.orientation && screen.orientation.lock) await within(screen.orientation.lock('landscape'), 700); }catch(e){} }
-function unlockLandscape(){ if(!TOUCH) return; try{ screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); }catch(e){} try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} }
+const HAUT = window.DOCK_CADRE ? parent : window;   // jeu couché dans son cadre (voir en haut du fichier) : le plein écran et la rotation se demandent à la page entière
+async function lockLandscape(){ if(!TOUCH) return; const D = HAUT.document, O = HAUT.screen.orientation; try{ if(!D.fullscreenElement && D.documentElement.requestFullscreen) await within(D.documentElement.requestFullscreen({navigationUI: 'hide'}), 700); }catch(e){}
+  try{ if(O && O.lock) await within(O.lock('landscape'), 700); }catch(e){} }
 const audioWake = () => { if(!SND) return; try{ AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if(AC.state === 'suspended') AC.resume(); }catch(e){} };   // Safari : l'audio doit naître d'un geste
 function playTest(){ audioWake(); if(test) return; if(!TOUCH){ startTest(); return; }
   lockLandscape().finally(() => setTimeout(() => { if(needRotate()){ rotWait = startTest; showRot(true); } else startTest(); }, 250)); }
@@ -3759,12 +3785,12 @@ function duoStart(c){ if(test) endTest(true); duoCarve();
   DEFI = Object.assign({day, lieu: SPOT ? SPOT.name : '', duo: true, t0: c.t0, prev, rng: null, brand: BR[bi].n, wing: current()[0]}, D); defiApply(D); RUN_X = -0.9 + c.dx; piouz.position.x = c.dx; startTest(); gc('plusieurs'); }
 /* en Carve, on joue en ligne par défaut ; le solo ne sert que de secours (serveur plein ou qui ne répond pas) */
 function duoBtn(){ const b = $('duob'); if(!b) return; if(SPOT && MODE !== 'carve' && !test) spotSet(''); if(duoBtn.ok) spotJour(); if($('spotb')) $('spotb').style.display = MODE === 'carve' && spotOpen() ? '' : 'none'; const on = MODE === 'carve' && !LAC() && !(SPOT && SPOT.solo); b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; }
-const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261230d', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], perso: () => PERSO.i, fit: i => habit(0.4, i), pret: i => pret(habit(0.4, i)), touch: TOUCH, who: () => lbGet('dock-lb-off') === '1' ? null : {p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}, prep: () => { if(!test) duoCarve(); audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
+const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261231f', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], perso: () => PERSO.i, fit: i => habit(0.4, i), pret: i => pret(habit(0.4, i)), touch: TOUCH, who: () => lbGet('dock-lb-off') === '1' ? null : {p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}, prep: () => { if(!test) duoCarve(); audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
   actor: () => rider.visible ? RID : runner.visible ? RUN : swimmer.visible ? SWM : null, test: () => test, mode: () => MODE, wing: () => ({brand: BR[bi].n, w: current()}), wave: () => ST.H, brand: n => BR.find(b => b.n === n), start: duoStart, spot: () => SPOT ? SPOT.name : '', slots: () => SPOT && SPOT.slots, rock: (x, z) => SPOT ? SPOT.rock(x, z) : 99, solo: () => { if(test) endTest(true); playTest(); }, pump: () => pump(), beat: s => beatHit(s)}); if(DOCK_DBG) window.__DUO = DUO; return DUO; }).catch(e => { duoLoad.p = null; throw e; }));
 if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); spotJour().then(duoLoad).then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 /* 🪨 choix du spot : un bouton 📍 au garage, deux cartes. Carnon s'ouvre dès qu'une partie a été terminée dans ce navigateur ; une partie d'avant compte si elle a laissé une trace (record, chrono, nom ou série du classement).
    Simple encouragement, pas une protection. Un lien d'invitation (?duo=…&spot=carnon) ouvre le spot à l'invité ; en local, ?spot=carnon suffit. */
-const SPOTS = {v: '20261231a', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
+const SPOTS = {v: '20261231f', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
 /* 🤫 spots cachés, à l'essai : ouverts seulement par l'adresse (?spot=aix, ?spot=annecy ou ?spot=kuhlungsborn), absents du choix de spot et du tirage du défi. En solo, rien n'est envoyé au classement. Un lien d'invitation (?duo=…) passe avant. */
 const LACS = {mods: {}, est: k => k === 'aix' || k === 'annecy'}, BALT = {n: 'kuhlungsborn', mod: null};
 SPOTS.cache = !SPOTS.test && !/[?&]duo=/.test(location.search) && (/[?&]spot=(aix|annecy|kuhlungsborn)\b/.exec(location.search) || [])[1] || ''; if(SPOTS.cache) SPOTS.test = true;

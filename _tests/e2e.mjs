@@ -94,6 +94,11 @@ async function open(page, q, quand = 'load') {
   catch (e) { console.log('      (relance du chargement : bloqué après 45 s ; en cours : ' + [...(page.pending || [])].slice(0, 6).join(', ') + ')');
     await page.reload({ waitUntil: 'load' }); await page.waitForSelector('#boot', { state: 'detached', timeout: 60000 }); }
 }
+/* téléphone vertical : la page se remplace par un cadre qui contient le jeu, couché. Rend le cadre, jeu prêt */
+async function openCouche(page, q) {
+  await page.goto(url(q), { waitUntil: 'load' }); const F = page.frame({ name: 'dock-couche' }); assert(F, 'pas de cadre sur un téléphone vertical');
+  await F.waitForSelector('#boot', { state: 'attached', timeout: 20000 }).catch(() => {}); await F.waitForSelector('#boot', { state: 'detached', timeout: 60000 }); await F.waitForFunction(() => window.__dockTest, null, { timeout: 20000 }); return F;
+}
 /* une partie du défi : vraie partie lancée (ticket demandé au faux classement), puis fin injectée : 2 min de vol écoulées, score et compteurs posés ;
    la vraie fin de partie du jeu s'exécute à l'image suivante (carte de fin, envoi du score) */
 async function play(page, score = 52000) {
@@ -761,14 +766,52 @@ test('défi en solo, minuit UTC : « Retenter » passe au défi du nouveau jour'
   await done(ctx, page);
 });
 
-test('à plusieurs, téléphone debout puis couché : la partie est jouable', async () => {
+test('à plusieurs, téléphone debout puis couché : la même partie continue, droite', async () => {
   const ctx = await newCtx('debout-couche', { width: 390, height: 844 }, false, true), page = await ctx.newPage(); await dejaVu(ctx); await relais(ctx);
   /* comme sur iPhone : pas de plein écran (et Chromium refuse de changer la taille d'une fenêtre en plein écran) */
   await ctx.addInitScript(() => { Element.prototype.requestFullscreen = undefined; });
-  await open(page, { lang: 'fr', ...DUO_Q }); await page.evaluate(() => document.getElementById('duob').click()); await page.waitForFunction(() => window.__DUO && window.__DUO.code, null, { timeout: 20000 });
-  await page.setViewportSize({ width: 844, height: 390 }); await enVol(page, true);
-  await page.waitForFunction(() => document.getElementById('rot').classList.contains('hide'), null, { timeout: 15000 });
-  await play(page, 21000); await done(ctx, page);
+  const F = await openCouche(page, { lang: 'fr', ...DUO_Q }); await F.locator('#duob').tap(); await enVol(F, true); const code = await F.evaluate(() => window.__DUO.code);
+  await page.setViewportSize({ width: 844, height: 390 }); await F.waitForFunction(() => innerWidth === 844 && !document.documentElement.classList.contains('couche'), null, { timeout: 15000 });
+  assert(await page.evaluate(() => getComputedStyle(document.querySelector('iframe')).transform) === 'none', 'le cadre est resté tourné'); assert(await F.evaluate(() => window.__DUO.code) === code && await F.evaluate(() => document.getElementById('rot').classList.contains('hide')), 'la partie a été relancée en tournant le téléphone');
+  await play(F, 21000); await done(ctx, page);
+});
+/* 📱 le navigateur d'Instagram ne pivote jamais (31/12/2026 : des joueurs bloqués à « tourne ton téléphone ») : le jeu se couche tout seul */
+test('départ à plusieurs, téléphone : aucun bouton ne recouvre les notes', async () => {
+  for (const [w, h] of [[640, 360], [844, 390]]) { const ctx = await newCtx('notes-' + w, { width: w, height: h }, false, true), page = await ctx.newPage(); await dejaVu(ctx); await relais(ctx); await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').tap(); await enVol(page, true).catch(() => {}); await page.waitForSelector('#beat:not(.hide)', { timeout: 20000 }); await page.waitForTimeout(500);
+    const r = await page.evaluate(() => { const b = document.getElementById('beat').getBoundingClientRect(), vu = e => { let o = 1; for (let q = e; q; q = q.parentElement) o *= +getComputedStyle(q).opacity; return o; }, L = [...document.querySelectorAll('button, .duoe, .toast.on')].filter(e => { const q = e.getBoundingClientRect(), s = getComputedStyle(e); return !e.closest('#beat') && q.width && s.visibility === 'visible' && vu(e) > 0.05 && q.left < b.right - 2 && q.right > b.left + 2 && q.top < b.bottom - 2 && q.bottom > b.top + 2; }); return { boutons: document.querySelectorAll('.duoe button').length, L: L.map(e => (e.id || e.className) + ' ' + e.textContent.slice(0, 12)) }; });
+    assert(r.boutons, 'pas de boutons de réaction à contrôler'); assert(!r.L.length, 'par-dessus les notes : ' + r.L.join(' / ')); await done(ctx, page); }
+});
+test('écran qui ne pivote jamais (Instagram) : le jeu est couché, plein écran, sans message bloquant, et se joue au doigt', async () => {
+  for (const [w, h] of [[390, 760], [360, 612]]) { const ctx = await newCtx('couche-' + w, { width: w, height: h }, false, true), page = await ctx.newPage(); await dejaVu(ctx); await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { ws.send(JSON.stringify({ k: 'no', why: 'full' })); ws.close({ code: 4001 }); }); await ctx.addInitScript(() => { Element.prototype.requestFullscreen = undefined; });
+    const F = await openCouche(page, { lang: 'fr', ...DUO_Q });
+    const r = await F.evaluate(() => { const q = parent.document.querySelector('iframe').getBoundingClientRect(); return { W: innerWidth, H: innerHeight, paysage: matchMedia('(orientation: landscape)').matches, rot: !document.getElementById('rot').classList.contains('hide'), cadre: [q.left, q.top, q.width, q.height].map(Math.round), jeux: parent.document.querySelectorAll('canvas').length, reste: parent.document.querySelectorAll('plaintext, script[type=module]').length }; });
+    assert(r.W === h && r.H === w && r.paysage && !r.rot && r.cadre.join() === [0, 0, w, h].join() && !r.jeux && !r.reste, 'jeu mal couché : ' + JSON.stringify(r));
+    /* le haut du jeu est à droite de l'écran : on tourne le téléphone vers la gauche, comme d'habitude */
+    const b = await F.locator('#duob').boundingBox(), g = await F.evaluate(() => { const q = document.getElementById('duob').getBoundingClientRect(); return [innerHeight - q.bottom, q.left]; }); assert(Math.abs(b.x - g[0]) < 2 && Math.abs(b.y - g[1]) < 2, 'le jeu est tourné du mauvais côté : ' + JSON.stringify({ b, g }));
+    await F.locator('#duob').tap(); await F.waitForFunction(() => { const t = window.__dockTest(); return t && t.takeoff; }, null, { timeout: 30000 });
+    /* le gros bouton répond là où on le voit */
+    await F.evaluate(() => { window.__tp = 0; document.getElementById('tp').addEventListener('pointerdown', () => window.__tp++); }); const t = await F.locator('#tp').boundingBox(); await page.touchscreen.tap(t.x + t.width/2, t.y + t.height/2); await F.waitForFunction(() => window.__tp > 0, null, { timeout: 5000 });
+    assert(t.x >= 0 && t.y >= 0 && t.x + t.width <= w && t.y + t.height <= h, 'le bouton sort de l\'écran : ' + JSON.stringify(t)); await done(ctx, page); }
+});
+test('jeu couché : partie, carte de fin et formulaire du classement, au doigt', async () => {
+  const [w, h] = [320, 568], ctx = await newCtx('couche-fin', { width: w, height: h }, false, true), page = await ctx.newPage(); await dejaVu(ctx); await relais(ctx); await ctx.addInitScript(() => { Element.prototype.requestFullscreen = undefined; });
+  const F = await openCouche(page, { lang: 'fr', ...DUO_Q }); await F.locator('#duob').tap(); await enVol(F, true); await page.waitForTimeout(1200); await page.screenshot({ path: OUT + '/couche-vol.png' });
+  await play(F, 52000); await page.waitForTimeout(900); await page.screenshot({ path: OUT + '/couche-fin.png' });
+  const etat = () => F.evaluate(() => { const e = document.getElementById('endc'), q = e.getBoundingClientRect(); return { haut: e.scrollTop, max: e.scrollHeight - e.clientHeight, x: q.left + q.width/2, y: q.top + q.height/2, H: innerHeight, W: innerWidth }; }), a = await etat(); assert(a.max > 20, 'rien à faire défiler : ' + JSON.stringify(a));
+  if (CHROME) {   /* glisser vers le haut du jeu = vers la droite de l'écran */ const cdp = await ctx.newCDPSession(page), y = a.x, x0 = a.H - (a.y + 90), t = (type, d) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: d === null ? [] : [{ x: x0 + d, y }] });
+    await t('touchStart', 0); for (let d = 10; d <= 170; d += 10) { await t('touchMove', d); await page.waitForTimeout(16); } await t('touchEnd', null); await page.waitForTimeout(500); const b = await etat(); assert(b.haut > Math.min(60, a.max*0.6), 'la carte de fin ne défile pas au doigt : ' + JSON.stringify({ a, b })); }
+  await F.locator('#eagain').scrollIntoViewIfNeeded(); await F.locator('#eagain').tap(); await F.waitForFunction(() => { const t = window.__dockTest(); return t && !t.done; }, null, { timeout: 20000 }); await done(ctx, page);
+});
+test('jeu couché : clavier, encoche, langue et liens', async () => {
+  const ctx = await newCtx('couche-divers', { width: 390, height: 760 }, false, true), page = await ctx.newPage(); await dejaVu(ctx); await ctx.addInitScript(() => { Element.prototype.requestFullscreen = undefined; }); const F = await openCouche(page, { lang: 'fr', mode: 'carve' });
+  /* le clavier d'Android réduit la hauteur : le jeu ne doit pas se retourner */
+  await F.evaluate(() => { const i = document.createElement('input'); i.id = 'essai'; i.style.cssText = 'position:fixed;top:40%;left:60%;z-index:99;font-size:16px'; document.body.appendChild(i); i.focus(); }); await page.setViewportSize({ width: 390, height: 340 }); await page.waitForTimeout(600);
+  const k = await F.locator('#essai').boundingBox(); assert(await F.evaluate(() => innerWidth) === 760, 'le clavier a retourné le jeu'); assert(k.y >= 0 && k.y + k.height <= 340, 'le champ est caché par le clavier : ' + JSON.stringify(k));
+  await page.setViewportSize({ width: 390, height: 760 }); await page.waitForTimeout(500); const z = await page.evaluate(() => { const q = document.querySelector('iframe').getBoundingClientRect(); return [q.left, q.top, q.width, q.height].join(); }); assert(z === '0,0,390,760', 'le jeu ne revient pas en place après le clavier : ' + z); await F.evaluate(() => document.getElementById('essai').remove());
+  /* encoche en haut du téléphone : elle est à gauche du jeu couché */
+  const m = await page.evaluate(() => { document.getElementById('enc').style.padding = '47px 1px 34px 2px'; window.dockPlace(); const s = document.querySelector('iframe').contentDocument.documentElement.style; return ['t', 'r', 'b', 'l'].map(k => s.getPropertyValue('--enc-' + k)).join(); }); assert(m === '1px,34px,2px,47px', 'marges de l\'encoche : ' + m);
+  assert(await F.evaluate(() => document.querySelector('base').target) === '_top', 'un lien s\'ouvrirait dans le cadre couché');
+  await F.evaluate(() => { const l = document.getElementById('lang'); l.value = 'en'; l.dispatchEvent(new Event('change')); }); await page.waitForURL(/lang=en/, { timeout: 20000 }); await done(ctx, page);
 });
 
 test('module multijoueur introuvable : départ en solo quand même', async () => {

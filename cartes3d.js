@@ -3,7 +3,7 @@
    Sans 3D, les dessins d'origine restent. Mouvement réduit : une image fixe. Les chiffres viennent des formules de la page (surface × envergure², vitesse de décollage…).
    Repère : x = droite, y = haut, z = arrière. window.FIG3.t = secondes : fige toutes les scènes (tests, captures). */
 import * as THREE from 'three';
-import {makeSea, gearOf, golden, wingMesh, vortex, findWing, hasGL, CALM} from './foil3d.js?v=20261231e';
+import {makeSea, gearOf, golden, wingMesh, vortex, findWing, hasGL, CALM} from './foil3d.js?v=20261231f';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (a, b, v) => { const k = cl((v - a)/(b - a)); return k*k*(3 - 2*k); }, lerp = (a, b, k) => a + (b - a)*k, RAD = Math.PI/180;
 const LG = () => { const l = document.documentElement.lang; return TX[l] ? l : 'fr'; }, num = (v, d = 0) => v.toLocaleString(LG(), {minimumFractionDigits: d, maximumFractionDigits: d}), tx = k => TX[LG()][k] ?? TX.fr[k];
