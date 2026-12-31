@@ -84,7 +84,8 @@ function watch(ctx, page) {
   /* refus attendus du faux classement (400, 403, 409, 429 : réponses voulues par les scénarios de refus) : pas des erreurs du jeu */
   page.on('console', m => { const u = m.location().url || ''; if (m.type() !== 'error' || /favicon\.ico/.test(m.text() + u) || (u.startsWith(LB) && /status of 4\d\d/.test(m.text())) || (ctx.prodCalls && /workers\.dev/.test(u)) || (ctx.panneVoulue && ctx.panneVoulue.test(m.text() + ' ' + u))) return; ctx.errors.push('console: ' + m.text().slice(0, 300) + (u ? '  [' + u + ']' : '')); });
 }
-const url = (q = {}) => SITE + '/' + PAGE + '?' + new URLSearchParams({ mute: '1', debug: '1', alea: '0', lb: LB, ...q }).toString();
+/* fluide vide : image complète partout, même sans carte graphique (GitHub) ; fluide: null = comme chez un joueur (choix automatique) */
+const url = (q = {}) => SITE + '/' + PAGE + '?' + new URLSearchParams(Object.entries({ mute: '1', debug: '1', alea: '0', lb: LB, fluide: '', ...q }).filter(e => e[1] !== null)).toString();
 async function open(page, q, quand = 'load') {
   const u = url(q); if (!u.includes('lb=http%3A%2F%2Flocalhost%3A' + P0)) throw new Error('adresse sans mock : ' + u);
   await page.goto(u, { waitUntil: quand });
@@ -553,9 +554,9 @@ test('fluidité : personnages et méduses allégés de loin seulement, sans diff
   assert(r.niv.length === 3, 'niveaux de loin absents : ' + JSON.stringify(r)); assert(r.R.map(x => x[1]).join() === '0,0,1,1,2,2' && r.R.every(x => x[1] === x[2]), 'mauvais niveau choisi : ' + JSON.stringify(r.R)); assert(r.R[2][4] < 0.5*r.R[0][4] && r.R[4][4] < 0.2*r.R[0][4], 'pas assez allégé de loin : ' + JSON.stringify(r.R)); if (process.env.DOCK_VOIR) console.log('      ' + JSON.stringify(r.R)); assert(r.R.every(x => x[3] < 0.2), 'différence visible de loin (part de ses pixels nettement différents) : ' + JSON.stringify(r.R)); assert(!r.M[0] && r.M[1], 'méduses : mauvais modèle selon la distance ' + r.M);
   await done(ctx, page);
 });
-test('fluidité : le mode « très fluide » est éteint par défaut ; allumé, le jeu marche et la physique ne change pas', async () => {
+test('fluidité : le mode « très fluide » s\'éteint ; allumé, le jeu marche et la physique ne change pas', async () => {
   const ctx = await newCtx('fluide-mode', { width: 900, height: 600 }), page = await ctx.newPage(), lis = () => page.evaluate(() => ({ L: ['lisse', 'mer', 'ciel', 'decor', 'hud', 'net', 'i30'].filter(k => window.__TF(k)).join(), aa: window.__gl.getContextAttributes().antialias, prog: window.__gl.info.programs.length }));
-  await open(page, { lang: 'fr', mode: 'carve' }); const a = await lis(); assert(a.L === '' && a.aa, 'mode allumé sans qu\'on le demande : ' + JSON.stringify(a));
+  await open(page, { lang: 'fr', mode: 'carve' }); const a = await lis(); assert(a.L === '' && a.aa, 'mode pas éteint : ' + JSON.stringify(a));
   await open(page, { lang: 'fr', mode: 'carve', fluide: '1' }); const b = await lis(); assert(b.L === 'lisse,mer,ciel,decor,hud' && !b.aa, 'mode incomplet : ' + JSON.stringify(b));
   /* même vol posé au même pas de calcul, aucune touche : chaque pas doit donner exactement la même position, avec une image sur deux comme avec toutes */
   const vol = () => page.evaluate(async () => { const T = []; let n = 0; window.__TR = []; window.__TRF = t => { n++; if (n === 30) { t.takeoff = null; window.__dockFly(5.5, -60, 0.4); } if (n > 30 && n <= 270) T.push([t.fN - t.t0, t.x, t.z, t.v, t.h].map(v => (+v).toFixed(6)).join(' ')); return 0; };
@@ -565,6 +566,20 @@ test('fluidité : le mode « très fluide » est éteint par défaut ; allumé, 
   for (const [k, m] of [['ensemble', m1], ['30 images', m30]]) { const d = m.T.filter((l, i) => l !== m0.T[i]).length; assert(m0.T.length === 240 && !d, k + ' : la physique change à ' + d + ' pas sur 240 : ' + m0.T.find((l, i) => l !== m.T[i]) + ' / ' + m.T.find((l, i) => l !== m0.T[i])); }
   console.log('      images dessinées par rafraîchissement : normal ' + (m0.images/m0.raf).toFixed(2) + ', i30 ' + (m30.images/m30.raf).toFixed(2));
   await done(ctx, page);
+});
+
+test('fluidité : le mode automatique choisit selon la machine, et la partie se lance avec', async () => {
+  const PHONE = { width: 844, height: 390 }, TOUT = 'lisse,mer,ciel,decor,hud', M4 = 'ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)', jour = 864e5;
+  const cas = [['PC sans carte graphique', 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)', TOUT], ['vieux portable', INTEL, 'lisse'], ['bon PC', 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11)', ''], ['Mac récent', M4, ''],
+    ['téléphone', 'Apple GPU', '', 0], ['téléphone qui a peiné hier', 'Apple GPU', 'lisse', jour], ['téléphone qui a peiné il y a 20 jours', 'Apple GPU', '', 20*jour]];
+  for (const [nom, carte, attendu, peine] of cas) { const tel = peine !== undefined, ctx = await newCtx('auto', tel ? PHONE : { width: 900, height: 500 }, tel, tel), page = await ctx.newPage(); await modeste(ctx, carte, 0);
+    if (peine) await ctx.addInitScript(t => localStorage.setItem('dock-lent', t), Date.now() - peine);
+    await page.goto(url({ lang: 'fr', mode: 'carve', fluide: null }), { waitUntil: 'commit' }); await page.waitForFunction(() => window.__TF && window.__gl, null, { timeout: 45000 });
+    const r = await page.evaluate(() => ({ L: ['lisse', 'mer', 'ciel', 'decor', 'hud', 'net', 'i30'].filter(k => window.__TF(k)).join(), auto: window.__TF.auto, aa: window.__gl.getContextAttributes().antialias, sobre: document.body.classList.contains('sobre') }));
+    assert(r.auto && r.L === attendu && r.aa === !attendu && r.sobre === (attendu === TOUT), nom + ' : attendu « ' + attendu + ' », obtenu ' + JSON.stringify(r)); await ctx.close(); }
+  /* la page telle qu'un joueur l'ouvre : la partie démarre et avance */
+  const ctx = await newCtx('auto-partie', { width: 900, height: 500 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve', fluide: null }); await page.evaluate(() => document.getElementById('test').click());
+  await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.takeoff; }, null, { timeout: 30000 }); await done(ctx, page);
 });
 
 /* 🎲 le rider, Lou, Inès ou Maya. Les autres tests gardent toujours le rider (alea=0) */
@@ -1829,7 +1844,7 @@ for (const spot of ['', 'carnon']) test('départ raté, ' + (spot || 'maguelone'
 });
 /* 📱 départ sur téléphone couché : le panneau des notes ne cache plus le rider (30/12/2026 : il couvrait la tête et le buste) */
 for (const [w, h] of [[640, 360], [812, 375], [932, 430]]) test('départ, téléphone ' + w + 'x' + h + ' : le rider se voit de la tête aux pieds, les notes tiennent à côté du bouton, un seul message à la fois', async () => {
-  const ctx = await newCtx('depart-' + w, { width: w, height: h }, false, true), page = await ctx.newPage(); await open(page, { lang: 'de', mode: 'carve', duosrv: 'ws://localhost:9' }); ctx.panneVoulue = /WebSocket/;
+  const ctx = await newCtx('depart-' + w, { width: w, height: h }, false, true), page = await ctx.newPage(); await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { ws.send(JSON.stringify({ k: 'no', why: 'full' })); ws.close({ code: 4001 }); });   /* serveur plein : on part seul */ await open(page, { lang: 'de', mode: 'carve', duosrv: 'ws://localhost:9' });
   await page.evaluate(() => { const d = document.getElementById('duob'); (d && d.offsetParent ? d : document.getElementById('test')).click(); }); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.takeoff; }, null, { timeout: 30000 }); await page.waitForTimeout(400);
   const r = await page.evaluate(() => { const R = window.__dockH_.RUN.g.parent, cam = window.__cam, V = cam.position.clone(), px = y => { V.set(0, y, 0).applyMatrix4(R.matrixWorld).project(cam); return [(V.x + 1) / 2 * innerWidth, (1 - V.y) / 2 * innerHeight]; }, b = i => { const q = document.getElementById(i).getBoundingClientRect(); return { l: q.left, r: q.right, t: q.top, b: q.bottom }; }; R.updateWorldMatrix(true, false);
     return { tete: px(1.75), pieds: px(0.02), P: b('beat'), T: b('tp'), notes: [...document.querySelectorAll('#beat .note')].map(e => { const q = e.getBoundingClientRect(); return [q.left, q.right]; }) }; });

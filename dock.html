@@ -950,15 +950,15 @@ const sortW = B => B.w.slice().sort((a, c) => a[2] - c[2]);
 { const w = sortW(BR[bi]); wi = Math.max(0, w.findIndex(x => x[0] === 'RSX 1400 G2')); }
 
 /* ---------- scène 3D : plage au coucher du soleil, ponton, plateau tournant ---------- */
-/* 🪶 mode « très fluide » : des compromis à l'image pour les machines faibles. ÉTEINT par défaut.
+/* 🪶 mode « très fluide » : des compromis à l'image pour les machines faibles. Par défaut : auto (choisi selon la machine).
    ?fluide=1 : l'ensemble conseillé ; ?fluide=lisse,mer : au détail ; ou la même valeur dans localStorage « dock-fluide » (pour un futur bouton)
    lisse : bords sans anticrénelage (le plus gros gain) · mer : clapot fin, caustiques et dentelle fine en moins · ciel : sans nuages · decor : un tiers de l'herbe et des buissons · hud : affichage sans animations en boucle · net : image un cran moins fine · i30 : 30 images par seconde, régulières
-   ?fluide=auto : choix selon la machine (sans carte graphique : l'ensemble ; puce modeste, ou téléphone qui a peiné la fois d'avant : bords seulement ; les autres : rien). Pour l'allumer chez tout le monde : remplacer FLUIDE_DEFAUT par 'auto' */
-const FLUIDE_DEFAUT = '', SANS_CARTE = /swiftshader|llvmpipe|softpipe|basic render/i;
+   ?fluide=auto : choix selon la machine (sans carte graphique : l'ensemble ; puce modeste, ou téléphone qui a peiné dans les 14 derniers jours : bords seulement ; les autres : rien). ?fluide= (vide) : tout éteint. Pour l'éteindre chez tout le monde : FLUIDE_DEFAUT = '' */
+const FLUIDE_DEFAUT = 'auto', SANS_CARTE = /swiftshader|llvmpipe|softpipe|basic render/i;
 const modeste = g => (/\bintel\b/i.test(g) && !/\barc\b/i.test(g)) || /radeon(\(tm\))? (rx )?(graphics|vega (3|5|6|7|8|9|10|11)|r[2-7])\b|geforce (gt|mx) ?\d|geforce (gtx )?[6-9]\d\dm\b/i.test(g);
 const TF = (() => { let v = null, auto = false; try{ v = new URLSearchParams(location.search).get('fluide'); if(v === null) v = localStorage.getItem('dock-fluide'); }catch(e){} if(v === null) v = FLUIDE_DEFAUT;
   /* l'anticrénelage se choisit avant de dessiner : on demande son nom à la carte graphique sur une toile d'un pixel, aussitôt rendue */
-  if(v === 'auto'){ auto = true; v = ''; try{ const x = document.createElement('canvas').getContext('webgl2'), e = x.getExtension('WEBGL_debug_renderer_info'), g = String(x.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : x.RENDERER)); x.getExtension('WEBGL_lose_context').loseContext(); v = SANS_CARTE.test(g) ? '1' : !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && modeste(g) || localStorage.getItem('dock-lent') === '1' ? 'lisse' : ''; }catch(e){} }
+  if(v === 'auto'){ auto = true; v = ''; try{ const x = document.createElement('canvas').getContext('webgl2'), e = x.getExtension('WEBGL_debug_renderer_info'), g = String(x.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : x.RENDERER)); x.getExtension('WEBGL_lose_context').loseContext(); v = SANS_CARTE.test(g) ? '1' : !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && modeste(g) || Date.now() - localStorage.getItem('dock-lent') < 12096e5 ? 'lisse' : ''; }catch(e){} }
   const L = new Set(String(v).split(',')), TOUT = ['lisse', 'mer', 'ciel', 'decor', 'hud'], f = k => L.has(k) || (L.has('1') && TOUT.includes(k)); f.auto = auto; return f; })();
 if(TF('hud')) document.body.classList.add('sobre');
 const cv = $('scene'), gl = new THREE.WebGLRenderer({canvas: cv, antialias: !TF('lisse')});
@@ -3672,7 +3672,7 @@ addEventListener('resize', resize); resize();
 // niveaux : 1) netteté 1,5 (presque invisible sur écran Retina), 2) netteté 1, 3) reflets de la mer simplifiés, 4) et 5) image calculée plus petite puis agrandie
 const nette = v => () => { if(gl.getPixelRatio() > v){ gl.setPixelRatio(v); resize(); } };
 const QUAL = {lvl: 0, fps: 0, ms: 0, steps: [nette(1.5), nette(1), () => { seaU.fxq.value = 0.6; ENV.k *= 0.6; scene.traverse(o => { if(o.material && o.material.envMapIntensity !== undefined) o.material.envMapIntensity *= 0.6; }); }, nette(0.8), nette(0.65)]};
-QUAL.down = n => { for(let i = 0; i < (n || 1) && QUAL.lvl < QUAL.steps.length; i++) QUAL.steps[QUAL.lvl++](); if(TF.auto && MOB && QUAL.lvl > 1) try{ localStorage.setItem('dock-lent', '1'); }catch(e){} };
+QUAL.down = n => { for(let i = 0; i < (n || 1) && QUAL.lvl < QUAL.steps.length; i++) QUAL.steps[QUAL.lvl++](); if(TF.auto && MOB && QUAL.lvl > 1) try{ localStorage.setItem('dock-lent', Date.now()); }catch(e){} };
 if(/[?&]q=low\b/.test(location.search)) QUAL.down(3);
 if(SOFT) QUAL.down(9); else if(PETIT) QUAL.down(2);
 if(TF('net')) nette(MOB ? 1 : 0.8)();
