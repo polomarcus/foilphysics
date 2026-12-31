@@ -644,6 +644,15 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   @media (max-height:500px) and (max-width:700px){ body.touch.playing:not(:has(#endc:not(.hide))) .toast{left:calc(50% + 62px); max-width:calc(100vw - 336px);} }
   .gmore{position:relative; flex:none;} body.indock .go .gmore > .alt{padding:0; width:46px; height:46px; font-size:1.3rem; line-height:1;}
   .gmenu{position:absolute; left:0; bottom:calc(100% + 10px); z-index:8; display:flex; flex-direction:column; gap:4px; min-width:230px; max-width:calc(100vw - 24px); max-height:calc(100vh - 80px); overflow:auto; padding:8px; border-radius:16px; background:rgba(11,18,34,.95); border:1px solid rgba(255,255,255,.2); box-shadow:0 10px 30px rgba(0,0,0,.45);} .gmenu.hide{display:none;}
+  /* menu ⋯ ouvert : devant tout le garage (la vignette, le nom et les jauges passaient par-dessus) */
+  body.indock .go:has(.gmenu:not(.hide)){z-index:30;} @media (max-height:379px){ body.indock .go .gmenu{gap:0; padding:6px; max-height:calc(100vh - 70px);} body.indock .go .gmenu > *{padding:8px 12px !important;} .loupe.on{height:84px;} }
+  body.touch #tback.sur{background:var(--orange) !important; color:#0a1638 !important;} body.touch #tback.sur::before{content:attr(data-q); font-size:.82rem;} body.touch .tbar:has(#tback.sur) #tsnd{display:none;} body.touch #tback{position:relative;} body.touch #tback::after{content:''; position:absolute; inset:-7px -8px -9px -1px;}
+  @media (max-height:500px){ body.touch.duo .pcue{top:max(21%, 86px);} }
+  @media (max-height:500px) and (max-width:700px){ body.touch .pcue{max-width:calc(100vw - 310px); line-height:1.15;} }
+  @media (max-height:500px) and (max-width:600px){ body.touch .pop{font-size:.85rem;} .dlg .langs{gap:4px;} .dlg .langs button{padding:4px 7px;} }
+  /* zone de toucher plus grande que le dessin : son, langues, flèches des ailes */
+  @media (max-height:500px){ body.touch #tsnd, body.touch .dlg .langs button, body.touch #prev, body.touch #next{position:relative;} body.touch #tsnd::after{content:''; position:absolute; inset:-7px -1px -9px -6px;} body.touch .dlg .langs button::after{content:''; position:absolute; inset:-9px -2px;} body.touch #prev::after, body.touch #next::after{content:''; position:absolute; inset:-7px -4px;} }
+  @media (min-height:370px) and (max-height:500px){ body.touch .endc.defi .erow button{padding:9px 10px;} }
   body.indock .go .gmenu > *{all:unset; box-sizing:border-box; display:block; width:100%; padding:11px 14px; border-radius:10px; color:#f1f5f9; font:700 .95rem/1.25 system-ui, -apple-system, sans-serif; cursor:pointer; white-space:nowrap;}
   body.indock .go .gmenu > *:hover, body.indock .go .gmenu > *:focus-visible{background:rgba(255,255,255,.14);} body.indock .go .gmenu > .mine.on{color:#ff7a45;} body.indock .go .gmenu > [style*="none"]{display:none !important;}
   body.learn .go .gmenu > #mine, body.learn .go .gmenu > #fitall{display:none !important;}
@@ -754,7 +763,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <script type="importmap">{"imports":{"three":"./assets/three/three.module.min.js","three/addons/":"./assets/three/jsm/"}}</script>
 <!-- ⚡ modules demandés tout de suite et en parallèle ; mêmes adresses (?v= compris) que les imports, vérifié par _tests/static_checks.mjs -->
 <link rel="modulepreload" href="assets/three/three.module.min.js">
-<link rel="modulepreload" href="dock-corps.js?v=20261231g">
+<link rel="modulepreload" href="dock-corps.js?v=20261231h">
 <link rel="modulepreload" href="dock-egg.js?v=20261230ze">
 <link rel="modulepreload" href="dock-foil.js?v=20261230ze">
 <link rel="modulepreload" href="assets/three/jsm/controls/OrbitControls.js">
@@ -772,7 +781,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 </head>
 <body>
 <!-- ⏳ écran de chargement (retour Paul : l'intro « freeze » pendant que le ciel, l'eau et le décor se préparent). Animations CSS en transform/opacity : elles restent fluides même quand le navigateur calcule. -->
-<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261231g" aria-hidden="true"></div></div>
+<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261231h" aria-hidden="true"></div></div>
 <div class="mver" id="mver" aria-hidden="true"></div>
 <script>(function(){ var b = document.getElementById('boot'); if(/[?&](video=1|poselab=|posecam=)/.test(location.search)){ b.hidden = true; return; }
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
@@ -891,7 +900,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-import {attachSkin, humeur, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, niveaux, forme, pret, gensEte, cuire, fouleMat, skinMat} from './dock-corps.js?v=20261231g';
+import {attachSkin, humeur, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, niveaux, forme, pret, gensEte, cuire, fouleMat, skinMat} from './dock-corps.js?v=20261231h';
 import {makeEgg} from './dock-egg.js?v=20261230ze';
 import {makeGear, makeLoupe, sansCarte} from './dock-foil.js?v=20261230ze';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -2309,7 +2318,8 @@ const stepBrand = (d, exact) => { if(exact && d === 0) return; prevW = {full: fu
 $('brand').onchange = e => { stepBrand(+e.target.value - bi); };
 $('bprev').onclick = () => stepBrand(-1); $('bnext').onclick = () => stepBrand(1);
 $('back').onclick = () => $('profbtn').click();
-$('tback').onclick = () => { if(test) endTest(); };
+/* 📱 le bouton ↩ est tout près du son : en pleine partie, un premier appui du doigt demande « Quitter ? », le second quitte */
+$('tback').onclick = e => { if(!test) return; const b = $('tback'), n = performance.now(); if(TOUCH && !VID && !test.done && e && e.isTrusted && !(b.classList.contains('sur') && n - b.t > 300)){ if(!b.classList.contains('sur')){ b.t = n; b.dataset.q = {fr: 'Quitter ?', es: '¿Salir?', it: 'Esci?', de: 'Beenden?'}[LANG] || 'Quit?'; b.classList.add('sur'); clearTimeout(b.h); b.h = setTimeout(() => b.classList.remove('sur'), 3000); } return; } clearTimeout(b.h); b.classList.remove('sur'); endTest(); };
 $('treplay').onclick = () => { if(test && test.duo){ DUO.again(); return; } if(test){ endTest(true, true); startTest(); } };
 addEventListener('keydown', e => { if(e.key === 'Escape' && test) endTest(); });
 // ⭐ ton aile : le repère de toutes les comparaisons (mémorisé)
@@ -2506,7 +2516,10 @@ const releaseAll = () => { keys.l = keys.r = keys.f = false; $('tl').classList.r
 addEventListener('blur', releaseAll); document.addEventListener('visibilitychange', releaseAll);
 [['tl', 'l'], ['tr', 'r']].forEach(([id, k]) => { const el = $(id);
   el.addEventListener('pointerdown', e => { e.preventDefault(); if(!test || test.done) return; if(test.takeoff){ beatHit(); return; } keys[k] = true; test.manual = true; el.classList.add('on'); if(laneOn()) laneHit(k === 'l' ? 'arrowleft' : 'arrowright'); });
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, () => { keys[k] = false; el.classList.remove('on'); })); });
+  /* 👍 au doigt, tout reste sur le bouton touché en premier : si le pouce glisse sur l'autre flèche sans se lever, on change de côté */
+  let ici = k, mi = 0; el.addEventListener('pointerdown', () => { ici = k; const a = $('tl').getBoundingClientRect(), b = $('tr').getBoundingClientRect(); mi = (a.right + b.left)/2; });
+  el.addEventListener('pointermove', e => { if(e.pointerType === 'mouse' || !keys[ici] || !test || test.done) return; const c = e.clientX < mi - 6 ? 'l' : e.clientX > mi + 6 ? 'r' : ici; if(c === ici) return; keys[ici] = false; $('t' + ici).classList.remove('on'); ici = c; keys[c] = true; $('t' + c).classList.add('on'); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, () => { keys[k] = keys[ici] = false; el.classList.remove('on'); $('t' + ici).classList.remove('on'); })); });
 // 📱 manette à deux pouces : pouce gauche ⬅️ ➡️ (tenir), pouce droit ↓ ↑ + gros bouton ␣/Pump ; en eau plate chaque bouton joue sa note de la partition
 const padKey = (id, key) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); audioWake(); if(!test || test.done) return; const el = $(id);
   if(key === 'arrowdown' && footOn()){ keys.f = true; test.manual = true; el.classList.add('on'); return; }   // 🦶 en vague avec un gros foil : ↓ = pied avant, à tenir
@@ -2566,7 +2579,7 @@ const OF_C = new THREE.Vector3(); let ofP = {width: 0}, ofX = 0, ofY = 0, ofOn =
 function ofFollow(){ const F = $('ofeed'); if(VID || !test || test.done || !F.firstChild){ F.classList.remove('near'); F.style.transform = ''; ofOn = ofRun = false; ofN = 0; return; }
   requestAnimationFrame(ofFollow);
   if(rider.visible){ (RID.torso || rider).getWorldPosition(OF_V); if(!RID.torso) OF_V.y += 1.35; OF_C.copy(OF_V).project(cam); OF_R.setFromMatrixColumn(cam.matrixWorld, 0); OF_V.addScaledVector(OF_R, 0.55).project(cam);
-    if(ofN !== F.childElementCount){ ofN = F.childElementCount; ofW = F.offsetWidth; ofH = F.offsetHeight; ofP = $('nfswave').getBoundingClientRect(); } const w = ofW, h = ofH; let x = Math.max(8, Math.min(scrW - w - 8, (OF_V.x + 1)/2*scrW)), y = Math.max(scrH*0.2, Math.min(scrH*0.62, (1 - OF_V.y)/2*scrH - h/2)); if(ofP.width && x + w > ofP.left - 8 && y + h > ofP.top - 8 && y < ofP.bottom + 8) x = Math.max(8, (OF_C.x + 1)*scrW - x - w); if(ofOn){ ofX += (x - ofX)*0.18; ofY += (y - ofY)*0.18; } else { ofX = x; ofY = y; } }
+    if(ofN !== F.childElementCount){ ofN = F.childElementCount; ofW = F.offsetWidth; ofH = F.offsetHeight; const a = $('nfswave').getBoundingClientRect(), g = document.querySelector('.nfs-gauge'), c = g && g.getBoundingClientRect(); ofP = c && c.width && TOUCH && scrH <= 500 ? {width: a.width || c.width, left: Math.min(a.width ? a.left : c.left, c.left), top: Math.min(a.width ? a.top : c.top, c.top), bottom: Math.max(a.bottom, c.bottom)} : a; } const w = ofW, h = ofH; let x = Math.max(8, Math.min(scrW - w - 8, (OF_V.x + 1)/2*scrW)), y = Math.max(scrH*0.2, Math.min(scrH*0.62, (1 - OF_V.y)/2*scrH - h/2)); if(ofP.width && x + w > ofP.left - 8 && y + h > ofP.top - 8 && y < ofP.bottom + 8){ if(TOUCH && scrH <= 500 && ofP.bottom + 6 + h < scrH - 96) y = ofP.bottom + 6; else x = Math.max(8, (OF_C.x + 1)*scrW - x - w); } if(ofOn){ ofX += (x - ofX)*0.18; ofY += (y - ofY)*0.18; } else { ofX = x; ofY = y; } }
   else if(!ofOn){ ofX = scrW*0.56; ofY = scrH*0.35; }
   ofOn = true; if(!F.classList.contains('near')) F.classList.add('near'); F.style.transform = 'translate(' + ofX.toFixed(1) + 'px,' + ofY.toFixed(1) + 'px)'; }
 const objFeed = txt => { if(!VID && !ofRun){ ofRun = true; requestAnimationFrame(ofFollow); } const d = document.createElement('div'); d.textContent = txt; $('ofeed').prepend(d); if(!VID) setTimeout(() => { d.classList.add('gone'); setTimeout(() => d.remove(), 500); }, 3500); };
@@ -2635,7 +2648,7 @@ $('eshare').onclick = shareSession;
 $('eagain').onclick = () => $('treplay').click();
 $('ewave').onclick = () => pickWave(() => { if(test){ endTest(true, true); startTest(); } });
 $('emenu').onclick = () => $('tback').click();
-const endBtns = () => { $('eagain').textContent = T.replay || '🔁 Rejouer'; $('ewave').textContent = T.waveTitle || '🌊 Choisis ta vague'; $('emenu').textContent = T.back || '↩ Menu'; $('ewave').style.display = 'none'; { const e = $('espot'), on = !VID && MODE === 'carve' && spotOpen(); e.style.display = on ? '' : 'none'; e.textContent = '📍 ' + (T.spotBtn || 'Changer de spot'); e.classList.toggle('main', on && !lbGet('dock-carnon-vu')); } ['eagain', 'emenu'].forEach(id => $(id).style.display = VID ? 'none' : ''); };
+const endBtns = () => { $('eagain').textContent = T.replay || '🔁 Rejouer'; $('ewave').textContent = T.waveTitle || '🌊 Choisis ta vague'; $('emenu').textContent = '↩ ' + (LANG === 'es' ? 'Garaje' : 'Garage'); $('ewave').style.display = 'none'; { const e = $('espot'), on = !VID && MODE === 'carve' && spotOpen(); e.style.display = on ? '' : 'none'; e.textContent = '📍 ' + (T.spotBtn || 'Changer de spot'); e.classList.toggle('main', on && !lbGet('dock-carnon-vu')); } ['eagain', 'emenu'].forEach(id => $(id).style.display = VID ? 'none' : ''); };
 // fin de session : récap dans la carte de fin, les nouveaux du jour en surbrillance
 function objEnd(){ const e = $('eobj'); if(!test || !test.objList){ e.innerHTML = ''; return; } const saved = OBJ_SAVE[test.objKey] || [], n = test.objList.filter(id => saved.includes(id)).length; objPanel(false); $('objc').classList.add('off');
   e.innerHTML = '<span class="eo-n">🎯 ' + n + '/' + test.objList.length + '</span>' + (test.objNew.length ? ' <span class="eo-new">' + (T.objNew || 'nouveau !') + '</span><span class="eo-l">' + test.objNew.map(id => '✅ ' + objName(id, test.S, true)).join(' · ') + '</span>' : ''); }
@@ -2722,7 +2735,7 @@ PERSO.prepare = () => { const s = new THREE.Scene(), mt = new THREE.MeshBasicMat
   const pas = () => { const ms = Math.max(4, Math.min(60, 0.25*(performance.now() - fin))); if(!q.length){ PERSO.fini = true; mt.dispose(); rt.dispose(); return; } if(test && !test.done) return setTimeout(pas, 250); if(q[0](ms) !== true) q.shift(); fin = performance.now(); setTimeout(pas, 24); }; pas(); };
 if(!VID) BOOT.then(() => { setTimeout(PERSO.prepare, 600); setTimeout(() => lbSpotOf(dayUTC()), 300); setTimeout(() => FIN_PRETE(), 450); });   /* le nom du jour : la première fois, le navigateur charge ses calendriers ; mieux vaut au garage qu'au départ */
 /* la carte de fin, mise en page une fois au garage sur une copie invisible : la première fois, le navigateur cherche la police de chaque émoji et de chaque taille (60 ms d'un coup sur un téléphone) */
-function FIN_PRETE(){ if(test) return; const c = $('endc').cloneNode(true), L = {etitle: T.endSession || '⏱', emedal: MEDALS.map(m => m[1]).join(''), escore: '0123456789 ' + (88888).toLocaleString(LANG), estats: '🏁 💦 0123456789 s · km/h · 🏄', erec: (T.newBest || '') + ' ' + (T.best || ''), eread: '🌊 ' + (T.readLbl || '') + ' 0/100', eobj: '🎯 ✅ ⬜ 🏆 🔥 ' + Object.values(T.obj || {}).join(' '), elb: '🏆 🥇🥈🥉 🔥 🎲 👇 ' + (T.lbBanner || ''), eshare: '📤 ' + (T.share || ''), eagain: '🔁 ▶ ' + (T.replay || ''), ewave: '🌊', espot: '🏖️ 📍', emenu: '↩ 🏠'};
+function FIN_PRETE(){ if(test) return; const c = $('endc').cloneNode(true), L = {etitle: T.endSession || '⏱', emedal: MEDALS.map(m => m[1]).join(''), escore: '0123456789 ' + (88888).toLocaleString(LANG), estats: '🏁 💦 0123456789 s · km/h · 🏄', erec: (T.newBest || '') + ' ' + (T.best || ''), eread: '🌊 ' + (T.readLbl || '') + ' 0/100', eobj: '🎯 ✅ ⬜ 🏆 🔥 ' + Object.values(T.obj || {}).join(' '), elb: '🏆 🥇🥈🥉 🔥 🎲 👇 ' + (T.lbBanner || ''), eshare: '📤 ' + (T.share || ''), eagain: '🔁 ▶ ' + (T.replay || ''), ewave: '🌊', espot: '🏖️ 📍', emenu: '↩ 🏠 Garage Garaje'};
   for(const e of [c, ...c.querySelectorAll('[id]')]){ if(L[e.id]) e.textContent = L[e.id]; e.removeAttribute('id'); } c.classList.remove('hide'); c.setAttribute('aria-hidden', 'true'); c.style.cssText = 'visibility:hidden;pointer-events:none;animation:none'; document.body.appendChild(c); FIN_PRETE.l = c.offsetWidth; c.remove(); }
  if(DOCK_DBG){ window.__PERSO = PERSO; PERSO.forme = i => forme(habit(0, i)); PERSO.haut = () => habit(0).top; PERSO.prets = () => PERSO.noms.map((_, i) => pret(habit(0, i))); PERSO.etapes = i => etapes(habit(0, i)); }
 /* une image de 8 pixels de côté avec tout visible : programmes, formes et textures du jeu prêts avant le premier départ */
@@ -3786,12 +3799,12 @@ function duoStart(c){ if(test) endTest(true); duoCarve();
   DEFI = Object.assign({day, lieu: SPOT ? SPOT.name : '', duo: true, t0: c.t0, prev, rng: null, brand: BR[bi].n, wing: current()[0]}, D); defiApply(D); RUN_X = -0.9 + c.dx; piouz.position.x = c.dx; startTest(); gc('plusieurs'); }
 /* en Carve, on joue en ligne par défaut ; le solo ne sert que de secours (serveur plein ou qui ne répond pas) */
 function duoBtn(){ const b = $('duob'); if(!b) return; if(SPOT && MODE !== 'carve' && !test) spotSet(''); if(duoBtn.ok) spotJour(); if($('spotb')) $('spotb').style.display = MODE === 'carve' && spotOpen() ? '' : 'none'; const on = MODE === 'carve' && !LAC() && !(SPOT && SPOT.solo); b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; }
-const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261231g', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], perso: () => PERSO.i, fit: i => habit(0.4, i), pret: i => pret(habit(0.4, i)), touch: TOUCH, who: () => lbGet('dock-lb-off') === '1' ? null : {p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}, prep: () => { if(!test) duoCarve(); audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
+const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261231h', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], perso: () => PERSO.i, fit: i => habit(0.4, i), pret: i => pret(habit(0.4, i)), touch: TOUCH, who: () => lbGet('dock-lb-off') === '1' ? null : {p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}, prep: () => { if(!test) duoCarve(); audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
   actor: () => rider.visible ? RID : runner.visible ? RUN : swimmer.visible ? SWM : null, test: () => test, mode: () => MODE, wing: () => ({brand: BR[bi].n, w: current()}), wave: () => ST.H, brand: n => BR.find(b => b.n === n), start: duoStart, spot: () => SPOT ? SPOT.name : '', slots: () => SPOT && SPOT.slots, rock: (x, z) => SPOT ? SPOT.rock(x, z) : 99, solo: () => { if(test) endTest(true); playTest(); }, pump: () => pump(), beat: s => beatHit(s)}); if(DOCK_DBG) window.__DUO = DUO; return DUO; }).catch(e => { duoLoad.p = null; throw e; }));
 if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); spotJour().then(duoLoad).then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 /* 🪨 choix du spot : un bouton 📍 au garage, deux cartes. Carnon s'ouvre dès qu'une partie a été terminée dans ce navigateur ; une partie d'avant compte si elle a laissé une trace (record, chrono, nom ou série du classement).
    Simple encouragement, pas une protection. Un lien d'invitation (?duo=…&spot=carnon) ouvre le spot à l'invité ; en local, ?spot=carnon suffit. */
-const SPOTS = {v: '20261231g', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
+const SPOTS = {v: '20261231h', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
 /* 🤫 spots cachés, à l'essai : ouverts seulement par l'adresse (?spot=aix, ?spot=annecy ou ?spot=kuhlungsborn), absents du choix de spot et du tirage du défi. En solo, rien n'est envoyé au classement. Un lien d'invitation (?duo=…) passe avant. */
 const LACS = {mods: {}, est: k => k === 'aix' || k === 'annecy'}, BALT = {n: 'kuhlungsborn', mod: null};
 SPOTS.cache = !SPOTS.test && !/[?&]duo=/.test(location.search) && (/[?&]spot=(aix|annecy|kuhlungsborn)\b/.exec(location.search) || [])[1] || ''; if(SPOTS.cache) SPOTS.test = true;
