@@ -516,6 +516,57 @@ for (const [cote, a, mode] of [['à gauche, la police des dauphins', -1, 'cop'],
   await done(ctx, page);
 });
 
+/* ---------- fluidité : ce qui a été allégé doit rester invisible, et le rester ---------- */
+/* image de la scène lue pixel par pixel, sans l'affichage par-dessus ; deux rendus de suite de la même scène sont identiques */
+const LIRE = `window.__lire = () => { const g = window.__gl, x = g.getContext(), W = x.drawingBufferWidth, H = x.drawingBufferHeight, b = new Uint8Array(W*H*4); g.render(window.__scene, window.__cam); x.readPixels(0, 0, W, H, x.RGBA, x.UNSIGNED_BYTE, b); return b; }; window.__ecart = (a, b, s = 0) => { let d = 0; for(let i = 0; i < a.length; i += 4) if(Math.abs(a[i] - b[i]) > s || Math.abs(a[i + 1] - b[i + 1]) > s || Math.abs(a[i + 2] - b[i + 2]) > s) d++; return d*400/a.length; };`;
+test('fluidité : aucun personnage ne se fabrique pendant une partie, et la fabrication se coupe en petits morceaux', async () => {
+  const ctx = await newCtx('fluide-prep', { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' });
+  /* départ aussitôt : la préparation du garage n'est pas finie */
+  await page.evaluate(() => document.getElementById('test').click()); await page.waitForFunction(() => window.__dockTest(), null, { timeout: 20000 });
+  const r = await page.evaluate(async () => { const P = window.__PERSO, a = P.prets(), fini = !!P.fini; /* 25 s de jeu simulées, avec de vraies pauses pour laisser passer les minuteries */ const V = []; for (let i = 0; i < 25; i++) { window.__dockStep(60, 1000/60); await new Promise(z => setTimeout(z, 60)); if (!window.__dockTest() || window.__dockTest().done) break; V.push(P.prets().join()); }
+    /* le nombre de morceaux ne dépend pas de la vitesse de la machine : tranche de 0 ms = un pas à la fois */
+    const j = P.prets().indexOf(false); let n = 0; if (j >= 0) { const e = P.etapes(j)[0]; while (e(0) && n < 1e5) n++; } return { a, fini, V: [...new Set(V)], j, n, apres: P.prets() }; });
+  assert(!r.fini && r.a.includes(false), 'préparation déjà finie au départ : le test ne prouve rien ' + JSON.stringify(r)); assert(r.V.length === 1 && r.V[0] === r.a.join(), 'un personnage s\'est fabriqué en pleine partie : ' + JSON.stringify(r)); assert(r.n > 100 && r.apres[r.j], 'fabrication en trop gros morceaux : ' + r.n);
+  await done(ctx, page);
+});
+test('fluidité : ce qui est hors champ n\'est pas dessiné, et l\'image reste la même (40 caméras au hasard, sauts compris)', async () => {
+  const ctx = await newCtx('fluide-champ', { width: 640, height: 400 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' }); await page.evaluate(LIRE); await page.waitForFunction(() => window.__CHAMP.L.length >= 5 && window.__CHAMP.L.every(q => q.vu1), null, { timeout: 40000 });
+  const r = await page.evaluate(async () => { const g = window.__gl, cam = window.__cam, S = window.__SECT, sea = S.c.parent, C = window.__CHAMP, J = window.__JELLY, tout = S.o[S.n], N = 40, O = []; let sd = 7, mer = 0, dec = 0, nt = 0; const al = () => (sd = (sd*16807) % 2147483647)/2147483647, cell = 600/sea.geometry.parameters.widthSegments, obr = sea.onBeforeRender, par = cam.parent;
+    J.jm.visible = J.um.visible = true;
+    for (let i = 0; i < N; i++) { cam.position.set((al() - 0.5)*240, 0.4 + 9*al()*al(), 20 - 220*al()); cam.rotation.order = 'YXZ'; cam.rotation.set((al() - 0.62)*(i % 5 === 4 ? 3 : 1), al()*6.2832, (al() - 0.5)*0.5); cam.updateMatrixWorld();
+      /* une fois sur dix, la caméra saute et la mer ne l'a pas encore suivie */
+      if (i % 10 !== 9) { sea.position.x = Math.round(cam.position.x/cell)*cell; sea.position.z = Math.round(cam.position.z/cell)*cell; }
+      C.tri(); const A = window.__lire(); mer += sea.geometry.drawRange.count/tout; for (const q of C.L) { dec += q.im.visible ? q.im.count : 0; nt += q.n; }
+      const sv = C.L.map(q => [q.im.count, q.im.visible, q.im.instanceMatrix.array.slice(), q.C && q.im.instanceColor.array.slice()]); sea.onBeforeRender = () => sea.geometry.setDrawRange(0, tout); J.jm.frustumCulled = J.um.frustumCulled = false;
+      C.L.forEach(q => { q.im.count = q.n; q.im.visible = true; q.im.instanceMatrix.array.set(q.M); q.im.instanceMatrix.needsUpdate = true; if (q.C) { q.im.instanceColor.array.set(q.C); q.im.instanceColor.needsUpdate = true; } });
+      const B = window.__lire(), d = window.__ecart(A, B); if (d) O.push([i, d]); sea.onBeforeRender = obr; J.jm.frustumCulled = J.um.frustumCulled = true;
+      C.L.forEach((q, k) => { const [n, v, M, K] = sv[k]; q.im.count = n; q.im.visible = v; q.im.instanceMatrix.array.set(M); q.im.instanceMatrix.needsUpdate = true; if (K) { q.im.instanceColor.array.set(K); q.im.instanceColor.needsUpdate = true; } }); if (i % 4 === 0) await new Promise(z => setTimeout(z, 0)); }
+    return { O, mer: mer/N, dec: dec/nt }; });
+  assert(!r.O.length, 'images différentes (caméra, % de pixels) : ' + JSON.stringify(r.O)); assert(r.mer < 0.6 && r.dec < 0.4, 'le tri ne trie plus rien : ' + JSON.stringify(r)); await done(ctx, page);
+});
+test('fluidité : personnages et méduses allégés de loin seulement, sans différence visible', async () => {
+  const ctx = await newCtx('fluide-loin', { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' }); await page.evaluate(LIRE); await page.waitForFunction(() => window.__PERSO.fini, null, { timeout: 60000 });
+  const r = await page.evaluate(() => { const T = window.__THREE, g = window.__gl, cam = window.__cam, H = window.__dockH_.PAD, m = H.skin, tete = H.skinT, N = m.geometry.userData.niv, par = [...Array(12)].reduce(a => a && a.parent, m); const e = m.matrixWorld.elements, R = [], mm = d => 1000*2*d/(cam.projectionMatrix.elements[5]*g.domElement.height);
+    for (let q = m; q; q = q.parent) q.visible = true; cam.fov = 38; cam.updateProjectionMatrix(); const voir = d => { cam.position.set(e[12] + d*0.6, e[13] + 0.95 + d*0.05, e[14] - d*0.8); cam.lookAt(e[12], e[13] + 0.95, e[14]); cam.updateMatrixWorld(true); };
+    for (const px of [5, 15, 19, 40, 62, 120]) { const d = px/mm(1); voir(d); const A = window.__lire(), k = m.userData.niv, kt = tete.userData.niv, sv = m.geometry.userData.niv; /* la même, forcée au niveau de près */ m.geometry.userData.niv = [N[0]]; const B = window.__lire(); m.geometry.userData.niv = sv; /* part de SES pixels qui changent nettement (il couvre environ 0,8 m²) */ R.push([px, k, kt, +(window.__ecart(A, B, 24)/100*A.length/4/(0.8e6/px/px)).toFixed(3), (N[k][1] + N[k][2])/3]); }
+    const J = window.__JELLY, M = [20, 60].map(d => { const c = J.jm.boundingSphere.center; cam.position.set(c.x + d, 2, c.z); J.tick(5); return J.jm.geometry === J.G2 && J.um.geometry === J.G2; }); return { R, M, niv: N }; });
+  assert(r.niv.length === 3, 'niveaux de loin absents : ' + JSON.stringify(r)); assert(r.R.map(x => x[1]).join() === '0,0,1,1,2,2' && r.R.every(x => x[1] === x[2]), 'mauvais niveau choisi : ' + JSON.stringify(r.R)); assert(r.R[2][4] < 0.5*r.R[0][4] && r.R[4][4] < 0.2*r.R[0][4], 'pas assez allégé de loin : ' + JSON.stringify(r.R)); if (process.env.DOCK_VOIR) console.log('      ' + JSON.stringify(r.R)); assert(r.R.every(x => x[3] < 0.2), 'différence visible de loin (part de ses pixels nettement différents) : ' + JSON.stringify(r.R)); assert(!r.M[0] && r.M[1], 'méduses : mauvais modèle selon la distance ' + r.M);
+  await done(ctx, page);
+});
+test('fluidité : le mode « très fluide » est éteint par défaut ; allumé, le jeu marche et la physique ne change pas', async () => {
+  const ctx = await newCtx('fluide-mode', { width: 900, height: 600 }), page = await ctx.newPage(), lis = () => page.evaluate(() => ({ L: ['lisse', 'mer', 'ciel', 'decor', 'hud', 'net', 'i30'].filter(k => window.__TF(k)).join(), aa: window.__gl.getContextAttributes().antialias, prog: window.__gl.info.programs.length }));
+  await open(page, { lang: 'fr', mode: 'carve' }); const a = await lis(); assert(a.L === '' && a.aa, 'mode allumé sans qu\'on le demande : ' + JSON.stringify(a));
+  await open(page, { lang: 'fr', mode: 'carve', fluide: '1' }); const b = await lis(); assert(b.L === 'lisse,mer,ciel,decor,hud' && !b.aa, 'mode incomplet : ' + JSON.stringify(b));
+  /* même vol posé au même pas de calcul, aucune touche : chaque pas doit donner exactement la même position, avec une image sur deux comme avec toutes */
+  const vol = () => page.evaluate(async () => { const T = []; let n = 0; window.__TR = []; window.__TRF = t => { n++; if (n === 30) { t.takeoff = null; window.__dockFly(5.5, -60, 0.4); } if (n > 30 && n <= 270) T.push([t.fN - t.t0, t.x, t.z, t.v, t.h].map(v => (+v).toFixed(6)).join(' ')); return 0; };
+    document.getElementById('test').click(); let images = 0, raf = 0; const f0 = window.__gl.info.render.frame; await new Promise(ok => { const f = () => { raf++; n > 270 || raf > 4000 ? ok() : requestAnimationFrame(f); }; requestAnimationFrame(f); }); images = window.__gl.info.render.frame - f0; const x = window.__gl.getContext(); return { T, images, raf, err: x.getError() }; });
+  const m1 = await vol(); assert(!m1.err && m1.T.length === 240, 'le jeu ne tourne pas en mode « très fluide » : ' + m1.T.length + ' pas, erreur ' + m1.err);
+  await open(page, { lang: 'fr', mode: 'carve' }); const m0 = await vol(); await open(page, { lang: 'fr', mode: 'carve', fluide: 'i30' }); const m30 = await vol();
+  for (const [k, m] of [['ensemble', m1], ['30 images', m30]]) { const d = m.T.filter((l, i) => l !== m0.T[i]).length; assert(m0.T.length === 240 && !d, k + ' : la physique change à ' + d + ' pas sur 240 : ' + m0.T.find((l, i) => l !== m.T[i]) + ' / ' + m.T.find((l, i) => l !== m0.T[i])); }
+  console.log('      images dessinées par rafraîchissement : normal ' + (m0.images/m0.raf).toFixed(2) + ', i30 ' + (m30.images/m30.raf).toFixed(2));
+  await done(ctx, page);
+});
+
 /* 🎲 le rider, Lou, Inès ou Maya. Les autres tests gardent toujours le rider (alea=0) */
 const corps = page => page.evaluate(() => { const H = window.__dockH_, P = window.__PERSO, L = [H.RID, H.RUN, H.SWM].map(h => h.skin.geometry); return { qui: P.noms[P.i], tri: L[0].index.count, meme: L.every(g => g === L[0]), os: H.RID.skin.skeleton.boneInverses.length }; });
 test('personnage tiré au sort : un autre à chaque partie, le même sur le ponton, en vol et à la nage', async () => {

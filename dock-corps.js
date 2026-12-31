@@ -310,7 +310,7 @@ function avantDessin(r, s, cam){ const g = this.geometry, N = g.userData.niv, px
   this.userData.tete ? g.setDrawRange(a + nC, nT) : g.setDrawRange(a, nC);
   /* plis du tissu : effacés au-delà de 6,5 mm par pixel, autant ne pas les calculer (l'image suivante prend l'autre programme) */
   const M = this.userData.mats; if(M){ const p = pixelSur(r, cam, this, 0.6); if(this.material === M[0] ? p > 0.0069 : p < 0.0067) this.material = this.material === M[0] ? M[1] : M[0]; } }
-function avantOmbre(){ const g = this.geometry, [a, nC, nT] = g.userData.niv[this.userData.niv || 0]; g.setDrawRange(a, nC + nT); }
+function avantOmbre(){ const g = this.geometry, N = g.userData.niv, [a, nC, nT] = N[Math.min(this.userData.niv || 0, N.length - 1)]; g.setDrawRange(a, nC + nT); }   /* borné : un personnage qui vient de changer n'a pas forcément encore ses niveaux de loin */
 function* buildPas(list){ const P = [], N = [], RP = [], ZN = [], SI = [], SW = [], ID = [], PC = [], v = new THREE.Vector3(), n = new THREE.Vector3(); let base = 0, np = 0, nC = 0; const G = parts();
   /* ombre douce des creux (aisselles, sous le maillot, sous le casque, entre les doigts), calculée une fois et rangée dans la partie décimale de zone */
   const occ = (f, d) => (x, y, z, a, b, c) => { let o = 0; for(const k of [1, 2.6]) o += Math.max(0, Math.min(1, f(x + a*d*k, y + b*d*k, z + c*d*k)/(d*k))); return o/2; }, one = () => 1, W = list.includes('wear'), BF = (x, y, z) => sdBody(x, y, z, W), HF = list.includes('helmet') ? (x, y, z) => Math.min(sdHead(x, y, z), sdHelmet(x, y, z)) : sdHead;
