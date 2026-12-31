@@ -1,6 +1,6 @@
 /* FABRIQUÉ par tools/rider3d.py à partir de dock.html : ne pas modifier à la main. Le rider du jeu, pour l'accueil et les pages. */
 import * as THREE from 'three';
-import {attachSkin, setLow} from './dock-corps.js?v=20261230zg';
+import {attachSkin, setLow} from './dock-corps.js?v=20261231a';
 function makeHuman(tenue){
   const g = new THREE.Group(), torso = new THREE.Group(), head = new THREE.Group(); g.add(torso, head);
   const limb = (L1, L2) => { const a = new THREE.Group(), b = new THREE.Group(), e = new THREE.Group(); g.add(a); a.add(b); b.position.y = -L1; b.add(e); e.position.y = -L2; return {a, b, e, L1, L2}; };

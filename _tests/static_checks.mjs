@@ -46,6 +46,7 @@ const dash = f => read(f).split('\n').map((l, i) => l.includes('—') ? f + ':' 
 check('aucun tiret cadratin dans dock.html et dock-i18n.js', !dash('dock.html').length && !dash('dock-i18n.js').length, dash('dock.html').concat(dash('dock-i18n.js')).join('\n'));
 
 const e19 = syntax('dock-duo.js', read('dock-duo.js')); check('dock-duo.js : JavaScript valide, sans tiret cadratin', !e19 && !read('dock-duo.js').includes('\u2014'), e19);
+for (const f of ['dock-lacs.js', 'dock-baltique.js']) { const e = syntax(f, read(f)); check(f + ' (spot caché) : JavaScript valide, sans tiret cadratin, chargé seulement par son adresse, absent du plan du site', !e && !read(f).includes('\u2014') && !new RegExp('modulepreload[^>]+' + f).test(html) && !/spot=(aix|annecy|kuhlungsborn)/.test(read('sitemap.xml')), e); }
 const e20 = syntax('dock-carnon.js', read('dock-carnon.js')); check('dock-carnon.js : JavaScript valide, sans tiret cadratin, chargé seulement à la demande', !e20 && !read('dock-carnon.js').includes('\u2014') && !/modulepreload[^>]+dock-carnon/.test(html), e20);
 /* 4. cache-buster : sans ?v=, les navigateurs gardent l'ancien dock-i18n.js après une mise en ligne */
 check('dock.html charge dock-i18n.js avec un cache-buster ?v=', /<script[^>]+src="dock-i18n\.js\?v=[0-9]{8}[a-z]*"/.test(html));
@@ -112,13 +113,13 @@ check('copies /en/, /es/, /it/, /de/dock.html à jour', !late.length, 'à refair
 /* 7. la trace derrière le foil a été retirée (retour de Paul) */
 check('pas de « trail.visible = true »', !/trail\.visible\s*=\s*true/.test(html));
 /* une image dessinée (canvas) qui devient une texture doit rester en mémoire normale : sinon, sans vraie carte graphique, elle arrive parfois noire ou vide. Seules exceptions : l'image à partager et le voile, qui ne vont pas dans la 3D */
-{ const oubli = ['dock.html', 'dock-carnon.js', 'dock-egg.js', 'dock-corps.js', 'rider3d.js'].filter(f => existsSync(path.join(ROOT, f))).flatMap(f => readFileSync(path.join(ROOT, f), 'utf8').split('\n').map((l, i) => /getContext\('2d'\)/.test(l) && !/function shareCanvas|w = Math\.max\(8, Math\.round\(W\/8\)\)/.test(l) ? f + ':' + (i + 1) : '').filter(Boolean)); check('images des textures gardées en mémoire normale (willReadFrequently)', !oubli.length, oubli.join(', ')); check('toiles des ailes et planches : en mémoire normale sans carte graphique', /k\.getContext\('2d', \{willReadFrequently: SANS\}\)/.test(readFileSync(path.join(ROOT, 'dock-foil.js'), 'utf8')) && /if\(SOFT\) sansCarte\(\);/.test(html)); }
+{ const oubli = ['dock.html', 'dock-carnon.js', 'dock-egg.js', 'dock-corps.js', 'rider3d.js', 'dock-lacs.js', 'dock-baltique.js'].filter(f => existsSync(path.join(ROOT, f))).flatMap(f => readFileSync(path.join(ROOT, f), 'utf8').split('\n').map((l, i) => /getContext\('2d'\)/.test(l) && !/function shareCanvas|w = Math\.max\(8, Math\.round\(W\/8\)\)/.test(l) ? f + ':' + (i + 1) : '').filter(Boolean)); check('images des textures gardées en mémoire normale (willReadFrequently)', !oubli.length, oubli.join(', ')); check('toiles des ailes et planches : en mémoire normale sans carte graphique', /k\.getContext\('2d', \{willReadFrequently: SANS\}\)/.test(readFileSync(path.join(ROOT, 'dock-foil.js'), 'utf8')) && /if\(SOFT\) sansCarte\(\);/.test(html)); }
 
 /* 8. blocs partagés client/serveur présents (test.py vérifie qu'ils sont identiques) */
 check('blocs DEFI-RULES et PSEUDO-RULES présents dans dock.html', /DEFI-RULES-START[\s\S]+DEFI-RULES-END/.test(html) && /PSEUDO-RULES-START[\s\S]+PSEUDO-RULES-END/.test(html));
 
 /* 8 bis. la Prof Foil est une femme, dans toutes les langues */
-{ const il = ['dock.html', 'dock-i18n.js', 'dock-egg.js', 'dock-duo.js', 'dock-carnon.js'].flatMap(f => (read(f).match(/['"«>][^'"«<\n]{0,12}\b(Le Prof|El Profe?|Il Prof|Der Prof)\b[^'"\n]{0,40}/g) || []).map(x => f + ' : ' + x));
+{ const il = ['dock.html', 'dock-i18n.js', 'dock-egg.js', 'dock-duo.js', 'dock-carnon.js', 'dock-lacs.js', 'dock-baltique.js'].flatMap(f => (read(f).match(/['"«>][^'"«<\n]{0,12}\b(Le Prof|El Profe?|Il Prof|Der Prof)\b[^'"\n]{0,40}/g) || []).map(x => f + ' : ' + x));
   check('la Prof Foil au féminin partout', !il.length, il.join('\n')); }
 
 /* 8 ter. pas de mot de marin : on dit « d'angle » ou « ça penche », jamais « gîte » (retour de Paul). Seulement les textes affichés, pas les commentaires du code */

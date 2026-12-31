@@ -26,12 +26,12 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.58.2-noble@sha256:6446946a1d9fd62d9ae501312a2d76a43ee688542b21622056a372959b65d63d
       options: --ipc=host
-    timeout-minutes: 20
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         nav: [chromium, webkit, firefox]   # Chrome, moteur de Safari, Firefox
-        lot: [1, 2, 3, 4]   # tous les scénarios, répartis sur 4 machines (lot n/4)
+        lot: [1, 2, 3, 4, 5, 6]   # tous les scénarios, répartis sur 6 machines (lot n/6)
     defaults:
       run:
         working-directory: _tests
@@ -45,7 +45,7 @@ jobs:
         run: npm test
       # Chrome et Firefox dans un écran virtuel : Firefox n'a pas la 3D sans écran, et Chrome y dessine avec Mesa, plus rapide que son moteur logiciel. Safari reste sans fenêtre (deux fois plus rapide)
       - name: E2E
-        run: xvfb-run -a npm run e2e -- ${{ matrix.nav != 'webkit' && '--headed --mesa' || '' }} --browser ${{ matrix.nav }} --lot ${{ matrix.lot }}/4
+        run: xvfb-run -a npm run e2e -- ${{ matrix.nav != 'webkit' && '--headed --mesa' || '' }} --browser ${{ matrix.nav }} --lot ${{ matrix.lot }}/6
         env:
           HOME: /root
       - name: Captures et traces en cas d'échec

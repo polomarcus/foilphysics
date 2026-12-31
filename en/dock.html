@@ -299,6 +299,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .dlg .ch button::before{content:'▸ '; color:#b45309;}
   .tip{position:fixed; z-index:4; left:calc(50% - 160px); bottom:156px; transform:translateX(-50%); display:flex; gap:12px; align-items:center; max-width:640px; transition:opacity .3s;}
   .tip .mini{flex:none; width:64px; height:64px; border-radius:14px; background:#fff7e6; border:3px solid #0f172a; overflow:hidden;}
+  .lacyeah{position:fixed; left:0; top:0; z-index:7; pointer-events:none; white-space:nowrap; padding:6px 14px; border-radius:16px; background:#fffdf7; color:#0a1638; border:3px solid #0a1638; font:900 1.2rem Anybody, system-ui, sans-serif; opacity:0; transition:opacity .15s; will-change:transform;}
   .tip .bub{background:#ffffff; color:#14181f; border:3px solid #0f172a; border-radius:14px; padding:10px 14px; font-weight:700; line-height:1.35;}
   .hide{opacity:0; pointer-events:none;} .hide .pheart, .hide .sweat, .hide .bface, .hide .bwave i, .hide .next{animation:none;}
   /* 🧭 menu d'onglets à gauche (toujours visible) : les 4 envies = les 4 pages du site, réunies ici */
@@ -600,7 +601,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   body.indock .go button, body.indock .go .cont{white-space:nowrap; flex:none;} body.indock .go i{font-style:normal;}
   body.indock .bnrow{flex-wrap:wrap; row-gap:6px;} body.indock .bnrow #q{flex:1 1 150px; min-width:0; max-width:260px;} body.indock .bn{min-width:0;}
   @media (max-width:1439px), (max-height:500px){ body.indock .go{align-items:center; gap:8px;} body.indock .go .alt:not(#duob) span{display:none;} body.indock .go .alt:not(#duob):not(.wchip){padding:0; width:46px; height:46px; display:inline-flex; align-items:center; justify-content:center; font-size:1.15rem;} body.indock .go .alt[style*="display: none"], body.indock .go .alt[style*="display:none"]{display:none !important;} }
-  @media (min-width:900px) and (max-width:1239px) and (min-height:540px){ .loupe, .loupe.on{left:84px;} body.indock .banner{grid-template-columns:minmax(0, 1fr) 40px 40px; column-gap:8px; padding:8px 12px;} body.indock .banner .circ{width:40px; height:40px;} body.indock .bnrow{gap:6px;} body.indock .bnrow small{display:none;} body.indock .bnrow #q{flex:1 1 100px; padding-left:8px; padding-right:4px;} body.indock .mine{font-size:.76rem; padding:6px 9px;} body.indock .fitrow{gap:6px;} body.indock .fitrow .wfit{font-size:.72rem; padding:3px 7px;} body.indock .fitall{display:none;} }
+  @media (min-width:900px) and (max-width:1239px) and (min-height:540px){ .loupe, .loupe.on{left:84px;} body.indock .banner{grid-template-columns:minmax(0, 1fr) 40px 40px; column-gap:8px; padding:8px 12px;} body.indock .banner .circ{width:40px; height:40px;} body.indock .bnrow{gap:6px;} body.indock .bnrow small{display:none;} body.indock .bnrow #q{flex:1 1 100px; padding-left:8px; padding-right:4px;} body.indock .mine{font-size:.76rem; padding:6px 9px;} body.indock .fitrow{gap:6px;} body.indock .fitrow .wfit{font-size:.72rem; padding:3px 7px;} body.indock .fitall{display:none;} .fitrow .wfit.lacgo, body.indock .fitrow .wfit.lacgo{background:#ff7a45; color:#0a1638; cursor:pointer; font-weight:800;} }
   @media (max-width:899px), (max-height:539px){ .loupe, .loupe.on{top:calc(var(--ban, 124px) + 10px);} }
   @media (min-width:701px) and (max-width:899px) and (min-height:540px){ .loupe, .loupe.on{left:84px; right:auto;} }
   @media (max-width:700px){ body.indock .go{justify-content:center;} body.indock .go .main{flex:0 1 auto; overflow:hidden; text-overflow:ellipsis;} }
@@ -717,7 +718,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <script type="importmap">{"imports":{"three":"./assets/three/three.module.min.js","three/addons/":"./assets/three/jsm/"}}</script>
 <!-- ⚡ modules demandés tout de suite et en parallèle ; mêmes adresses (?v= compris) que les imports, vérifié par _tests/static_checks.mjs -->
 <link rel="modulepreload" href="assets/three/three.module.min.js">
-<link rel="modulepreload" href="dock-corps.js?v=20261230zg">
+<link rel="modulepreload" href="dock-corps.js?v=20261231a">
 <link rel="modulepreload" href="dock-egg.js?v=20261230ze">
 <link rel="modulepreload" href="dock-foil.js?v=20261230ze">
 <link rel="modulepreload" href="assets/three/jsm/controls/OrbitControls.js">
@@ -735,7 +736,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 </head>
 <body>
 <!-- ⏳ écran de chargement (retour Paul : l'intro « freeze » pendant que le ciel, l'eau et le décor se préparent). Animations CSS en transform/opacity : elles restent fluides même quand le navigateur calcule. -->
-<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261230zg" aria-hidden="true"></div></div>
+<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261231a" aria-hidden="true"></div></div>
 <div class="mver" id="mver" aria-hidden="true"></div>
 <script>(function(){ var b = document.getElementById('boot'); if(/[?&](video=1|poselab=|posecam=)/.test(location.search)){ b.hidden = true; return; }
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
@@ -854,7 +855,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-import {attachSkin, humeur, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, forme, pret} from './dock-corps.js?v=20261230zg';
+import {attachSkin, humeur, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, forme, pret, gensEte, cuire, fouleMat, skinMat} from './dock-corps.js?v=20261231a';
 import {makeEgg} from './dock-egg.js?v=20261230ze';
 import {makeGear, makeLoupe, sansCarte} from './dock-foil.js?v=20261230ze';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -1024,6 +1025,7 @@ const ENV = {tex: null, rot: 0, k: MOB ? 0.32 : 0.40, hemi: null};
 // mer
 const SAND = {z0: 42, r: 340, a: Math.PI*0.05};   // la plage : secteur de disque centré en (0, z0), bords à l'angle a de l'axe x → bord de l'eau en V très ouvert, sur toute la largeur de la mer
 let SPOT = null;   // 🪨 spot choisi au garage (dock-carnon.js) ; vide = Maguelone, tout reste comme avant
+const LAC = () => !!(SPOT && SPOT.lac);   // 🏔️ lacs (dock-lacs.js) : lac plat, la seule vague est le sillage du bateau ; en solo, hors défi et hors classement
 const shoreZ = x => SPOT ? SPOT.shoreZ(x) : SAND.z0 + Math.tan(SAND.a)*Math.abs(x);   // z du bord du sable à l'abscisse x
 // 🌊 LA houle, définie une seule fois (avant : la phase 0,35·x + 1,5·t était recopiée dans seaH, deux shaders, la poussée orbitale et le mini-profil du HUD).
 // k : nombre d'onde (rad/m, longueur d'onde 18 m) · w : pulsation (rad/s) · amp : amplitude = amp × H · (dx, dz) : direction de propagation, unitaire.
@@ -1437,7 +1439,7 @@ const JELLY = (() => { const C = {x: 84, z: -78}, n = MOB ? 3 : 4, nG = MOB ? 1 
   const armG = [wing(1, 0, 3), wing(-1, 0, 3)], handG = [wing(1, 2, 6), wing(-1, 2, 6)].map((g, i) => g.translate(i ? 0.33 : -0.33, 0, 0));
   const G = []; for(let i = 0; i < nG; i++){ const g = new THREE.Group(); g.rotation.order = 'YXZ'; g.scale.setScalar(1.9); g.add(new THREE.Mesh(body, gm)); const w = [0, 1].map(k => { const a = new THREE.Mesh(armG[k], gm), h = new THREE.Mesh(handG[k], gm); h.position.x = k ? -0.33 : 0.33; a.add(h); g.add(a); return [a, h, k ? -1 : 1]; }); scene.add(g); G.push({g, w, R: 4.2 + 2.2*i, y: 4.6 + 1.7*i, v: i ? -0.36 : 0.44, ph: i*2.4}); }
   let last;
-  return {C, J, G, jm, hit: (x, z) => !VID && J.some(j => j.wx !== undefined && Math.hypot(x - j.wx, z - j.wz) < 0.5*j.s + 0.3), tick(t){ const on = !VID; jm.visible = um.visible = on; for(const b of G) b.g.visible = on; if(!on) return; if(TOD.k !== tod){ tod = TOD.k; um.material.color.set(TINT[tod] || TINT.midi); }
+  return {C, J, G, jm, hit: (x, z) => !VID && !LAC() && J.some(j => j.wx !== undefined && Math.hypot(x - j.wx, z - j.wz) < 0.5*j.s + 0.3), tick(t){ const on = !VID && !LAC(); jm.visible = um.visible = on; for(const b of G) b.g.visible = on; if(!on) return; if(TOD.k !== tod){ tod = TOD.k; um.material.color.set(TINT[tod] || TINT.midi); }
     const dt = Math.min(0.1, Math.max(0, t - (last ?? t))); last = t;
     /* après une chute ou pendant le redécollage : les remous écartent les méduses du nageur et de la planche (plus de rider qui passe au travers), puis elles reviennent doucement */
     const busy = test && test.surf && (test.swim || test.crashA || test.pumpUp), PU = busy ? [[test.x, test.z, 1.5], [foil.position.x, foil.position.z, 1.5]] : []; if(busy && swimmer.visible) PU.push([swimmer.position.x, swimmer.position.z, 2.0]); if(busy && runner.visible) PU.push([runner.position.x, runner.position.z, 1.8]);
@@ -1903,7 +1905,7 @@ function fishTick(t, on){ if(on && !FSH) fishPas(); fisher.visible = fishLine.vi
 // distance du foil à la ligne (dans l'eau seulement, à plus de 6 m du sable)
 function fishLineHit(x, z){ const ax = FISH.bx, az = FISH.bz, bx = FISH.hx, bz = FISH.hz, ux = bx - ax, uz = bz - az, k = Math.max(0, Math.min(1, ((x - ax)*ux + (z - az)*uz)/(ux*ux + uz*uz))), px = ax + ux*k, pz = az + uz*k;
   return Math.hypot(x - px, z - pz) < 0.9 && sandDist(x, z) > 6; }
-function missionTick(t, dt, now){ const on = (test && test.surf && (!VID || VID.missions)) || POSECAM === 'surfer' || POSECAM === 'wind' || POSECAM === 'dolph'; surfer.visible = on; dolphTick(t, on); fishTick(t, on);
+function missionTick(t, dt, now){ const on = (test && test.surf && !LAC() && (!VID || VID.missions)) || POSECAM === 'surfer' || POSECAM === 'wind' || POSECAM === 'dolph'; surfer.visible = on; dolphTick(t, on); fishTick(t, on);
   buoys.forEach((b, i) => { b.visible = on; const q = i ? GATE.b : GATE.a; b.position.set(q[0], seaVis(q[0], q[1], t) - 0.12, q[1]); b.rotation.z = 0.09*Math.sin(t*1.7 + i*2); });
   WINDS.forEach(w => { w.g.visible = on; if(!on) return; if(test && test.duo) DUO.wind(w, WINDS.indexOf(w), t); else w.x += w.dir*5*dt; if(Math.abs(w.x) > 45){ w.x = Math.sign(w.x)*45; w.dir = -w.dir; } w.g.position.set(w.x, seaVis(w.x, w.z, t) - 0.04, w.z); w.g.rotation.set(0, w.dir > 0 ? 0 : Math.PI, 0.05*Math.sin(t*1.3 + w.z)); });
   if(!on) return; const S = SURF;
@@ -1975,7 +1977,7 @@ function srcTrailTick(t, on){ if(!on){ srcTrail.visible = false; trlH.length = 0
 // conseil affiché une seule fois par appareil (sur téléphone le toast cache le centre de l'écran)
 const srcTip = k => { try{ if(localStorage.getItem('dock-tip-' + k)) return; localStorage.setItem('dock-tip-' + k, '1'); }catch(e){} const m = T[k + 'Tip']; if(m) toast(m); };
 // à chaque image : affichage, ramassage du boost, salut du paddle, planche perdue
-function srcTick(t, dt, now){ const on = !!(test && test.surf && (!VID || VFULL)); srcBoost.visible = srcPad.visible = on; srcFlags.forEach(f => { f.g.visible = !VID || VFULL; f.fl.rotation.y = 0.12*Math.sin(t*2.2 + f.g.position.x); });
+function srcTick(t, dt, now){ const on = !!(test && test.surf && !LAC() && (!VID || VFULL)); srcBoost.visible = srcPad.visible = on; srcFlags.forEach(f => { f.g.visible = (!VID || VFULL) && !LAC(); f.fl.rotation.y = 0.12*Math.sin(t*2.2 + f.g.position.x); });
   const el = $('tboost'); if(!on){ srcLost.visible = false; srcTrailTick(t, false); if(el && !el.hidden) el.hidden = true; return; }
   const fly = test.manual && !test.pumpUp && !test.swim && !test.crashA && !test.done, avail = now >= (test.srcAt || 0);
   // boost
@@ -2056,7 +2058,7 @@ function fxStep(dt, t){ for(let k = 0; k < FX_N; k++){ if(fxL[k] <= 0) continue;
   fxRings.forEach(m => { if(!m.visible) return; const u = m.userData; u.t += dt; const k = u.t/1.5; if(k >= 1){ m.visible = false; return; } const s = u.s*(0.35 + 1.25*Math.sqrt(k)); m.scale.set(s, 1, s); m.material.uniforms.k.value = k; }); }
 // 💥 chute réaliste sur le ponton : vol plané du rider (culbute), réception sur le bois (glisse, reste allongé) ou dans l'eau ;
 // la planche rebondit en arrière nez en l'air puis retombe sur le côté ; la caméra tremble au choc
-const onDeckXZ = (x, z) => Math.abs(x - RUN_X) < 0.3 && z > -1.2 && z < 2.6;   // 🪜 la tôle de la Piouz (0,55 m de large, de z = −1,2 à 2,6)
+const onDeckXZ = (x, z) => !LAC() && Math.abs(x - RUN_X) < 0.3 && z > -1.2 && z < 2.6;   // 🪜 la tôle de la Piouz (0,55 m de large, de z = −1,2 à 2,6)
 function crashFrame(now){ const c = test.crashA, dt = Math.max(0, Math.min(VID ? 0.2 : 0.05, (now - test.last)/1000)), t = clock.elapsedTime, el = (now - c.t0)/1000; test.last = Math.max(test.last, now);
   // planche : recul + cabré puis à plat sur le côté
   const kb = Math.min(1, el/(c.toon ? 1.2 : 0.45)), bx = c.x + (c.bx - c.x)*kb, bz = c.z + (c.bz - c.z)*kb;
@@ -2075,7 +2077,7 @@ function crashFrame(now){ const c = test.crashA, dt = Math.max(0, Math.min(VID ?
   cam.position.lerp(want, 1 - Math.exp(-dt*(c.n ? 5 : 2.5))); cam.position.x += (Math.random() - 0.5)*0.25*c.shake; cam.position.y += (Math.random() - 0.5)*0.25*c.shake; if(c.n) cam.lookAt(c.x, 0.5, c.z); else cam.lookAt(c.x + fx0*0.8, 0.5, c.z + fz0*0.8);
   if(sessionTick(now, (now - test.t0)/1000)) return;
   if(c.land && el - c.lt > 1.6){ test.crashA = null;
-    if(c.land === 'deck'){ popUp(T.pBackDock || 'BACK ON THE DOCK', 0, true); runner.rotation.set(0, 0, 0); beginTakeoff(); }   // tu es déjà sur le ponton : nouveau départ
+    if(c.land === 'deck'){ popUp(LAC() && SPOT.T.dur || T.pBackDock || 'BACK ON THE DOCK', 0, true); runner.rotation.set(0, 0, 0); beginTakeoff(); }   // tu es déjà sur le ponton : nouveau départ
     else { runner.visible = false; swimmer.visible = true; swimHud(true); test.respawnAt = now + SWIM_T; test.swim = {x: c.x, z: c.z, h: c.h, bx, bz, bh: c.h}; } } }
 // 🏊 retour à la nage réaliste (demande Paul : « l'animation est pourrie, le foil est hors de l'eau ») : la planche reste À L'ENDROIT, à plat sur l'eau, foil dessous.
 // Le rider refait surface à côté, nage deux brasses jusqu'à la planche, se hisse dessus à plat ventre puis rame comme sur un surf vers le bout du ponton
@@ -2126,13 +2128,17 @@ function fitTable(){ const key = MODE + '|' + ST.kg + '|' + ST.stab + '|' + ST.H
 const fitOf = (B, w) => fitTable().vals.get(B.n + ' ' + w[0]);
 // Carver : règle de rider plutôt qu'un centile (retour Paul : RSX 1400 G2 et RSX Carve 1100 doivent y être, pas la Ketos LR 177)
 // → envergure courte (≤ 135 cm) et allongement modéré (≤ 13,5), quelle que soit la surface ; le classement reste la maniabilité
-const RULE = {carve: (b, S) => b <= 135 && b*b/S <= 13.5};
+/* 🪶 au lac, il n'y a pas de houle : entre deux vagues du bateau, c'est la glisse qui porte (demande de Paul : « conseiller les ailes qui glissent un peu mieux »).
+   Repère à 80 kg : glisse d'au moins 60/100, encore capable de tourner, envergure ≤ 140 cm, allongement ≤ 14,5 ; toutes les marques en ont au moins une */
+const auLac = () => LAC() && MODE === 'carve', glisse80 = (b, S) => { const k = b + '|' + S; let v = glisse80.vu.get(k); if(v === undefined) glisse80.vu.set(k, v = clamp((520 - cruiseState(b, S, 80).P)/2.8)); return v; }; glisse80.vu = new Map();
+const lacNote = (b, S) => glisse80(b, S) + 0.4*manOf(b, S);
+const RULE = {carve: (b, S) => auLac() ? b <= 140 && b*b/S <= 14.5 && glisse80(b, S) >= 60 && manGame(b, S) >= CARVE_FIT.turn && liftoffKmh(S, 80) <= 17 : b <= 135 && b*b/S <= 13.5};
 // 🏷️ badge Carver à trois états (cohérence garage ↔ test) : 2 = ✅ franche, 1 = « ✅ mais exigeante », 0 = ⚠️.
 // Exigeante = la forme convient (envergure, allongement) mais dans le test elle se mérite : soit elle décolle tard (> CARVE_FIT.lift km/h à 80 kg : petite aile
 // qui demande de pumper sans arrêt dans cette houle), soit elle tourne très large (Tourner < CARVE_FIT.turn : grosse aile, pied avant, cutbacks difficiles).
 // Le seuil Tourner est à 15 et pas 40 : à 40 la RSX 1400 G2 (17/100) perdait son ✅, or Paul veut qu'elle le garde.
 const CARVE_FIT = {lift: 16, turn: 15};
-const carveGrade = (b, S) => !RULE.carve(b, S) ? 0 : liftoffKmh(S, 80) > CARVE_FIT.lift ? 1 : manGame(b, S) < CARVE_FIT.turn ? 1 : 2;
+const carveGrade = (b, S) => !RULE.carve(b, S) ? 0 : auLac() ? 2 : liftoffKmh(S, 80) > CARVE_FIT.lift ? 1 : manGame(b, S) < CARVE_FIT.turn ? 1 : 2;
 const carveWhy = (b, S) => liftoffKmh(S, 80) > CARVE_FIT.lift ? 'fast' : 'wide';   // pourquoi elle est exigeante
 const fitGrade = (B, w) => MODE === 'carve' ? carveGrade(w[1], w[2]) : isFit(B, w) ? 2 : 0;
 const isFit = (B, w) => RULE[MODE] ? RULE[MODE](w[1], w[2]) : fitOf(B, w) >= fitTable().thr;
@@ -2140,8 +2146,12 @@ const listW = B => { const a = sortW(B); if(showAll) return a; const f = a.filte
 const brandHasFit = B => B.w.some(w => isFit(B, w));
 // 🟢 aile proposée par défaut (retour Paul) : la mieux adaptée au mode PARMI les ailes de 1000 cm² et plus (plus faciles) ; sinon parmi toutes
 const EASY_S = 1000;
-function bestIn(B){ const l = listW(B), ok = l.some(w => w[2] >= EASY_S); let k = -1;
-  l.forEach((w, i) => { if(ok && w[2] < EASY_S) return; if(k < 0 || fitOf(B, w) > fitOf(B, l[k])) k = i; }); return Math.max(0, k); }
+function bestIn(B){ const l = listW(B), ok = l.some(w => w[2] >= EASY_S), nt = auLac() ? w => lacNote(w[1], w[2]) : w => fitOf(B, w); let k = -1;
+  l.forEach((w, i) => { if(ok && w[2] < EASY_S) return; if(k < 0 || nt(w) > nt(l[k])) k = i; }); return Math.max(0, k); }
+/* au lac, l'étiquette de l'aile est un bouton : « Conseil lac : RSX 1400 G2 », un clic et on l'a */
+const lacBadge = gr => { const e = $('fitb'), go = auLac() && !gr && brandHasFit(BR[bi]) ? lacBest(BR[bi]) : ''; if(auLac()) e.textContent = gr ? SPOT.T.glOk : go ? fill(SPOT.T.glTip, {n: go}) : SPOT.T.glNo; e.classList.toggle('lacgo', !!go); for(const [k, v] of [['role', 'button'], ['tabindex', '0']]) go ? e.setAttribute(k, v) : e.removeAttribute(k); };
+const lacGo = () => { if(!$('fitb').classList.contains('lacgo')) return; showAll = false; wi = bestIn(BR[bi]); render(true, true); comment(); };
+const lacBest = B => { const s = showAll; showAll = false; const w = listW(B)[bestIn(B)]; showAll = s; return w[0]; };
 const initials = n => n.split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase();
 let shownBrand = -1;
 /* encre lisible sur la pastille de la marque (blanc sur jaune ou vert clair ne se lisait pas) */
@@ -2189,7 +2199,7 @@ function render(anim = true, wingChanged = false){
     objGarage();
     
     // UX : libellé court dans la puce (« Carver à fond », sans « (recommandé, le plus fun) »), la carte est moins chargée
-    { const gr = fitGrade(BR[bi], current()), mS = T.tabs[MODE].replace(/\s*\([^)]*\)\s*$/, ''); $('fitb').textContent = gr === 2 ? fill(T.fitOk, {m: mS}) : gr === 1 ? fill(T.fitHard || '✅ mais exigeante pour « {m} »', {m: mS}) : fill(T.fitNo, {m: mS}); $('fitb').className = 'wfit ' + (gr === 2 ? 'ok' : gr === 1 ? 'hard' : 'no'); }
+    { const gr = fitGrade(BR[bi], current()), mS = T.tabs[MODE].replace(/\s*\([^)]*\)\s*$/, ''); $('fitb').textContent = gr === 2 ? fill(T.fitOk, {m: mS}) : gr === 1 ? fill(T.fitHard || '✅ mais exigeante pour « {m} »', {m: mS}) : fill(T.fitNo, {m: mS}); $('fitb').className = 'wfit ' + (gr === 2 ? 'ok' : gr === 1 ? 'hard' : 'no'); lacBadge(gr); }
     $('fitall').textContent = showAll ? fill(T.fitOnly, {k: nf, b: BR[bi].n}) : fill(T.fitAll, {k: tot}); $('fitall').style.display = nf === tot ? 'none' : ''; }
   const isMine = MINE && MINE.full === fullName(); $('mine').textContent = isMine ? T.mineOn : T.mine; $('mine').title = isMine ? (T.mineOnTip || '') : (T.mineTip || ''); $('mine').classList.toggle('on', !!isMine); $('mine').setAttribute('aria-pressed', isMine ? 'true' : 'false');
   // barres dans l'ordre du mode ; écart dans l'unité affichée (km/h et min : vraies valeurs ; tourner et glisse : points)
@@ -2226,6 +2236,7 @@ $('treplay').onclick = () => { if(test && test.duo){ DUO.again(); return; } if(t
 addEventListener('keydown', e => { if(e.key === 'Escape' && test) endTest(); });
 // ⭐ ton aile : le repère de toutes les comparaisons (mémorisé)
 $('fitall').onclick = () => keepWing(() => { showAll = !showAll; }) || render(false);
+$('fitb').onclick = lacGo; $('fitb').onkeydown = e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); lacGo(); } };
 $('mine').onclick = () => { const f = fullName(); MINE = MINE && MINE.full === f ? null : {full: f}; try{ localStorage.setItem('dock-mine', JSON.stringify(MINE)); }catch(e){} render(false); };
 // 🔍 recherche : toutes les ailes de toutes les marques
 { const dl = $('wlist'); BR.forEach(B => B.w.forEach(w => { const o = document.createElement('option'); o.value = B.n + ' ' + w[0]; dl.appendChild(o); }));
@@ -2265,7 +2276,7 @@ let test = null, pop = 0, foilLift = 0.9, camBack = 0, foilBig = 2.1;
 const CAM_VID = new THREE.Vector3(5.6, 3.0, 7.6), CAM_HOME = new THREE.Vector3(2.4, 1.45, 5.3), CAM_INTRO = new THREE.Vector3(3.1, 1.6, 6.9);
 const sandDist = (x, z) => SPOT ? SPOT.d(x, z) : shoreZ(x) - z;   // distance au sable (m), positive dans l'eau
 const seaEdge = (x, z) => { const k = Math.max(0, Math.min(1, (6 - sandDist(x, z))/9)); return 1 - k*k*(3 - 2*k); };   // même amortissement au bord que dans les shaders
-const seaH = (x, z, t) => sea.position.y + seaEdge(x, z)*(seaU.H.value*WAVE.amp*gEnv(x, z, t)*Math.sin(wavePh(x, z, t)) + 0.05*Math.sin(1.3*z - 1.6*t + 0.4*x) + 0.03*Math.sin(2.4*x + 2.0*z + 2.6*t));
+const seaH = (x, z, t) => SPOT && SPOT.lac ? SPOT.seaH(x, z, t) : sea.position.y + seaEdge(x, z)*(seaU.H.value*WAVE.amp*gEnv(x, z, t)*Math.sin(wavePh(x, z, t)) + 0.05*Math.sin(1.3*z - 1.6*t + 0.4*x) + 0.03*Math.sin(2.4*x + 2.0*z + 2.6*t));
 // hauteur de la mer TELLE QU'ELLE EST DESSINÉE : le maillage a des mailles de 2 m (3 m sur mobile), il lisse les petites rides ; un objet qui flotte posé sur seaH
 // se retrouvait jusqu'à ~10 cm au-dessus ou en dessous de l'eau visible (planche invisible, mât qui dépasse). Même découpage en deux triangles que PlaneGeometry.
 const SEA_CELL = 600/(LEGER ? 200 : 300);   // le maillage est recalé sur des multiples de SEA_CELL (boucle d'affichage) : ses sommets restent sur cette grille monde
@@ -2453,10 +2464,11 @@ const OBJ_LIST = {carve: ['s1', 's2', 's3', 's4', 's5', 'carve', 'big', 'cut', '
 const OBJ = {score: [5000, 12000, 20000, 50000, 100000], dist: [150, 300, 450], shoreIn: 30, shoreOut: 45, catchR: 1.7, peak: 1.12};   // seuils (dist en m : en 2 min on ne dépasse pas ~550 m en eau plate)
 let OBJ_SAVE = {}; try{ OBJ_SAVE = JSON.parse(localStorage.getItem('dock-obj') || '{}') || {}; }catch(e){ OBJ_SAVE = {}; }
 const OBJ_FRESH = {};   // ailes/modes où la dernière session a coché du nouveau (affiché « nouveau ! » au garage jusqu'au rechargement)
-const objMode = () => MODE === 'carve' ? 'carve' : MODE === 'vite' ? 'vite' : 'flat', objKey = () => fullName() + '|' + objMode();
-const objIds = S => OBJ_LIST[objMode()].filter(id => id !== 'tamed' || S >= FOOT_S).concat(OBJ_DOCK);   // « foil dompté » seulement pour les grosses ailes
+const objMode = () => MODE === 'carve' ? 'carve' : MODE === 'vite' ? 'vite' : 'flat', objKey = () => fullName() + '|' + objMode() + (SPOT && (LAC() || SPOT.obj) && MODE === 'carve' ? '@' + SPOT.name : '');
+const OBJ_LAC = ['s1', 's2', 's3', 'mi', 'trav', 'wk5', 'wk25', 'jet', 'jet3', 'yeah', 'deux', 'carvw', 'frole', 'bouees', 'salut', 'canard', 'gros', 'foil', 'pump', 'tamed', 'nofall', 't360'];   // au lac : la vague du bateau, l'équipage, les avirons, les bouées, le ponton (textes dans dock-lacs.js)
+const objIds = S => (LAC() && MODE === 'carve' ? OBJ_LAC : SPOT && SPOT.obj && MODE === 'carve' ? SPOT.obj.concat(OBJ_LIST.carve) : OBJ_LIST[objMode()]).filter(id => id !== 'tamed' || S >= FOOT_S).filter(id => id !== 'canard' || SPOT.name === 'aix').concat(OBJ_DOCK);   // « foil dompté » seulement pour les grosses ailes
 const objVars = S => ({v: Math.round(liftoffKmh(S, ST.kg)*OBJ.peak), f: (ST.H < 1 ? 1.3 : 1.5).toFixed(1).replace('.', LANG === 'en' ? '.' : ','), a: OBJ.dist[0], b: OBJ.dist[1], c: OBJ.dist[2]});
-const objName = (id, S, found) => id === 'secret' && !found ? (T.objSecret || '???') : fill((T.objN || {})[id] || id, objVars(S));
+const objName = (id, S, found) => SPOT && SPOT.T && SPOT.T[id] ? SPOT.T[id] : id === 'secret' && !found ? (T.objSecret || '???') : fill((T.objN || {})[id] || id, objVars(S));
 function objPanel(on, ms){ const p = $('objp'); if(!test || !test.objList){ p.classList.add('off'); $('objc').classList.add('off'); return; } clearTimeout(objPanel.h);
   if(on){ const saved = OBJ_SAVE[test.objKey] || [], n = test.objList.filter(id => saved.includes(id)).length;
     p.innerHTML = '<h4>🎯 ' + (T.objTitle || 'OBJECTIFS') + ' ' + n + '/' + test.objList.length + '</h4>' + test.objList.map(id => { const ok = saved.includes(id), nw = test.objNew.includes(id);
@@ -2480,7 +2492,7 @@ function ofFollow(){ const F = $('ofeed'); if(VID || !test || test.done || !F.fi
   ofOn = true; if(!F.classList.contains('near')) F.classList.add('near'); F.style.transform = 'translate(' + ofX.toFixed(1) + 'px,' + ofY.toFixed(1) + 'px)'; }
 const objFeed = txt => { if(!VID && !ofRun){ ofRun = true; requestAnimationFrame(ofFollow); } const d = document.createElement('div'); d.textContent = txt; $('ofeed').prepend(d); if(!VID) setTimeout(() => { d.classList.add('gone'); setTimeout(() => d.remove(), 500); }, 3500); };
 function objDone(id){ if(!test || (VID && !VID.obj) || !test.objList || !test.objList.includes(id)) return; gc('objectif/' + id); const saved = OBJ_SAVE[test.objKey] || (OBJ_SAVE[test.objKey] = []);
-  const paid = test.objPaid || (test.objPaid = []), bonus = paid.includes(id) || /^s\d$/.test(id) ? 0 : id === 'pump' ? 20000 : id === 'foil' ? 10000 : ['surfer', 't360', 'secret', 'gate', 'rase', 'dolph', 'fished', 'paddle', 'lostb'].includes(id) ? 5000 : 2000;   // 💰 objectif (hors paliers de score) = points, une fois par session
+  const paid = test.objPaid || (test.objPaid = []), bonus = paid.includes(id) || /^s\d$/.test(id) ? 0 : SPOT && SPOT.prix && SPOT.prix[id] ? SPOT.prix[id] : id === 'pump' ? 20000 : id === 'foil' ? 10000 : ['surfer', 't360', 'secret', 'gate', 'rase', 'dolph', 'fished', 'paddle', 'lostb', 'jet', 'yeah', 'deux', 'carvw', 'frole', 'passe', 'bouees', 'salut', 'mi'].includes(id) ? 5000 : 2000;   // 💰 objectif (hors paliers de score) = points, une fois par session
   if(bonus){ paid.push(id); test.score += bonus; }
   if(saved.includes(id)){ if(bonus){ if(VID) popUp('🎯 ' + objName(id, test.S, true) + ' +' + bonus.toLocaleString(LANG)); objFeed('✅ ' + objName(id, test.S, true) + ' +' + bonus.toLocaleString(LANG)); } return; }
   saved.push(id); test.objNew.push(id); if(!VID) try{ localStorage.setItem('dock-obj', JSON.stringify(OBJ_SAVE)); }catch(e){} OBJ_FRESH[test.objKey] = true;
@@ -2569,7 +2581,7 @@ const objBuoys = new THREE.InstancedMesh(new THREE.SphereGeometry(0.2, 12, 8), n
 const objM4 = new THREE.Matrix4();
 function objFx(t){ const on = !!(test && test.objList && test.surf); objPts.visible = objBuoys.visible = on; if(!on) return; const a = objGeo.attributes.position.array;
   OBJ_POS.forEach(([x, z], i) => { const y = seaH(x, z, t); objBuoys.setMatrixAt(i, objM4.makeTranslation(x, y + 0.05, z)); a[3*i] = x; a[3*i + 1] = test.letters[i] ? -99 : y + 1.0 + 0.08*Math.sin(t*2 + i); a[3*i + 2] = z; });
-  const ci = 3*OBJ_POS.length; a[ci] = OBJ_COIN[0]; a[ci + 1] = test.coin ? -99 : seaH(OBJ_COIN[0], OBJ_COIN[1], t) + 0.95 + 0.06*Math.sin(t*2.4); a[ci + 2] = OBJ_COIN[1];
+  const ci = 3*OBJ_POS.length; a[ci] = OBJ_COIN[0]; a[ci + 1] = test.coin || LAC() ? -99 : seaH(OBJ_COIN[0], OBJ_COIN[1], t) + 0.95 + 0.06*Math.sin(t*2.4); a[ci + 2] = OBJ_COIN[1];
   objBuoys.instanceMatrix.needsUpdate = true; objGeo.attributes.position.needsUpdate = true; objPts.material.uniforms.sc.value = 0.85*gl.domElement.height/(2*Math.tan(cam.fov*Math.PI/360)); }
 // à chaque image de vol : les objectifs qui se lisent dans l'état du test
 function objTick(dt, v, ride, fx, fz){ if(!test.objList || test.pumpUp) return;
@@ -2581,11 +2593,11 @@ function objTick(dt, v, ride, fx, fz){ if(!test.objList || test.pumpUp) return;
       if(side){ if(test.tourS && side === -test.tourS && test.tourF) objDone('tour'); if(side !== test.tourS){ test.tourS = side; test.tourF = 0; } }
       else if(test.tourS && test.z < DOCK_END - 0.8 && Math.abs(ex) < 2.1) test.tourF = 1; }
     OBJ_POS.forEach(([x, z], i) => { if(!test.letters[i] && Math.hypot(test.x - x, test.z - z) < OBJ.catchR){ test.letters[i] = 1; const w = Math.floor(i/4); popUp(OBJ_WORDS[w].split('').map((c, j) => test.letters[4*w + j] ? c : '·').join(' ')); beep(660 + 110*i, 0.1, 'triangle', 0.13); splash(x, seaH(x, z, clock.elapsedTime) + 1, z, 8, 1.6); if(test.letters.slice(0, 4).every(Boolean)) objDone('foil'); if(test.letters.slice(4, 8).every(Boolean)) objDone('pump'); } });
-    if(!test.coin && Math.hypot(test.x - OBJ_COIN[0], test.z - OBJ_COIN[1]) < OBJ.catchR){ test.coin = 1; objDone('secret'); } }
+    if(!test.coin && !LAC() && Math.hypot(test.x - OBJ_COIN[0], test.z - OBJ_COIN[1]) < OBJ.catchR){ test.coin = 1; objDone('secret'); } }
   else if(test.slalom){ if(v*3.6 >= objVars(test.S).v) objDone('peak'); }
   else { test.dist += v*dt; OBJ.dist.forEach((d, i) => { if(test.dist >= d) objDone('d' + (i + 1)); }); test.cardioT = (test.hr || 110) >= 180 ? test.cardioT + dt : 0; if(test.cardioT >= 10) objDone('cardio'); } }
 // un carve vient d'être validé (angle en degrés, same = même sens que le précédent)
-function objCarve(ang, same){ objDone('carve'); if(ang >= 100) objDone('big'); if(ang >= 160) objDone('cut'); test.snake = same ? 1 : test.snake + 1; if(test.snake >= 3) objDone('snake'); }
+function objCarve(ang, same){ if(LAC()) SPOT.carve(test); objDone('carve'); if(ang >= 100) objDone('big'); if(ang >= 160) objDone('cut'); test.snake = same ? 1 : test.snake + 1; if(test.snake >= 3) objDone('snake'); }
 const MEDALS = [[50000, '🥇'], [20000, '🥈'], [8000, '🥉'], [0, '🌊']];   // relevés : les objectifs rapportent maintenant des points   // session de 2 min
 let BEST = {}; try{ BEST = JSON.parse(localStorage.getItem('dock-best') || '{}'); }catch(e){}
 // 🎵 départ du ponton façon PaRappa (retours Paul + relecture rider) : Prof. Foil montre le rythme, puis « à toi ! »
@@ -2669,7 +2681,7 @@ function takeoffFrame(now, dt, t){ const tk = test.takeoff, s = (now - tk.t0)/10
     if(s >= tk.you){ document.querySelectorAll('#beat .note').forEach((n, i) => n.className = 'note' + (i === 3 ? ' hop' : '')); const c = Math.floor((s - tk.you)/BEAT);
       $('bhead').style.left = bX(s - tk.P0) + '%';   // la tête arrive déjà pendant le décompte
       if(c < 3){ lbl.textContent = (T.beatYou || 'YOUR TURN!') + ' ' + (3 - c) + '…'; if(!tk.beeped['c' + c]){ tk.beeped['c' + c] = 1; beep(c === 2 ? 880 : 440, 0.08, 'sine', 0.15); } } }
-    if(s >= tk.P0 - 0.3){ tk.phase = 'run'; lbl.textContent = (TOUCH && T.beatHintTap) || T.beatHint || 'SPACE!'; } }
+    if(s >= tk.P0 - 0.3){ tk.phase = 'run'; lbl.textContent = (TOUCH && T.beatHintTap) || LAC() && SPOT.T.beat || T.beatHint || 'SPACE!'; } }
   // 2) tes 4 notes : chaque note réussie = une foulée (la planche portée à la hanche), la 4e = l'impulsion
   const ps = s - tk.P0;
   if(VID && VID.beatOff && tk.phase === 'run') STEPS.forEach((n, i) => { const o = VID.beatOff(); if(tk.hits[i] === null && ps >= n + o) beatHit(n + (o > 0.2 ? 0.3 : 0.01)); });   // vidéo : notes jouées ici, même si l'ordi rame
@@ -2761,15 +2773,15 @@ function startTest(){ if(SPOT && MODE !== 'carve') spotSet(''); if(!VID && MODE 
   $('gstall').setAttribute('d', arcPath(0, Math.min(1, vs*3.6/GMAX))); $('nfs').classList.remove('hide'); $('nfs').classList.toggle('slalom', MODE === 'vite'); $('nsl').textContent = T.pScore || 'SCORE'; $('endc').classList.add('hide'); $('pops').innerHTML = ''; swimmer.visible = false;
   keys.l = keys.r = keys.f = false; ['tl', 'tr', 'tp', 'td', 'tu'].forEach(id => $(id).classList.remove('on', 'hide2')); $('thud').classList.remove('hide2');
   turn.rotation.y = 0; turn.rotation.x = 0; foil.scale.setScalar(1); foil.rotation.order = 'YXZ'; rider.visible = true; ctl.enabled = false; test.surf = !test.flat && !test.slalom; test.bankMax = TURN.bank0 + (TURN.bank1 - TURN.bank0)*m/100;   // Carve : houle calibrée, virage réaliste, pied avant, shore break
-  seaU.H.value = test.flat ? 0.12 : test.slalom ? 0.3 : 2*ST.H; shoreMesh.visible = test.surf;   // Carve : hauteur crête à creux = 2 × amp × H = l'étiquette choisie
-  WAVE.k = test.surf && (!VID || VFULL) && FX.wk ? WAVE_K(ST.H) : 0.35; test.kC = 0.35/WAVE.k; WAVE.w = test.surf ? WAVE.k*waveSpeed(ST.H) : WAVE_W0; SET.on = test.surf && !VID ? SET.gain : 0; { const wi = WAVES.findIndex(w => Math.abs(w.h - ST.H) < 0.01); IRR.on = test.surf && wi > 0 ? 0.45 + 0.55*wi/(WAVES.length - 1) : 0; } waveSync(); test.read = {g: 0, b: 0, n: 0, a: 0}; trail.visible = false; trailGeo.setDrawRange(0, 0); $('treplay').classList.add('hide2');
+  seaU.H.value = test.flat ? 0.12 : test.slalom ? 0.3 : 2*ST.H; shoreMesh.visible = test.surf && !LAC(); if(LAC()) SPOT.depart(vl);   // Carve : hauteur crête à creux = 2 × amp × H = l'étiquette choisie
+  WAVE.k = test.surf && (!VID || VFULL) && FX.wk ? WAVE_K(ST.H) : 0.35; test.kC = 0.35/WAVE.k; WAVE.w = test.surf ? WAVE.k*waveSpeed(ST.H) : WAVE_W0; SET.on = test.surf && !VID && !LAC() ? SET.gain : 0; { const wi = WAVES.findIndex(w => Math.abs(w.h - ST.H) < 0.01); IRR.on = test.surf && wi > 0 && !LAC() ? 0.45 + 0.55*wi/(WAVES.length - 1) : 0; } waveSync(); test.read = {g: 0, b: 0, n: 0, a: 0}; trail.visible = false; trailGeo.setDrawRange(0, 0); $('treplay').classList.add('hide2');
   plate.visible = ring.visible = pole.visible = false;
   $('nfswave').style.display = test.flat ? 'none' : ''; $('prhy').style.display = 'none'; $('plane').classList.add('hide'); test.beat0 = 0; $('prz').style.left = (100*(test.I - 0.14)/2.5) + '%'; $('prz').style.width = (100*0.28/2.5) + '%';
   if(DEFI && !VID && !DEFI.duo) defiBanner();
   if(DEFI && !VID){ DEFI.rng = mulb(DEFI.seed); test.defi = DEFI.day; test.manual = true; if(DEFI.duo){ test.duo = true; test.didDemo = true; } lbArm(test); clock.elapsedTime = 1000; } else test.defi = null;   // défi : même phase de houle au départ pour tout le monde
   objStart(); if(!VID) beginTakeoff(); document.body.classList.add('playing');
   document.querySelectorAll('.sel,.right,.statsbar,.tabs,.go').forEach(e => e.classList.add('hide')); $('tip').classList.add('hide');
-  $('tcap').textContent = fill(T.testCap, {n, k: T.turnKinds[m >= 55 ? 0 : m >= 35 ? 1 : 2]}) + (MODE === 'carve' ? ' · 🌊 ' + (((T.waveCards || [])[[0.5, 1, 1.75, 2.5].indexOf(ST.H)] || {}).n || '') + ' ' + (T.swells[[0.5, 1, 1.75, 2.5].indexOf(ST.H)] || '') : ''); setKeys('step'); $('pad').classList.remove('hide'); $('tenl').textContent = T.energy || '💪'; $('tstall').textContent = fill(T.stall || '< {v}', {v: Math.round(vs*3.6)}); $('tbar').classList.remove('hide');
+  $('tcap').textContent = fill(T.testCap, {n, k: T.turnKinds[m >= 55 ? 0 : m >= 35 ? 1 : 2]}) + (MODE === 'carve' && LAC() ? ' · 🚤 ' + SPOT.T.sc : MODE === 'carve' ? ' · 🌊 ' + (((T.waveCards || [])[[0.5, 1, 1.75, 2.5].indexOf(ST.H)] || {}).n || '') + ' ' + (T.swells[[0.5, 1, 1.75, 2.5].indexOf(ST.H)] || '') : ''); setKeys('step'); $('pad').classList.remove('hide'); $('tenl').textContent = T.energy || '💪'; $('tstall').textContent = fill(T.stall || '< {v}', {v: Math.round(vs*3.6)}); $('tbar').classList.remove('hide');
 }
 function endTest(silent, keep){ if(IRR.on){ IRR.on = 0; seaU.IR.value = 0; } if(test && test.duo) DUO.exit(); if(!keep) defiExit(); $('elb').innerHTML = ''; $('ofeed').innerHTML = ''; ['good', 'shore', 'slow', 'foot'].forEach(id => $(id) && $(id).classList.remove('on')); $('ntime').classList.add('hide'); objPts.visible = objBuoys.visible = false; clearTimeout(objPanel.h); $('objp').classList.add('off'); $('objc').classList.add('off'); $('eobj').innerHTML = ''; $('eread').innerHTML = '';
   showRot(needRotate()); document.body.classList.remove('playing');   // on reste en paysage (plein écran gardé) : tout le Dock se joue à l'horizontale
@@ -2855,7 +2867,7 @@ const DEFI_PROF = {0.5: 54000, 1: 66000, 1.75: 64500, 2.5: 72000}, DEFI_PROF_MOD
 const defiProf = D => { const x = DEFI_PROF[D.wave] * (DEFI_PROF_MOD[D.mod] || 100) / 100 + ((D.seed % 61) - 30) * 50; return Math.floor(x / 10) * 10; };
 /* DEFI-RULES-END */
 /* spot du jour, et mer du jour du spot où on est. window.__LIEU : seulement en local, pour des tests qui ne dépendent pas de la date */
-const lieuDu = day => DOCK_LOCAL && typeof window.__LIEU === 'string' ? window.__LIEU : lieuOf(day), defiD = day => defiOf(day, lieuDu(day)), lieuIci = () => SPOT ? SPOT.name : '', spotD = day => defiOf(day, lieuIci()), lieuNom = l => l ? 'Carnon' : 'Maguelone';
+const lieuDu = day => DOCK_LOCAL && typeof window.__LIEU === 'string' ? window.__LIEU : lieuOf(day), defiD = day => defiOf(day, lieuDu(day)), lieuIci = () => SPOT ? SPOT.name : '', spotD = day => LAC() ? Object.assign(defiOf(day, ''), {wave: 1, tod: 'midi', mod: 'aucun', lieu: SPOT.name}) : SPOT && SPOT.mer ? Object.assign(defiOf(day, ''), SPOT.mer, {lieu: SPOT.name}) : defiOf(day, lieuIci()), lieuNom = l => ({aix: 'Aix-les-Bains', annecy: 'Annecy', kuhlungsborn: 'Kühlungsborn'})[l] || (l ? 'Carnon' : 'Maguelone');
 function rnd(){ return DEFI && DEFI.rng ? DEFI.rng() : Math.random(); }
 /* Anti-triche : au lancement du défi, jeton de partie signé par le serveur (POST /start, usage unique, valable si au moins 115 s réelles se sont écoulées).
    Pendant la partie : journal compact des entrées (pumps, gauche/droite, pied avant), en centièmes de seconde, vérifié par le serveur avec le score. */
@@ -2937,7 +2949,7 @@ function defiStart(replayLog, noPlay){ if(!$('dlg').classList.contains('hide')){
 let defiRec = null;
 function defiBanner(){ let b = $('dban'); if(!b){ b = document.createElement('div'); b.id = 'dban'; b.className = 'dban'; document.body.appendChild(b); }
   const D = DEFI, libre = (D.lieu || '') !== lieuDu(D.day);
-  const put = () => { b.textContent = (libre ? '🏖️ ' + (T.lbLibre || 'Partie libre') : T.lbBanner || '🏆 Défi du jour') + ' · ' + (libre ? lieuNom(D.lieu) + ', ' + lbSeaName(D) : lbSpotOf(D.day))
+  const put = () => { b.textContent = (libre ? '🏖️ ' + (T.lbLibre || 'Partie libre') : T.lbBanner || '🏆 Défi du jour') + ' · ' + (libre ? lieuNom(D.lieu) + (LAC() ? '' : ', ' + lbSeaName(D)) : lbSpotOf(D.day))
     + (!libre && defiRec && defiRec.day0 === D.day && defiRec.r ? ' · ' + fill(T.lbBannerRec || 'record {s}', {s: Math.round(defiRec.r.score).toLocaleString(LANG)}) : ''); };
   put(); b.classList.remove('off'); clearTimeout(defiBanner.h); defiBanner.h = setTimeout(() => b.classList.add('off'), 4500);
   if(LB_URL && !libre && !(defiRec && defiRec.day0 === D.day)) lbFetch('/top?day=' + D.day + '&n=1').then(r => { if(r && r.rows){ defiRec = {day0: D.day, r: r.rec}; if(!b.classList.contains('off')) put(); } }); }
@@ -3151,7 +3163,7 @@ addEventListener('keydown', e => { if(e.key === 'Escape' && !$('lbm').classList.
 if(DOCK_DBG){ window.__objFeed = t => objFeed(t); window.__dockDEFI = () => DEFI; window.__dockDefiDay = d => { DEFI_DAY = d || ''; }; window.__dockBeat = () => beatHit(); window.__dockDefiStart = log => defiStart(log); window.__dockDefiSync = now => { if(!test || !test.lb) return; const tk = test.lb.tk; lbArm(test); test.lb.tk = tk; test.lb.pumps = test.pumps || 0; if(test.rp0) test.rp = {log: test.rp0, i: {p: 0, s: 0, f: 0}}; test.fN = undefined; test.last = now; test.t0 = now; test.objT0 = now; test.manual = true; test.fOff = DEFI_G0 - now; shiftT(test.fOff); test.fN = DEFI_G0 - 1000/60; test.fT = 1000; clock.elapsedTime = 1000; }; window.__dockDefiExit = () => { if(test) endTest(true); defiExit(); }; window.__dockDefiOf = defiOf; window.__dockLbEnd = lbEnd;
   window.__dockLbDemo = async () => { const r = await lbFetch('/demo', {method: 'POST'}); if(!$('lbm').classList.contains('hide')) lbList(); return r; }; }
 if(DOCK_DBG){ window.__dockKeys = keys; window.__dockST = ST; window.__dockFX = FX; window.__dockCREST = CREST; window.__dockEXIT = EXIT; window.__dockGoW = full => { for(let i = 0; i < BR.length; i++){ const w = sortW(BR[i]), j = w.findIndex(q => BR[i].n + ' ' + q[0] === full); if(j >= 0){ bi = i; showAll = true; wi = listW(BR[i]).findIndex(q => q[0] === w[j][0]); render(true, true); return true; } } return false; }; }
-if(DOCK_DBG) { window.__dockSRC = () => ({pad: srcPad.position, lost: srcLost.position, boost: srcBoost, SRC}); window.__gl = gl; window.__scene = scene; window.__cam = cam; window.__dockTest = () => test; window.__RID = RID; window.__dockH_ = {RID, SWM, RUN, SRF, PAD, get FSH(){ return FSH; }}; window.__WINDS = WINDS; window.__surf = () => surferHit(performance.now(), 2, 9); window.__scold = profScold; window.__tod = applyTod; window.__THREE = THREE; window.__IRR = IRR; window.__toast = toast; window.__dolph = dolphins; window.__ENV = ENV; window.__seaU = seaU; window.__pump = () => pump(); window.__FISH = FISH; window.__PECHEUR = () => ({FSH, canne, sac, fisher, pose: fishPose, MANCHE}); window.__dockStep = (n, ms) => { const n0 = test.last || performance.now(); for(let k = 1; k <= n; k++){ testFrame(n0 + k*(ms || 33)); missionTick(clock.elapsedTime + k*(ms || 33)/1000, (ms || 33)/1000, n0 + k*(ms || 33)); } gl.render(scene, cam); }; window.__dockFly = (x, z, h) => { const now = pnow(); test.takeoff = null; test.pumpUp = null; runner.visible = false; rider.visible = true; $('beat').classList.add('hide'); test.x = x; test.z = z; test.h = h; test.v = test.vl*1.5; test.manual = true; test.mt0 = now - 10000; test.last = now; test.sta = 100; }; window.__dockSW = SW; window.__dockShare = () => { const d = shareData(); return d ? shareCanvas(d) : null; }; window.__dockSET = SET; window.__dockSWG = SWG; window.__dockCam = (x, y, z, tx, ty, tz) => { cam.position.set(x, y, z); cam.lookAt(tx, ty, tz); }; window.__dockFoil = () => foil; window.__dockTod = applyTod; window.__runPose = runnerPose; window.__dockTime = t => { clock.elapsedTime = t; missionTick(t, 0.033, performance.now()); }; window.__dockHold = b => { DBG_HOLD = !!b; }; window.__dockInfo = () => { let meshes = 0, vis = 0; scene.traverse(o => { if(o.isMesh || o.isLine || o.isPoints){ meshes++; let v = true; for(let q = o; q; q = q.parent) if(!q.visible){ v = false; break; } if(v) vis++; } }); return {calls: gl.info.render.calls, tris: gl.info.render.triangles, meshes, visibles: vis, geoms: gl.info.memory.geometries}; }; window.__dockTURN = TURN; window.__dockH = h => { if(h !== undefined) seaU.H.value = h; return seaU.H.value; }; window.__dockK = (k, b) => { SW.K = k; if(b !== undefined) SW.back = b; }; window.__dockFrame = (now, t) => { if(t !== undefined) clock.elapsedTime = t; stepTest(now); }; }   // tests locaux : placer le rider
+if(DOCK_DBG) { window.__dockSRC = () => ({pad: srcPad.position, lost: srcLost.position, boost: srcBoost, SRC}); window.__gl = gl; window.__scene = scene; window.__cam = cam; window.__dockTest = () => test; window.__RID = RID; window.__dockH_ = {RID, SWM, RUN, SRF, PAD, get FSH(){ return FSH; }}; window.__WINDS = WINDS; window.__surf = () => surferHit(performance.now(), 2, 9); window.__scold = profScold; window.__tod = applyTod; window.__THREE = THREE; window.__IRR = IRR; window.__toast = toast; window.__dolph = dolphins; window.__ENV = ENV; window.__seaU = seaU; window.__pump = () => pump(); window.__FISH = FISH; window.__makeHuman = makeHuman; window.__PECHEUR = () => ({FSH, canne, sac, fisher, pose: fishPose, MANCHE}); window.__dockStep = (n, ms) => { const n0 = test.last || performance.now(); for(let k = 1; k <= n; k++){ testFrame(n0 + k*(ms || 33)); missionTick(clock.elapsedTime + k*(ms || 33)/1000, (ms || 33)/1000, n0 + k*(ms || 33)); } gl.render(scene, cam); }; window.__dockTemps = (n, ms) => { for(let k = 0; k < n; k++){ clock.elapsedTime += ms/1000; if(test.fN !== undefined) test.fT = clock.elapsedTime; seaU.t.value = clock.elapsedTime; testFrame((test.last || performance.now()) + ms); if(SPOT) SPOT.tick(ms/1000, foil.position.x, foil.position.z, false, test); } }; /* comme __dockStep, mais la mer, les bateaux et le décor avancent aussi */ window.__dockFly = (x, z, h) => { const now = pnow(); test.takeoff = null; test.pumpUp = null; runner.visible = false; rider.visible = true; $('beat').classList.add('hide'); test.x = x; test.z = z; test.h = h; test.v = test.vl*1.5; test.manual = true; test.mt0 = now - 10000; test.last = now; test.sta = 100; }; window.__dockSW = SW; window.__dockShare = () => { const d = shareData(); return d ? shareCanvas(d) : null; }; window.__dockSET = SET; window.__dockSWG = SWG; window.__dockCam = (x, y, z, tx, ty, tz) => { cam.position.set(x, y, z); cam.lookAt(tx, ty, tz); }; window.__dockFoil = () => foil; window.__dockTod = applyTod; window.__runPose = runnerPose; window.__dockTime = t => { clock.elapsedTime = t; missionTick(t, 0.033, performance.now()); }; window.__dockHold = b => { DBG_HOLD = !!b; }; window.__dockInfo = () => { let meshes = 0, vis = 0; scene.traverse(o => { if(o.isMesh || o.isLine || o.isPoints){ meshes++; let v = true; for(let q = o; q; q = q.parent) if(!q.visible){ v = false; break; } if(v) vis++; } }); return {calls: gl.info.render.calls, tris: gl.info.render.triangles, meshes, visibles: vis, geoms: gl.info.memory.geometries}; }; window.__dockTURN = TURN; window.__dockH = h => { if(h !== undefined) seaU.H.value = h; return seaU.H.value; }; window.__dockK = (k, b) => { SW.K = k; if(b !== undefined) SW.back = b; }; window.__dockFrame = (now, t) => { if(t !== undefined) clock.elapsedTime = t; stepTest(now); }; }   // tests locaux : placer le rider
 /* 🔎 parties immergées vues à travers l'eau claire : chaque pièce a un double dessiné juste après la mer (opaque), en transparence et seulement là où l'eau la cache ; le reste de la scène passe ensuite par-dessus. Plus il y a d'eau à traverser, plus la pièce s'efface. Rien en mode vidéo. */
 const SUBM = (() => { if(VID) return {tick(){}}; const T0 = {value: 0}, V = new THREE.Vector3(), N = new THREE.Vector3(), roots = [], skip = new Set([rider]);
   const mat = (m, R) => { const k = new THREE.MeshLambertMaterial({map: m.map || null, vertexColors: !!m.vertexColors, side: m.side, blending: THREE.CustomBlending, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthFunc: THREE.GreaterDepth, depthWrite: false}); if(m.color) k.color.copy(m.color);
@@ -3179,7 +3191,7 @@ function duoSwell(){ const C = 120, K = DEFI.sw || (DEFI.sw = (() => { const r =
   const T1 = Math.max(0, test.fT - 1000), n = Math.floor(T1/C), c = T1 - n*C; let k = K.length - 1; while(k && K[k][0] > c) k--; const to = SWELL_LV[K[k][1]], from = k ? SWELL_LV[K[k - 1][1]] : n ? SWELL_LV[K[K.length - 1][1]] : to, id = n*100 + k;
   const h = from + Math.sign(to - from)*Math.min(Math.abs(to - from), 0.25*(c - K[k][0])); seaU.H.value = 2*h; test.swM = swGain(h);
   if(test.swId !== undefined && id !== test.swId && to !== from && !test.takeoff && !test.done){ const up = to > from; popUp(fill(up ? (T.swellUp || '🌊 La houle forcit : {h}') : (T.swellDown || '🌊 La houle se calme : {h}'), {h: T.swells[K[k][1]]})); beep(up ? 392 : 523, 0.25, 'sine', 0.12); } test.swId = id; }
-function swellTick(dt){ if(test.duo) return; const S = test.sw || (test.sw = defiSwell({h: ST.H, to: ST.H, next: 25 + 8*rnd(), i0: Math.max(0, SWELL_LV.indexOf(ST.H))}));
+function swellTick(dt){ if(test.duo || LAC()) return; const S = test.sw || (test.sw = defiSwell({h: ST.H, to: ST.H, next: 25 + 8*rnd(), i0: Math.max(0, SWELL_LV.indexOf(ST.H))}));
   S.next -= dt;
   if(S.next <= 0){ S.next = 25 + 12*rnd(); const i = SWELL_LV.indexOf(S.to), opts = S.up ? [Math.min(SWELL_LV.length - 1, i + 1)] : [i - 1, i + 1].filter(j => j >= 0 && j < SWELL_LV.length && Math.abs(j - S.i0) <= 1); S.up = false; if(opts[0] === i) opts.length = 0;
     if(opts.length){ const j = opts[Math.floor(rnd()*opts.length)], up = j > i; S.to = SWELL_LV[j];
@@ -3207,11 +3219,19 @@ const DEFI_G0 = 1e6;
 /* pause (téléphone à tourner, onglet figé) : tous les chronos de la partie glissent d'autant, le temps de jeu reste continu */
 function shiftT(d){ ['mt0', 't0', 'beat0', 'fN', 'last', 'lastPump', 'exitT', 'bEnd', 'lastPop', 'popT', 'emptyPop'].forEach(k => { if(typeof test[k] === 'number' && test[k]) test[k] += d; });
   if(test.takeoff) test.takeoff.t0 += d; if(test.slalom && test.slalom.t0) test.slalom.t0 += d; if(test.lb && test.lb.t0) test.lb.t0 += d; }
+/* au lac : la coupe de l'eau sur 20 m dans le sens où tu vas (devant toi à gauche) ; vert = ça descend, la pente du sillage pousse */
+function aideLac(t, dt, ride, h30){ const vu = test.manual && !test.flat && !test.pumpUp, sw = vu ? test.swS || 0 : 0, L = SPOT.T; AIDE.d = 1; const v = sw > 0.2 ? 1 : sw < -0.2 ? -1 : 0, k = !vu ? '' : test.sill && v > 0 ? 'face' : test.sill && v < 0 ? 'climb' : 'aim';
+  if(k === AIDE.k) AIDE.kt = 0; else { AIDE.kt += dt; if(!k || !AIDE.k || AIDE.kt > 0.5){ AIDE.k = k; AIDE.kv = k === 'aim' ? 0 : v; AIDE.kt = 0; } }
+  if(!h30) return; const kv = AIDE.k ? AIDE.kv : 0, A = T.aide, fx = -Math.sin(test.h), fz = -Math.cos(test.h), n = q => q.toFixed(1), Y = x => { const w = (100 - x)/10; return 59 - 46*(seaH(test.x + fx*w, test.z + fz*w, t) - sea.position.y); }; tx($('wl1'), !AIDE.k ? '' : kv > 0 ? A.up : kv < 0 ? A.dn : A.ok); tx($('wl2'), AIDE.k ? L[AIDE.k] : ''); at($('wlab'), 'class', 'wlab' + (kv > 0 ? ' up' : kv < 0 ? ' dn' : '')); at($('wset'), 'class', '');
+  const P = []; for(let x = -40; x <= 240; x += 10) P.push([x, Y(x)]); const d = P.map((p, i) => (i ? ' L' : 'M') + p[0] + ' ' + n(p[1])).join(''); at($('wprof'), 'd', d); at($('weau'), 'd', d + ' L240 90 L-40 90 Z'); let g = ''; for(let i = 1; i < P.length; i++) if(P[i][1] < P[i - 1][1] - 1.1) g += ' M' + P[i - 1][0] + ' ' + n(P[i - 1][1]) + ' L' + P[i][0] + ' ' + n(P[i][1]); at($('wbon'), 'd', g); cs($('wbon'), 'opacity', '1');
+  AIDE.a += (Math.max(-22, Math.min(22, Math.atan((Y(104) - Y(96))/8)*57.3)) - AIDE.a)*0.35; at($('wtoi'), 'transform', `translate(100 ${n(Y(100))}) rotate(${n(AIDE.a)}) translate(0 ${n(7 - 7*Math.min(1, ride))})`);
+  const Z = kv && sw*kv > 0.1 ? 13 + 30*Math.min(1, Math.abs(sw)/1.6) : 0, x1 = n(-17 - Z); at($('warr'), 'd', !Z ? '' : kv > 0 ? `M-17 -12 H${x1} m8 -7 l-8 7 l8 7` : `M${x1} -12 H-17 m-8 -7 l8 7 l-8 7`); cs($('warr'), 'stroke', kv > 0 ? '#4ade80' : '#ff5d5d'); }
 /* 🌊 aide de vague (retour Paul : « améliorer cette aide ») : la vague de profil, toi dessus, dans le sens où tu vas.
    Partie verte = la pente qui t'aide selon ton cap (devant la crête vers la plage, derrière quand tu repars au large). Flèche = force réelle de la houle (test.swS) : verte devant toi, rouge contre toi.
    Texte : ce que la vague te fait, puis quoi faire. La vague s'inverse : le texte suit en 0,2 s ; simple changement d'endroit ou passage à vide : il attend un peu, pour qu'on ait le temps de lire */
 const AIDE = {k: '', kv: 0, kt: 0, d: 1, a: 0};
 function aideTick(t, dt, ride, along, h30){
+  if(LAC()){ aideLac(t, dt, ride, h30); return; }
   const sw = test.manual && !test.flat && !test.pumpUp ? test.swS || 0 : 0, vu = test.manual && !test.flat && !test.pumpUp;
   if(along > 0.15) AIDE.d = 1; else if(along < -0.15) AIDE.d = -1;
   const ph = wavePh(test.x, test.z, t), av = Math.cos(ph) > 0, bas = Math.sin(ph) < -0.6;   // av : devant la crête · bas : dans le creux (la même vague que le dessin : le texte et l'image disent la même chose)
@@ -3234,7 +3254,7 @@ function testFrame(now){
   { const fd = Math.max(0, Math.min(0.05, (now - (test.fxT || now))/1000)); test.fxT = now; fxStep(fd, clock.elapsedTime); objFx(clock.elapsedTime);
     // 💦 gerbes sur les rouleaux du shore break, autour de là où on regarde (même phase que le shader de la bande d'écume)
     if(test.surf){ const px = test.swim ? test.swim.bx : test.x, pz = test.swim ? test.swim.bz : test.z; test.spT = (test.spT || 0) + fd;
-      if(shoreZ(px) - pz < 75 && test.spT > 0.1){ test.spT = 0; const tt = clock.elapsedTime; for(let j = 0; j < 3; j++){ const x = px + (Math.random() - 0.5)*46, u = 0.8 + tt*0.3 - 0.16*Math.sin(x*0.21) - 0.07*Math.sin(x*0.57 + tt*0.4);
+      if(!LAC() && shoreZ(px) - pz < 75 && test.spT > 0.1){ test.spT = 0; const tt = clock.elapsedTime; for(let j = 0; j < 3; j++){ const x = px + (Math.random() - 0.5)*46, u = 0.8 + tt*0.3 - 0.16*Math.sin(x*0.21) - 0.07*Math.sin(x*0.57 + tt*0.4);
           const v = (u - Math.floor(u) + Math.floor(Math.random()*2))/2.3; if(v < 0.12 || v > 0.98) continue; const z = shoreZ(x) - 16 + 17*v; splash(x, seaH(x, z, tt) + 0.55*Math.sin(Math.PI*Math.min(1, v*1.1)), z, 2, 2.4, 0, 1.5); } } } }
   if(test.done){ if(test.swim) swimFrame(now); return; }
   if(test.crashA){ crashFrame(now); if(test.slalom && test.slalom.t0 && !test.done) slalomFrame(now, clock.elapsedTime); return; }
@@ -3262,13 +3282,13 @@ function testFrame(now){
     const LD = 6 + 10*Math.max(0, Math.min(1, 1 - (test.cd - 0.024)/0.036)), vo = 1.4*test.vl, rr = test.v/vo, aOldD = (test.cd + (test.pumpUp ? 0.02 : 0) + (surf ? 0 : 0.0035*Math.abs(test.om)))*test.v*test.v, aDrag = surf && !test.pumpUp ? Math.min(aOldD, 9.81/LD*0.5*(rr*rr + 1/Math.max(rr*rr, 0.3))) : aOldD;   // jamais plus de traînée qu'avant (retour Paul : la phase juste après le départ était devenue dure) : la polaire ne fait que soulager la vitesse
     let a = -aDrag - aTurn - aSlope;
     // retour Paul : remonter contre la houle ralentit, et un creux aussi (pas d'énergie de vague sous les pieds)
-    const Hs = seaU.H.value, along = fx*WAVE.dx + fz*WAVE.dz;   // along > 0 = dans le sens de la houle, < 0 = à contre-sens
+    const Hs = seaU.H.value, along = LAC() ? 0 : fx*WAVE.dx + fz*WAVE.dz;   // along > 0 = dans le sens de la houle, < 0 = à contre-sens
     const a0 = a + aSlope;   // traînée seule : le reste (a − a0) est la force de la houle, affichée et ressentie
     // retour Paul : « quand on remonte contre la houle, ça aide quand on descend la vague à l'arrière de la crête » → en ressortant au large,
     // descendre le dos d'une vague est une vraie pente : pas de pénalité « contre-sens » ni de frein orbital, la gravité (aSlope) fait son travail
     const backDown = !test.flat && along < -0.3 && slope < -0.01; test.backDown = backDown;
     if(!test.flat && !backDown) a += SPOT ? 0.08*Hs*along*gH*SPOT.calm(test.x, test.z) : 0.08*Hs*along*gH;
-    const hn = (seaH(test.x, test.z, t) - sea.position.y)/(Hs*0.25 + 1e-6);   // −1 = fond du creux, +1 = crête
+    const hn = (seaH(test.x, test.z, t) - sea.position.y)/(LAC() ? 0.2 : Hs*0.25 + 1e-6);   // −1 = fond du creux, +1 = crête
     if(!test.flat && hn < -0.2) a -= (surf ? (0.2 + (SW.trough - 0.2)*safe)*gH/(test.kC || 1) : 0.2)*Hs*(-hn - 0.2);   // creux plus long avec la houle allongée : frein réduit d'autant (même freinage par vague)
     // 🏄 vitesse de croisière (retour Paul : « la houle me double », « avec un bon angle je devrais tenir ») : tant que tu es dans la pente
     // et pas à contre-sens, la vague te tire vers ~1,45× ta vitesse de décollage ; elle avance à ~15 km/h, donc avec un bon angle tu restes dessus
@@ -3292,7 +3312,9 @@ function testFrame(now){
     // 🦶 gros foils : portance en excès au-dessus de vTrim → test.up monte (0 = vol normal, 1 = le foil sort de l'eau). Pied avant = ça redescend ;
     // appuyer sans excès de portance = on pique, la planche plonge vers l'eau et ça freine fort (sinon ce serait gratuit)
     if(test.ff){ const bAft = !(test.boostT > 0) && test.bEnd && pnow() - test.bEnd < 3000; if(bAft && test.v > test.vl*(test.vTrim || 1.55)) a -= 1.6;   /* après le boost : un gros foil revient en douceur à sa vitesse de croisière au lieu de sortir de l'eau */
-      const ex = test.pumpUp || test.boostT > 0 || bAft ? 0 : test.big*Math.max(0, test.v/test.vl - test.vTrim)/0.3, press = keys.f && !test.pumpUp; test.liftEx = ex;
+      /* 🛶 au lac, l'eau est plate : la vitesse gagnée en pompant ne fait pas sortir le foil, le rider s'équilibre tout seul (retour Paul : « pied avant » au bout de quelques pumps). Seule la vague du bateau, quand elle pousse, réclame le pied avant */
+      if(LAC()) test.vagK = Math.max(0, Math.min(1, (test.vagK || 0) + (test.sill && test.wkS > 0.4 ? 2*dt : -dt/1.2)));
+      const ex = test.pumpUp || test.boostT > 0 || bAft ? 0 : (LAC() ? test.vagK : 1)*test.big*Math.max(0, test.v/test.vl - test.vTrim)/0.3, press = keys.f && !test.pumpUp; test.liftEx = ex;
       if(press) a -= test.up > 0.05 ? 0.35 : test.vl*(0.1 + 0.5*Math.max(0, -test.up));   // un petit appui de trop coûte peu, tenir l'appui fait piquer et freine fort
       let du = ex > 0 ? 0.4*ex : test.up > 0 ? -0.7*test.up - 0.05 : 0; if(press) du -= 1.2; else if(test.up < 0) du += 1.5;
       const u0 = test.up; test.up = Math.max(-0.5, Math.min(1.05, test.up + du*dt)); if(!press && u0 < 0 && test.up > 0 && ex <= 0) test.up = 0;
@@ -3380,13 +3402,13 @@ function testFrame(now){
   if(test.manual && !test.pumpUp){ const kmhNow = v*3.6, quiet = pnow() - test.lastPop > 1000;
     // points relatifs à TON aile (v / vitesse de décollage), pas aux km/h absolus ; en Longue distance on marque les mètres
     test.score += MODE === 'loin' ? dt*v*1.5*mult() : dt*12*(v/test.vl)*mult();
-    const sl = (seaH(test.x + fx*.5, test.z + fz*.5, t) - seaH(test.x - fx*.5, test.z - fz*.5, t))*(test.kC || 1), onFace = sl < -0.02 && !test.against; test.onFace = onFace;
+    const sl = (seaH(test.x + fx*.5, test.z + fz*.5, t) - seaH(test.x - fx*.5, test.z - fz*.5, t))*(test.kC || 1), onFace = sl < -0.02 && !test.against; test.onFace = onFace; if(LAC()) SPOT.suivi(test, dt, onFace, t);
     if(onFace){ test.swellT += dt; bumpFlow(dt*8); if(test.swellT > 2 && !test.swellPaid && quiet){ test.swellPaid = true; award('pSwell', 200); test.wavesRow = (test.wavesRow || 0) + 1; if(test.wavesRow >= 3) objDone('waves'); } }
     else { test.swellT = Math.max(0, test.swellT - dt*2); if(test.swellT === 0) test.swellPaid = false; }
     if(test.inTrough || test.against) bumpFlow(-dt*10); else bumpFlow(-dt*1.5);
     // 🌊 lecture de houle : où passes-tu ton temps de vol ? bien placé (dans la pente, dans le sens de la houle), mal placé (creux, dos de vague),
     // ou en train de ressortir face à la houle (compte peu : il faut bien repartir au large). Et les séries : les surfer rapporte gros.
-    if(test.surf){ const al = fx*WAVE.dx + fz*WAVE.dz, R = test.read, env = setEnv(test.x, test.z, t), c = WAVE.w/WAVE.k;
+    if(test.surf){ const al = LAC() ? 1 : fx*WAVE.dx + fz*WAVE.dz, R = test.read, env = setEnv(test.x, test.z, t), c = WAVE.w/WAVE.k;
       // ressortir en descendant l'arrière d'une crête = bien lu
       if(onFace && (al > 0 || test.backDown)) R.g += dt; else if(al < -0.3) R.a += dt; else if(test.inTrough || test.onBack) R.b += dt; else R.n += dt;
       test.setIn = env > 0.45; const soon = !test.setIn && env < 0.15 && setEnv(test.x - WAVE.dx*c*6, test.z - WAVE.dz*c*6, t) > 0.3;
@@ -3437,23 +3459,23 @@ function testFrame(now){
   if(need) tx($('pcue'), test.pumpUp ? (TOUCH ? (T.pumpUpTap || '👆 TAPE POUR PUMPER !') : (T.pumpUpKey || '␣ ESPACE POUR PUMPER !')) : test.speedUp ? fill(T.speedUpCue || '💪 {v} km/h', {v: Math.round(test.speedUp.target*3.6)}) : test.sta < test.pumpCost ? (T.noEnergy || '😮‍💨') : (T.pumpNow || '💪 PUMP !'));
   if(test.manual && !test.mt0) test.mt0 = now;   // le chrono démarre à la première action
   // 💥 ponton (retour Paul : « il doit chuter s'il touche le ponton ») : platelage 3,2 m de large de z = −1,2 à 28,8 m, + marge planche/aile
-  const crash = Math.abs(test.x - RUN_X) < 0.42 + 0.45 && test.z > -1.2 - 0.45 && test.z < 2.6 + 1.1 + 0.45;   // 🪜 la Piouz (planche + échelles + roues), plus le long ponton de 30 m
+  const crash = !LAC() && Math.abs(test.x - RUN_X) < 0.42 + 0.45 && test.z > -1.2 - 0.45 && test.z < 2.6 + 1.1 + 0.45;   // 🪜 la Piouz (planche + échelles + roues), plus le long ponton de 30 m
   // décollage depuis l'eau (pump-up) : on chute si on n'a pas décollé à temps
   const pu = test.pumpUp; if(pu) pu.el = (pu.el || 0) + dt; const puFail = pu && (pu.el > 6 || v < test.vl*0.45);   // 6 s pour décoller (retour Paul : « frustrant »)   // délai en temps de simulation (robuste si l'ordi rame)
   // 🌊 shore break : à moins de SHORE.warn m du sable, alerte ; à moins de SHORE.kill m, le rouleau te ramasse (Carve seulement)
   // 🏖️ échouage (tous les modes) : à moins de SHORE.beach m du sable le foil touche le fond. En Carve le shore break fait tomber avant.
-  const sandD = sandDist(test.x, test.z), carveM = test.surf, shoreD = carveM && !pu ? sandD : 999, shore = shoreD < SHORE.kill, beached = !shore && sandD < SHORE.beach;
-  { const sw = (shoreD < SHORE.warn || (!carveM && sandD < SHORE.beachWarn)) && (SPOT ? SPOT.rock(test.x, test.z) > sandD && SPOT.d(test.x + fx*3, test.z + fz*3) < sandD - 0.3 : fz > 0.05) && !shore && !beached && !test.done, e = $('shore'); if(sw){ e.textContent = carveM ? (T.shoreWarn || '⚠️ Shore break : vire !') : (T.beachWarn || '⚠️ Plage : vire !'); test.shoreB = (test.shoreB || 0) + dt; if(!test.shoreOn || test.shoreB > 0.55){ test.shoreB = 0; beep(740, 0.09, 'square', 0.1); buzz(30); } }
-    const rw = !sw && SPOT && carveM && !test.done && (d => d < 24 && d > 0.5 && SPOT.rock(test.x + fx*2, test.z + fz*2) < d - 0.9)(SPOT.rock(test.x, test.z)); if(rw){ e.textContent = T.rockWarn || '⚠️ Digue : vire !'; test.shoreB = (test.shoreB || 0) + dt; if(!test.rockOn || test.shoreB > 0.55){ test.shoreB = 0; beep(740, 0.09, 'square', 0.1); buzz(30); } }
+  const sandD = sandDist(test.x, test.z), carveM = test.surf, shoreD = carveM && !pu ? sandD : 999, SH = LAC() ? SPOT.shore : SHORE, shore = shoreD < SH.kill, beached = !shore && sandD < SH.beach;
+  { const sw = (shoreD < SH.warn || (!carveM && sandD < SH.beachWarn)) && (SPOT ? SPOT.rock(test.x, test.z) > sandD && SPOT.d(test.x + fx*3, test.z + fz*3) < sandD - 0.3 : fz > 0.05) && !shore && !beached && !test.done, e = $('shore'); if(sw){ e.textContent = LAC() ? SPOT.T.wS : carveM ? (T.shoreWarn || '⚠️ Shore break : vire !') : (T.beachWarn || '⚠️ Plage : vire !'); test.shoreB = (test.shoreB || 0) + dt; if(!test.shoreOn || test.shoreB > 0.55){ test.shoreB = 0; beep(740, 0.09, 'square', 0.1); buzz(30); } }
+    const al = !sw && SPOT && SPOT.alerte && carveM && !test.done ? SPOT.alerte(test.x, test.z, fx, fz) : '', rw = SPOT && SPOT.alerte ? al : !sw && SPOT && carveM && !test.done && (d => d < 24 && d > 0.5 && SPOT.rock(test.x + fx*2, test.z + fz*2) < d - 0.9)(SPOT.rock(test.x, test.z)); if(rw){ e.textContent = al || T.rockWarn || '⚠️ Digue : vire !'; test.shoreB = (test.shoreB || 0) + dt; if(!test.rockOn || test.shoreB > 0.55){ test.shoreB = 0; beep(740, 0.09, 'square', 0.1); buzz(30); } }
     if(rw || test.rockOn) e.classList.toggle('on', !!rw); test.rockOn = !!rw;
     if(sw || test.shoreOn) e.classList.toggle('on', sw || test.rockOn); test.shoreOn = sw; if(sw) $('slow').classList.remove('on'); }
   // 🧭 zone de jeu : au-delà de ZONE.warn m du bout du ponton, alerte ; à ZONE.max, on a perdu le ponton de vue : chute et retour (pas en eau plate : la longue distance va loin)
-  const farD = test.flat ? 0 : Math.hypot(test.x, test.z - DOCK_END), far = farD > ZONE.max;
-  if(farD > ZONE.warn && test.x*fx + (test.z - DOCK_END)*fz > 0 && !far && !test.done && !test.shoreOn){ const e = $('shore'); e.textContent = T.farWarn || '⚠️ Trop au large, reviens !'; e.classList.add('on'); test.farOn = true; test.shoreB = (test.shoreB || 0) + dt; if(test.shoreB > 0.7){ test.shoreB = 0; beep(620, 0.08, 'square', 0.09); buzz(25); } }
+  const farD = test.flat ? 0 : SPOT && SPOT.loin ? SPOT.loin(test.x, test.z) : Math.hypot(test.x, test.z - DOCK_END), far = farD > ZONE.max;
+  if(farD > ZONE.warn && test.x*fx + (test.z - DOCK_END)*fz > 0 && !far && !test.done && !test.shoreOn && !(LAC() && test.rockOn)){ const e = $('shore'); e.textContent = T.farWarn || '⚠️ Trop au large, reviens !'; e.classList.add('on'); test.farOn = true; test.shoreB = (test.shoreB || 0) + dt; if(test.shoreB > 0.7){ test.shoreB = 0; beep(620, 0.08, 'square', 0.09); buzz(25); } }
   else if(test.farOn){ test.farOn = false; if(!test.shoreOn) $('shore').classList.remove('on'); }
   const vent = test.ff && !pu && test.up >= 1;   // 💨 le gros foil est sorti de l'eau : il ventile, plus de portance
   // 🎮 missions façon THPS2 (Carve) : percuter le surfeur, passer entre les bouées, frôler la Piouz à fond, un 360
-  const fishHit = test.surf && !pu && fishLineHit(test.x, test.z), srfHit = test.surf && !pu && !SURF.ko && Math.hypot(test.x - SURF.x, test.z - SURF.z) < 1.5, wHit = test.surf && !pu && WINDS.some(w => Math.abs(test.x - w.x) < 1.6 && Math.abs(test.z - w.z) < 1.0), jHit = test.surf && !pu && JELLY.hit(test.x, test.z), rkD = SPOT && test.surf ? SPOT.rock(test.x, test.z) : 99, rHit = rkD < 0.5;
+  const fishHit = test.surf && !pu && !LAC() && fishLineHit(test.x, test.z), srfHit = test.surf && !pu && !LAC() && !SURF.ko && Math.hypot(test.x - SURF.x, test.z - SURF.z) < 1.5, wHit = test.surf && !pu && WINDS.some(w => Math.abs(test.x - w.x) < 1.6 && Math.abs(test.z - w.z) < 1.0), jHit = test.surf && !pu && JELLY.hit(test.x, test.z), rkD = SPOT && test.surf ? SPOT.rock(test.x, test.z) : 99, rHit = rkD < 0.5;
   if(test.surf && !pu){ const ax = GATE.a[0], az = GATE.a[1], bx = GATE.b[0], bz = GATE.b[1], px = test.gpx ?? test.x, pz = test.gpz ?? test.z;
     const cr = (ox, oz, ux, uz, wx, wz) => (ux - ox)*(wz - oz) - (uz - oz)*(wx - ox), d1 = cr(ax, az, bx, bz, px, pz), d2 = cr(ax, az, bx, bz, test.x, test.z), d3 = cr(px, pz, test.x, test.z, ax, az), d4 = cr(px, pz, test.x, test.z, bx, bz);
     if(d1*d2 < 0 && d3*d4 < 0) objDone('gate');
@@ -3464,8 +3486,8 @@ function testFrame(now){
   const fell = (!pu && v <= test.vs) || crash || puFail || vent || shore || beached || far || srfHit || wHit || jHit || fishHit || rHit;
   if(test.slalom ? slalomFrame(now, t) : sessionTick(now, el)) return;
   // ⏱ session de 2 min (retour Paul) : une chute ne termine plus le test → on nage jusqu'à la planche, on repart (combo perdu, temps perdu)
-  if(fell){ test.spinAcc = 0; if(rHit){ test.cols = (test.cols || 0) + 1; if(!test.rockTip){ test.rockTip = 1; setTimeout(() => toast(T.rockSay || '🪨 La digue ne bouge pas : sors par l\'ouverture, puis carve au large.'), 900); } } if(fishHit){ objDone('fished'); setTimeout(() => toast(T.fishSay || '🎣 Le pêcheur : « Belle prise ! Allez, je te ramène au bord. »'), 700); } if(wHit){ test.cols = (test.cols || 0) + 1; setTimeout(() => toast(T.ruleWind || '🚦 Les windsurfs tiennent leur ligne : regarde loin et contourne tôt !'), 900); } if(jHit) setTimeout(() => toast(T.jellySay || '🪼 Aïe ! Des méduses chou-fleur. Repère les goélands de loin et passe au large.'), 900); if(srfHit){ const had = (test.objPaid || []).includes('surfer'); objDone('surfer'); if(had) popUp('🎯 ' + (T.objWin || 'OBJECTIF !') + ' ' + objName('surfer', test.S, true)); surferHit(now, fx*v, fz*v); test.surfHit = true; setTimeout(profScold, 700); } keys.l = keys.r = keys.f = false; test.falls++; test.snake = 0; test.wavesRow = 0; test.objShore = 0; test.tourS = 0; test.perfRow = 0; if(crash) objDone('kiss'); test.flow = 0; test.tAng = 0; test.tDir = 0; $('pcue').classList.remove('on');
-    $('plane').classList.add('hide'); test.beat0 = 0; test.speedUp = null; test.pumpUp = null; popUp(rHit ? (T.pRock || '🪨 LA DIGUE !') : fishHit ? (T.pFished || '🎣 PÊCHÉ !') : srfHit ? (T.pBonus || '🎳 BONUS !') : jHit ? (T.pJelly || '🪼 MÉDUSE !') : wHit ? (T.pCollide || '💥 COLLISION !') : crash ? (T.pCrash || '💥') : puFail ? (T.pNoTakeoff || '💦') : shore ? (T.pShore || '🌊 SHORE BREAK !') : beached ? (T.pBeach || '🏖️ ÉCHOUÉ !') : far ? (T.pFar || '🧭 TROP LOIN !') : vent ? (T.pVent || '💨 VENTILÉ !') : (T.pFall || '💦'), 0, true);
+  if(fell){ test.spinAcc = 0; if(rHit){ test.cols = (test.cols || 0) + 1; if(!test.rockTip){ test.rockTip = 1; const hs = SPOT.heurt && SPOT.heurt(test.x, test.z).s; setTimeout(() => toast(hs || T.rockSay || '🪨 La digue ne bouge pas : sors par l\'ouverture, puis carve au large.'), 900); } } if(fishHit){ objDone('fished'); setTimeout(() => toast(T.fishSay || '🎣 Le pêcheur : « Belle prise ! Allez, je te ramène au bord. »'), 700); } if(wHit){ test.cols = (test.cols || 0) + 1; setTimeout(() => toast(T.ruleWind || '🚦 Les windsurfs tiennent leur ligne : regarde loin et contourne tôt !'), 900); } if(jHit) setTimeout(() => toast(T.jellySay || '🪼 Aïe ! Des méduses chou-fleur. Repère les goélands de loin et passe au large.'), 900); if(srfHit){ const had = (test.objPaid || []).includes('surfer'); objDone('surfer'); if(had) popUp('🎯 ' + (T.objWin || 'OBJECTIF !') + ' ' + objName('surfer', test.S, true)); surferHit(now, fx*v, fz*v); test.surfHit = true; setTimeout(profScold, 700); } keys.l = keys.r = keys.f = false; test.falls++; test.snake = 0; test.wavesRow = 0; test.objShore = 0; test.tourS = 0; test.perfRow = 0; if(crash) objDone('kiss'); test.flow = 0; test.tAng = 0; test.tDir = 0; $('pcue').classList.remove('on');
+    $('plane').classList.add('hide'); test.beat0 = 0; test.speedUp = null; test.pumpUp = null; popUp(rHit ? SPOT.heurt ? SPOT.heurt(test.x, test.z).p : (T.pRock || '🪨 LA DIGUE !') : fishHit ? (T.pFished || '🎣 PÊCHÉ !') : srfHit ? (T.pBonus || '🎳 BONUS !') : jHit ? (T.pJelly || '🪼 MÉDUSE !') : wHit ? (T.pCollide || '💥 COLLISION !') : crash ? (T.pCrash || '💥') : puFail ? (T.pNoTakeoff || '💦') : shore ? (T.pShore || '🌊 SHORE BREAK !') : beached ? (T.pBeach || '🏖️ ÉCHOUÉ !') : far ? (T.pFar || '🧭 TROP LOIN !') : vent ? (T.pVent || '💨 VENTILÉ !') : (T.pFall || '💦'), 0, true);
     test.lastFall = rHit ? 'rock' : fishHit ? 'fished' : srfHit ? 'surfer' : jHit ? 'jelly' : wHit ? 'collision' : crash ? 'crash' : shore ? 'shore' : beached ? 'beach' : far ? 'far' : vent ? 'vent' : 'stall'; if(!crash){ splash(test.x, seaH(test.x, test.z, t), test.z, shore ? 60 : vent ? 36 : 26, shore ? 4.2 : 3.1, fx*v*0.25, fz*v*0.25); ripple(test.x, test.z, shore ? 2.6 : 1.8); }
     if(shore && !crash){ beep(110, 0.45, 'sawtooth', 0.16); buzz(140); } $('shore').classList.remove('on'); test.shoreOn = false; $('nspd').textContent = '0'; $('garc').setAttribute('d', arcPath(0, 0.005)); if(vent && !crash){ beep(240, 0.3, 'sawtooth', 0.14); if(!test.ventTip){ test.ventTip = true; toast(T.ventTip || 'Gros foil + vitesse = il veut sortir de l\'eau. Appuie sur le pied avant (↓) quand la planche monte.'); } }
     test.up = 0; test.upHigh = false; test.footCue = false; test.fovK = 0; $('foot').classList.remove('on'); $('td').classList.remove('on', 'need'); $('mboard').classList.remove('hot'); if(!VID && !RM){ cam.fov = FOV0; cam.updateProjectionMatrix(); } windSnd(0);
@@ -3506,7 +3528,7 @@ function sessionTick(now, el){
   if(rec){ BEST[key] = sc; try{ localStorage.setItem('dock-best', JSON.stringify(BEST)); }catch(e){} }
   $('escore').textContent = sc.toLocaleString(LANG); $('emedal').textContent = MEDALS.find(([k]) => sc >= k)[1]; $('esl').textContent = T.pScore || 'SCORE';
   $('erec').textContent = rec ? (T.newBest || 'NEW BEST!') : fill(T.best || 'best {b}', {b: old.toLocaleString(LANG)}); $('erec').className = 'rec' + (rec ? '' : ' old');
-  $('eread').innerHTML = test.surf ? '🌊 ' + (T.readLbl || 'Lecture de houle') + ' ' + rd + '/100 <em>· ' + readWord(rd) + '</em>' : '';
+  $('eread').innerHTML = LAC() ? '🚤 ' + SPOT.T.sc + ' ' + Math.round(test.wkT || 0) + ' s' : test.surf ? '🌊 ' + (T.readLbl || 'Lecture de houle') + ' ' + rd + '/100 <em>· ' + readWord(rd) + '</em>' : '';
   objEnd();
   { const sv = test.objList ? (OBJ_SAVE[test.objKey] || []) : [], dist = Math.round(test.dist || 0);
     test.share = {medal: $('emedal').textContent, label: test.flat ? (T.shDist || 'DISTANCE') : (T.pScore || 'SCORE'), value: test.flat ? dist.toLocaleString(LANG) + ' m' : sc.toLocaleString(LANG),
@@ -3556,9 +3578,11 @@ document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
   if(!$('dlg').classList.contains('hide')) start(b.dataset.k); else enter(b.dataset.k); });
 /* 🎲 première arrivée en Carve : une aile au hasard, parmi celles qui carvent vraiment (décollage facile et virage serré), marque d'abord pour que chacune ait la même chance. ?alea=0 : toujours la même (tests, vidéos) */
-function wingRnd(){ wingRnd.fait = true; if(VID || /[?&](alea=0|wing=)/.test(location.search) || BR[bi].k !== 'alp') return false; const L = wingRnd.liste(); if(!L.length) return false;
-  const [i, ok] = L[Math.floor(Math.random()*L.length)], w = ok[Math.floor(Math.random()*ok.length)]; bi = i; showAll = false; $('brand').value = i; wi = Math.max(0, listW(BR[i]).findIndex(x => x[0] === w[0])); return true; }
-wingRnd.liste = () => BR.map((B, i) => { const ok = sortW(B).filter(w => w[2] >= EASY_S && carveGrade(w[1], w[2]) === 2).sort((a, b) => manOf(b[1], b[2]) - manOf(a[1], a[2])), top = ok.filter(w => manOf(w[1], w[2]) >= 75); return [i, top.length ? top : ok.slice(0, 1)]; }).filter(x => x[1].length);   /* pas d'aile à 75 : la meilleure de la marque */
+function wingRnd(){ wingRnd.fait = true; if(VID || /[?&](alea=0|wing=)/.test(location.search) || BR[bi].k !== 'alp') return false; const L = wingRnd.liste(); return L.length ? wingRnd.tire(L) : false; }
+wingRnd.tire = L => { const [i, ok] = L[Math.floor(Math.random()*L.length)], w = ok[Math.floor(Math.random()*ok.length)]; bi = i; showAll = false; $('brand').value = i; wi = Math.max(0, listW(BR[i]).findIndex(x => x[0] === w[0])); wingRnd.nom = fullName(); return true; };
+/* changement de spot : une aile tirée au hasard est retirée parmi celles du spot ; une aile choisie par le joueur ne bouge jamais, le conseil est à côté */
+function spotAile(n, auto){ if(MODE !== 'carve' || !n) return; if(!(auto && (L => L.length && wingRnd.tire(L))(wingRnd.liste()))){ const w = BR[bi].w.find(x => x[0] === n); if(!showAll && w && !isFit(BR[bi], w)) showAll = true; wi = Math.max(0, listW(BR[bi]).findIndex(x => x[0] === n)); } if(enter.seen && !test){ render(false); comment(); } }
+wingRnd.liste = () => BR.map((B, i) => { if(auLac()){ const ok = sortW(B).filter(w => w[2] >= EASY_S && isFit(B, w)).sort((a, b) => lacNote(b[1], b[2]) - lacNote(a[1], a[2])); return [i, ok.slice(0, 3)]; } const ok = sortW(B).filter(w => w[2] >= EASY_S && carveGrade(w[1], w[2]) === 2).sort((a, b) => manOf(b[1], b[2]) - manOf(a[1], a[2])), top = ok.filter(w => manOf(w[1], w[2]) >= 75); return [i, top.length ? top : ok.slice(0, 1)]; }).filter(x => x[1].length);   /* pas d'aile à 75 : la meilleure de la marque */
 if(DOCK_DBG) window.__wingRnd = wingRnd;
 function enter(k){ enter.seen = true; MODE = k; gc('mode/' + k); try{ waveChip(); }catch(e){} $('dlg').classList.add('hide'); $('big').classList.add('hide'); hud(true); $('mode').textContent = T.tabs[MODE];
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.k === k));
@@ -3580,7 +3604,7 @@ function comment(){
   // aile « ✅ mais exigeante » : le Prof le dit (elle décolle tard, ou elle tourne très large), au lieu d'une phrase enthousiaste que le test contredit
   const hard = MODE === 'carve' && carveGrade(b, S) === 1 ? (carveWhy(b, S) === 'fast' ? T.hardFast : T.hardWide) : null;
   const readL = MODE === 'carve' && !hard && T.readLines && Math.random() < 0.34 ? T.readLines : null;   // une fois sur trois, le Prof parle de lire la houle
-  const bank = hard && hard.length ? hard : readL || D.lines[MODE][tier], key = MODE + (hard ? 'h' + carveWhy(b, S) : readL ? 'r' : tier); let i = Math.floor(Math.random()*bank.length); if(bank.length > 1 && i === LAST[key]) i = (i + 1) % bank.length; LAST[key] = i;
+  const lacL = auLac() ? SPOT.T.prof[fitNow ? 0 : 1] : null, bank = lacL || (hard && hard.length ? hard : readL || D.lines[MODE][tier]), key = MODE + (lacL ? 'lac' + fitNow : hard ? 'h' + carveWhy(b, S) : readL ? 'r' : tier); let i = Math.floor(Math.random()*bank.length); if(bank.length > 1 && i === LAST[key]) i = (i + 1) % bank.length; LAST[key] = i;
   $('bub').textContent = fill(bank[i], {n, v: vl, g, min: ses >= 60 ? T.hourPlus : '~' + Math.max(1, Math.round(ses)) + ' min'});
   $('tip').classList.remove('hide');
 }
@@ -3678,21 +3702,31 @@ function duoStart(c){ if(test) endTest(true); duoCarve();
   const day = DEFI_DAY || c.day, D = spotD(day), prev = DEFI ? DEFI.prev : {H: ST.H, tod: TOD.k, period: SET.period, b: SRC.b.slice(), lost: SRC.lost.slice(), padz: SRC.pad.z, dur: SRC.dur, dolph: [DOLPH.cx, DOLPH.cz]};
   DEFI = Object.assign({day, lieu: SPOT ? SPOT.name : '', duo: true, t0: c.t0, prev, rng: null, brand: BR[bi].n, wing: current()[0]}, D); defiApply(D); RUN_X = -0.9 + c.dx; piouz.position.x = c.dx; startTest(); gc('plusieurs'); }
 /* en Carve, on joue en ligne par défaut ; le solo ne sert que de secours (serveur plein ou qui ne répond pas) */
-function duoBtn(){ const b = $('duob'); if(!b) return; if(SPOT && MODE !== 'carve' && !test) spotSet(''); if(duoBtn.ok) spotJour(); if($('spotb')) $('spotb').style.display = MODE === 'carve' && spotOpen() ? '' : 'none'; const on = MODE === 'carve'; b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; }
+function duoBtn(){ const b = $('duob'); if(!b) return; if(SPOT && MODE !== 'carve' && !test) spotSet(''); if(duoBtn.ok) spotJour(); if($('spotb')) $('spotb').style.display = MODE === 'carve' && spotOpen() ? '' : 'none'; const on = MODE === 'carve' && !LAC() && !(SPOT && SPOT.solo); b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; }
 const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261230d', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], perso: () => PERSO.i, fit: i => habit(0.4, i), pret: i => pret(habit(0.4, i)), touch: TOUCH, who: () => lbGet('dock-lb-off') === '1' ? null : {p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}, prep: () => { if(!test) duoCarve(); audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
   actor: () => rider.visible ? RID : runner.visible ? RUN : swimmer.visible ? SWM : null, test: () => test, mode: () => MODE, wing: () => ({brand: BR[bi].n, w: current()}), wave: () => ST.H, brand: n => BR.find(b => b.n === n), start: duoStart, spot: () => SPOT ? SPOT.name : '', slots: () => SPOT && SPOT.slots, rock: (x, z) => SPOT ? SPOT.rock(x, z) : 99, solo: () => { if(test) endTest(true); playTest(); }, pump: () => pump(), beat: s => beatHit(s)}); if(DOCK_DBG) window.__DUO = DUO; return DUO; }).catch(e => { duoLoad.p = null; throw e; }));
 if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); spotJour().then(duoLoad).then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 /* 🪨 choix du spot : un bouton 📍 au garage, deux cartes. Carnon s'ouvre dès qu'une partie a été terminée dans ce navigateur ; une partie d'avant compte si elle a laissé une trace (record, chrono, nom ou série du classement).
    Simple encouragement, pas une protection. Un lien d'invitation (?duo=…&spot=carnon) ouvre le spot à l'invité ; en local, ?spot=carnon suffit. */
-const SPOTS = {v: '20261230zf', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
+const SPOTS = {v: '20261231a', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
+/* 🤫 spots cachés, à l'essai : ouverts seulement par l'adresse (?spot=aix, ?spot=annecy ou ?spot=kuhlungsborn), absents du choix de spot et du tirage du défi. En solo, rien n'est envoyé au classement. Un lien d'invitation (?duo=…) passe avant. */
+const LACS = {mods: {}, est: k => k === 'aix' || k === 'annecy'}, BALT = {n: 'kuhlungsborn', mod: null};
+SPOTS.cache = !SPOTS.test && !/[?&]duo=/.test(location.search) && (/[?&]spot=(aix|annecy|kuhlungsborn)\b/.exec(location.search) || [])[1] || ''; if(SPOTS.cache) SPOTS.test = true;
 if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search) || SPOTS.test) SPOTS.jour = dayUTC();   /* invité : on reste au spot de l'invitation */
 const spotOpen = () => SPOTS.test || ['dock-carnon', 'dock-lb-pseudo', 'dock-lb-tok', 'dock-lb-streak'].some(lbGet) || Object.keys(BEST).length > 0 || Object.keys(BESTT).length > 0;
-const spotLoad = () => SPOTS.p || (SPOTS.p = import(new URL('dock-carnon.js?v=' + SPOTS.v, document.baseURI).href).then(M => SPOTS.mod = M.makeCarnon({scene, gl, cam, sea, shoreMesh, seaU, sky, sun, WTEX, sandTex, MAG, FISH, fisher, JELLY, TOD, applyTod, MOB, ENV, S0: SAND.z0.toFixed(1), KS: Math.tan(SAND.a).toFixed(5)})).catch(e => { SPOTS.p = null; throw e; }));
-function spotSet(k){ const had = SPOT; if((had ? had.name : '') === (k || '')) return; if(DEFI) defiExit(); if(had){ SPOT = null; had.leave(); } if(k && SPOTS.mod){ SPOT = SPOTS.mod; SPOT.enter(); if($('dban')) $('dban').classList.add('off'); } srcFlags.forEach(f => { f.g.position.z = shoreZ(f.g.position.x) + 4; }); document.body.classList.toggle('carnon', !!SPOT); if(DUO) DUO.spot(); duoBtn(); lbChip(); }
+/* un spot se construit toujours à partir de la mer de Maguelone : celui qui est affiché s'efface le temps du calcul (aucune image dessinée entre les deux) */
+const neutre = f => { const h = SPOT; if(h){ SPOT = null; h.leave(); } try{ return f(); }finally{ if(h){ SPOT = h; h.enter(); } } };
+const lacLoad = k => LACS.mods[k] ? Promise.resolve() : import(new URL('dock-lacs.js?v=' + SPOTS.v, document.baseURI).href).then(async M => { const L = await neutre(() => M.makeLac({scene, cam, sea, shoreMesh, seaU, sky, sun, WTEX, MAG, TOD, applyTod, MOB, piouz, lang: LANG, deckY, popUp, toast, beep, splash, ripple, objDone, makeHuman, corps: {gensEte, cuire, fouleMat, skinMat, etapes}, audio: () => SND && AC && AC.state === 'running' ? {AC, out: BUS || AC.destination} : null, now: () => clock.elapsedTime}, k)); LACS.mods[k] = L; return L.pret; });
+const spotMod = k => LACS.est(k) ? LACS.mods[k] : k === BALT.n ? BALT.mod : SPOTS.mod, spotLoad = k => LACS.est(k) ? lacLoad(k) : k === BALT.n ? baltLoad() : SPOTS.p || (SPOTS.p = import(new URL('dock-carnon.js?v=' + SPOTS.v, document.baseURI).href).then(M => SPOTS.mod = neutre(() => M.makeCarnon({scene, gl, cam, sea, shoreMesh, seaU, sky, sun, WTEX, sandTex, MAG, FISH, fisher, JELLY, TOD, applyTod, MOB, ENV, S0: SAND.z0.toFixed(1), KS: Math.tan(SAND.a).toFixed(5)}))).catch(e => { SPOTS.p = null; throw e; }));
+/* les effets d'un spot se préparent pendant qu'on regarde encore l'ancien : plus d'image figée à l'ouverture. Une seule fois par spot, 4 s au plus */
+const spotChaud = async L => { if(!L || !L.root || L.chaud || !gl.compileAsync) return; L.chaud = true; const O = [L.root]; if(L.eau){ const m = sea.clone(false); m.material = L.eau; O.push(m); }
+  try{ await Promise.race([Promise.all(O.map(o => gl.compileAsync(o, cam, scene))), new Promise(f => setTimeout(f, 4000))]); }catch(e){} };
+const baltLoad = () => BALT.p || (BALT.p = import(new URL('dock-baltique.js?v=' + SPOTS.v, document.baseURI).href).then(M => { BALT.mod = neutre(() => M.makeBaltique({scene, gl, cam, sea, shoreMesh, seaU, sky, sun, WTEX, sandTex, MAG, FISH, fisher, JELLY, TOD, applyTod, MOB: LEGER, ENV, S0: SAND.z0.toFixed(1), KS: Math.tan(SAND.a).toFixed(5), lang: LANG, seaVis, OBJ_POS, popUp, toast, objDone, audio: () => SND && AC && AC.state === 'running' ? {AC, out: BUS || AC.destination} : null})); }).catch(e => { BALT.p = null; throw e; }));
+function spotSet(k){ const had = SPOT; if((had ? had.name : '') === (k || '')) return; const lac0 = LAC(), ail0 = MODE === 'carve' && current() ? current()[0] : '', aut0 = !!ail0 && wingRnd.nom === fullName(); if(DEFI) defiExit(); if(had){ SPOT = null; had.leave(); } const M = spotMod(k); if(k && M){ SPOT = M; SPOT.enter(); if($('dban')) $('dban').classList.add('off'); } srcFlags.forEach(f => { f.g.position.z = shoreZ(f.g.position.x) + 4; }); document.body.classList.toggle('carnon', !!SPOT); if(DUO) DUO.spot(); duoBtn(); lbChip(); if(lac0 !== LAC()) spotAile(ail0, aut0); if((SPOT && SPOT.obj) || (had && had.obj)) objGarage(); }
 /* auto : spot du jour ouvert tout seul (même sans avoir débloqué le choix) ; sinon choix du joueur, gardé jusqu'au lendemain */
 const spotGo = (k, auto) => SPOTS.busy ? SPOTS.now : (SPOTS.now = spotVa(k, auto));
 async function spotVa(k, auto){ if(test) return; if(k && !auto && !spotOpen()) return; if(!auto){ SPOTS.veut = k; SPOTS.jour = dayUTC(); } $('spick').classList.add('hide'); if(!k){ spotSet(''); return; }
-  SPOTS.busy = true; $('spotb').classList.add('busy'); try{ await spotLoad(); if(!test && MODE === 'carve'){ if(!SPOTS.test && !auto) lbSet('dock-carnon', '1'); lbSet('dock-carnon-vu', '1'); spotSet(k); gc('spot/' + k); if(gl.compileAsync) gl.compileAsync(scene, cam).catch(() => {}); toast(auto ? T.spotJour || "📍 Aujourd'hui, le défi est à Carnon : sors entre les digues." : T.spotHi || '🪨 Carnon : sors entre les digues, les belles vagues sont au large.', 1); } }catch(e){ console.error(e); SPOTS.veut = ''; spotSet(''); toast(T.spotFail || 'Carnon ne se charge pas : réessaie dans un instant.', 1); } SPOTS.busy = false; $('spotb').classList.remove('busy'); }
+  SPOTS.busy = true; $('spotb').classList.add('busy'); try{ await spotLoad(k); await spotChaud(spotMod(k)); if(!test && MODE === 'carve'){ if(!SPOTS.test && !auto) lbSet('dock-carnon', '1'); if(k === 'carnon') lbSet('dock-carnon-vu', '1'); spotSet(k); gc('spot/' + k); if(gl.compileAsync) gl.compileAsync(scene, cam).catch(() => {}); toast(LAC() ? SPOT.T.hi[k] : SPOT.T && SPOT.T.hi ? SPOT.T.hi : auto ? T.spotJour || "📍 Aujourd'hui, le défi est à Carnon : sors entre les digues." : T.spotHi || '🪨 Carnon : sors entre les digues, les belles vagues sont au large.', 1); } }catch(e){ console.error(e); SPOTS.veut = ''; spotSet(''); toast(T.spotFail || 'Carnon ne se charge pas : réessaie dans un instant.', 1); } SPOTS.busy = false; $('spotb').classList.remove('busy'); }
 /* 📍 spot du jour : le garage Carve s'ouvre dessus une fois par jour, puis suit le choix du joueur. Jamais pendant une partie, ni quand on est à l'eau avec d'autres. force : « Jouer le défi » */
 function spotJour(force){ if(VID || test || MODE !== 'carve' || SPOTS.busy || (DUO && DUO.on && !force)) return SPOTS.now || Promise.resolve(); const d = dayUTC(); if(force || SPOTS.jour !== d){ SPOTS.jour = d; SPOTS.veut = lieuDu(d); }
   return SPOTS.veut === lieuIci() ? Promise.resolve() : spotGo(SPOTS.veut, true); }
@@ -3706,14 +3740,14 @@ duoBtn.ok = true; if(!VID && lieuDu(dayUTC())) setTimeout(() => import(new URL('
   const shut = () => { w.classList.add('hide'); b.focus(); }; $('spt').textContent = '📍 ' + (T.spotTitle || 'Choisis ton spot'); $('spx').setAttribute('aria-label', T.close || '✕'); $('spmag').lastChild.textContent = T.spotMag || 'Plage ouverte, vagues dès le départ.';
   b.onclick = () => { if(!spotOpen()) return; const c = $('spcar'); c.lastChild.textContent = T.spotCar || 'Départ à l\'abri de la digue, grosses vagues au large.';
     [['spmag', ''], ['spcar', 'carnon']].forEach(([i, l]) => { const e = $(i).querySelector('em'), j = lieuDu(dayUTC()) === l; e.textContent = j ? T.lbBanner || '🏆 Défi du jour' : ''; e.style.display = j ? '' : 'none'; });
-    $('spmag').classList.toggle('on', !SPOT); c.classList.toggle('on', !!SPOT); w.classList.remove('hide'); (SPOT ? c : $('spmag')).focus(); };
+    $('spmag').classList.toggle('on', !SPOT); c.classList.toggle('on', !!SPOT && SPOT.name === 'carnon'); w.classList.remove('hide'); (SPOT ? c : $('spmag')).focus(); };
   $('spmag').onclick = () => spotGo(''); $('spcar').onclick = () => spotGo('carnon');
   $('spx').onclick = shut; w.onclick = e => { if(e.target === w) shut(); }; addEventListener('keydown', e => { if(e.key === 'Escape' && !w.classList.contains('hide')) shut(); });
   if(VID) b.style.display = 'none'; duoBtn();
   /* carte de fin : « Changer de spot » dès la première partie finie, en jaune tant que Carnon n'a jamais été essayé */
   $('espot').onclick = () => { $('tback').click(); if(!test && MODE === 'carve') b.click(); };
-  /* lien d'invitation, ou essai en local : le garage s'ouvre directement sur le spot */
-  if(SPOTS.test && !VID){ SPOTS.veut = 'carnon'; const go = setInterval(() => { if(MODE === 'carve' && document.body.classList.contains('indock') && !test){ clearInterval(go); spotGo('carnon'); } }, 200); }
+  /* lien d'invitation, spot caché, ou essai en local : le garage s'ouvre directement sur le spot */
+  if(SPOTS.test && !VID){ SPOTS.veut = SPOTS.cache || 'carnon'; const go = setInterval(() => { if(MODE === 'carve' && document.body.classList.contains('indock') && !test){ clearInterval(go); spotGo(SPOTS.veut); } }, 200); }
   if(DOCK_DBG){ window.__spot = () => SPOT; window.__spotSet = spotGo; window.__seaH = seaH; } }
 gl.setAnimationLoop(now => {
   const dt = clock.getDelta(); if(DBG_HOLD) clock.elapsedTime -= dt; if(VID && VID.warp) clock.elapsedTime += dt*(VID.warp - 1);   // vidéo « défi » : accéléré   // en pause debug la houle est figée elle aussi (sinon la mer continue de bouger sous des objets figés)
@@ -3750,8 +3784,8 @@ gl.setAnimationLoop(now => {
   else if(POSECAM === 'face' && rider.visible){ const hp = RID.head.getWorldPosition(new THREE.Vector3()), q = RID.head.getWorldQuaternion(new THREE.Quaternion()), fwd = new THREE.Vector3(0.35, 0.12, -1).normalize().applyQuaternion(q);
     cam.position.copy(hp).addScaledVector(fwd, 0.75); cam.lookAt(hp); }
   else if(POSECAM && rider.visible){ const P = {side: [5.2, 0.9, -0.2], front: [0.4, 0.95, -5.4], nose: [3.8, 0.95, -3.8], back: [0.3, 0.95, 5.4], close: [3.4, 1.05, -0.9], face: [1.5, 1.72, -0.75]}[POSECAM] || [5.2, 0.9, -0.2]; cam.position.copy(foil.localToWorld(new THREE.Vector3(...P))); cam.lookAt(foil.localToWorld(new THREE.Vector3(0, POSECAM === "face" ? 1.65 : POSECAM === "close" ? 0.95 : 0.75, -0.18))); }
-  SUBM.tick(t); if(SPOT) SPOT.tick(dt, foil.position.x, foil.position.z, !test);
-  if(SPOT && test && cam.position.y < 5){ const k = sstep((2.6 - SPOT.rock(cam.position.x, cam.position.z))/2.6); if(k > 0) cam.position.y = Math.max(cam.position.y, 1.6 + 3.4*k); }   /* la caméra passe au-dessus des rochers, jamais dedans */
+  SUBM.tick(t); if(SPOT) SPOT.tick(dt, foil.position.x, foil.position.z, !test, test);
+  if(SPOT && !LAC() && test && cam.position.y < 5){ const k = sstep((2.6 - SPOT.rock(cam.position.x, cam.position.z))/2.6); if(k > 0) cam.position.y = Math.max(cam.position.y, 1.6 + 3.4*k); }   /* la caméra passe au-dessus des rochers, jamais dedans */
   if(BLOOM.c && QUAL.lvl === 0){ LINU.value = 1; BLOOM.render(); } else { LINU.value = 0; { const z = LP.on && LP.show(); if(z) foil.visible = false; gl.render(scene, cam); if(z) foil.visible = true; LP.draw(t); } } FLOU.tick(dt); if(EGG) EGG.after(gl); if(VID) VID.frame(t);
 
 
