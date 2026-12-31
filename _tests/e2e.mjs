@@ -1280,6 +1280,15 @@ test('à plusieurs : pseudo changé puis oublié, les autres le savent tout de s
   await page.evaluate(() => document.getElementById('lbb').click()); await page.locator('#lbr .lbwho .lk').first().click(); await page.locator('#lbr .lbwho input').fill('@apres.x'); await page.locator('#lbr .lbwho button').click(); await page.waitForTimeout(200); assert(/avant\.x,apres\.x$/.test(dits()), 'changement pas annoncé : ' + dits());
   await page.locator('#lbr .lbwho .lk').nth(1).click(); await page.waitForTimeout(200); assert(/apres\.x,$/.test(dits()), 'oubli pas annoncé : ' + dits()); await done(ctx, page);
 });
+test('Carnon aux vraies mesures : longueur des digues, ouverture, eau dans la baie, sable devant les jardins, grand épi à l\'est', async () => {
+  const ctx = await newCtx('carnon-mesures', { width: 900, height: 600 }), page = await ctx.newPage(); await ctx.addInitScript(() => { try { localStorage.setItem('dock-lb-pseudo', 'rider.mesure'); } catch (e) {} }); await open(page, { lang: 'fr', mode: 'carve' }); await choisirCarnon(page);
+  /* on mesure le jeu comme sur la carte : on avance de 25 cm en 25 cm jusqu'aux rochers ou jusqu'au sable. Mesures faites sur place : 148 et 102 m entre les repères, 135 m d'ouverture, 107 m d'eau (le premier repère était à 4 m du bord), 28 m de sable */
+  const m = await page.evaluate(() => { const S = window.__spot(), dx = S.root.position.x, R = (x, z) => S.rock(x + dx, z), D = (x, z) => S.d(x + dx, z), va = (x, s, ok) => { let n = 0; while (ok(x) && n++ < 1200) x += s * 0.25; return x; }, z = -48.5;
+    const o1 = va(0, 1, x => R(x, z) > 0), o2 = va(0, -1, x => R(x, z) > 0), bord = x => { let q = 0; while (D(x, q) > 0 && q < 120) q += 0.25; return q; };
+    return { ouest: va(o1 + 1, 1, x => R(x, z) < 0) - o1, est: o2 - va(o2 - 1, -1, x => R(x, z) < 0), ouverture: o1 - o2, eau: bord(10) + 35, sable: S.jard(15) - bord(15), epi: R(-316, -20) < 0 && R(-316, -90) > 0, baieEst: D(-240, 0) > 20 && R(-240, 0) > 40 }; });
+  assert(Math.abs(m.ouest - 156) < 4 && Math.abs(m.est - 107) < 3 && Math.abs(m.ouverture - 135) < 3 && Math.abs(m.eau - 111) < 4 && Math.abs(m.sable - 28.5) < 3 && m.epi && m.baieEst, 'Carnon n\'est pas aux vraies mesures : ' + JSON.stringify(m)); await ctx.close();
+});
+
 test('Carnon au garage : la digue est derrière le foil, chaque chose reprend sa place au départ puis au retour, dessin léger', async () => {
   const ctx = await newCtx('carnon-garage', { width: 900, height: 600 }), page = await ctx.newPage(); await ctx.addInitScript(() => { try { localStorage.setItem('dock-carnon', '1'); } catch (e) {} });
   await open(page, { lang: 'fr', mode: 'carve' }); await choisirCarnon(page); const ou = () => page.evaluate(() => { const s = window.__spot(); return s && { x: s.root.position.x, digue: s.rock(0, -45) }; });
@@ -2155,7 +2164,8 @@ for (const spot of ['aix', 'annecy']) test('lacs, ' + spot + ' : on coupe la rou
 });
 /* mêmes conditions fixes (houle de 2 m régulière) : chiffres relevés sur la version d'avant les lacs. Si l'un change, la mer ou la physique de Maguelone ou de Carnon a changé */
 const AVANT_LACS = { '': { h: [0.073, -0.84, 0.021, -0.848, 0.081, -0.869, 0.032, -0.826, 0.059, -0.879, 0.051, -0.816, 0.024, -0.858, 0.06, -0.821, -0.005, -0.815, 0.042, -0.826, -0.017, -0.77, -0.003, -0.811], p: [0, -131.212, 4.712, 0, 0, 5.045, -103.674, 2.975, 1, 0, -34.721, -75.263, 2.966, 1, 0] },
-  carnon: { h: [-0.199, -0.63, -0.109, -0.821, 0.076, -0.868, 0.032, -0.826, 0.059, -0.879, 0.051, -0.816, 0.024, -0.858, 0.06, -0.821, -0.005, -0.815, 0.042, -0.826, -0.017, -0.77, -0.003, -0.811], p: [0, -131.271, 4.479, 0, 0, 5.1, -103.734, 3.263, 0, 0, -34.73, -75.291, 2.964, 1, 0] } };
+  /* relevé refait le 31/12/2026 avec Carnon aux vraies mesures : la digue plus longue change l'eau de 4 mm au plus, dans la baie ; trajectoires et chocs identiques */
+  carnon: { h: [-0.2, -0.63, -0.113, -0.818, 0.076, -0.868, 0.031, -0.826, 0.059, -0.879, 0.051, -0.816, 0.024, -0.858, 0.06, -0.821, -0.005, -0.815, 0.042, -0.826, -0.017, -0.77, -0.003, -0.811], p: [0, -131.271, 4.479, 0, 0, 5.1, -103.734, 3.263, 0, 0, -34.73, -75.291, 2.964, 1, 0] } };
 for (const spot of ['', 'carnon']) test('lacs : ' + (spot || 'maguelone') + ' n\'a pas changé (houle, bord, trajectoire, chocs)', async () => {
   const ctx = await newCtx('lac-avant-' + (spot || 'maguelone'), { width: 640, height: 400 }), page = await ctx.newPage(); await ctx.addInitScript(l => { window.__LIEU = l; }, spot); await open(page, { lang: 'fr', mode: 'carve', defiday: '2026-12-30' /* jour des chiffres relevés : la mer change chaque jour */ }); await page.evaluate(() => window.__dockDefiStart()); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.fN !== undefined; }, null, { timeout: 30000 });
   const r = await page.evaluate(() => { window.__dockHold(true); window.__gl.render = () => {}; const t = window.__dockTest(), O = { h: [], p: [] }, n = v => +v.toFixed(3); t.dur = 9e9; const fixe = () => { window.__dockH(2); window.__IRR.on = 0; if (window.__dockSET) window.__dockSET.on = 0; };
