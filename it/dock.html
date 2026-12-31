@@ -1002,8 +1002,8 @@ performance.mark('dock-eau0'); const WTEX = waterTex(LEGER ? 256 : 512, SOFT ? 1
 // ciel : la même formule pour le dôme, le reflet dans l'eau et la brume, l'horizon se raccorde donc partout
 const CIEL_GLSL = `/* couleur du ciel dans une direction, sans les nuages ni le disque : horizon chaud côté soleil, frais de l'autre, zénith, puis le halo ; le même calcul sert au dôme, au reflet dans l'eau, à la brume au loin et aux collines */
     vec3 bord(vec2 d, vec3 sn){ float a = 0.5 + 0.5*dot(normalize(d + 1e-5), normalize(sn.xz + 1e-5)); return mix(hC, hW, a*a*(0.35 + 0.65*a)); }
-    /* halo : la couleur du ciel glisse vers celle du soleil à cette heure (gw, éclaircie), un peu plus lumineuse à mi-chemin pour ne pas passer par le gris. On mélange au lieu d'ajouter : la teinte reste juste, rien ne sature. Plus large quand le soleil est bas */
-    vec3 halo(vec3 c, vec3 d, vec3 sn){ float s = max(dot(d, sn), 0.0), h = 0.50*(1.0 - 0.55*sn.y)*pow(s, 8.0) + 0.42*pow(s, 60.0); vec3 T = sqrt(gw); return mix(c, T, h) + T*(0.35*h*(1.0 - h)); }
+    /* halo : la couleur du ciel glisse vers celle du soleil à cette heure (gw, éclaircie), un peu plus lumineuse à mi-chemin pour ne pas passer par le gris. On mélange au lieu d'ajouter : la teinte reste juste, rien ne sature. l : lueur large (puissance 8), plus forte quand le soleil est bas ; s : lueur serrée (puissance 64), par carrés, moins cher que pow() */
+    vec3 halo(vec3 c, vec3 d, vec3 sn){ float s = max(dot(d, sn), 0.0); s *= s; s *= s; float l = s*s; s = l*l; s *= s; s *= s; float h = 0.50*(1.0 - 0.55*sn.y)*l + 0.42*s; vec3 T = sqrt(gw); return mix(c, T, h) + T*(0.35*h*(1.0 - h)); }
     vec3 horiz(vec2 d, vec3 sn){ vec2 n = normalize(d + 1e-5); return halo(bord(d, sn), vec3(n.x, 0.0, n.y), sn); }   /* le ciel pile à l'horizon */
     vec3 ciel(vec3 d, vec3 sn){ float k = 1.0 - exp(-max(d.y, 0.0)*3.4); return halo(mix(bord(d.xz, sn), zE, k) + vec3(0.30, 0.22, 0.14)*(k*(1.0 - k)), d, sn); }`;
 const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, fog: false,
