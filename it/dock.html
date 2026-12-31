@@ -1110,6 +1110,8 @@ const sea = new THREE.Mesh(new THREE.PlaneGeometry(600, 600, LEGER ? 200 : 300, 
       vec3 deep = mix(D0, M0, clamp(0.18 + 0.50*hg*hg + 0.55*dot(N.xz, s2) + 0.30*(W.a - 0.5), 0.0, 1.0));
       float tr = smoothstep(0.42, 1.0, hg)*smoothstep(0.04, 0.30, H*WA)*(0.45 + 0.35*max(pente, 0.0) + 0.65*back*back)*(0.75 + 0.9*(B.a - 0.35));
       deep = mix(deep, T0, clamp(tr, 0.0, 0.85));
+      /* vague à contre-jour : le soleil bas passe à travers le haut de la vague et l'allume ; rien dos au soleil, presque rien à midi */
+      deep += T0*lin(gw)*min(tr*tr, 1.0)*back*back*(1.0 - sun.y)*(1.0 - sun.y)*(1.1 + 2.0*(D.a - 0.5) + 1.6*(C.a - 0.5));
       float dSh = (${SAND.z0.toFixed(1)} + ${Math.tan(SAND.a).toFixed(5)}*abs(vW.x)) - vW.z, shal = 1.0 - smoothstep(3.0, 52.0, dSh);
       deep = mix(deep, lin(vec3(0.10,0.58,0.60)), shal*0.8);
       float sandV = 1.0 - smoothstep(1.0, 24.0, dSh);
