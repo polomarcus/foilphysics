@@ -219,8 +219,7 @@ test('accueil avec données : top 3 du jour dans l\'encart', async () => {
 test('garage Carve : bouton 🏆 Classement et classement du jour', async () => {
   const ctx = await newCtx('garage'), page = await ctx.newPage();
   await open(page, { lang: 'fr' });
-  /* ce bouton bouge sans arrêt (animation d'appel) : vrai clic souris, sans attendre qu'il s'immobilise ; la suite vérifie que la page Carve s'ouvre */
-  await page.click('#tabs [data-k=carve]', { force: true });
+  await page.click('#jouer');
   await page.waitForSelector('#lbb', { state: 'visible', timeout: 10000 });
   assert(/Classement/.test(await page.locator('#lbb').innerText()), 'bouton « Classement » absent');
   await page.click('#lbb');
@@ -746,6 +745,19 @@ for (const [quoi, fichier] of [['script du jeu', /dock-foil\.js/], ['petit fichi
   ctx.errors.length = 0; await done(ctx, page);
 });
 
+/* « des personnes peu à l'aise s'y perdent » (Paul, 31/12) : un seul gros bouton, lisible, visible sans défiler, tout de suite ; les autres façons de naviguer restent dans le menu ⋯ */
+test('accueil : un seul gros bouton « Jouer », prêt sans attendre la phrase, il mène au garage ; vitesse, balade et pump dans le menu ⋯', async () => {
+  for (const [w, h, doigt, lang, mot] of [[1280, 800, false, 'fr', 'Jouer'], [844, 390, true, 'de', 'Spielen'], [568, 320, true, 'it', 'Gioca']]) { const ctx = await newCtx('jouer-' + w, { width: w, height: h }, false, doigt), page = await ctx.newPage(), appui = l => doigt ? l.tap() : l.click();
+    await open(page, { lang }); const J = page.locator('#jouer'); await J.waitFor({ timeout: 5000 });
+    const r = await page.evaluate(() => { const b = document.getElementById('jouer'), q = b.getBoundingClientRect(), c = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2), gros = [...document.querySelectorAll('button, a')].filter(e => e !== b && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && e.getBoundingClientRect().height * e.getBoundingClientRect().width > q.height * q.width / 3).map(e => e.id || e.textContent); return { texte: b.textContent, l: q.width, h: q.height, dedans: q.left >= 0 && q.right <= innerWidth && q.bottom <= innerHeight && q.top >= 0, devant: c === b, police: parseFloat(getComputedStyle(b).fontSize), gros, choix: document.querySelectorAll('#ch button').length }; });
+    assert(r.texte.includes(mot) && r.l >= 240 && r.h >= 44 && r.dedans && r.devant && r.police >= 22 && !r.gros.length && r.choix === 1, w + 'x' + h + ' : ' + JSON.stringify(r)); await page.screenshot({ path: OUT + '/jouer-' + w + '.png' });
+    await appui(J); await page.waitForFunction(() => document.body.classList.contains('indock') && document.getElementById('dlg').classList.contains('hide')); await page.waitForTimeout(500);
+    await appui(page.locator('#gmoreb')); await appui(page.locator('#tabs [data-k=vite]')); await page.waitForFunction(() => document.getElementById('gmenu').classList.contains('hide') && /vit|speed|veloc|tempo/i.test(document.getElementById('cont').href) && getComputedStyle(document.getElementById('test')).display !== 'none');
+    await appui(page.locator('#gmoreb')); await appui(page.locator('#tabs [data-k=carve]')); await page.waitForFunction(() => /carve/.test(document.getElementById('cont').href) && document.querySelector('#tabs .on').dataset.k === 'carve');
+    await done(ctx, page); }
+  /* clavier : Entrée lance aussi le garage */
+  const ctx = await newCtx('jouer-clavier', { width: 1000, height: 700 }), page = await ctx.newPage(); await open(page, { lang: 'fr' }); await page.locator('#jouer').waitFor(); await page.keyboard.press('Enter'); await page.waitForFunction(() => document.body.classList.contains('indock')); await done(ctx, page);
+});
 test('« Les détails : page … » : les 4 buts mènent à une page qui existe, dans la langue du jeu', async () => {
   const ctx = await newCtx('liens-langue', { width: 900, height: 600 }), page = await ctx.newPage();
   for (const [l, dir] of [['fr', ''], ['en', 'en/'], ['es', 'es/'], ['it', 'it/'], ['de', 'en/']]) { await open(page, { lang: l, mode: 'carve' });
@@ -1458,8 +1470,8 @@ test('garage, téléphone couché : libellés entiers après un changement d\'ai
     for (let i = 0; i < 4; i++) { await page.evaluate(() => document.getElementById('next').click()); await page.waitForTimeout(120);
       const r = await page.evaluate(() => { const q = e => e.getBoundingClientRect(), bar = q(document.querySelector('.statsbar')); return { coupes: [...document.querySelectorAll('#stats .lab b')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent), sort: [...document.querySelectorAll('#stats .st')].filter(e => q(e).right > bar.right + 1 || q(e.querySelector('.lab span')).right > bar.right + 1).length, touche: Math.min(...[...document.querySelectorAll('.go > *')].map(q).filter(b => b.height).map(b => b.top)) - bar.bottom }; });
       assert(!r.coupes.length && !r.sort, lang + ' : libellé coupé ' + JSON.stringify(r)); assert(r.touche >= 0, lang + ' : les boutons du bas touchent les chiffres ' + r.touche); }
-    const r = await page.evaluate(() => { const q = e => e.getBoundingClientRect(), pris = (id, dy) => { const b = q(document.getElementById(id)), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2 + dy); return !!t && t.id === id; }; const go = [...document.querySelectorAll('.go .main, #duob')].map(q).filter(b => b.height), T = [...document.querySelectorAll('#tabs button')];
-      return { go: Math.min(...go.map(b => b.height)), mots: T.map(b => b.querySelector('small')).map(e => [e.textContent, parseFloat(getComputedStyle(e).fontSize), q(e).width > 5 && e.scrollWidth <= e.parentElement.clientWidth]), noms: T.map(b => b.getAttribute('aria-label')), bas: q(T[3]).bottom, fleches: ['prev', 'next'].map(i => pris(i, 20) && pris(i, -20)) }; });
+    const r = await page.evaluate(() => { const q = e => e.getBoundingClientRect(), pris = (id, dy) => { const b = q(document.getElementById(id)), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2 + dy); return !!t && t.id === id; }; const go = [...document.querySelectorAll('.go .main, #duob')].map(q).filter(b => b.height), T = [...document.querySelectorAll('#tabs button')], fleches = ['prev', 'next'].map(i => pris(i, 20) && pris(i, -20)); document.getElementById('gmenu').classList.remove('hide');
+      return { go: Math.min(...go.map(b => b.height)), mots: T.map(e => [e.lastChild.textContent, parseFloat(getComputedStyle(e).fontSize), q(e).width > 40 && q(e).height >= 44 && e.scrollWidth <= e.clientWidth]), noms: T.map(b => b.getAttribute('aria-label')), bas: q(T[3]).bottom, fleches }; });
     assert(r.go >= 44, lang + ' : bouton de départ trop petit ' + r.go); assert(r.mots.every(m => m[0] && m[1] >= 11 && m[2]) && r.noms.every(Boolean) && r.bas <= h, lang + ' : onglets ' + JSON.stringify(r)); assert(r.fleches.every(Boolean), lang + ' : flèches difficiles à toucher ' + r.fleches); await done(ctx, page); }
 });
 test('garage : « l\'Atlas » et non « la Atlas » en français et en italien', async () => {

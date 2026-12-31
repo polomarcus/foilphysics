@@ -284,7 +284,6 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .lbs3 li.first{color:#ff7a45; font-weight:900;} .lbs3 li.prof{font-style:italic; opacity:.85;} .lbsl{font-size:.76rem; color:#cbd5e1; margin:2px 0;} .lbsl.w{color:#ffd3bf; font-weight:700;}
   .lbside .lbsee{border:1px solid #ff7a45; background:transparent; color:#ff7a45; border-radius:999px; padding:2px 10px; font-weight:800; font-size:.76rem; cursor:pointer; margin-top:2px;}
   .lbside.short{width:auto; max-width:60vw; display:flex; gap:8px; align-items:center; padding:3px 10px; font-size:.75rem; white-space:nowrap;} .lbside.short.hide{display:none;} .lbside.short .l1{overflow:hidden; text-overflow:ellipsis; font-weight:800; color:#ffd3bf;} .lbside.short .lbsee{margin:0; padding:0 8px;}
-  #tabs button.lbglow{box-shadow:0 0 0 2px #ff7a45, 0 0 18px rgba(255,122,69,.55);}
   .dban{position:fixed; z-index:7; top:10px; left:50%; transform:translateX(-50%); max-width:92vw; background:rgba(11,18,34,.85); color:#ffd3bf; border:1px solid #ff7a45; border-radius:999px; padding:5px 14px; font-weight:900; font-size:.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; transition:opacity .6s;} .dban.off{opacity:0;} .endc .elb small{flex-basis:100%; letter-spacing:0; font-size:.68rem; opacity:.7; color:#cbd5e1;}
   @media (max-height:500px){ .lbmod{margin:3px 0; padding:3px 8px;} .lbspot{font-size:.9rem;} .lbw{width:min(560px, 94vw); padding:10px 14px 10px; max-height:94vh;} .lbwg{font-size:.72rem; padding:4px 8px;} .lbl li{padding:1px 8px; font-size:.82rem;} .lbt{font-size:1rem;} .lbplay{padding:6px;} .elb input{width:8em; padding:3px 8px;} .elb button{padding:4px 10px;} .endc .elb small{font-size:.6rem;} .endc .elb small.prv{display:none;} }
   .endc{position:fixed; z-index:6; left:50%; top:46%; transform:translate(-50%,-50%) skewX(-8deg); text-align:center; background:rgba(11,18,34,.88); border:2px solid #ff7a45; border-radius:18px; padding:18px 40px; box-shadow:0 0 40px rgba(255,122,69,.35); animation:endc .5s ease-out;}
@@ -313,38 +312,23 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .dlg .langs button.on{background:#0f172a; color:#ffd3bf;} .dlg .langs button:hover{background:#ffd3bf;}
   .dlg .next{align-self:flex-end; font-size:.85rem; font-weight:800; color:#64748b; animation:blink 1s steps(2) infinite;}
   @keyframes blink{50%{opacity:0}}
-  .dlg .ch{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
-  .dlg .ch button{text-align:left; padding:11px 14px; border-radius:12px; border:3px solid #0f172a; background:#fff; color:#14181f; font-weight:800; font-size:1rem; cursor:pointer;}
-  .dlg .ch button:hover,.dlg .ch button:focus-visible{background:#ffd3bf; outline:none;}
-  .dlg .ch button::before{content:'▸ '; color:#b45309;}
   .tip{position:fixed; z-index:4; left:calc(50% - 160px); bottom:156px; transform:translateX(-50%); display:flex; gap:12px; align-items:center; max-width:640px; transition:opacity .3s;}
   .tip .mini{flex:none; width:64px; height:64px; border-radius:14px; background:#fff7e6; border:3px solid #0f172a; overflow:hidden;}
   .lacyeah{position:fixed; left:0; top:0; z-index:7; pointer-events:none; white-space:nowrap; padding:6px 14px; border-radius:16px; background:#fffdf7; color:#0a1638; border:3px solid #0a1638; font:900 1.2rem Anybody, system-ui, sans-serif; opacity:0; transition:opacity .15s; will-change:transform;}
   .tip .bub{background:#ffffff; color:#14181f; border:3px solid #0f172a; border-radius:14px; padding:10px 14px; font-weight:700; line-height:1.35;}
   .hide{opacity:0; pointer-events:none;} .hide .pheart, .hide .sweat, .hide .bface, .hide .bwave i, .hide .next{animation:none;}
-  /* 🧭 menu d'onglets à gauche (toujours visible) : les 4 envies = les 4 pages du site, réunies ici */
   /* ✂️ UI simplifiée dans le Dock (retour Paul : « tu me simplifies un peu l'UI ? ») */
   body.learn .cat, body.learn #q, body.learn #mine, body.learn #prev, body.learn #next, body.learn .fitrow, body.learn .ext, body.learn #cmp, body.learn .st .dl{display:none !important;}
   body.indock.learn #wb{display:block !important;} body.learn #dims span:last-child{display:none;}
   body.indock .ttl, body.indock .track, body.indock .logo, body.indock #wb, body.indock .set .sub, body.indock #more, body.indock #mode, body.indock #verdict{display:none !important;}
   body.indock .banner{grid-template-columns:1fr 52px 52px; padding:10px 18px;} body.indock .bn b{font-size:2rem;}
-  body.indock .tabs{top:230px; gap:8px;} body.indock .tabs button{width:64px; padding:10px 0; text-align:center; font-size:1.5rem;} body.indock .tabs button span{display:none;}
-  body.indock .tabs button:hover, body.indock .tabs button.on{transform:translateX(6px);}
-  /* UX : au survol ou au clavier, le bouton d'objectif montre son nom (avant : 4 émojis sans libellé) */
-  @media (hover:hover){ body.indock .tabs button{position:relative; clip-path:none;} body.indock .tabs button:hover span, body.indock .tabs button:focus-visible span{display:block; position:absolute; left:calc(100% + 10px); top:50%; transform:translateY(-50%); white-space:nowrap; font-size:.9rem; padding:7px 12px; border-radius:10px; background:#0f172a; color:#ffd3bf; border:2px solid #ff7a45; pointer-events:none; z-index:9;} }
   body.indock .set{display:none;} body.indock.showset .set{display:flex; bottom:200px !important; z-index:7;}
-  body.indock .statsbar{right:24px; left:96px;} body.indock .sel{z-index:4; pointer-events:none;} body.indock:not(.playing) .sel > *{pointer-events:auto;} body.indock .tip{bottom:auto; top:250px; left:auto; right:24px; transform:none; max-width:420px;} body.indock #stats{grid-template-columns:repeat(4, minmax(0, 1fr)); gap:18px;}
+  body.indock .statsbar{right:24px; left:24px;} body.indock .sel{z-index:4; pointer-events:none;} body.indock:not(.playing) .sel > *{pointer-events:auto;} body.indock .tip{bottom:auto; top:250px; left:auto; right:24px; transform:none; max-width:420px;} body.indock #stats{grid-template-columns:repeat(4, minmax(0, 1fr)); gap:18px;}
   body.indock .st .lab{display:block; font-size:.9rem !important;} body.indock .st .lab b{display:block; overflow:hidden; text-overflow:ellipsis;} body.indock .st .lab span{display:block;}
-  .tabs button i{font-style:normal; margin-right:8px;} body.indock .tabs button i{margin:0;}
-  .tabs{position:fixed; z-index:6; left:0; top:250px; display:flex; flex-direction:column; gap:10px;}
-  .tabs button{width:270px; text-align:left; padding:12px 22px 12px 26px; font-size:1.05rem; font-weight:900; color:#eef2f8; cursor:pointer;
-    background:linear-gradient(90deg, #13203f, #1d2f5c); border:3px solid #0b1222; border-left:0; border-radius:0 14px 14px 0;
-    clip-path:polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 0); box-shadow:0 6px 18px rgba(0,0,0,.35); transition:transform .15s, background .15s;}
-  .tabs button:hover{transform:translateX(8px);}
-  .tabs button.on{background:linear-gradient(90deg, #ff7a45, #ff7a45); color:#1e1b0b; transform:translateX(14px);}
-  @media (prefers-reduced-motion: reduce){ .tabs.pulse button, .dlg .next{animation:none !important;} .st .bar i, .st .bar b{transition:none !important;} }
-  .tabs.pulse button{animation:tabp 1.2s ease-in-out infinite;} .tabs.pulse button:nth-child(2){animation-delay:.15s} .tabs.pulse button:nth-child(3){animation-delay:.3s} .tabs.pulse button:nth-child(4){animation-delay:.45s}
-  @keyframes tabp{50%{transform:translateX(12px); box-shadow:0 0 0 3px #ff7a45, 0 6px 18px rgba(0,0,0,.35);}}
+  /* accueil : un seul gros bouton « Jouer », dans la bulle de la Prof (retour Paul : on se perdait entre les 4 choix) */
+  .dlg .ch button{display:block; width:100%; padding:16px 20px; border:0; border-radius:16px; background:var(--orange); color:#0a1638; font:900 1.8rem/1.15 Anybody, system-ui, sans-serif; cursor:pointer; animation:jouer 1.6s ease-in-out infinite;}
+  .dlg .ch button:hover, .dlg .ch button:focus-visible{background:#ff9166; outline:3px solid #0a1638; outline-offset:2px;} @keyframes jouer{50%{box-shadow:0 0 0 7px rgba(255,122,69,.3);}}
+  @media (prefers-reduced-motion: reduce){ .dlg .ch button, .dlg .next{animation:none !important;} .st .bar i, .st .bar b{transition:none !important;} }
   /* 👵 la Prof qui gronde (percuter le surfeur) : portrait géant au centre, bulle, petit tremblement */
   .scold{position:fixed; z-index:9; left:50%; top:50%; transform:translate(-50%, -50%); display:flex; flex-direction:column; align-items:center; gap:14px; pointer-events:none; transition:opacity .3s, transform .3s;}
   .scold.hide{opacity:0; transform:translate(-50%, -50%) scale(.7);}
@@ -417,12 +401,8 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   /* 📱 P1 : téléphone en portrait (accueil + garage) */
   @media (max-width: 700px){
     .dlg{left:8px; right:8px; width:auto; transform:none; bottom:calc(8px + var(--enc-b, env(safe-area-inset-bottom)));}
-    .dlg .face{display:none;} .dlg .box{min-height:0; padding:12px 14px; gap:8px;} .dlg .say{font-size:1.05rem; min-height:4.2em;} .dlg .ch{grid-template-columns:1fr;}
+    .dlg .face{display:none;} .dlg .box{min-height:0; padding:12px 14px; gap:8px;} .dlg .say{font-size:1.05rem; min-height:4.2em;}
     .big{width:min(56vw, 230px); height:min(56vw, 230px); right:50%; transform:translateX(50%); top:auto; bottom:calc(190px + var(--enc-b, env(safe-area-inset-bottom)));} .big.hide{transform:translateX(50%) scale(.6);}
-    .tabs{top:calc(8px + var(--enc-t, env(safe-area-inset-top))); left:8px; right:8px; flex-direction:row; flex-wrap:wrap; gap:6px;}
-    .tabs button{width:calc(50% - 3px); padding:10px 10px; font-size:.9rem; border:3px solid #0b1222; border-radius:12px; clip-path:none;}
-    .tabs button:hover, .tabs button.on{transform:none;} .tabs.pulse button{animation-name:tabpm;} @keyframes tabpm{50%{box-shadow:0 0 0 3px #ff7a45, 0 6px 18px rgba(0,0,0,.35);}}
-    body.indock .tabs{top:calc(8px + var(--enc-t, env(safe-area-inset-top))); right:auto; gap:6px;} body.indock .tabs button{width:48px; padding:6px 0; font-size:1.3rem;} body.indock .tabs button:hover, body.indock .tabs button.on{transform:none;}
     #lang{position:fixed; top:calc(12px + var(--enc-t, env(safe-area-inset-top))); right:8px; margin:0 !important;}
     .sel{left:8px; right:8px; top:calc(64px + var(--enc-t, env(safe-area-inset-top))); gap:6px;} .selbar{gap:6px;} .track{display:none;}
     .cat{padding:3px; gap:4px;} .circ{width:36px; height:36px; font-size:.95rem; flex:none;}
@@ -437,14 +417,13 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   }
   /* 📱 téléphone en paysage (accueil + garage, après une partie) */
   @media (max-height: 500px){
-    .tabs{top:calc(8px + var(--enc-t, env(safe-area-inset-top))); gap:5px; flex-direction:column; flex-wrap:nowrap; right:auto; left:calc(8px + var(--enc-l, env(safe-area-inset-left)));} .tabs button{width:220px; padding:7px 14px 7px 18px; font-size:.88rem;}
     .big{width:150px; height:150px; right:3%; bottom:auto; top:10px; transform:none;} .big.hide{transform:scale(.6);}
     .dlg{left:calc(236px + var(--enc-l, env(safe-area-inset-left))); right:12px; width:auto; transform:none; bottom:8px;}
-    .dlg .face{display:none;} .dlg .box{min-height:0; padding:10px 14px; gap:6px;} .dlg .say{font-size:1rem; min-height:3em;} .dlg .ch button{padding:7px 10px; font-size:.88rem;}
+    .dlg .face{display:none;} .dlg .box{min-height:0; padding:10px 14px; gap:6px;} .dlg .say{font-size:1rem; min-height:3em;} .dlg .ch button{padding:12px 14px; font-size:1.7rem;}
     .sel{top:6px; left:calc(12px + var(--enc-l, env(safe-area-inset-left))); right:calc(12px + var(--enc-r, env(safe-area-inset-right))); gap:4px;} .track, #q, .cmp, .tip .mini{display:none !important;}
     .circ{width:34px; height:34px;} body.indock .banner{padding:5px 12px;} body.indock .bn b{font-size:1.25rem;} .bn small{font-size:.7rem;}
-    body.indock .tabs{top:calc(6px + var(--enc-t, env(safe-area-inset-top))); left:var(--enc-l, env(safe-area-inset-left));} body.indock .sel{left:calc(66px + var(--enc-l, env(safe-area-inset-left)));} .sel{right:calc(76px + var(--enc-r, env(safe-area-inset-right)));} body.indock .tabs button{width:50px; padding:6px 0; font-size:1.2rem;}
-    body.indock .statsbar{left:calc(70px + var(--enc-l, env(safe-area-inset-left))); bottom:54px; padding:6px 12px 4px;} body.indock .st .lab{font-size:.74rem !important;} .st .bar{height:7px; margin-top:3px;}
+    body.indock .sel{left:calc(8px + var(--enc-l, env(safe-area-inset-left)));} .sel{right:calc(76px + var(--enc-r, env(safe-area-inset-right)));}
+    body.indock .statsbar{left:calc(8px + var(--enc-l, env(safe-area-inset-left))); bottom:54px; padding:6px 12px 4px;} body.indock .st .lab{font-size:.74rem !important;} .st .bar{height:7px; margin-top:3px;}
     .go{bottom:8px !important;} .go button, .go .cont{padding:8px 14px; font-size:.85rem;}
     body.indock .tip{display:none;}   /* pas la place à côté du bandeau : la bulle du Prof reste en portrait et sur ordinateur */
     body.indock.showset .set{bottom:100px !important; max-height:calc(100vh - 120px); overflow:auto;}
@@ -453,7 +432,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   /* 🔍 vignette du garage : l'image 3D est dessinée dessous, le bouton est un cadre transparent */
   .loupe{display:none; position:fixed; z-index:3; left:24px; bottom:22px; width:min(350px, 30vw); height:132px; padding:0; border:4px solid #0b1222; border-radius:8px; background:none; cursor:pointer; outline:2px solid rgba(255,255,255,.55);} .loupe.on{width:210px; height:220px;} body.indock:not(.playing) .loupe{display:block;}
   .loupe:hover, .loupe:focus-visible{outline-color:#ff7a45;} .loupe span{position:absolute; left:0; bottom:0; right:0; padding:4px 8px; background:rgba(11,18,34,.86); color:#fff; font-size:.85rem; font-weight:800; text-align:center;}
-  @media (max-width:1239px) and (min-width:900px) and (min-height:540px){ .loupe{bottom:96px;} .loupe.on{width:160px; height:160px; left:76px;} }
+  @media (max-width:1239px) and (min-width:900px) and (min-height:540px){ .loupe{bottom:96px;} .loupe.on{width:160px; height:160px; left:24px;} }
   @media (max-width:899px), (max-height:539px){ .loupe{left:auto; right:12px; bottom:auto; top:134px; width:190px; height:92px;} .loupe span{font-size:.74rem; padding:3px 4px;} .loupe.on{width:92px; height:128px; right:6px;} .loupe.on span{font-size:.68rem; line-height:1.15;} }
   body.indock .go .alt{background:rgba(11,18,34,.42); border-color:rgba(255,255,255,.16); box-shadow:none;}
   body.indock .go .alt:hover, body.indock .go .alt:focus-visible{background:var(--panel);}
@@ -616,9 +595,9 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   body.indock .go button, body.indock .go .cont{white-space:nowrap; flex:none;} body.indock .go i{font-style:normal;}
   body.indock .bnrow{flex-wrap:wrap; row-gap:6px;} body.indock .bnrow #q{flex:1 1 150px; min-width:0; max-width:260px;} body.indock .bn{min-width:0;}
   @media (max-width:1439px), (max-height:500px){ body.indock .go{align-items:center; gap:8px;} body.indock .go .alt:not(#duob) span{display:none;} body.indock .go .alt:not(#duob):not(.wchip){padding:0; width:46px; height:46px; display:inline-flex; align-items:center; justify-content:center; font-size:1.15rem;} body.indock .go .alt[style*="display: none"], body.indock .go .alt[style*="display:none"]{display:none !important;} }
-  @media (min-width:900px) and (max-width:1239px) and (min-height:540px){ .loupe, .loupe.on{left:84px;} body.indock .banner{grid-template-columns:minmax(0, 1fr) 40px 40px; column-gap:8px; padding:8px 12px;} body.indock .banner .circ{width:40px; height:40px;} body.indock .bnrow{gap:6px;} body.indock .bnrow small{display:none;} body.indock .bnrow #q{flex:1 1 100px; padding-left:8px; padding-right:4px;} body.indock .mine{font-size:.76rem; padding:6px 9px;} body.indock .fitrow{gap:6px;} body.indock .fitrow .wfit{font-size:.72rem; padding:3px 7px;} body.indock .fitall{display:none;} .fitrow .wfit.lacgo, body.indock .fitrow .wfit.lacgo{background:#ff7a45; color:#0a1638; cursor:pointer; font-weight:800;} }
+  @media (min-width:900px) and (max-width:1239px) and (min-height:540px){ .loupe, .loupe.on{left:24px;} body.indock .banner{grid-template-columns:minmax(0, 1fr) 40px 40px; column-gap:8px; padding:8px 12px;} body.indock .banner .circ{width:40px; height:40px;} body.indock .bnrow{gap:6px;} body.indock .bnrow small{display:none;} body.indock .bnrow #q{flex:1 1 100px; padding-left:8px; padding-right:4px;} body.indock .mine{font-size:.76rem; padding:6px 9px;} body.indock .fitrow{gap:6px;} body.indock .fitrow .wfit{font-size:.72rem; padding:3px 7px;} body.indock .fitall{display:none;} .fitrow .wfit.lacgo, body.indock .fitrow .wfit.lacgo{background:#ff7a45; color:#0a1638; cursor:pointer; font-weight:800;} }
   @media (max-width:899px), (max-height:539px){ .loupe, .loupe.on{top:calc(var(--ban, 124px) + 10px);} }
-  @media (min-width:701px) and (max-width:899px) and (min-height:540px){ .loupe, .loupe.on{left:84px; right:auto;} }
+  @media (min-width:701px) and (max-width:899px) and (min-height:540px){ .loupe, .loupe.on{left:24px; right:auto;} }
   @media (max-width:700px){ body.indock .go{justify-content:center;} body.indock .go .main{flex:0 1 auto; overflow:hidden; text-overflow:ellipsis;} }
   @media (max-width:430px){ body.indock .go #cont{display:none;} body.indock .go #duob span{display:none;} }
   /* connecté à plusieurs : le panneau prend la place de la barre du bas, la marque et l'aile restent accessibles en haut */
@@ -632,7 +611,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   /* petit téléphone : le message se cale entre les gros boutons ⬅️ ➡️ et TAPE */
   @media (max-height:500px) and (max-width:700px){ body.touch.playing:not(:has(#endc:not(.hide))) .toast{left:calc(50% + 62px); max-width:calc(100vw - 336px);} }
   .gmore{position:relative; flex:none;} body.indock .go .gmore > .alt{padding:0; width:46px; height:46px; font-size:1.3rem; line-height:1;}
-  .gmenu{position:absolute; left:0; bottom:calc(100% + 10px); z-index:8; display:flex; flex-direction:column; gap:4px; min-width:230px; max-width:calc(100vw - 24px); max-height:calc(100vh - 80px); overflow:auto; padding:8px; border-radius:16px; background:rgba(11,18,34,.95); border:1px solid rgba(255,255,255,.2); box-shadow:0 10px 30px rgba(0,0,0,.45);} .gmenu.hide{display:none;}
+  .gmenu{position:absolute; left:0; bottom:calc(100% + 10px); z-index:8; display:flex; flex-direction:column; gap:4px; min-width:270px; max-width:calc(100vw - 24px); max-height:calc(100vh - 80px); overflow:auto; padding:8px; border-radius:16px; background:rgba(11,18,34,.95); border:1px solid rgba(255,255,255,.2); box-shadow:0 10px 30px rgba(0,0,0,.45);} .gmenu.hide{display:none;}
   /* menu ⋯ ouvert : devant tout le garage (la vignette, le nom et les jauges passaient par-dessus) */
   body.indock .go:has(.gmenu:not(.hide)){z-index:30;} @media (max-height:379px){ body.indock .go .gmenu{gap:0; padding:6px; max-height:calc(100vh - 70px);} body.indock .go .gmenu > *{padding:8px 12px !important;} .loupe.on{height:84px;} }
   body.touch #tback.sur{background:var(--orange) !important; color:#0a1638 !important;} body.touch #tback.sur::before{content:attr(data-q); font-size:.82rem;} body.touch .tbar:has(#tback.sur) #tsnd{display:none;} body.touch #tback{position:relative;} body.touch #tback::after{content:''; position:absolute; inset:-7px -8px -9px -1px;}
@@ -644,6 +623,9 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   @media (min-height:370px) and (max-height:500px){ body.touch .endc.defi .erow button{padding:9px 10px;} }
   body.indock .go .gmenu > *{all:unset; box-sizing:border-box; display:block; width:100%; padding:11px 14px; border-radius:10px; color:#f1f5f9; font:700 .95rem/1.25 system-ui, -apple-system, sans-serif; cursor:pointer; white-space:nowrap;}
   body.indock .go .gmenu > *:hover, body.indock .go .gmenu > *:focus-visible{background:rgba(255,255,255,.14);} body.indock .go .gmenu > .mine.on{color:#ff7a45;} body.indock .go .gmenu > [style*="none"]{display:none !important;}
+  /* les autres façons de naviguer (vitesse, balade, pump) : une ligne en haut du menu ⋯ */
+  body.indock .go .gmenu > .tabs{display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; padding:0 0 6px !important; border-radius:0; border-bottom:1px solid var(--fil);} body.indock .go .gmenu > .tabs:hover{background:none;}
+  body.indock .go .gmenu .tabs button{display:block; min-width:0; min-height:46px; padding:5px 2px; border:0; border-radius:10px; background:rgba(255,255,255,.08); color:#fff; font:800 .75rem/1.2 'Instrument Sans', system-ui, sans-serif; cursor:pointer;} .gmenu .tabs i{display:block; font-style:normal; font-size:1rem;} body.indock .go .gmenu .tabs button:hover{background:rgba(255,255,255,.2);} body.indock .go .gmenu .tabs button.on{background:var(--orange); color:#0a1638;}
   body.learn .go .gmenu > #mine, body.learn .go .gmenu > #fitall{display:none !important;}
   body.indock .bnrow, body.indock .fitrow .wfit.ok{display:none;} .selbar #q{order:2; flex:none;} body.indock .selbar #q{width:180px; padding:9px 12px;} body:not(.indock) .selbar #q{display:none;}
   @media (max-width:899px){ body.indock .selbar #q{width:120px;} }
@@ -674,11 +656,10 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   @media (max-width:1000px){ body:not(.touch) #tstall{display:none;} }
   @media (max-width:760px){ body:not(.touch) #tenl{display:none;} body:not(.touch) .thud b{min-width:0;} }
   /* garage-ux : un mot sous chaque onglet, chiffres entiers et zones de pouce sur téléphone couché */
-  .tabs button small{display:none;} body.indock .tabs button small{display:block; margin-top:3px; font-size:11px; line-height:1; font-weight:800; letter-spacing:0;} body.indock .tabs button i{line-height:1;}
   .st .lab s{text-decoration:none;}
-  @media (max-width:900px), (max-height:500px){ body.indock .tabs button{width:58px; padding:6px 0 5px;}
+  @media (max-width:900px), (max-height:500px){
     body.indock .banner .circ, body.indock .cat .circ, body.indock .bn .wl{position:relative;} body.indock .banner .circ::after{content:""; position:absolute; inset:-8px -5px;} body.indock .cat .circ::after{content:""; position:absolute; inset:-6px -2px;} body.indock .bn .wl::after{content:""; position:absolute; inset:-9px 0;} }
-  @media (max-height:430px){ body.indock .sel{left:calc(74px + var(--enc-l, env(safe-area-inset-left)));} body.indock .statsbar{left:calc(78px + var(--enc-l, env(safe-area-inset-left))); bottom:58px;}
+  @media (max-height:430px){ body.indock .sel{left:calc(8px + var(--enc-l, env(safe-area-inset-left)));} body.indock .statsbar{left:calc(8px + var(--enc-l, env(safe-area-inset-left))); bottom:58px;}
     body.indock .st .lab{font-size:11.2px !important;} body.indock .st .lab span{font-size:11.2px;} body.indock .bn .chips span{font-size:11px;} body.indock .banner #objg, body.indock .bn .objg{font-size:11px;}
     body.indock .go .alt#duob, body.indock .go .main{min-height:44px; padding:6px 18px; font-size:.95rem;} }
   @media (max-height:430px) and (max-width:799px){ body.indock #stats{grid-template-columns:1fr 1fr;} }
@@ -715,10 +696,6 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .ttl{color:#fff; font-style:normal; letter-spacing:-.02em; text-shadow:0 2px 12px rgba(3,18,63,.5);}
   .dlg .box, .dlg .face, .tip .bub, .tip .mini, .scold .sc-bub{border-color:transparent; background-clip:padding-box; box-shadow:none;} .dlg .box, .tip .bub, .scold .sc-bub{color:#0a1638;} .big{border:0;}
   .dlg .who{color:#b8431a;} .dlg .langs button{border:1px solid #c5cde0; color:#0a1638; padding:4px 11px;} .dlg .langs button.on{background:#0a1638; border-color:#0a1638; color:#fff;} .dlg .langs button:hover:not(.on){background:#ffe3d6;}
-  .dlg .ch button{border:1px solid #c5cde0; padding:13px 16px; color:#0a1638;} .dlg .ch button:hover, .dlg .ch button:focus-visible{background:#ffe3d6; border-color:var(--orange);}
-  .tabs button{background:rgba(7,20,48,.8); border-color:transparent; background-clip:padding-box; box-shadow:none; color:#fff;} .tabs button:hover{background:rgba(7,20,48,.95); background-clip:padding-box;} .tabs button.on{background:var(--orange); background-clip:padding-box; color:#0a1638;}
-  @keyframes tabp{50%{transform:translateX(8px);}} @keyframes tabpm{50%{background-color:rgba(7,20,48,.95);}}
-  @media (hover:hover){ body.indock .tabs button:hover span, body.indock .tabs button:focus-visible span{background:rgba(7,20,48,.95); color:#fff; border:1px solid var(--fil);} }
   .cat, .statsbar, body.indock .statsbar{background:rgba(7,20,48,.66); box-shadow:none;} .bp{color:#fff;} .bp.on{color:#0a1638; border-color:transparent; box-shadow:none;} @keyframes bflash{0%{box-shadow:0 0 0 0 rgba(255,255,255,.8);} 100%{box-shadow:0 0 0 14px transparent;}}
   .bt.on{border-color:var(--orange); color:#0a1638;} .ballw, .lbw{background:#071a44; border:1px solid var(--fil);} .lbt{font-style:normal; color:#fff;}
   .banner{background:rgba(255,255,255,.93); color:#0a1638;} .bn b{font-style:normal; letter-spacing:-.02em;} .wl .ext{color:#b8431a;} .banner .circ{border:1px solid #9aa6c0; color:#0a1638; background:#fff;} .banner .circ:hover{border-color:var(--orange); background:#ffe3d6; color:#0a1638;}
@@ -727,7 +704,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .go .main{box-shadow:none; color:#0a1638;} .go .main:hover{background:#ff9166;} body.indock #q{background:#fff; border-color:transparent; color:#0a1638; box-shadow:none;} body.indock #q::placeholder{color:#44507a;}
   .st .lab i, .st .lab span{font-style:normal;} .loupe{border-color:#fff; outline:0;} .loupe:hover, .loupe:focus-visible{border-color:var(--orange);} .loupe span{background:rgba(7,20,48,.8);}
   .lbside{background:rgba(7,20,48,.72); border:1px solid var(--fil); box-shadow:none; color:#fff;} .lbside .lbst, .lbs3 li.first{color:#ffc3a6;} .lbside .lbsee, .elb .esee{border-color:rgba(255,255,255,.4); color:#fff;} .lbside .lbsee:hover, .elb .esee:hover{background:rgba(255,255,255,.16);}
-  .lbtabs button{border-color:var(--fil); background:rgba(255,255,255,.08); color:#fff;} .lbtabs button.on{background:#fff; border-color:#fff; color:#0a1638;} .lbplay{background:var(--orange); color:#0a1638;} .lbw{box-shadow:0 18px 60px rgba(3,18,63,.5);} #tabs button.lbglow{box-shadow:none;} .elb input{border-color:#c5cde0;}
+  .lbtabs button{border-color:var(--fil); background:rgba(255,255,255,.08); color:#fff;} .lbtabs button.on{background:#fff; border-color:#fff; color:#0a1638;} .lbplay{background:var(--orange); color:#0a1638;} .lbw{box-shadow:0 18px 60px rgba(3,18,63,.5);} .elb input{border-color:#c5cde0;}
 /* 🌊 aide de vague : la vague pleine d'eau, le petit rider, la pente utile en vert, deux lignes de texte toujours à la même hauteur */
 .nfs-wave{position:relative;} .nw-svg{height:86px; border-radius:9px; overflow:hidden;} .w-line{stroke:#bfe6ff; stroke-width:2.5;} #wbon{fill:none; stroke:#4ade80; stroke-width:6; stroke-linecap:round; stroke-linejoin:round;}
 #wtoi .c{fill:none; stroke:#fff; stroke-linecap:round; stroke-linejoin:round;} #wtoi .m{fill:none; stroke:#0a1638; stroke-linecap:round;}
@@ -847,9 +824,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <div class="wpick hide" id="wpick" role="dialog" aria-modal="true" aria-labelledby="wpt"><div class="wp-box"><b class="wp-t" id="wpt">🌊 Choisis ta vague</b><div class="wp-row" id="wprow"></div><button class="wp-x" id="wpx">↩</button></div></div>
 <div class="rot hide" id="rot"><div><b class="rot-ico">📱</b><p id="rotTxt">Tourne ton téléphone</p><button id="rotOk">Jouer en portrait quand même</button><button id="rotBack" class="alt">↩</button></div></div>
 <div class="tbar hide" id="tbar"><span class="tmid"><b id="tcap">🌊 Test</b><span class="keys" id="tkeys"></span><small id="thint" class="thint" hidden></small><span id="thud" class="thud hide2"><b id="tspd">0 km/h</b><b id="tboost" class="tboost" hidden></b><small id="twhy" class="tlab twhy"></small><small id="tstall" class="tlab"></small><span id="tenl" class="tlab">💪</span><i class="tst"><i id="tsta"></i></i></span></span><button id="treplay" class="hide2">🔁</button><button id="tsnd" class="steer" aria-label="son">🔇</button><button id="tback">↩ Revenir au menu principal</button></div>
-<nav class="tabs" id="tabs" aria-label="Que veux-tu faire ?">
-  <button data-k="carve">🔥 Carver à fond (recommandé, le plus fun)</button><button data-k="vite">🚀 Aller vite</button><button data-k="loin">🌊 Me balader longtemps</button><button data-k="apprendre">🎵 Le pump, une histoire de rythme</button>
-</nav>
+<nav class="tabs" id="tabs"><button type="button" data-k="carve"></button><button type="button" data-k="vite"></button><button type="button" data-k="loin"></button><button type="button" data-k="apprendre"></button></nav>
 <div class="big" id="big"></div>
 <div class="ofeed" id="ofeed" aria-live="polite"></div>
 <div class="scold hide" id="scold"><div class="sc-face"><img id="scimg" alt=""></div><div class="sc-bub" id="scbub"></div></div>
@@ -956,7 +931,7 @@ function waveSession(b_cm, S_cm2, WKG, H){
 function applyUI(){
   $('ttl').textContent = T.title; $('lang').value = LANG;
   $('bprev').setAttribute('aria-label', T.brandPrev); $('bnext').setAttribute('aria-label', T.brandNext); $('bal').setAttribute('aria-label', T.brandAll || 'All brands'); $('bal').title = T.brandAll || 'All brands'; $('bal').querySelector('span').textContent = fill(T.brandAllShort || '{n} brands', {n: BR.length}); $('prev').setAttribute('aria-label', T.wingPrev); $('next').setAttribute('aria-label', T.wingNext);
-  document.querySelectorAll('#tabs button').forEach(b => { const L = T.tabs[b.dataset.k], i = L.indexOf(' '); b.innerHTML = '<i>' + L.slice(0, i) + '</i><span>' + L.slice(i + 1) + '</span><small aria-hidden="true">' + (TABS_MOT[LANG] || TABS_MOT.en)[b.dataset.k] + '</small>'; b.setAttribute('aria-label', L.slice(i + 1)); b.title = L.slice(i + 1); }); $('tabs').setAttribute('aria-label', T.tabsAria); try{ waveChip(); }catch(e){}
+  document.querySelectorAll('#tabs button').forEach(b => { const L = T.tabs[b.dataset.k], i = L.indexOf(' '); b.innerHTML = '<i>' + L.slice(0, i) + '</i>' + (TABS_MOT[LANG] || TABS_MOT.en)[b.dataset.k]; b.setAttribute('aria-label', L.slice(i + 1)); b.title = L.slice(i + 1); }); $('tabs').setAttribute('aria-label', T.tabsAria); try{ waveChip(); }catch(e){}
   const ks = document.querySelectorAll('.set .k'); ks[0].textContent = T.stab; ks[1].firstChild.textContent = T.weight + ' · '; ks[2].textContent = T.swell;
   $('swell').querySelectorAll('button').forEach((b, i) => b.textContent = T.swells[i]); document.querySelector('.set .sub').textContent = T.note;
   [['tl', 'aLeft'], ['tr', 'aRight'], ['tu', 'aUnw'], ['tp', 'aPump']].forEach(([id, k]) => { if(T[k]) $(id).setAttribute('aria-label', T[k]); }); if(T.aSearch) $('q').setAttribute('aria-label', T.aSearch);
@@ -2272,9 +2247,7 @@ function render(anim = true, wingChanged = false){
   $('dims').innerHTML = '<span>' + (b % 1 ? b.toFixed(1) : b) + ' cm</span><span>' + S + ' cm²</span><span>AR ' + (b*b/S).toFixed(1) + '</span><span>' + (wi + 1) + '/' + all.length + '</span>';
   { const fit = isFit(BR[bi], current()), tot = BR[bi].w.length, nf = BR[bi].w.filter(w => isFit(BR[bi], w)).length;
     objGarage();
-    
-    // UX : libellé court dans la puce (« Carver à fond », sans « (recommandé, le plus fun) »), la carte est moins chargée
-    { const gr = fitGrade(BR[bi], current()), mS = T.tabs[MODE].replace(/\s*\([^)]*\)\s*$/, ''); $('fitb').textContent = gr === 2 ? fill(T.fitOk, {m: mS}) : gr === 1 ? fill(T.fitHard || '✅ mais exigeante pour « {m} »', {m: mS}) : fill(T.fitNo, {m: mS}); $('fitb').className = 'wfit ' + (gr === 2 ? 'ok' : gr === 1 ? 'hard' : 'no'); lacBadge(gr); }
+    { const gr = fitGrade(BR[bi], current()), mS = T.tabs[MODE]; $('fitb').textContent = gr === 2 ? fill(T.fitOk, {m: mS}) : gr === 1 ? fill(T.fitHard || '✅ mais exigeante pour « {m} »', {m: mS}) : fill(T.fitNo, {m: mS}); $('fitb').className = 'wfit ' + (gr === 2 ? 'ok' : gr === 1 ? 'hard' : 'no'); lacBadge(gr); }
     $('fitall').textContent = showAll ? fill(T.fitOnly, {k: nf, b: BR[bi].n}) : fill(T.fitAll, {k: tot}); $('fitall').style.display = nf === tot ? 'none' : ''; }
   const isMine = MINE && MINE.full === fullName(); $('mine').textContent = isMine ? T.mineOn : T.mine; $('mine').title = isMine ? (T.mineOnTip || '') : (T.mineTip || ''); $('mine').classList.toggle('on', !!isMine); $('mine').setAttribute('aria-pressed', isMine ? 'true' : 'false');
   // barres dans l'ordre du mode ; écart dans l'unité affichée (km/h et min : vraies valeurs ; tourner et glisse : points)
@@ -2858,7 +2831,7 @@ function startTest(){ if(SPOT && MODE !== 'carve') spotSet(''); if(!VID && MODE 
   if(DEFI && !VID && !DEFI.duo) defiBanner();
   if(DEFI && !VID){ DEFI.rng = mulb(DEFI.seed); test.defi = DEFI.day; test.manual = true; if(DEFI.duo){ test.duo = true; test.didDemo = true; } lbArm(test); clock.elapsedTime = 1000; } else test.defi = null;   // défi : même phase de houle au départ pour tout le monde
   objStart(); if(!VID) beginTakeoff(); document.body.classList.add('playing');
-  document.querySelectorAll('.sel,.right,.statsbar,.tabs,.go').forEach(e => e.classList.add('hide')); $('tip').classList.add('hide');
+  document.querySelectorAll('.sel,.right,.statsbar,.go').forEach(e => e.classList.add('hide')); $('tip').classList.add('hide');
   $('tcap').textContent = fill(T.testCap, {n, k: T.turnKinds[m >= 55 ? 0 : m >= 35 ? 1 : 2]}) + (MODE === 'carve' && LAC() ? ' · 🚤 ' + SPOT.T.sc : MODE === 'carve' ? ' · 🌊 ' + (((T.waveCards || [])[[0.5, 1, 1.75, 2.5].indexOf(ST.H)] || {}).n || '') + ' ' + (T.swells[[0.5, 1, 1.75, 2.5].indexOf(ST.H)] || '') : ''); setKeys('step'); $('pad').classList.remove('hide'); $('tenl').textContent = T.energy || '💪'; $('tstall').textContent = fill(T.stall || '< {v}', {v: Math.round(vs*3.6)}); $('tbar').classList.remove('hide');
 }
 function endTest(silent, keep){ if(IRR.on){ IRR.on = 0; seaU.IR.value = 0; } if(test && test.duo) DUO.exit(); if(!keep) defiExit(); $('elb').innerHTML = ''; $('ofeed').innerHTML = ''; ['good', 'shore', 'slow', 'foot'].forEach(id => $(id) && $(id).classList.remove('on')); $('ntime').classList.add('hide'); objPts.visible = objBuoys.visible = false; $('eobj').innerHTML = ''; $('eread').innerHTML = '';
@@ -2867,7 +2840,7 @@ function endTest(silent, keep){ if(IRR.on){ IRR.on = 0; seaU.IR.value = 0; } if(
   test = null; keys.l = keys.r = keys.f = false; trail.visible = false; rider.visible = false; fxL.fill(0); fxP.fill(-99); fxGeo.attributes.position.needsUpdate = true; fxRings.forEach(m => m.visible = false); swimmer.visible = false; runner.visible = false; $('plane').classList.add('hide'); $('beat').classList.add('hide'); $('vig').style.opacity = 0; $('slow').classList.remove('on'); $('foot').classList.remove('on'); $('td').classList.remove('on'); cam.fov = FOV0; cam.updateProjectionMatrix(); windSnd(0); $('nfs').classList.add('hide'); $('endc').classList.add('hide'); $('pops').innerHTML = ''; plate.visible = ring.visible = pole.visible = false;
   foil.position.set(0, SHOW_Y, 0); foil.rotation.set(0, 0, 0); seaU.H.value = 0.4; WAVE.k = 0.35; WAVE.w = WAVE_W0; SET.on = 0; waveSync(); shoreMesh.visible = false; $('shore').classList.remove('on');
   cam.position.set(2.4, 1.45, 5.3); ctl.target.set(0, 1.2, 0); ctl.enabled = true; ctl.update();
-  $('pcue').classList.remove('on'); $('tbar').classList.add('hide'); document.querySelectorAll('.sel,.right,.statsbar,.tabs,.go').forEach(e => e.classList.remove('hide')); objGarage(); if(!silent) comment();
+  $('pcue').classList.remove('on'); $('tbar').classList.add('hide'); document.querySelectorAll('.sel,.right,.statsbar,.go').forEach(e => e.classList.remove('hide')); objGarage(); if(!silent) comment();
 }
 // 📱 P0 : sur l'eau on joue en paysage (deux pouces, on voit loin). Android : plein écran + verrouillage ; iPhone (Safari ne sait pas verrouiller) :
 // écran « tourne ton téléphone », le test part tout seul une fois tourné. « Jouer en portrait quand même » reste possible.
@@ -3187,12 +3160,11 @@ function lbSideWhere(){ if(!LB_URL || VID || test || document.hidden || document
   return $('dlg') && !$('dlg').classList.contains('hide') ? 'home' : ''; }
 function lbSide(){ let E = $('lbside'); const where = lbSideWhere();
   if(!E){ E = document.createElement('div'); E.id = 'lbside'; E.className = 'lbside hide'; E.setAttribute('aria-live', 'polite'); document.body.appendChild(E); }
-  $('tabs').querySelector('[data-k=carve]') && $('tabs').querySelector('[data-k=carve]').classList.toggle('lbglow', where === 'home' && !!LBS.r);
   if(!where){ E.classList.add('hide'); LBS.key = ''; return; }
   const day = dayUTC(); if((day !== LBS.day || Date.now() - LBS.t > lbSideWait()) && !LBS.busy){ LBS.busy = true;
     lbFetch('/top?day=' + day + '&n=50').then(r => { LBS.busy = false; LBS.t = Date.now(); const ok = !!(r && r.rows); LBS.n = ok ? 0 : LBS.n + 1; if(ok) LBS.r = r; else if(LBS.day !== day) LBS.r = null; LBS.day = day; LBS.key = ''; lbSide(); }); }
   if(!LBS.r || LBS.day !== day){ E.classList.add('hide'); return; }
-  const w = current(), brand = BR[bi].n, short = innerHeight < 500 || innerWidth < 700 || where === 'home' && $('tabs').getBoundingClientRect().bottom + 190 > innerHeight, key = [where, w[0], brand, short, LANG, LBS.t, innerWidth, innerHeight].join('|');
+  const w = current(), brand = BR[bi].n, short = innerHeight < 500 || innerWidth < 700, key = [where, w[0], brand, short, LANG, LBS.t, innerWidth, innerHeight].join('|');
   /* garage sur petit écran (téléphone) : pas de place libre sans rogner le cadrage du foil (garageFit) ni les stats : rien, le bouton « 🏆 Classement » reste là */
   if(where === 'garage' && short){ E.classList.add('hide'); return; }
   lbSidePlace(E, where, short); if(key === LBS.key){ E.classList.remove('hide'); return; } LBS.key = key;
@@ -3219,9 +3191,9 @@ function lbSide(){ let E = $('lbside'); const where = lbSideWhere();
     E.appendChild(mk('div', 'lbsl w', ww ? fill(T.lbSideWing || 'Meilleur du jour avec la {w} : {s} par @{p}', {w: w[0], s: fmt(ww.score), p: ww.pseudo}) : fill(T.lbWingNone || "Personne avec la {w} aujourd'hui : à toi !", {w: w[0]}))); }
   E.appendChild(see); E.classList.remove('hide'); }
 /* placement : accueil sous les boutons de mode ; garage sous la bulle de la Prof (ou sous les stats), sinon au-dessus des boutons du bas */
-function lbSidePlace(E, where, short){ const tb = $('tabs').getBoundingClientRect(), go = document.querySelector('.go');
+function lbSidePlace(E, where, short){ const go = document.querySelector('.go');
   E.style.left = E.style.right = E.style.top = E.style.bottom = E.style.visibility = '';
-  if(where === 'home'){ E.style.left = Math.max(8, tb.left) + 'px'; if(short) E.style.bottom = '8px'; else E.style.top = (tb.bottom + 12) + 'px'; return; }
+  if(where === 'home'){ if(short) E.style.cssText = 'left:calc(8px + var(--enc-l, 0px)); bottom:calc(8px + var(--enc-b, 0px))'; else E.style.left = E.style.top = '24px'; return; }
   const tip = $('tip'), tr = tip && !tip.classList.contains('hide') && getComputedStyle(tip).display !== 'none' ? tip.getBoundingClientRect() : null, sb = document.querySelector('.statsbar').getBoundingClientRect();
   E.style.right = '24px';
   if(short){ E.style.bottom = (innerHeight - (go ? go.getBoundingClientRect().top : innerHeight) + 6) + 'px'; return; }
@@ -3233,7 +3205,7 @@ goSplit(); new MutationObserver(goSplit).observe(document.querySelector('.go'), 
 setInterval(lbSide, 1000); setInterval(lbChip, 1500);
 /* menu ⋯ : la Prof, réglages, comparer, toutes les ailes, page détaillée */
 { const go = document.querySelector('.go'), w = document.createElement('div'), b = document.createElement('button'), m = document.createElement('div'); w.className = 'gmore'; b.className = 'alt'; b.id = 'gmoreb'; b.type = 'button'; b.textContent = '⋯'; b.setAttribute('aria-expanded', 'false'); b.title = {fr: 'Plus d\'options', es: 'Más opciones', it: 'Altre opzioni', de: 'Mehr Optionen'}[LANG] || 'More options'; b.setAttribute('aria-label', b.title);
-  m.className = 'gmenu hide'; m.id = 'gmenu'; ['mine', 'fitall', 'setb', 'back', 'cont'].forEach(i => { $(i).classList.remove('alt'); m.appendChild($(i)); }); w.append(b, m); go.prepend(w); document.querySelector('.selbar').insertBefore($('q'), document.querySelector('.selbar .cat').nextSibling);
+  m.className = 'gmenu hide'; m.id = 'gmenu'; ['tabs', 'mine', 'fitall', 'setb', 'back', 'cont'].forEach(i => { $(i).classList.remove('alt'); m.appendChild($(i)); }); w.append(b, m); go.prepend(w); document.querySelector('.selbar').insertBefore($('q'), document.querySelector('.selbar .cat').nextSibling);
   const set = on => { m.classList.toggle('hide', !on); b.setAttribute('aria-expanded', on ? 'true' : 'false'); }; b.onclick = () => { if(document.body.classList.contains('showset')){ $('setb').click(); b.blur(); return; } set(m.classList.contains('hide')); b.blur(); }; m.addEventListener('click', () => set(false));
   addEventListener('pointerdown', e => { if(!w.contains(e.target)) set(false); }); addEventListener('keydown', e => { if(e.key === 'Escape' && !m.classList.contains('hide')){ set(false); b.focus(); } }); } document.addEventListener('visibilitychange', lbSide); addEventListener('resize', () => { LBS.key = ''; lbSide(); });
 addEventListener('keydown', e => { if(e.key === 'Escape' && !$('lbm').classList.contains('hide')) $('lbm').classList.add('hide'); });
@@ -3633,15 +3605,16 @@ const SCRIPT = {intro: [{t: D.script.intro[0] + ' ' + D.script.intro[D.script.in
 ['carve', 'vite', 'loin', 'apprendre'].forEach(k => SCRIPT[k] = D.script[k].map((t, i, A) => i === A.length - 1 ? {t, end: k} : {t}));
 let dq = [], typing = null;
 function say(line){
-  $('ch').innerHTML = ''; $('nx').style.visibility = 'hidden'; const el = $('say'); el.textContent = ''; let i = 0; clearInterval(typing);
+  $('ch').innerHTML = ''; $('nx').style.visibility = 'hidden'; const el = $('say'); el.textContent = ''; let i = 0; clearInterval(typing); $('nx').style.display = line.ch ? 'none' : '';
+  if(line.ch){ const b = document.createElement('button'); b.type = 'button'; b.id = 'jouer'; b.textContent = '▶ ' + T.jouer; b.onclick = e => { e.stopPropagation(); start('carve'); }; $('ch').appendChild(b); }   /* tout de suite, sans attendre la fin de la phrase */
   if(RM){ el.textContent = line.t; done(line); dlgLine = line; return; }
   typing = setInterval(() => { el.textContent = line.t.slice(0, ++i); if(i >= line.t.length){ clearInterval(typing); typing = null; done(line); } }, 22);
   el.dataset.full = line.t; dlgLine = line;
 }
 let dlgLine = null;
 function done(line){
-  if(line.ch){ $('tabs').classList.add('pulse'); $('nx').style.visibility = 'visible'; $('nx').textContent = T.pick; }
-  else $('nx').style.visibility = 'visible', $('nx').textContent = line.end ? T.open : T.next;
+  if(line.ch) return;
+  $('nx').style.visibility = 'visible'; $('nx').textContent = line.end ? T.open : T.next;
 }
 function advance(){
   if(!dlgLine) return;
@@ -3650,7 +3623,7 @@ function advance(){
   if(dlgLine.end){ enter(dlgLine.end); return; }
   if(dq.length) say(dq.shift());
 }
-function start(k){ $('tabs').classList.remove('pulse'); if(k !== 'intro'){ enter(k); $('bub').textContent = k === 'apprendre' ? fill(T.learnIntro || '', {v: liftoffKmh(BEGIN[1], ST.kg)}) : D.script[k].join(' '); $('tip').classList.remove('hide'); return; } dq = SCRIPT[k].slice(); say(dq.shift()); }
+function start(k){ clearInterval(typing); typing = null; if(k !== 'intro'){ enter(k); $('bub').textContent = k === 'apprendre' ? fill(T.learnIntro || '', {v: liftoffKmh(BEGIN[1], ST.kg)}) : D.script[k].join(' '); $('tip').classList.remove('hide'); return; } dq = SCRIPT[k].slice(); say(dq.shift()); }
 // onglets : pendant l'accueil, ils lancent le petit dialogue du mode ; dans le Dock, ils changent de mode directement
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
@@ -3670,7 +3643,7 @@ function enter(k){ enter.seen = true; MODE = k; gc('mode/' + k); try{ waveChip()
   if(!learning() && !au){ showAll = false; if(!brandHasFit(BR[bi])) stepBrand(1); wi = bestIn(BR[bi]); }   // on arrive sur l'aile de la marque la plus adaptée au mode
   render(false); comment(); }
 $('dlg').addEventListener('click', advance);
-addEventListener('keydown', e => { if(!$('dlg').classList.contains('hide') && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); advance(); } });
+addEventListener('keydown', e => { if(!$('dlg').classList.contains('hide') && (e.key === 'Enter' || e.key === ' ')){ if(e.target.closest && e.target.closest('button')) return; e.preventDefault(); if(dlgLine && dlgLine.ch) start('carve'); else advance(); } });
 $('profbtn').onclick = () => { $('dlg').classList.remove('hide'); $('big').classList.remove('hide'); $('tip').classList.add('hide'); hud(false); start('intro'); };
 // commentaires du Prof à chaque aile (il juge l'aile, jamais le rider ; mots simples)
 // 🎲 banque de répliques (dock-i18n.js) : palier selon l'aile et le mode, tirage au hasard sans répéter la précédente
