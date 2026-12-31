@@ -543,10 +543,10 @@ test('fluidité : ce qui est hors champ n\'est pas dessiné, et l\'image reste l
       C.tri(); const A = window.__lire(); mer += sea.geometry.drawRange.count/tout; for (const q of C.L) { dec += q.im.visible ? q.im.count : 0; nt += q.n; }
       const sv = C.L.map(q => [q.im.count, q.im.visible, q.im.instanceMatrix.array.slice(), q.C && q.im.instanceColor.array.slice()]); sea.onBeforeRender = () => sea.geometry.setDrawRange(0, tout); J.jm.frustumCulled = J.um.frustumCulled = false;
       C.L.forEach(q => { q.im.count = q.n; q.im.visible = true; q.im.instanceMatrix.array.set(q.M); q.im.instanceMatrix.needsUpdate = true; if (q.C) { q.im.instanceColor.array.set(q.C); q.im.instanceColor.needsUpdate = true; } });
-      const B = window.__lire(), d = window.__ecart(A, B); if (d) O.push([i, d]); sea.onBeforeRender = obr; J.jm.frustumCulled = J.um.frustumCulled = true;
+      const B = window.__lire(), d = Math.round(window.__ecart(A, B)*A.length/400); if (d > 3) O.push([i, d]);   /* en pixels : le rendu logiciel de Firefox arrondit parfois 1 pixel autrement, on en tolère 3 */ sea.onBeforeRender = obr; J.jm.frustumCulled = J.um.frustumCulled = true;
       C.L.forEach((q, k) => { const [n, v, M, K] = sv[k]; q.im.count = n; q.im.visible = v; q.im.instanceMatrix.array.set(M); q.im.instanceMatrix.needsUpdate = true; if (K) { q.im.instanceColor.array.set(K); q.im.instanceColor.needsUpdate = true; } }); if (i % 4 === 0) await new Promise(z => setTimeout(z, 0)); }
     return { O, mer: mer/N, dec: dec/nt }; });
-  assert(!r.O.length, 'images différentes (caméra, % de pixels) : ' + JSON.stringify(r.O)); assert(r.mer < 0.6 && r.dec < 0.4, 'le tri ne trie plus rien : ' + JSON.stringify(r)); await done(ctx, page);
+  assert(!r.O.length, 'images différentes (caméra, pixels) : ' + JSON.stringify(r.O)); assert(r.mer < 0.6 && r.dec < 0.4, 'le tri ne trie plus rien : ' + JSON.stringify(r)); await done(ctx, page);
 });
 test('fluidité : personnages et méduses allégés de loin seulement, sans différence visible', async () => {
   const ctx = await newCtx('fluide-loin', { width: 900, height: 600 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' }); await page.evaluate(LIRE); await page.waitForFunction(() => window.__PERSO.fini, null, { timeout: 60000 });
@@ -755,6 +755,8 @@ test('accueil : un seul gros bouton « Jouer », prêt sans attendre la phrase, 
     await appui(page.locator('#gmoreb')); await appui(page.locator('#tabs [data-k=vite]')); await page.waitForFunction(() => document.getElementById('gmenu').classList.contains('hide') && /vit|speed|veloc|tempo/i.test(document.getElementById('cont').href) && getComputedStyle(document.getElementById('test')).display !== 'none');
     await appui(page.locator('#gmoreb')); await appui(page.locator('#tabs [data-k=carve]')); await page.waitForFunction(() => /carve/.test(document.getElementById('cont').href) && document.querySelector('#tabs .on').dataset.k === 'carve');
     await done(ctx, page); }
+  /* téléphone tenu vertical (lien en bio d'Instagram) : le jeu est couché, le bouton se touche aussi */
+  { const ctx = await newCtx('jouer-couche', { width: 375, height: 540 }, false, true), page = await ctx.newPage(), F = await openCouche(page, { lang: 'fr' }); await F.locator('#jouer').tap(); await F.waitForFunction(() => document.body.classList.contains('indock') && document.getElementById('dlg').classList.contains('hide')); await done(ctx, page); }
   /* clavier : Entrée lance aussi le garage */
   const ctx = await newCtx('jouer-clavier', { width: 1000, height: 700 }), page = await ctx.newPage(); await open(page, { lang: 'fr' }); await page.locator('#jouer').waitFor(); await page.keyboard.press('Enter'); await page.waitForFunction(() => document.body.classList.contains('indock')); await done(ctx, page);
 });
@@ -800,7 +802,9 @@ test('téléphone, au pouce : glisser d\'une flèche à l\'autre change de côt�
       ev('pointerdown', R, r); o.push(vu()); ev('pointermove', R, l); o.push(vu()); ev('pointermove', R, r); o.push(vu()); ev('pointermove', R, l); ev('pointerup', R, l); o.push(vu()); ev('pointerdown', L, l); o.push(vu()); ev('pointermove', L, [l[0] + 20, l[1] - 60]); o.push(vu()); ev('pointerup', L, l); o.push(vu()); return o.join(','); });
     assert(g === 'd,g,d,,g,g,', w + ' : flèches ' + g);
     const m = await page.evaluate(() => { const B = s => document.querySelector(s).getBoundingClientRect(), croise = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1, d = B('.duoe'); return [croise(d, B('#tr')) && 'réactions sur ➡️', croise(d, B('#tp')) && 'réactions sur Pump', d.width < 100 && 'réactions absentes'].filter(Boolean).join(' / '); }); assert(!m, w + ' : ' + m);
-    await page.locator('#tback').tap(); await page.waitForTimeout(400); assert(await page.evaluate(() => { const t = window.__dockTest(), b = document.getElementById('tback'); return !!t && b.classList.contains('sur') && getComputedStyle(b, '::before').content.includes('Quitter'); }), w + ' : un seul appui sur ↩ a quitté la partie, ou ne demande rien');
+    await page.locator('#tback').tap(); await page.waitForTimeout(400); const q1 = await page.evaluate(() => { const t = window.__dockTest(), b = document.getElementById('tback'); return { joue: !!t && !t.done, sur: b.classList.contains('sur'), mot: b.dataset.q, dessin: getComputedStyle(b, '::before').content }; });
+    /* Firefox rend « attr(data-q) » tel quel, Chrome et Safari le texte : on lit le mot sur le bouton, et on vérifie que le style s'en sert */
+    assert(q1.joue && q1.sur && /Quitter/.test(q1.mot) && /Quitter|data-q/.test(q1.dessin), w + ' : un seul appui sur ↩ a quitté la partie, ou ne demande rien ' + JSON.stringify(q1));
     await page.locator('#tback').tap(); await page.waitForFunction(() => !window.__dockTest(), null, { timeout: 5000 }); await done(ctx, page); }
 });
 /* « cache Objectifs pendant le vol » (Paul, 31/12) : rien en l'air, la liste s'ouvre au garage */
