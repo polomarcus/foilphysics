@@ -746,7 +746,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 </head>
 <body>
 <!-- ⏳ écran de chargement (retour Paul : l'intro « freeze » pendant que le ciel, l'eau et le décor se préparent). Animations CSS en transform/opacity : elles restent fluides même quand le navigateur calcule. -->
-<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261231k" aria-hidden="true"></div></div>
+<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20270101a" aria-hidden="true"></div></div>
 <div class="mver" id="mver" aria-hidden="true"></div>
 <script>(function(){ var b = document.getElementById('boot'); if(/[?&](video=1|poselab=|posecam=)/.test(location.search)){ b.hidden = true; return; }
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
@@ -855,7 +855,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   var last = 0; document.addEventListener('touchend', function(e){ var n = Date.now(); if(n - last < 300 && !(e.target.closest && e.target.closest('button, a, input, select, [role=button]'))) e.preventDefault(); last = n; }, {passive: false});
   document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, {passive: false}); })();
 </script>
-<script src="dock-i18n.js?v=20261231i"></script>
+<script src="dock-i18n.js?v=20270101a"></script>
 <script src="ailes.js?v=20261230d"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -1000,13 +1000,16 @@ const CIEL_GLSL = `/* couleur du ciel dans une direction, sans les nuages : hori
     vec3 ciel(vec3 d, vec3 sn){ float s = max(dot(d, sn), 0.0), k = 1.0 - exp(-max(d.y, 0.0)*3.4); return mix(horiz(d.xz, sn), zE, k) + vec3(0.30, 0.22, 0.14)*(k*(1.0 - k)) + gw*(pow(s, 6.0)*0.16 + pow(s, 40.0)*0.30); }`;
 const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, fog: false,
   uniforms: {wt: {value: WTEX}, sun: {value: new THREE.Vector3(-0.62, 0.07, 0.78).normalize()}, t: {value: 0}, hC: {value: new THREE.Vector3(0.88, 0.72, 0.70)}, hW: {value: new THREE.Vector3(1.0, 0.71, 0.42)}, zE: {value: new THREE.Vector3(0.36, 0.53, 0.78)},
-    gw: {value: new THREE.Vector3(1.0, 0.66, 0.34)}, cl: {value: new THREE.Vector3(1.0, 0.85, 0.74)}, cs: {value: new THREE.Vector3(0.68, 0.60, 0.68)}, cloud: {value: 1.0}},
+    gw: {value: new THREE.Vector3(1.0, 0.66, 0.34)}, cl: {value: new THREE.Vector3(1.0, 0.85, 0.74)}, cs: {value: new THREE.Vector3(0.68, 0.60, 0.68)}, cloud: {value: 1.0}, rond: {value: 0.0}},
   vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position.z = gl_Position.w*0.999999; }',   /* au fond de l'image, derrière les collines */
   // ☁️ nuages : bancs de cumulus lus dans la texture de bruit (3 échelles), éclairés du côté du soleil, liseré clair à contre-jour, voile de cirrus  ; hC, hW : horizon loin du soleil et de son côté, zE : zénith, gw / cl / cs : soleil et nuages, couleurs de l'heure de la session (TOD)
-  fragmentShader: `uniform sampler2D wt; uniform vec3 sun; uniform float t; uniform vec3 hC, hW, zE, gw; uniform vec3 cl; uniform vec3 cs; uniform float cloud; varying vec3 vP;
+  fragmentShader: `uniform sampler2D wt; uniform vec3 sun; uniform float t; uniform vec3 hC, hW, zE, gw; uniform vec3 cl; uniform vec3 cs; uniform float cloud, rond; varying vec3 vP;
     ${CIEL_GLSL}
     float dens(vec2 q){ return texture2D(wt, q*0.045 + vec2(0.31, 0.12)).a*0.50 + texture2D(wt, q*0.13 + vec2(0.7, 0.4)).a*0.27 + texture2D(wt, q*0.41).a*0.15 + texture2D(wt, q*1.15).a*0.08; }
-    void main(){ vec3 c = ciel(vP, sun); float s = max(dot(vP, sun), 0.0); c += vec3(1.0,0.97,0.85)*(smoothstep(0.9988, 0.9993, s)*3.0 + pow(s, 900.0)*0.6);
+    /* rond (Carnon en fin d'après-midi) : la direction est remise à longueur 1. Sans ça on voit les facettes du dôme : une colonne pâle à bords droits au lieu du soleil. Halo doré par-dessus, qui s'éteint à l'horizon pour se raccorder à la mer, et couleurs vives adoucies au lieu de saturer. Les autres lumières ne changent pas */
+    void main(){ vec3 d = rond > 0.0 ? normalize(vP) : vP, c = ciel(d, sun); float s = max(dot(d, sun), 0.0);
+    if(rond > 0.0){ c = mix(c, vec3(1.0, 0.80, 0.53), rond*smoothstep(0.0, 0.16, d.y)*(0.42*pow(s, 9.0) + 0.45*pow(s, 70.0))); c = min(c, 0.86) + 0.14*(1.0 - exp(-max(c - 0.86, 0.0)/0.14)); }
+    c += vec3(1.0,0.97,0.85)*(smoothstep(0.9988, 0.9993, s)*3.0 + pow(s, 900.0)*0.6);
     if(cloud > 0.0 && vP.y > 0.01){ vec2 q = vP.xz/(vP.y + 0.13)*1.35 + vec2(t*0.010, t*0.004), sd = normalize(sun.xz + 1e-4); vec3 hz = horiz(vP.xz, sun);
       float ci = texture2D(wt, vec2(dot(q, vec2(0.86, 0.5))*0.022, dot(q, vec2(-0.5, 0.86))*0.10)).a; c = mix(c, mix(cl, hz, 0.4), smoothstep(0.50, 0.95, ci)*0.26*smoothstep(0.05, 0.35, vP.y));
       float d = dens(q), m = smoothstep(0.555, 0.70, d)*smoothstep(0.015, 0.10, vP.y)*(1.0 - 0.55*smoothstep(0.45, 0.95, vP.y));
@@ -1104,6 +1107,8 @@ const sea = new THREE.Mesh(new THREE.PlaneGeometry(600, 600, LEGER ? 200 : 300, 
       vec3 deep = mix(D0, M0, clamp(0.18 + 0.50*hg*hg + 0.55*dot(N.xz, s2) + 0.30*(W.a - 0.5), 0.0, 1.0));
       float tr = smoothstep(0.42, 1.0, hg)*smoothstep(0.04, 0.30, H*WA)*(0.45 + 0.35*max(pente, 0.0) + 0.65*back*back)*(0.75 + 0.9*(B.a - 0.35));
       deep = mix(deep, T0, clamp(tr, 0.0, 0.85));
+      /* vague à contre-jour : le soleil bas passe à travers le haut de la vague et l'allume ; rien dos au soleil, presque rien à midi */
+      deep += T0*lin(gw)*min(tr*tr, 1.0)*back*back*(1.0 - sun.y)*(1.0 - sun.y)*(1.1 + 2.0*(D.a - 0.5) + 1.6*(C.a - 0.5));
       float dSh = (${SAND.z0.toFixed(1)} + ${Math.tan(SAND.a).toFixed(5)}*abs(vW.x)) - vW.z, shal = 1.0 - smoothstep(3.0, 52.0, dSh);
       deep = mix(deep, lin(vec3(0.10,0.58,0.60)), shal*0.8);
       float sandV = 1.0 - smoothstep(1.0, 24.0, dSh);
@@ -1191,7 +1196,10 @@ const TODP = {
     matin: {sun: [-0.55, 0.30, 0.78], hC: [0.78, 0.86, 0.92], hW: [0.99, 0.90, 0.77], zE: [0.33, 0.55, 0.84], gw: [1.0, 0.86, 0.62], cl: [1.0, 0.97, 0.93], cs: [0.70, 0.74, 0.84],
       light: ['#ffe3c0', 2.4], hemi: ['#d6e6ff', '#5a6470', 0.75], fill: ['#eaf2ff', 1.1], fog: ['#d4dde6', 0.0038], fogC: [0.80, 0.86, 0.91], seaD: [0.07, 0.22, 0.28], seaM: [0.12, 0.38, 0.43], seaT: [0.22, 0.60, 0.55], exp: 1.0},
     midi: {sun: [-0.35, 0.80, 0.48], hC: [0.75, 0.86, 0.94], hW: [0.84, 0.91, 0.96], zE: [0.21, 0.45, 0.80], gw: [1.0, 0.97, 0.88], cl: [1.0, 1.0, 1.0], cs: [0.78, 0.82, 0.88],
-      light: ['#fff4e2', 3.0], hemi: ['#dbeeff', '#6a6a5a', 0.8], fill: ['#ffffff', 0.9], fog: ['#cbdbe8', 0.0033], fogC: [0.77, 0.87, 0.94], seaD: [0.06, 0.24, 0.32], seaM: [0.11, 0.41, 0.48], seaT: [0.20, 0.64, 0.59], exp: 1.0}};
+      light: ['#fff4e2', 3.0], hemi: ['#dbeeff', '#6a6a5a', 0.8], fill: ['#ffffff', 0.9], fog: ['#cbdbe8', 0.0033], fogC: [0.77, 0.87, 0.94], seaD: [0.06, 0.24, 0.32], seaM: [0.11, 0.41, 0.48], seaT: [0.20, 0.64, 0.59], exp: 1.0},
+    /* fin d'après-midi, seulement à Carnon : soleil bas et doré au large (la plage regarde le sud), ciel encore bleu ; en sortant, on voit les vagues à contre-jour */
+    soir: {sun: [0.62, 0.32, -0.72], hC: [0.74, 0.86, 0.95], hW: [1.0, 0.79, 0.54], zE: [0.20, 0.45, 0.82], gw: [1.0, 0.76, 0.42], cl: [1.0, 0.95, 0.87], cs: [0.73, 0.76, 0.85],
+      light: ['#ffd394', 3.9], hemi: ['#cfe0f7', '#75664f', 0.70], fill: ['#f1efff', 0.80], fog: ['#cddae2', 0.0022], fogC: [0.76, 0.82, 0.86], seaD: [0.07, 0.20, 0.25], seaM: [0.12, 0.35, 0.39], seaT: [0.27, 0.60, 0.48], exp: 1.02, rond: 1}};
 // mode vidéo « nouveau décor » : on passe d'une ambiance à l'autre en direct ; la photo de l'ambiance de départ (coucher) permet de revenir
 const TODD = (() => { const su = sky.material.uniforms, o = {sun: su.sun.value.clone(), sunPos: sun.position.clone(), lc: sun.color.clone(), li: sun.intensity, fc: fillL.color.clone(), fi: fillL.intensity, fogc: scene.fog.color.clone(), fogd: scene.fog.density, exp: gl.toneMappingExposure, envK: ENV.k};
   ['hC', 'hW', 'zE', 'gw', 'cl', 'cs'].forEach(n => o[n] = su[n].value.clone()); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => o[n] = seaU[n].value.clone()); return o; })();
@@ -1199,11 +1207,11 @@ function applyTod(k){ applyTod0(k); envTod(); if(ENV.hill) ENV.hill(TODP[k] ? k 
 function applyTod0(k){ const P = TODP[k], su = sky.material.uniforms, D = TODD;
   if(!D.hemi && ENV.hemi) D.hemi = [ENV.hemi.color.clone(), ENV.hemi.groundColor.clone(), ENV.hemi.intensity];
   if(!P && D.hemi && ENV.hemi){ ENV.hemi.color.copy(D.hemi[0]); ENV.hemi.groundColor.copy(D.hemi[1]); ENV.hemi.intensity = ENV.sunset ? 0.42 : D.hemi[2]; }
-  if(!P){ su.sun.value.copy(D.sun); seaU.sun.value.copy(D.sun); sun.position.copy(D.sunPos); sun.color.copy(D.lc); sun.intensity = D.li; ['hC', 'hW', 'zE', 'gw', 'cl', 'cs'].forEach(n => su[n].value.copy(D[n])); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => seaU[n].value.copy(D[n]));
+  if(!P){ su.sun.value.copy(D.sun); seaU.sun.value.copy(D.sun); sun.position.copy(D.sunPos); sun.color.copy(D.lc); sun.intensity = D.li; ['hC', 'hW', 'zE', 'gw', 'cl', 'cs'].forEach(n => su[n].value.copy(D[n])); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => seaU[n].value.copy(D[n])); su.rond.value = 0;
     fillL.color.copy(D.fc); fillL.intensity = D.fi; scene.fog.color.copy(D.fogc); scene.fog.density = D.fogd; gl.toneMappingExposure = D.exp; ENV.k = D.envK; TOD.k = 'coucher'; TOD.env = true; return; }
   const d = new THREE.Vector3(...P.sun).normalize();
   su.sun.value.copy(d); seaU.sun.value.copy(d); sun.position.copy(d).multiplyScalar(55); sun.color.set(P.light[0]); sun.intensity = P.light[1];
-  ['hC', 'hW', 'zE', 'gw', 'cl', 'cs'].forEach(n => su[n].value.set(...P[n])); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => seaU[n].value.set(...P[n]));
+  ['hC', 'hW', 'zE', 'gw', 'cl', 'cs'].forEach(n => su[n].value.set(...P[n])); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => seaU[n].value.set(...P[n])); su.rond.value = P.rond || 0;
   if(ENV.hemi){ ENV.hemi.color.set(P.hemi[0]); ENV.hemi.groundColor.set(P.hemi[1]); ENV.hemi.intensity = P.hemi[2]; } fillL.color.set(P.fill[0]); fillL.intensity = P.fill[1];
   scene.fog.color.set(P.fog[0]); scene.fog.density = P.fog[1]; gl.toneMappingExposure = P.exp; ENV.k = TODD.envK*0.6; TOD.k = k; TOD.env = false; }
 /* reflets des objets : le ciel HDRI au couchant, notre propre ciel (rendu une fois en petit cube, puis gardé) le matin et à midi */
@@ -1427,7 +1435,7 @@ function buildVillage(){
   // 🕗 de jour, l'étang reflète le ciel bleu et les collines passent au bleu-gris de la brume (au lieu du mauve du couchant)
   // appelé à chaque changement d'heure (avant : seulement au chargement, d'où des collines roses en plein midi dans le défi)
   const RC = {coucher: ['#f1b27a', '#efcf9c', '#dba89e', '#a9808c', '#8c786a'], matin: ['#a9c6d6', '#e8d6ae', '#b9c6d6', '#93a4b6', '#7f8d7a'], midi: ['#8fbdd8', '#ead8b0', '#a9c0d6', '#7f9ab2', '#728a68']};
-  ENV.hill = k => { const c = RC[k]; lag.material.color.set(c[0]); lido.material.color.set(c[1]); rg.forEach((m, i) => m.material.uniforms.col.value.set(c[2 + i]).convertLinearToSRGB()); }; ENV.hill(TOD.k); ENV.hills = rg; }
+  ENV.hill = k => { const c = RC[k] || RC.matin; lag.material.color.set(c[0]); lido.material.color.set(c[1]); rg.forEach((m, i) => m.material.uniforms.col.value.set(c[2 + i]).convertLinearToSRGB()); }; ENV.hill(TOD.k); ENV.hills = rg; }
 
 MAG.push(...scene.children.slice(MAG0));
 // ⛵ quelques voiliers au large qui dérivent lentement (décor, aucune collision), et des mouettes qui tournent au-dessus du bord
@@ -3025,7 +3033,7 @@ async function lbOpen(fromEnd){
   const esc = x => String(x).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   $('lbr').innerHTML = '<div class="lbspot">' + esc(lbSpotOf(day)) + '</div><div class="lbcond">'
     + '<span>🌊 <b>' + esc(waveName(D.wave)) + '</b> · ' + esc(fill(T.lbSeries || 'séries toutes les {p} s', {p: D.period})) + '</span>'
-    + '<span>' + esc((T.lbTods || {})[D.tod] || D.tod) + '</span><span>' + esc(fill(T.lbBuoy || '⚡ bouée boost à {m} m', {m: Math.round(Math.hypot(D.buoy[0], D.buoy[1]))})) + '</span></div>'
+    + '<span>' + esc((T.lbTods || {})[heureDe(D)] || D.tod) + '</span><span>' + esc(fill(T.lbBuoy || '⚡ bouée boost à {m} m', {m: Math.round(Math.hypot(D.buoy[0], D.buoy[1]))})) + '</span></div>'
     + '<div class="lbmod"><b>' + esc(M[0]) + '</b> ' + esc(M[1]) + '</div>'
     + '<div class="lbrule">' + esc(T.lbRule || '') + ' ' + esc(T.lbWing || 'Ton aile') + ' <b>' + esc(BR[bi].n + ' ' + w[0]) + '</b></div><div class="lbrec" id="lbrec"></div><div class="lbmeta" id="lbmeta"></div>';
   if(lbGet('dock-lb-pseudo') && lbGet('dock-lb-off') !== '1') $('lbr').appendChild(lbWho());
@@ -3034,7 +3042,8 @@ async function lbOpen(fromEnd){
   $('lbtd').textContent = T.lbToday || "Aujourd'hui"; $('lbtw').textContent = T.lbWeek || '7 jours'; $('lbta').textContent = T.lbAll || 'Tous les temps'; $('lbplay').textContent = T.lbPlay || '▶ Jouer le défi'; $('lbplay').style.display = test ? 'none' : '';
   $('lbm').classList.remove('hide'); $('lbx').focus(); await lbList(); }
 /* la mer du jour en mots (modificateur, houle petite ou grosse, heure) : « mer d'huile puis ça rentre », « grosse série au large », « petite houle du matin » */
-const lbSeaName = D => { const v = ((T.lbSea || {})[D.mod] || [])[D.wave >= 1.75 ? 1 : 0] || ''; return fill(v, {t: (T.lbSeaT || {})[D.tod] || ''}).replace(/\s+/g, ' ').trim(); };
+const heureDe = D => D.lieu === 'carnon' ? 'soir' : D.tod;   /* Carnon : toujours en fin d'après-midi (le tirage du défi, lui, ne change pas) */
+const lbSeaName = D => { const v = ((T.lbSea || {})[D.mod] || [])[D.wave >= 1.75 ? 1 : 0] || ''; return fill(v, {t: (T.lbSeaT || {})[heureDe(D)] || ''}).replace(/\s+/g, ' ').trim(); };
 /* « Samedi : mer d'huile puis ça rentre », « Mercredi : Carnon, grosse série au large » : jour de la semaine et mer d'une date de défi (aussi le titre de la carte du défi dans la vidéo) */
 const LB_JOUR = {}, lbSpotOf = day => LB_JOUR[LANG + day] || (LB_JOUR[LANG + day] = lbSpotDe(day)), lbSpotDe = day => { const D = defiD(day); const wd = new Date(day + 'T12:00:00Z').toLocaleDateString(LANG, {weekday: 'long', timeZone: 'UTC'}); return wd.charAt(0).toUpperCase() + wd.slice(1) + (LANG === 'fr' ? ' : ' : ': ') + (D.lieu ? lieuNom(D.lieu) + ', ' : '') + lbSeaName(D); };
 /* série de jours joués 🔥 (localStorage dock-lb-streak = {last, n}, rien n'est envoyé) : jours du défi (UTC, donc le même jour pour tous les fuseaux) consécutifs avec au moins une partie */
@@ -3760,7 +3769,7 @@ const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20
 if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); spotJour().then(duoLoad).then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 /* 🪨 choix du spot : un bouton 📍 au garage, deux cartes. Carnon s'ouvre dès qu'une partie a été terminée dans ce navigateur ; une partie d'avant compte si elle a laissé une trace (record, chrono, nom ou série du classement).
    Simple encouragement, pas une protection. Un lien d'invitation (?duo=…&spot=carnon) ouvre le spot à l'invité ; en local, ?spot=carnon suffit. */
-const SPOTS = {v: '20261231k', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
+const SPOTS = {v: '20270101a', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
 /* 🤫 spots cachés, à l'essai : ouverts seulement par l'adresse (?spot=aix, ?spot=annecy ou ?spot=kuhlungsborn), absents du choix de spot et du tirage du défi. En solo, rien n'est envoyé au classement. Un lien d'invitation (?duo=…) passe avant. */
 const LACS = {mods: {}, est: k => k === 'aix' || k === 'annecy'}, BALT = {n: 'kuhlungsborn', mod: null};
 SPOTS.cache = !SPOTS.test && !/[?&]duo=/.test(location.search) && (/[?&]spot=(aix|annecy|kuhlungsborn)\b/.exec(location.search) || [])[1] || ''; if(SPOTS.cache) SPOTS.test = true;
