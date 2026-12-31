@@ -712,6 +712,14 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
 #wset{display:none; position:absolute; left:16px; top:13px; font:900 .74rem/1 'Anybody', 'Instrument Sans', sans-serif; font-stretch:85%; color:#0a1638; background:#ff7a45; border-radius:6px; padding:4px 7px;} #wset.on{display:block;}
 .mast{overflow:hidden; background:linear-gradient(#2a4a78, #16305c);} .m-red{height:24%; background:linear-gradient(#58b7f0, #1c6fb8); border-radius:0;} .m-pole{background:rgba(255,255,255,.5);} .m-board::before{box-shadow:none;}
 body.touch .nfs .wlab{font-size:1.6rem !important; line-height:1.15; min-height:0;} body.touch #wset{font-size:1.25rem;} body.touch .wlab span{font-size:1.02em;} @media (max-height:500px) and (max-width:640px){ body.touch .nfs-wave{width:270px;} body.touch .wlab span{font-size:.91em;} }
+/* 📱 téléphone couché : pendant le départ, le panneau des notes passe en bas, à la place des flèches (inutiles à ce moment), pour laisser voir le rider en entier */
+@media (max-height:520px) and (orientation:landscape){
+  body.touch .beat{top:auto; bottom:calc(8px + env(safe-area-inset-bottom)); left:calc(12px + env(safe-area-inset-left)); right:calc(118px + env(safe-area-inset-right)); padding:6px 14px 8px; background:rgba(7,20,48,.72);}
+  body.touch .beat .beatlbl{font-size:.92rem; margin-bottom:6px; text-align:left;} body.touch .beat .lane{height:42px;} body.touch .beat .note{top:3px;}
+  body.touch .beat .brate{position:absolute; top:5px; right:16px; margin:0; font-size:1rem; line-height:1.2;}
+  body.touch:has(#beat:not(.hide)) .objc, body.touch:has(#beat:not(.hide)) .objp, body.touch:has(#beat:not(.hide)) #tl, body.touch:has(#beat:not(.hide)) #tr{opacity:0; pointer-events:none;}
+  body.touch.playing:has(#beat:not(.hide)) .toast{bottom:calc(98px + env(safe-area-inset-bottom));}
+}
 </style>
 <script>/* ?debug=1 (crochets __dock* des tests et des vidéos) : seulement en local (localhost, 127.0.0.1, [::1], *.localhost, *.test), jamais sur le vrai site */
 var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /\.(localhost|test)$/.test(location.hostname));</script>
@@ -2453,7 +2461,8 @@ function visages(t){ if(!test) return; const on = EMO.fin > performance.now(), a
   if(runner.visible) humeur(RUN, t, c ? (c.land ? {penaud: 1} : {peur: 1}) : tk ? (tk.phase === 'jump' ? {wahou: 0.45, effort: 0.4} : tk.phase === 'plouf' ? {peur: 1} : avec({concentre: tk.phase === 'run' ? 0.75 : 0.25}, 0.3)) : {});
   if(swimmer.visible) humeur(SWM, t, test.swim && test.swim.reel ? {peur: 0.9} : {penaud: 0.85}); }
 const popUp = (txt, pts, bad) => { buzz(bad ? 45 : 12); if(bad) emo('penaud', 1100, 0.8); else if(pts >= 2000) emo('joie', 1900, 1); else if(pts > 0) emo('joie', 900, 0.7); if(test) test.popT = pnow(); if(VID){ VID.pops.push({txt, pts, bad, t0: pnow()}); VID.punch = 1; } const d = document.createElement('div'); d.className = 'pop' + (bad ? ' bad' : ''); d.innerHTML = txt + (pts ? '<em>+' + pts + '</em>' : '');
-  d.style.marginLeft = (Math.random()*80 - 40) + 'px'; $('pops').appendChild(d); setTimeout(() => d.remove(), 1400); };
+  d.style.marginLeft = (Math.random()*80 - 40) + 'px'; if(test && test.takeoff) $('pops').textContent = '';   /* au départ : un seul message à la fois (« RATÉ » ne passe plus sur « PLOUF ») */
+  $('pops').appendChild(d); setTimeout(() => d.remove(), 1400); };
 const mult = () => 1 + test.flow/50;   // ×1 à ×3, un seul multiplicateur affiché
 const award = (key, base, extra) => { const pts = Math.round(base*mult()); test.score += pts; popUp((T[key] || key) + (extra || ''), pts); test.lastPop = pnow(); };
 const bumpFlow = d => { const m0 = mult().toFixed(1); test.flow = Math.max(0, Math.min(100, test.flow + d)); if(d > 0 && mult().toFixed(1) !== m0){ const m = $('nmult'); m.className = m.className === 'up' ? 'up up2' : 'up'; } };

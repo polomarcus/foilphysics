@@ -47,6 +47,7 @@ check('aucun tiret cadratin dans dock.html et dock-i18n.js', !dash('dock.html').
 
 const e19 = syntax('dock-duo.js', read('dock-duo.js')); check('dock-duo.js : JavaScript valide, sans tiret cadratin', !e19 && !read('dock-duo.js').includes('\u2014'), e19);
 for (const f of ['dock-lacs.js', 'dock-baltique.js']) { const e = syntax(f, read(f)); check(f + ' (spot caché) : JavaScript valide, sans tiret cadratin, chargé seulement par son adresse, absent du plan du site', !e && !read(f).includes('\u2014') && !new RegExp('modulepreload[^>]+' + f).test(html) && !/spot=(aix|annecy|kuhlungsborn)/.test(read('sitemap.xml')), e); }
+{ const morts = ['en', 'es', 'it', 'de'].flatMap(l => { const b = read(l + '/index.html'); return [...b.slice(0, b.indexOf('var TR = {')).matchAll(/href="([^"#?:]+\.html)[^"]*"/g)].map(m => path.posix.join(l, m[1])).filter(f => !existsSync(path.join(ROOT, f))); }); check('accueils traduits : chaque lien mène à une vraie page, sans attendre le script', !morts.length, [...new Set(morts)].join(', ')); }
 const e20 = syntax('dock-carnon.js', read('dock-carnon.js')); check('dock-carnon.js : JavaScript valide, sans tiret cadratin, chargé seulement à la demande', !e20 && !read('dock-carnon.js').includes('\u2014') && !/modulepreload[^>]+dock-carnon/.test(html), e20);
 /* 4. cache-buster : sans ?v=, les navigateurs gardent l'ancien dock-i18n.js après une mise en ligne */
 check('dock.html charge dock-i18n.js avec un cache-buster ?v=', /<script[^>]+src="dock-i18n\.js\?v=[0-9]{8}[a-z]*"/.test(html));
