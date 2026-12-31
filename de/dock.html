@@ -754,7 +754,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <script type="importmap">{"imports":{"three":"./assets/three/three.module.min.js","three/addons/":"./assets/three/jsm/"}}</script>
 <!-- ⚡ modules demandés tout de suite et en parallèle ; mêmes adresses (?v= compris) que les imports, vérifié par _tests/static_checks.mjs -->
 <link rel="modulepreload" href="assets/three/three.module.min.js">
-<link rel="modulepreload" href="dock-corps.js?v=20261231f">
+<link rel="modulepreload" href="dock-corps.js?v=20261231g">
 <link rel="modulepreload" href="dock-egg.js?v=20261230ze">
 <link rel="modulepreload" href="dock-foil.js?v=20261230ze">
 <link rel="modulepreload" href="assets/three/jsm/controls/OrbitControls.js">
@@ -772,7 +772,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 </head>
 <body>
 <!-- ⏳ écran de chargement (retour Paul : l'intro « freeze » pendant que le ciel, l'eau et le décor se préparent). Animations CSS en transform/opacity : elles restent fluides même quand le navigateur calcule. -->
-<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261231f" aria-hidden="true"></div></div>
+<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20261231g" aria-hidden="true"></div></div>
 <div class="mver" id="mver" aria-hidden="true"></div>
 <script>(function(){ var b = document.getElementById('boot'); if(/[?&](video=1|poselab=|posecam=)/.test(location.search)){ b.hidden = true; return; }
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
@@ -891,7 +891,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-import {attachSkin, humeur, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, niveaux, forme, pret, gensEte, cuire, fouleMat, skinMat} from './dock-corps.js?v=20261231f';
+import {attachSkin, humeur, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, niveaux, forme, pret, gensEte, cuire, fouleMat, skinMat} from './dock-corps.js?v=20261231g';
 import {makeEgg} from './dock-egg.js?v=20261230ze';
 import {makeGear, makeLoupe, sansCarte} from './dock-foil.js?v=20261230ze';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -2716,9 +2716,10 @@ PERSO.tire = () => { if(PERSO.fixe || !PERSO.n++) return; const L = PERSO.noms.m
 /* les autres personnages se fabriquent au garage, un petit morceau à la fois, puis partent dans la carte graphique (image d'un pixel, hors écran) ; jamais pendant une partie */
 PERSO.prepare = () => { const s = new THREE.Scene(), mt = new THREE.MeshBasicMaterial(), rt = new THREE.WebGLRenderTarget(1, 1), monte = g => { const m = new THREE.Mesh(g, mt), r0 = gl.getRenderTarget(); m.frustumCulled = false; s.add(m); gl.setRenderTarget(rt); gl.render(s, cam); gl.setRenderTarget(r0); s.remove(m); };
   const q = [fishPas, () => { chauffe.suite = [fisher, fishLine]; }, () => monte(JELLY.G1)];
-  PERSO.noms.forEach((_, i) => q.push(...etapes(habit(0, i)), () => niveaux(), () => monte(forme(habit(0, i)))));
+  PERSO.noms.forEach((_, i) => q.push(...etapes(habit(0, i)), ms => niveaux(ms), () => monte(forme(habit(0, i)))));
   /* une tranche courte par image (4 ms), au garage ou carte de fin affichée ; rien pendant le départ, qui se figeait 0,1 s sur les petites machines */
-  const pas = () => { if(!q.length){ PERSO.fini = true; mt.dispose(); rt.dispose(); return; } if(test && !test.done) return setTimeout(pas, 250); if(q[0]() !== true) q.shift(); setTimeout(pas, 24); }; pas(); };
+  let fin = performance.now();   /* une machine lente attend longtemps son tour : elle fait alors un plus gros morceau, sinon la préparation traînerait des dizaines de secondes */
+  const pas = () => { const ms = Math.max(4, Math.min(60, 0.25*(performance.now() - fin))); if(!q.length){ PERSO.fini = true; mt.dispose(); rt.dispose(); return; } if(test && !test.done) return setTimeout(pas, 250); if(q[0](ms) !== true) q.shift(); fin = performance.now(); setTimeout(pas, 24); }; pas(); };
 if(!VID) BOOT.then(() => { setTimeout(PERSO.prepare, 600); setTimeout(() => lbSpotOf(dayUTC()), 300); setTimeout(() => FIN_PRETE(), 450); });   /* le nom du jour : la première fois, le navigateur charge ses calendriers ; mieux vaut au garage qu'au départ */
 /* la carte de fin, mise en page une fois au garage sur une copie invisible : la première fois, le navigateur cherche la police de chaque émoji et de chaque taille (60 ms d'un coup sur un téléphone) */
 function FIN_PRETE(){ if(test) return; const c = $('endc').cloneNode(true), L = {etitle: T.endSession || '⏱', emedal: MEDALS.map(m => m[1]).join(''), escore: '0123456789 ' + (88888).toLocaleString(LANG), estats: '🏁 💦 0123456789 s · km/h · 🏄', erec: (T.newBest || '') + ' ' + (T.best || ''), eread: '🌊 ' + (T.readLbl || '') + ' 0/100', eobj: '🎯 ✅ ⬜ 🏆 🔥 ' + Object.values(T.obj || {}).join(' '), elb: '🏆 🥇🥈🥉 🔥 🎲 👇 ' + (T.lbBanner || ''), eshare: '📤 ' + (T.share || ''), eagain: '🔁 ▶ ' + (T.replay || ''), ewave: '🌊', espot: '🏖️ 📍', emenu: '↩ 🏠'};
@@ -3785,12 +3786,12 @@ function duoStart(c){ if(test) endTest(true); duoCarve();
   DEFI = Object.assign({day, lieu: SPOT ? SPOT.name : '', duo: true, t0: c.t0, prev, rng: null, brand: BR[bi].n, wing: current()[0]}, D); defiApply(D); RUN_X = -0.9 + c.dx; piouz.position.x = c.dx; startTest(); gc('plusieurs'); }
 /* en Carve, on joue en ligne par défaut ; le solo ne sert que de secours (serveur plein ou qui ne répond pas) */
 function duoBtn(){ const b = $('duob'); if(!b) return; if(SPOT && MODE !== 'carve' && !test) spotSet(''); if(duoBtn.ok) spotJour(); if($('spotb')) $('spotb').style.display = MODE === 'carve' && spotOpen() ? '' : 'none'; const on = MODE === 'carve' && !LAC() && !(SPOT && SPOT.solo); b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; }
-const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261231f', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], perso: () => PERSO.i, fit: i => habit(0.4, i), pret: i => pret(habit(0.4, i)), touch: TOUCH, who: () => lbGet('dock-lb-off') === '1' ? null : {p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}, prep: () => { if(!test) duoCarve(); audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
+const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261231g', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], perso: () => PERSO.i, fit: i => habit(0.4, i), pret: i => pret(habit(0.4, i)), touch: TOUCH, who: () => lbGet('dock-lb-off') === '1' ? null : {p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}, prep: () => { if(!test) duoCarve(); audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
   actor: () => rider.visible ? RID : runner.visible ? RUN : swimmer.visible ? SWM : null, test: () => test, mode: () => MODE, wing: () => ({brand: BR[bi].n, w: current()}), wave: () => ST.H, brand: n => BR.find(b => b.n === n), start: duoStart, spot: () => SPOT ? SPOT.name : '', slots: () => SPOT && SPOT.slots, rock: (x, z) => SPOT ? SPOT.rock(x, z) : 99, solo: () => { if(test) endTest(true); playTest(); }, pump: () => pump(), beat: s => beatHit(s)}); if(DOCK_DBG) window.__DUO = DUO; return DUO; }).catch(e => { duoLoad.p = null; throw e; }));
 if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); spotJour().then(duoLoad).then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 /* 🪨 choix du spot : un bouton 📍 au garage, deux cartes. Carnon s'ouvre dès qu'une partie a été terminée dans ce navigateur ; une partie d'avant compte si elle a laissé une trace (record, chrono, nom ou série du classement).
    Simple encouragement, pas une protection. Un lien d'invitation (?duo=…&spot=carnon) ouvre le spot à l'invité ; en local, ?spot=carnon suffit. */
-const SPOTS = {v: '20261231f', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
+const SPOTS = {v: '20261231g', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
 /* 🤫 spots cachés, à l'essai : ouverts seulement par l'adresse (?spot=aix, ?spot=annecy ou ?spot=kuhlungsborn), absents du choix de spot et du tirage du défi. En solo, rien n'est envoyé au classement. Un lien d'invitation (?duo=…) passe avant. */
 const LACS = {mods: {}, est: k => k === 'aix' || k === 'annecy'}, BALT = {n: 'kuhlungsborn', mod: null};
 SPOTS.cache = !SPOTS.test && !/[?&]duo=/.test(location.search) && (/[?&]spot=(aix|annecy|kuhlungsborn)\b/.exec(location.search) || [])[1] || ''; if(SPOTS.cache) SPOTS.test = true;
