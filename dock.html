@@ -2380,6 +2380,8 @@ let DBG_HOLD = false, DUO = null; const TEST = {dur: 120, z0: -15}, ZONE = {warn
 // trough : frein du creux · cap : au-delà, l'accélération due à la vague est écrasée (pas de coup de pied) · vRef : la poussée orbitale ne croît plus sous vRef × décollage
 const TURN = {k: 0.35, ar0: 7.5, bank0: 45*Math.PI/180, bank1: 58*Math.PI/180, bankFlat: 0.7, fade0: 1.05, fadeW: 0.25};   // virage en Carve : k = coût de la gîte (m/s² à tan² = 1, à 1,15 × décollage) · bank0 → bank1 = gîte maxi tenable, d'une aile pas maniable (0/100) à très maniable (100/100) : à vitesse égale une aile notée « Tourner » haut vire vraiment plus serré · bankFlat = gîte maxi affichée hors Carve · fade0, fadeW : sous fade0 × décollage le surcoût s'efface (il ralentit, il ne fait pas tomber)
 const FOOT_S = 1500, FOOT_H = 1.7;   // pied avant (retour Paul du 01/01/2027 : « trop sensible, seulement avec des gros foils dans de grosses vagues ») : surface en cm², houle en m (les deux plus grosses du garage)
+/* points de vol : la vitesse rapportée au décollage. Au-delà de 1,9 (grosse houle, boost), on la compte sur le décollage d'un rider de 80 kg : régler un poids plus léger ne rapporte pas plus de points */
+const volPts = r => Math.min(r, Math.max(1.9, r*Math.sqrt(ST.kg/80)));
 const footFoil = S => S >= FOOT_S && ST.H >= FOOT_H && !LAC();   // jamais sur un lac : la vague d'un bateau n'est pas une grosse vague
 // 🌊🏄 réalisme carve et houle (rapport tools/rapport-carve-houle.md, validé par Paul le 2026-12-11) :
 // CREST : l'eau qui monte devant la crête soulève le foil ; un pump à ce moment-là transforme ce surplus de portance en vitesse (« pump de crête »).
@@ -2501,6 +2503,8 @@ const pump = () => { if(!test || test.done || test.swim || test.crashA) return; 
   GESTE.pump(now - (test.lastPump || 0)); if(test.sol) test.sol = Math.min(test.sol, now - 180); test.gest = 1; test.lastPump = now; test.pushT = .3; test.squatT = 0; test.armT = test.armT > 0 ? -1 : 1; test.sta = Math.max(0, test.sta - (test.speedUp ? 0 : test.pumpCost)); test.pumps++; if(!test.flat && test.onFace && !good) bumpFlow(-6);   // pumper pour relier les vagues n'est pas puni, seulement dans la pente   // 🙌 bras en balancier : 1er pump devant, 2e derrière (retour Paul)
   $('tp').classList.add('on'); setTimeout(() => $('tp').classList.remove('on'), 160); };
 // 🦶 pied avant (demande Paul) : seulement dans une grosse houle, avec une grosse aile (footFoil), une fois en vol
+/* la houle change d'un cran en cours de partie : redescendue à 1 m, plus de « pied avant » */
+const houleGrosse = () => !test.sw || test.sw.h >= FOOT_H - 0.2;
 const footOn = () => test && test.ff && !test.takeoff && !test.pumpUp && !test.done;
 const steerKey = (e, down) => { if(!test || test.done) return; const k = e.key.toLowerCase();
   if(test.takeoff){ if(k === ' ' || k === 'arrowup' || k === 'w' || k === 'z'){ e.preventDefault(); if(down && !e.repeat) beatHit(); } return; }
@@ -2976,7 +2980,7 @@ const defiProf = D => { const x = DEFI_PROF[D.wave] * (DEFI_PROF_MOD[D.mod] || 1
 /* spot du jour, et mer du jour du spot où on est. window.__LIEU : seulement en local, pour des tests qui ne dépendent pas de la date */
 const lieuDu = day => DOCK_LOCAL && typeof window.__LIEU === 'string' ? window.__LIEU : lieuOf(day), defiD = day => defiOf(day, lieuDu(day)), lieuIci = () => SPOT ? SPOT.name : '', spotD = day => LAC() ? Object.assign(defiOf(day, ''), {wave: 1, tod: 'midi', mod: 'aucun', lieu: SPOT.name}) : SPOT && SPOT.mer ? Object.assign(defiOf(day, ''), SPOT.mer, {lieu: SPOT.name}) : defiOf(day, lieuIci()), lieuNom = l => ({aix: 'Aix-les-Bains', annecy: 'Annecy', croisiere: 'Annecy 🛳️', kuhlungsborn: 'Kühlungsborn'})[l] || (l ? 'Carnon' : 'Maguelone');
 function rnd(){ return DEFI && DEFI.rng ? DEFI.rng() : Math.random(); }
-/* Anti-triche : au lancement du défi, jeton de partie signé par le serveur (POST /start, usage unique, valable si au moins 115 s réelles se sont écoulées).
+/* Anti-triche : au lancement du défi, jeton de partie signé par le serveur (POST /start, usage unique, valable après une durée réelle minimale).
    Pendant la partie : journal compact des entrées (pumps, gauche/droite, pied avant), en centièmes de seconde, vérifié par le serveur avec le score. */
 function lbArm(t){ t.lb = {log: {p: [], s: [], f: []}, t0: 0, pumps: 0, st: 0, fr: 0, tk: null}; if(DEFI && DEFI.replayLog){ t.rp0 = DEFI.replayLog; DEFI.replayLog = null; } t.rp = t.rp0 ? {log: t.rp0, i: {p: 0, s: 0, f: 0}} : null;
   /* « Jouer sans classement » : aucun ticket demandé (ni quota consommé, ni IP hachée) */
@@ -3420,7 +3424,7 @@ function testFrame(now){
     // appuyer sans excès de portance = on pique, la planche plonge vers l'eau et ça freine fort (sinon ce serait gratuit)
     if(test.ff){ const bAft = !(test.boostT > 0) && test.bEnd && pnow() - test.bEnd < 3000; if(bAft && test.v > test.vl*(test.vTrim || 1.55)) a -= 1.6;   /* après le boost : un gros foil revient en douceur à sa vitesse de croisière au lieu de sortir de l'eau */
       /* la vitesse gagnée en pompant ne fait pas sortir le foil, le rider s'équilibre tout seul : il faut une vague qui pousse fort, plus d'une seconde. vagK : 0 hors de la vague, 1 bien calé dessus. footR : secondes de tranquillité après un bon appui */
-      test.vagK = Math.max(0, Math.min(1, test.vagK + (test.swS > 1 ? dt/1.5 : -dt))); test.footR = Math.max(0, test.footR - dt);
+      test.vagK = Math.max(0, Math.min(1, test.vagK + (test.swS > 1 && houleGrosse() ? dt/1.5 : -dt))); test.footR = Math.max(0, test.footR - dt);
       const ex = test.pumpUp || test.boostT > 0 || bAft || test.footR > 0 ? 0 : test.vagK*test.big*Math.max(0, Math.min(1.9, test.v/test.vl) - test.vTrim)/0.3, press = keys.f && !test.pumpUp; test.liftEx = ex;
       if(press) a -= test.up > 0.05 ? 0.35 : test.vl*(0.1 + 0.5*Math.max(0, -test.up));   // un petit appui de trop coûte peu, tenir l'appui fait piquer et freine fort
       let du = ex > 0 ? 0.13*ex : test.up > 0 ? -0.7*test.up - 0.05 : 0; if(press) du -= 1.2; else if(test.up < 0) du += 1.5;
@@ -3509,7 +3513,7 @@ function testFrame(now){
   // score : vitesse en continu, bonifiée par le flow ; popups rares (une par seconde max)
   if(test.manual && !test.pumpUp){ const kmhNow = v*3.6, quiet = pnow() - test.lastPop > 1000;
     // points relatifs à TON aile (v / vitesse de décollage), pas aux km/h absolus ; en Longue distance on marque les mètres
-    test.score += MODE === 'loin' ? dt*v*1.5*mult() : dt*12*(v/test.vl)*mult();
+    test.score += MODE === 'loin' ? dt*v*1.5*mult() : dt*12*volPts(v/test.vl)*mult();
     const sl = (seaH(test.x + fx*.5, test.z + fz*.5, t) - seaH(test.x - fx*.5, test.z - fz*.5, t))*(test.kC || 1), onFace = sl < -0.02 && !test.against; test.onFace = onFace; if(LAC()) SPOT.suivi(test, dt, onFace, t);
     if(onFace){ test.swellT += dt; bumpFlow(dt*8); if(test.swellT > 2 && !test.swellPaid && quiet){ test.swellPaid = true; award('pSwell', 200); test.wavesRow = (test.wavesRow || 0) + 1; if(test.wavesRow >= 3) objDone('waves'); } }
     else { test.swellT = Math.max(0, test.swellT - dt*2); if(test.swellT === 0) test.swellPaid = false; }
