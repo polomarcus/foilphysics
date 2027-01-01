@@ -1021,21 +1021,22 @@ const CIEL_GLSL = `/* couleur du ciel dans une direction, sans les nuages ni le 
     vec3 ciel(vec3 d, vec3 sn){ float k = 1.0 - exp(-max(d.y, 0.0)*3.4); return halo(mix(bord(d.xz, sn), zE, k) + vec3(0.30, 0.22, 0.14)*(k*(1.0 - k)), d, sn); }`;
 const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, fog: false,
   uniforms: {wt: {value: WTEX}, sun: {value: new THREE.Vector3(-0.62, 0.07, 0.78).normalize()}, t: {value: 0}, hC: {value: new THREE.Vector3(0.88, 0.72, 0.70)}, hW: {value: new THREE.Vector3(1.0, 0.71, 0.42)}, zE: {value: new THREE.Vector3(0.36, 0.53, 0.78)},
-    gw: {value: new THREE.Vector3(1.0, 0.66, 0.34)}, lu: {value: new THREE.Vector4(1.0, 0.88, 0.50, 0.40)}, so: {value: new THREE.Vector3(1.0, 0.93, 0.56)}, cl: {value: new THREE.Vector3(1.0, 0.85, 0.74)}, cs: {value: new THREE.Vector3(0.68, 0.60, 0.68)}, cloud: {value: 1.0}},
+    gw: {value: new THREE.Vector3(1.0, 0.66, 0.34)}, lu: {value: new THREE.Vector4(1.0, 0.88, 0.50, 0.40)}, so: {value: new THREE.Vector4(1.0, 0.93, 0.56, 0.0)}, cl: {value: new THREE.Vector3(1.0, 0.85, 0.74)}, cs: {value: new THREE.Vector3(0.68, 0.60, 0.68)}, cloud: {value: 1.0}},
   vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position.z = gl_Position.w*0.999999; }',   /* au fond de l'image, derrière les collines */
   // ☁️ nuages : bancs de cumulus lus dans la texture de bruit (3 échelles), éclairés du côté du soleil, liseré clair à contre-jour, voile de cirrus  ; hC, hW : horizon loin du soleil et de son côté, zE : zénith, gw / cl / cs : soleil et nuages, lu : lueur autour du soleil (couleur, force), so : bord du disque, couleurs de l'heure de la session (TOD)
-  fragmentShader: `uniform sampler2D wt; uniform vec3 sun; uniform float t; uniform vec3 hC, hW, zE, gw, so; uniform vec4 lu; uniform vec3 cl; uniform vec3 cs; uniform float cloud; varying vec3 vP;
+  fragmentShader: `uniform sampler2D wt; uniform vec3 sun; uniform float t; uniform vec3 hC, hW, zE, gw; uniform vec4 lu, so; uniform vec3 cl; uniform vec3 cs; uniform float cloud; varying vec3 vP;
     ${CIEL_GLSL}
     float dens(vec2 q){ return texture2D(wt, q*0.045 + vec2(0.31, 0.12)).a*0.50 + texture2D(wt, q*0.13 + vec2(0.7, 0.4)).a*0.27 + texture2D(wt, q*0.41).a*0.15 + texture2D(wt, q*1.15).a*0.08; }
     /* v : la direction, remise à longueur 1. Entre deux points du dôme elle raccourcit : sans ça on voyait ses facettes (un carré pâle, une croix) au lieu du soleil. r : écart au centre du soleil, n : épaisseur du nuage devant lui */
-    void main(){ vec3 v = normalize(vP), c = ciel(v, sun); float s = max(dot(v, sun), 0.0), r = length(v - sun), n = 0.0; c = mix(c, mix(so, vec3(1.0), 0.35), 0.95*exp(-r*20.0));
+    void main(){ vec3 v = normalize(vP), c = ciel(v, sun); float s = max(dot(v, sun), 0.0), r = length(v - sun), n = 0.0; c = mix(c, mix(so.rgb, vec3(1.0), 0.35), (0.95 - 0.75*so.w)*exp(-r*20.0)) + mix(so.rgb, vec3(1.0), 0.5)*(so.w*0.6*exp(-450.0*r*r));
     if(cloud > 0.0 && v.y > 0.01){ vec2 q = v.xz/(v.y + 0.13)*1.35 + vec2(t*0.010, t*0.004), sd = normalize(sun.xz + 1e-4); vec3 hz = horiz(v.xz, sun);
       float ci = texture2D(wt, vec2(dot(q, vec2(0.86, 0.5))*0.022, dot(q, vec2(-0.5, 0.86))*0.10)).a; c = mix(c, mix(cl, hz, 0.4), smoothstep(0.50, 0.95, ci)*0.26*smoothstep(0.05, 0.35, v.y));
       float d = dens(q), e = smoothstep(0.555, 0.70, d), m = e*smoothstep(0.015, 0.10, v.y)*(1.0 - 0.55*smoothstep(0.45, 0.95, v.y)); n = e*cloud;
       if(m > 0.002){ float lit = clamp((d - dens(q + sd*0.42))*5.5 + 0.62 - 0.55*smoothstep(0.60, 0.82, d), 0.0, 1.0);
         vec3 cc = mix(cs, cl, lit) + gw*pow(s, 6.0)*(1.0 - m*0.7)*0.35; cc = mix(cc, c, 0.45*(1.0 - smoothstep(0.03, 0.22, v.y))); cc = mix(cc, mix(lu.rgb, vec3(1.0), 0.4), 0.85*exp(-r*9.0)); c = mix(c, cc, m*0.88*cloud); } }
-    /* le disque, de la même taille partout (environ 2,5 degrés), bord de la couleur de l'heure et coeur plus clair. Il se pose après les nuages : net dans le ciel et sous un voile fin ; plus le nuage est épais, plus son bord fond, jusqu'à n'être qu'une lueur dans le nuage */
-    if(r < 0.16) c = mix(c, mix(mix(so, vec3(1.0), 0.8), so, smoothstep(0.013, 0.027 + 0.09*n, r)), (1.0 - 0.72*n)*(1.0 - smoothstep(0.0195*(1.0 - n), 0.0255 + 0.09*n, r)));
+    /* le disque, posé après les nuages. so.w, l'éclat. 0, au coucher : petit disque doré au coeur plus clair ; plus le nuage est épais, plus son bord fond, jusqu'à n'être qu'une lueur. 1, quand le soleil éblouit : deux fois plus large, sa lumière s'ajoute, bien au-delà du blanc, et fond dans sa couronne ; un nuage l'éteint vite et s'éclaire à sa place. Comme elle s'ajoute, elle ne fait jamais une pastille plus grise que le nuage */
+    if(r < 0.2){ c = mix(c, mix(mix(so.rgb, vec3(1.0), 0.8), so.rgb, smoothstep(0.013, 0.027 + 0.09*n, r)), (1.0 - so.w)*(1.0 - 0.72*n)*(1.0 - smoothstep(0.0195*(1.0 - n), 0.0255 + 0.09*n, r)));
+      float p = (1.0 - n)*(1.0 - n); c += mix(so.rgb, vec3(1.0), 0.5)*(so.w*(3.3*p*p*(1.0 - smoothstep(0.037, 0.049, r)) + 0.13*n*exp(-160.0*r*r))); }
     gl_FragColor = vec4(c, 1.0); }`}));
 
 sky.renderOrder = 5; scene.add(sky);   /* le ciel en dernier : la mer, dessinée avant, évite de le peindre pour rien sur la moitié de l'écran */
@@ -1214,12 +1215,12 @@ const TOD = (() => { const q = (location.search.match(/[?&]tod=(\w+)/) || [])[1]
   if(!['matin', 'midi', 'coucher'].includes(k)) k = V ? 'coucher' : 'midi';
   return {k, env: k === 'coucher'}; })();
 const TODP = {
-    matin: {sun: [-0.55, 0.30, 0.78], hC: [0.78, 0.86, 0.92], hW: [0.99, 0.90, 0.77], zE: [0.33, 0.55, 0.84], gw: [1.0, 0.86, 0.62], lu: [1.0, 0.94, 0.80, 0.44], so: [1.0, 0.97, 0.86], cl: [1.0, 0.97, 0.93], cs: [0.70, 0.74, 0.84],
+    matin: {sun: [-0.55, 0.30, 0.78], hC: [0.78, 0.86, 0.92], hW: [0.99, 0.90, 0.77], zE: [0.33, 0.55, 0.84], gw: [1.0, 0.86, 0.62], lu: [1.0, 0.985, 0.94, 0.48], so: [1.0, 0.985, 0.92, 1.0], cl: [1.0, 0.97, 0.93], cs: [0.70, 0.74, 0.84],
       light: ['#ffe3c0', 2.4], hemi: ['#d6e6ff', '#5a6470', 0.75], fill: ['#eaf2ff', 1.1], fog: ['#d4dde6', 0.0038], fogC: [0.80, 0.86, 0.91], seaD: [0.07, 0.22, 0.28], seaM: [0.12, 0.38, 0.43], seaT: [0.22, 0.60, 0.55], exp: 1.0},
-    midi: {sun: [-0.35, 0.80, 0.48], hC: [0.75, 0.86, 0.94], hW: [0.84, 0.91, 0.96], zE: [0.21, 0.45, 0.80], gw: [1.0, 0.97, 0.88], lu: [1.0, 0.985, 0.94, 0.30], so: [1.0, 1.0, 0.98], cl: [1.0, 1.0, 1.0], cs: [0.78, 0.82, 0.88],
+    midi: {sun: [-0.35, 0.80, 0.48], hC: [0.75, 0.86, 0.94], hW: [0.84, 0.91, 0.96], zE: [0.21, 0.45, 0.80], gw: [1.0, 0.97, 0.88], lu: [1.0, 0.985, 0.94, 0.30], so: [1.0, 1.0, 0.98, 1.0], cl: [1.0, 1.0, 1.0], cs: [0.78, 0.82, 0.88],
       light: ['#fff4e2', 3.0], hemi: ['#dbeeff', '#6a6a5a', 0.8], fill: ['#ffffff', 0.9], fog: ['#cbdbe8', 0.0033], fogC: [0.77, 0.87, 0.94], seaD: [0.06, 0.24, 0.32], seaM: [0.11, 0.41, 0.48], seaT: [0.20, 0.64, 0.59], exp: 1.0},
     /* fin d'après-midi, seulement à Carnon : soleil bas et doré au large (la plage regarde le sud), ciel encore bleu ; en sortant, on voit les vagues à contre-jour */
-    soir: {sun: [0.62, 0.32, -0.72], hC: [0.74, 0.86, 0.95], hW: [1.0, 0.84, 0.56], zE: [0.20, 0.45, 0.82], gw: [1.0, 0.76, 0.42], lu: [1.0, 0.87, 0.55, 0.52], so: [1.0, 0.96, 0.70], cl: [1.0, 0.95, 0.87], cs: [0.73, 0.76, 0.85],
+    soir: {sun: [0.62, 0.32, -0.72], hC: [0.74, 0.86, 0.95], hW: [1.0, 0.84, 0.56], zE: [0.20, 0.45, 0.82], gw: [1.0, 0.76, 0.42], lu: [1.0, 0.87, 0.55, 0.52], so: [1.0, 0.96, 0.70, 1.0], cl: [1.0, 0.95, 0.87], cs: [0.73, 0.76, 0.85],
       light: ['#ffd394', 3.9], hemi: ['#cfe0f7', '#75664f', 0.70], fill: ['#f1efff', 0.80], fog: ['#cddae2', 0.0022], fogC: [0.76, 0.82, 0.86], seaD: [0.07, 0.20, 0.25], seaM: [0.12, 0.35, 0.39], seaT: [0.27, 0.60, 0.48], exp: 1.02}};
 // mode vidéo « nouveau décor » : on passe d'une ambiance à l'autre en direct ; la photo de l'ambiance de départ (coucher) permet de revenir
 const TODD = (() => { const su = sky.material.uniforms, o = {sun: su.sun.value.clone(), sunPos: sun.position.clone(), lc: sun.color.clone(), li: sun.intensity, fc: fillL.color.clone(), fi: fillL.intensity, fogc: scene.fog.color.clone(), fogd: scene.fog.density, exp: gl.toneMappingExposure, envK: ENV.k};
