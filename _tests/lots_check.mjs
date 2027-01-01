@@ -26,8 +26,9 @@ await Promise.all(NAVS.map(async nav => { const T = M.filter(t => t.nav === nav)
   /* 2. ce que chaque lot lance vraiment */
   check(nav + ' : chaque scénario est dans un lot et un seul', !e.length && L.every(l => l.length), e.slice(0, 8).join('\n      '));
   check(nav + ' : les « défi », qui partagent une partie, sont ensemble ; chaque lot suit l\'ordre du fichier', L.filter(l => l.some(x => x.startsWith('défi'))).length === 1 && L.every(l => dansLOrdre(tous, l))); }));
-/* 3. la règle tient aussi sans aucune durée connue, avec des scénarios nouveaux et pour n'importe quel nombre de lots */
-{ const noms = [...tous, 'scénario tout neuf', 'défi : tout neuf'], pb = []; for (const D of [{}, lireDurees()]) for (const nav of NAVS) for (let n = 1; n <= 20; n++) { const { lot } = repartir(noms, nav, n, D); if (noms.some(x => !(lot.get(unite(x)) >= 1 && lot.get(unite(x)) <= n)) || new Set(lot.values()).size !== n) pb.push(nav + ' ' + n); } check('lots : règle juste pour 1 à 20 lots, même avec des scénarios sans durée', !pb.length && matrice(noms, {}).length === MACHINES, pb.join(', ')); }
+/* 3. la règle tient aussi quand durees.json est vide ou périmé : scénarios nouveaux, renommés ou disparus, et pour n'importe quel nombre de lots */
+{ const noms = [...tous, 'scénario tout neuf', 'défi : tout neuf'], pb = []; for (const D of [{}, lireDurees(), { ...lireDurees(), 'scénario disparu': [999, 999, 999] }]) for (const nav of NAVS) for (let n = 1; n <= 20; n++) { const { lot } = repartir(noms, nav, n, D); if (noms.some(x => !(lot.get(unite(x)) >= 1 && lot.get(unite(x)) <= n)) || lot.has('scénario disparu') || new Set(lot.values()).size !== n) pb.push(nav + ' ' + n); }
+  check('lots : règle juste pour 1 à 20 lots, même avec des scénarios nouveaux, renommés ou disparus', !pb.length && matrice(noms, {}).length === MACHINES, pb.join(', ')); }
 /* 4. le contrôle lui-même voit un oubli et un doublon */
 check('contrôle : un scénario oublié ou lancé deux fois serait vu', ecarts(['a', 'b'], [['a']]).length === 1 && ecarts(['a', 'b'], [['a'], ['a', 'b']]).length === 1 && !ecarts(['a', 'b', 'b'], [['b', 'b'], ['a']]).length);
 /* 5. le workflow lance bien ces tâches, et rien d'autre */
