@@ -2391,7 +2391,7 @@ const footFoil = S => S >= FOOT_S && ST.H >= FOOT_H && !LAC();   // jamais sur u
 // EXIT : un pump juste à la sortie d'un carve (planche délestée) relance mieux. TURN.ar0 : le coût du virage suit l'allongement (envergure² / surface) ; 7,5 = DW 1180, coût inchangé ; plus fin = moins cher (jusqu'à −40 %), jamais plus cher qu'avant.
 // WAVE_K : la houle s'allonge quand elle grossit (18 m à 0,5 m, ~29 m à 1,75 m et plus) ; les forces sont recalées (kC) pour pousser autant qu'avant.
 const FX = {wk: true, ar: true, kMin: 0.22}, CREST = {cos: 0.3, sin: 0.1, env: 0.45, k: 0.5, wRef: 0.5, pts: 80, cool: 1200}, EXIT = {win: 750, k: 1.3, pts: 60}, WAVE_K = h => h <= 0.5 ? 0.35 : 0.35 - (0.35 - FX.kMin)*Math.min(1, (h - 0.5)/1.25);
-const SW = {K: 0.46, back: 0.8, cruise: 1.2, cruiseMax: 2.4, trough: 0.7, cap: 1.5, vRef: 1.2, safe0: 0.95, safeW: 0.25};   // safe0, safeW : sous safe0 × décollage les freins de houle ajoutés s'effacent
+const SW = {tete: 1.34, K: 0.46, back: 0.8, cruise: 1.2, cruiseMax: 2.4, trough: 0.7, cap: 1.5, vRef: 1.2, safe0: 0.95, safeW: 0.25};   // safe0, safeW : sous safe0 × décollage les freins de houle ajoutés s'effacent
 // gain selon la hauteur de houle choisie : multiplie des termes déjà proportionnels à la hauteur (maintenant crête à creux = l'étiquette : 0,5 / 1 / 1,75 m)
 // pour garder l'effet total calibré, ×0,3 / ×1 / ×1,3. SWG.lo = gain à 0,5 m, SWG.hi = gain à 1,75 m, 1 à 1 m, linéaire entre les trois.
 const SWG = {lo: 0.66, hi: 0.64};
@@ -3423,7 +3423,7 @@ function testFrame(now){
     if(test.ff){ const bAft = !(test.boostT > 0) && test.bEnd && pnow() - test.bEnd < 3000; if(bAft && test.v > test.vl*(test.vTrim || 1.55)) a -= 1.6;   /* après le boost : un gros foil revient en douceur à sa vitesse de croisière au lieu de sortir de l'eau */
       /* la vitesse gagnée en pompant ne fait pas sortir le foil, le rider s'équilibre tout seul : il faut une vague qui pousse fort, plus d'une seconde. vagK : 0 hors de la vague, 1 bien calé dessus. footR : secondes de tranquillité après un bon appui */
       test.vagK = Math.max(0, Math.min(1, test.vagK + (test.swS > 1 ? dt/1.5 : -dt))); test.footR = Math.max(0, test.footR - dt);
-      const ex = test.pumpUp || test.boostT > 0 || bAft || test.footR > 0 ? 0 : test.vagK*test.big*Math.max(0, test.v/test.vl - test.vTrim)/0.3, press = keys.f && !test.pumpUp; test.liftEx = ex;
+      const ex = test.pumpUp || test.boostT > 0 || bAft || test.footR > 0 ? 0 : test.vagK*test.big*Math.max(0, Math.min(1.9, test.v/test.vl) - test.vTrim)/0.3, press = keys.f && !test.pumpUp; test.liftEx = ex;
       if(press) a -= test.up > 0.05 ? 0.35 : test.vl*(0.1 + 0.5*Math.max(0, -test.up));   // un petit appui de trop coûte peu, tenir l'appui fait piquer et freine fort
       let du = ex > 0 ? 0.13*ex : test.up > 0 ? -0.7*test.up - 0.05 : 0; if(press) du -= 1.2; else if(test.up < 0) du += 1.5;
       const u0 = test.up; test.up = Math.max(-0.5, Math.min(1.05, test.up + du*dt)); if(!press && u0 < 0 && test.up > 0 && ex <= 0) test.up = 0;
@@ -3431,7 +3431,8 @@ function testFrame(now){
       if(test.up > 0.3) test.upHigh = true; else if(test.upHigh && test.up < 0.12){ test.upHigh = false; if(press){ test.footR = 12; award('pTamed', 120); objDone('tamed'); } } }
     if(test.boostT > 0 && !test.pumpUp){ const vb = SRC.vb, d = vb - test.v; if(d > 0) a += Math.min(SRC.acc, SRC.gain*d); test.sta = Math.min(100, test.sta + SRC.sta*dt); }   // ⚡ boost Source (retour Paul : « doit aller à 30 km/h ») : pousse vers 30 km/h et y reste ; sur les gros foils l'excès de portance est neutralisé pendant le boost (hauteur bridée, pas de sortie d'eau) ; recharge un peu l'énergie
     if(test.pushT > 0){ a += 1.6*(test.pushGain || 1); test.pushT -= dt; } else if(pnow() - (test.lastPump || 0) > 1100) test.sta = Math.min(100, test.sta + ((100 - test.sta)/SES.tau + SES.base)*dt);   // on ne récupère qu'en se laissant porter
-    { const cap = test.boostT > 0 ? Math.max(test.vl*1.9, SRC.vb + 0.4) : test.vl*1.9, nv = Math.max(0, test.v + a*dt); test.v = nv <= cap ? nv : Math.max(cap, Math.min(nv, test.v - 2.2*dt)); }   /* au-dessus du plafond (fin du boost) la vitesse redescend en douceur au lieu de chuter d'un coup */
+    /* plafond de vitesse : 1,9 × décollage, ou un tiers de plus que la houle si elle est rapide (retour Paul du 01/01/2027 : « dans 2,5 m la houle me double, elle doit m'envoyer à 35 km/h »). La traînée fait le reste : sans vague qui pousse, on n'y monte pas */
+    { const cap0 = Math.max(test.vl*1.9, surf && !LAC() ? SW.tete*WAVE.w/WAVE.k : 0), cap = test.boostT > 0 ? Math.max(cap0, SRC.vb + 0.4) : cap0, nv = Math.max(0, test.v + a*dt); test.v = nv <= cap ? nv : Math.max(cap, Math.min(nv, test.v - 2.2*dt)); }   /* au-dessus du plafond (fin du boost) la vitesse redescend en douceur au lieu de chuter d'un coup */
     test.vmax = Math.max(test.vmax, test.v);
     test.accS = (test.accS || 0) + (a - (test.accS || 0))*(1 - Math.exp(-dt*4)); }
   const v = test.v; if(test.manual) test.airT = (test.airT || 0) + dt;
