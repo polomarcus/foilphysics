@@ -255,7 +255,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .pops{position:fixed; z-index:6; left:50%; top:16%; transform:translateX(-50%); pointer-events:none; width:0;}
   .pop{position:absolute; left:0; transform:translateX(-50%) skewX(-10deg); white-space:nowrap; font-weight:900; font-style:italic; font-size:2rem; color:#ffd3bf; text-shadow:0 0 14px #f97316, 0 3px 0 #7c2d12; animation:pop 1.3s ease-out forwards;}
   .pop em{font-style:normal; color:#fff; font-size:1.3rem; margin-left:8px;} .pop.bad{color:#fca5a5; text-shadow:0 2px 0 #450a0a; font-size:1.2rem;}
-  @keyframes pop{0%{opacity:0; translate:0 20px; scale:.6;} 15%{opacity:1; translate:0 0; scale:1.15;} 30%{scale:1;} 100%{opacity:0; translate:0 -70px;}}
+  @keyframes pop{0%{opacity:0; translate:0 20px; scale:.6;} 15%{opacity:1; translate:0 0; scale:1.15;} 30%{scale:1;} 100%{opacity:0; translate:0 var(--m, -70px);}}
   /* 🏆 classement du Défi du jour (fenêtre + bloc dans la carte de fin) */
   .lbm{position:fixed; inset:0; z-index:60; display:grid; place-items:center; background:rgba(11,18,34,.55); backdrop-filter:blur(3px);} .lbm.hide{display:none;}
   .lbw{position:relative; width:min(540px, 94vw); max-height:min(560px, 92vh); overflow-y:auto; background:#0b1222ee; border:2px solid #ff7a45; border-radius:18px; padding:16px 18px 14px; color:#fff; box-shadow:0 0 40px rgba(255,122,69,.3);}
@@ -474,8 +474,8 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
     body.touch .beatlbl{font-size:.72rem; margin-bottom:4px; font-style:normal;} body.touch .brate{font-size:.9rem; margin-top:2px;}
     body.touch .lane{height:30px; border-radius:15px;} body.touch .note{top:3px; width:24px; height:24px; margin-left:-12px; border-width:2px;}
     body.touch .ptrack{height:32px;} body.touch .pk{width:26px; height:26px; font-size:.9rem; border-width:2px;} body.touch .rface{display:none;} body.touch .pheart{font-size:.75rem;} body.touch .prate{font-size:.9rem;}
-    body.touch .pcue{font-size:1.05rem; top:21%;} body.touch .slow, body.touch .slow.shore{font-size:.9rem; top:15%;} body.touch .slow.good, body.touch .slow.foot{font-size:.95rem; top:21%;}
-    body.touch .pops{top:27%;} body.touch:has(#beat:not(.hide)) .pops, body.touch:has(#plane:not(.hide)) .pops{top:38%;} body.touch .pop{font-size:1rem; animation-duration:1s;}
+    body.touch .pcue{font-size:1.05rem; top:21%;} body.touch .slow, body.touch .slow.shore{font-size:.9rem; top:15%;} body.touch .slow.good, body.touch .slow.foot{font-size:.95rem; top:calc(15% + 27px);}
+    body.touch .pops{top:calc(15% + 63px); --m:-8px;} body.touch .pop em{font-size:1.15em;} body.touch:has(#beat:not(.hide)) .pops, body.touch:has(#plane:not(.hide)) .pops{top:38%;} body.touch .pop{font-size:1rem; animation-duration:1s;}
     body.touch .ofeed{top:calc(38px + var(--enc-t, env(safe-area-inset-top))); left:calc(8px + var(--enc-l, env(safe-area-inset-left))); max-width:30vw; gap:3px;}
     body.touch .ofeed div{font-size:.6rem; padding:2px 7px; border-width:1.5px; border-radius:8px; box-shadow:none; animation:ofin .4s ease-out, ofdim .6s ease-out 3s forwards;}
     body.touch .ofeed div:nth-child(n+2){display:none;}
@@ -665,8 +665,15 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   @media (max-height:430px) and (max-width:799px){ body.indock #stats{grid-template-columns:1fr 1fr;} }
   @media (max-height:430px) and (min-width:800px){ body.indock #stats{grid-template-columns:repeat(4, minmax(max-content, 1fr));} body.indock .st.vs .val s, body.indock .st.vs .dl s{display:none;} }
   /* ordinateur : les points gagnés passent sous le bandeau du défi tant qu'il est là */
-  body.playing:not(.touch):has(#dban:not(.off)) .pops{top:max(16%, 134px);}
-  @media (max-height:520px), (max-width:760px){ body.playing:not(.touch):has(#dban:not(.off)) .pops{top:calc(184px + var(--enc-t, env(safe-area-inset-top)));} }
+  /* la ligne « pied avant » tient à côté du titre : la barre garde sa hauteur. Dessous, chaque texte a sa rangée : points gagnés, puis consignes, puis « pied avant » ; rien ne passe derrière la barre */
+  body:not(.touch) .tmid{display:grid; grid-template-columns:minmax(0, max-content) max-content minmax(0, 1fr); column-gap:12px; row-gap:4px; align-items:center;} body:not(.touch) .tmid > *{grid-column:1 / -1;} body:not(.touch) .tmid > #tcap:has(+ .keys:not(:empty)){grid-column:1;} body:not(.touch) .tmid > .keys{grid-column:2;} body:not(.touch) .keys kbd{min-width:20px; height:20px; padding:0 5px; font-size:.8rem; box-shadow:none;}
+  body:not(.touch) .pops{top:max(16%, 118px); --m:-24px;} body:not(.touch) .slow.shore, body:not(.touch) .slow.foot{font-size:1.9rem;} body:not(.touch) .slow.foot{top:calc(24% + 56px);}
+  @media (max-height:700px), (max-width:1100px){ body:not(.touch) .pop{font-size:1.5rem;} body:not(.touch) .pop em{font-size:1.15rem;} body:not(.touch) .slow, body:not(.touch) .slow.shore, body:not(.touch) .slow.good, body:not(.touch) .slow.foot{font-size:1.2rem; top:max(24%, 156px);} body:not(.touch) .slow.foot{top:calc(max(24%, 156px) + 42px);} }
+  @media (max-width:760px) and (orientation:portrait){ body:not(.touch) .pops{top:190px;} body:not(.touch) .slow, body:not(.touch) .slow.good, body:not(.touch) .slow.shore{top:240px; width:max-content;} body:not(.touch) .slow.foot{top:282px;} }
+  body.playing:not(.touch):has(#dban:not(.off)) .pops{top:max(16%, 131px); --m:0px;} body.playing:not(.touch):has(#dban:not(.off)) .slow.shore{top:max(24%, 178px);} body.playing:not(.touch):has(#dban:not(.off)) .slow.foot{top:calc(max(24%, 178px) + 54px);}
+  @media (max-height:520px), (max-width:760px){ body.playing:not(.touch):has(#dban:not(.off)) .pops{top:calc(184px + var(--enc-t, env(safe-area-inset-top)));}
+    body.playing:not(.touch):not(:has(#beat:not(.hide))):not(:has(#plane:not(.hide))) .dban{top:64px;} body.playing:not(.touch):has(#dban:not(.off)):not(:has(#beat:not(.hide))):not(:has(#plane:not(.hide))) .pops{top:100px;} }
+  @media (max-width:760px) and (orientation:portrait){ body.playing:not(.touch):has(#dban:not(.off)) .slow.shore{top:240px;} body.playing:not(.touch):has(#dban:not(.off)) .slow.foot{top:282px;} }
   /* un conseil ou le bandeau du défi qui tombe pile à la fin ne recouvre plus les boutons de la carte ; sur petite fenêtre, « tu ralentis » attend que le bandeau s'efface */
   body.playing:has(#endc:not(.hide)) .toast{top:calc(8px + var(--enc-t, env(safe-area-inset-top))); bottom:auto;} body:has(#endc:not(.hide)) .dban{opacity:0;}
   @media (max-height:520px), (max-width:760px){ body.playing:not(.touch):has(#dban:not(.off)) .slow:not(.shore){opacity:0;} }
