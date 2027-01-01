@@ -455,7 +455,7 @@ window.DOCK_I18N_EXTRA = {
     d1: '{a} m', d2: '{b} m', d3: '{c} m', perf8: 'Battuta perfetta: 8 PERFETTO di fila', zen: 'Cuore zen: finire sotto i 130 BPM', cardio: 'Cardio: 10 s sopra i 180 BPM', tempo: 'Reggere 4 accelerazioni di tempo',
     p4: '4 PERFETTO alla partenza', first: 'Decollare al primo colpo', pumps: 'Decollare con meno di 3 pompate'}},
   de: {objTitle: 'ZIELE', objWin: 'ZIEL!', objNew: 'neu!', objSecret: '??? (die Prof hat am Strand etwas verloren)', objN: {
-    s1: 'Punktzahl 5 000', s2: 'Punktzahl 12 000', s3: 'Punktzahl 20 000', s4: 'Punktzahl 50 000', s5: 'Punktzahl 100 000', carve: 'Kleiner Carve (50°)', big: 'Großer Carve (100°)', cut: 'Cutback (160°)', snake: 'Die Schlange: 3 Carves im Wechsel', x3: 'Multiplikator ×3',
+    s1: 'Punktzahl 5.000', s2: 'Punktzahl 12.000', s3: 'Punktzahl 20.000', s4: 'Punktzahl 50.000', s5: 'Punktzahl 100.000', carve: 'Kleiner Carve (50°)', big: 'Großer Carve (100°)', cut: 'Cutback (160°)', snake: 'Die Schlange: 3 Carves im Wechsel', x3: 'Multiplikator ×3',
     face: 'Fahr die Welle runter mit {f} × deinem Abhebetempo', waves: '3 Wellen am Stück ohne Aufsetzen', foil: 'Schnapp dir die Buchstaben F-O-I-L', pump: 'Schnapp dir die Buchstaben P-U-M-P', shore: 'Streif den Shorebreak und komm raus', tamed: 'Foil gezähmt mit dem vorderen Fuß',
     nofall: 'Kein Sturz in 2 min', kiss: 'Küsschen für die Piouz-Leiter 💥', tour: 'Einmal ganz um die Piouz-Leiter', secret: 'Das Foil der Professorin',
     t30: 'Slalom beenden (unter 30 s)', t25: 'Slalom unter 25 s', t21: 'Slalom unter 21 s', nopen: '8/8 Tore, keine Strafe', peak: 'Spitze {v} km/h',
@@ -608,5 +608,5 @@ window.DOCK_I18N_EXTRA = {
   de: {lbl: ['Wellen', 'Level', 'Flügel', 'Ziel', 'Mit wem'], niv: ['Leicht', 'Mittel', 'Schwer'], qui: ['Allein', 'Online, mit anderen'],
     mag: ['Maguelone', 'Mittelmeer, Frankreich', 'Dünung, ab dem Start', 'Der am besten carvt', 'Carves verbinden, Delfine sehen'], car: ['Carnon', 'Mittelmeer, Frankreich', 'Dünung, hinter den Molen', 'Der am besten carvt', 'Zwischen den Molen rausfahren'],
     kuh: ['Kühlungsborn', 'Ostsee', '1 m Dünung', 'Der am besten carvt', 'In den Hafen fahren: +25 000'], aix: ['Aix-les-Bains', 'Lac du Bourget, Frankreich', 'Bootswellen', 'Der am weitesten gleitet', 'Goldene Ente schnappen: +10 000'],
-    ann: ['Annecy', 'Lac d\'Annecy, Frankreich', 'Bootswellen', 'Der am weitesten gleitet', 'Bis zum Schloss fahren: +20 000'], cro: ['Folge dem Schiff', 'Lac d\'Annecy, Frankreich', 'Nur eine, 2 Minuten lang', 'Der am weitesten gleitet', 'Durch die Ringe fahren']}};
+    ann: ['Annecy', 'Lac d\'Annecy, Frankreich', 'Bootswellen', 'Der am weitesten gleitet', 'Bis zum Schloss fahren: +20.000'], cro: ['Folge dem Schiff', 'Lac d\'Annecy, Frankreich', 'Nur eine, 2 Minuten lang', 'Der am weitesten gleitet', 'Durch die Ringe fahren']}};
   for(const l in add) window.DOCK_I18N_EXTRA[l] = Object.assign(window.DOCK_I18N_EXTRA[l] || {}, {spots: add[l]}); })();
