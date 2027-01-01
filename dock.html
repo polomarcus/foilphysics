@@ -260,7 +260,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .lbm{position:fixed; inset:0; z-index:60; display:grid; place-items:center; background:rgba(11,18,34,.55); backdrop-filter:blur(3px);} .lbm.hide{display:none;}
   .lbw{position:relative; width:min(540px, 94vw); max-height:min(560px, 92vh); overflow-y:auto; background:#0b1222ee; border:2px solid #ff7a45; border-radius:18px; padding:16px 18px 14px; color:#fff; box-shadow:0 0 40px rgba(255,122,69,.3);}
   .kgn{font-size:.82rem; font-weight:700; color:#ffc3a6; margin-top:4px;} .kgn[hidden], #kg[hidden], .lbtabs button[hidden]{display:none;} .lbs2{margin-top:5px; font-size:.82rem; font-weight:800; color:#ffc3a6;} .lbl li.lbnote{background:none; font-size:.78rem; color:#cbd5e1;}
-  .s2w{width:min(540px, 94vw); text-align:center;} .s2t{font-weight:900; font-size:1.7rem; line-height:1.15; margin:2px 0 8px;} .s2l{list-style:none; margin:0 0 10px; padding:0; text-align:left; font-size:.95rem; line-height:1.35;} .s2l li{margin:5px 0;} .s2w .lbl{margin:0 auto 12px; max-width:340px; text-align:left;} .s2b{display:flex; flex-direction:column; gap:8px;} .s2see{border:1px solid rgba(255,255,255,.4); background:none; color:#fff; border-radius:999px; padding:7px 14px; font-weight:800; font-size:.9rem; cursor:pointer;}
+  .s2w{width:min(540px, 94vw); text-align:center;} .s2t{font-weight:900; font-size:1.5rem; text-wrap:balance; line-height:1.15; margin:2px 0 8px;} .s2l{list-style:none; margin:0 0 10px; padding:0; text-align:left; font-size:.95rem; line-height:1.35;} .s2l li{margin:5px 0;} .s2w .lbl{margin:0 auto 12px; max-width:340px; text-align:left;} .s2b{display:flex; flex-direction:column; gap:8px;} .s2see{border:1px solid rgba(255,255,255,.4); background:none; color:#fff; border-radius:999px; padding:7px 14px; font-weight:800; font-size:.9rem; cursor:pointer;}
   .lbtabs button{flex:1 1 auto; white-space:nowrap;} @media (max-height:500px), (max-width:620px){ .lbtabs{gap:4px;} .lbtabs button{padding:4px 5px; font-size:.78rem;} }
   @media (max-height:500px){ .s2w{width:min(560px, 94vw);} .s2t{font-size:1.25rem; margin-bottom:4px;} .s2l{font-size:.82rem; margin-bottom:6px;} .s2l li{margin:2px 0;} .s2w .lbl{margin-bottom:8px;} .s2b{flex-direction:row;} .s2b button{flex:1;} }
   .lbx{position:absolute; right:10px; top:8px; background:none; border:0; color:#fff; font-size:1.2rem; cursor:pointer;} .lbt{font-weight:900; font-style:italic; font-size:1.2rem; color:#ffd3bf; margin-right:28px;}
@@ -784,7 +784,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 </head>
 <body>
 <!-- ⏳ écran de chargement (retour Paul : l'intro « freeze » pendant que le ciel, l'eau et le décor se préparent). Animations CSS en transform/opacity : elles restent fluides même quand le navigateur calcule. -->
-<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20270104a" aria-hidden="true"></div></div>
+<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20270102a" aria-hidden="true"></div></div>
 <div class="mver" id="mver" aria-hidden="true"></div>
 <script>(function(){ var b = document.getElementById('boot'); if(/[?&](video=1|poselab=|posecam=)/.test(location.search)){ b.hidden = true; return; }
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
@@ -893,7 +893,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   var last = 0; document.addEventListener('touchend', function(e){ var n = Date.now(); if(n - last < 300 && !(e.target.closest && e.target.closest('button, a, input, select, [role=button]'))) e.preventDefault(); last = n; }, {passive: false});
   document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, {passive: false}); })();
 </script>
-<script src="dock-i18n.js?v=20270104a"></script>
+<script src="dock-i18n.js?v=20270102a"></script>
 <script src="ailes.js?v=20261230d"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -3101,17 +3101,21 @@ function defiExit(){ if(!DEFI) return; const p = DEFI.prev; DEFI = null; RUN_X =
 const brandOf = n => BR.find(B => B.n === n);
 function brandChip(n){ const B = brandOf(n), sp = document.createElement('span'); sp.className = 'bc'; sp.textContent = initials(n || '?'); sp.title = n || ''; sp.style.background = B ? B.c : '#64748b'; return sp; }
 let lbTab = 'day'; const MEDAILLE = ['🥇', '🥈', '🥉'];
-/* 🏁 annonce de la saison 2 : en arrivant au garage Carve, une seule fois par appareil, pour ceux qui ont déjà joué (un nouveau joueur n'a pas connu la saison 1). Jamais devant une partie ni devant une invitation */
+/* 🏁 deux annonces, au même endroit : « fin de la saison 1 » jusqu'à la veille, puis « place à la saison 2 ». En arrivant au garage Carve, une fois chacune par appareil (dock-saison = 1 puis 2), pour ceux qui ont déjà joué (un nouveau joueur n'a pas connu la saison 1). Jamais devant une partie ni devant une invitation */
 const s2Ancien = () => !!lbGet('dock-lb-pseudo') || !!lbGet('dock-lb-streak') || Object.keys(BEST).length > 0;
-function s2Annonce(){ if(VID || !LB_URL || test || saisonDe(dayUTC()) < 2 || lbGet('dock-saison') === '2' || /[?&]duo=/.test(location.search) || !s2Ancien() || $('s2m')) return;
+function s2Annonce(){ const s2 = saisonDe(dayUTC()) === 2, vu = lbGet('dock-saison'); if(VID || !LB_URL || test || vu === '2' || (!s2 && vu === '1') || /[?&]duo=/.test(location.search) || !s2Ancien() || $('s2m')) return;
+  const jour = n => new Date(Date.parse(SAISON2 + 'T12:00:00Z') + n*864e5).toLocaleDateString(LANG, {weekday: 'long', timeZone: 'UTC'}), v = {k: SAISON_KG, f: jour(-1), d: jour(0)}, prof = T.s2Prof || '🎓 La Prof Foil vise plus haut : son score à battre augmente';
+  const titre = s2 ? T.s2Titre || '🏁 Saison 1 terminée, place à la saison 2 !' : T.s1Fin || '🏁 Fin de la saison 1 {f} soir', lignes = s2
+    ? [T.s2L1 || '⚖️ {k} kg pour tous à Maguelone et à Carnon : même poids, mêmes chances', T.s2L2 || '🏆 Classements et records repartent de zéro : la première place est libre', prof, T.s2L3 || '🏅 La saison 1 reste au palmarès']
+    : [T.s1Reste || "🏅 D'ici là, tu peux encore entrer au palmarès", T.s2Des || '⚖️ Saison 2 dès {d} : {k} kg pour tout le monde à Maguelone et à Carnon', T.s2Zero || '🏆 Classements et records repartent de zéro', prof];
   const mk = (tag, cls, txt) => { const e = document.createElement(tag); if(cls) e.className = cls; if(txt !== undefined) e.textContent = txt; return e; };
-  const m = mk('div', 'lbm s2m'), w = mk('div', 'lbw s2w'), go = mk('button', 'lbplay', T.s2Go || "C'est parti !"), see = mk('button', 's2see', T.s2Voir || '🏅 Voir tout le palmarès'), pod = mk('ol', 'lbl'), t = mk('div', 's2t', T.s2Titre || '🏁 Saison 2 !');
+  const m = mk('div', 'lbm s2m'), w = mk('div', 'lbw s2w'), go = mk('button', 'lbplay', T.s2Go || "C'est parti !"), see = mk('button', 's2see', s2 ? T.s2Voir || '🏅 Voir tout le palmarès' : T.s1Voir || '🏆 Voir le classement'), pod = mk('ol', 'lbl'), t = mk('div', 's2t', fill(titre, v));
   m.id = 's2m'; t.id = 's2t'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 's2t'); go.type = see.type = 'button'; go.id = 's2go'; see.id = 's2see';
-  const ul = mk('ul', 's2l'); ul.append(mk('li', '', fill(T.s2L1 || '⚖️ Tout le monde à {k} kg en Carve : même poids, mêmes chances', {k: SAISON_KG})), mk('li', '', T.s2L2 || '🏆 Les classements repartent de zéro : la première place est libre'), mk('li', '', T.s2L3 || '🏅 Les records de la saison 1 restent au palmarès'));
-  const fin = () => { lbSet('dock-saison', '2'); m.remove(); removeEventListener('keydown', esc, true); }, esc = e => { if(e.key === 'Escape'){ e.stopPropagation(); fin(); } else if(e.key === 'Tab'){ e.preventDefault(); (document.activeElement === go ? see : go).focus(); } };
-  go.onclick = fin; m.onclick = e => { if(e.target === m) fin(); }; see.onclick = () => { fin(); lbTab = 's1'; lbOpen(); }; addEventListener('keydown', esc, true);
+  const ul = mk('ul', 's2l'); ul.append(...lignes.map(x => mk('li', '', fill(x, v))));
+  const fin = () => { lbSet('dock-saison', s2 ? '2' : '1'); m.remove(); removeEventListener('keydown', esc, true); }, esc = e => { if(e.key === 'Escape'){ e.stopPropagation(); fin(); } else if(e.key === 'Tab'){ e.preventDefault(); (document.activeElement === go ? see : go).focus(); } };
+  go.onclick = fin; m.onclick = e => { if(e.target === m) fin(); }; see.onclick = () => { fin(); lbTab = s2 ? 's1' : 'all'; lbOpen(); }; addEventListener('keydown', esc, true);
   const b = mk('div', 's2b'); b.append(go, see); w.append(t, ul, pod, b); m.appendChild(w); document.body.appendChild(m); go.focus();
-  /* podium de la saison 1 : s'il n'arrive pas, la carte se passe de lui */
+  /* podium de la saison 1, provisoire jusqu'à la veille : s'il n'arrive pas, la carte se passe de lui */
   lbFetch('/top?period=s1&n=3').then(r => { ((r && r.rows) || []).slice(0, 3).forEach((x, i) => { const li = mk('li'); li.append(mk('span', 'rk', MEDAILLE[i]), mk('span', 'ps', '@' + x.pseudo), mk('span', 'sc', Math.round(x.score).toLocaleString(LANG))); pod.appendChild(li); }); }); }
 /* « Saison 2 : 65 kg pour tous » ; les jours d'avant, l'annonce avec la date */
 const saisonTxt = day => saisonDe(day) === 2 ? fill(T.s2Regle || '🏁 Saison 2 : tout le monde à {k} kg', {k: SAISON_KG})
