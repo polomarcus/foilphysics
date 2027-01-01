@@ -260,7 +260,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .pops{position:fixed; z-index:6; left:50%; top:16%; transform:translateX(-50%); pointer-events:none; width:0;}
   .pop{position:absolute; left:0; transform:translateX(-50%) skewX(-10deg); white-space:nowrap; font-weight:900; font-style:italic; font-size:2rem; color:#ffd3bf; text-shadow:0 0 14px #f97316, 0 3px 0 #7c2d12; animation:pop 1.3s ease-out forwards;}
   .pop em{font-style:normal; color:#fff; font-size:1.3rem; margin-left:8px;} .pop.bad{color:#fca5a5; text-shadow:0 2px 0 #450a0a; font-size:1.2rem;}
-  @keyframes pop{0%{opacity:0; translate:0 20px; scale:.6;} 15%{opacity:1; translate:0 0; scale:1.15;} 30%{scale:1;} 100%{opacity:0; translate:0 -70px;}}
+  @keyframes pop{0%{opacity:0; translate:0 20px; scale:.6;} 15%{opacity:1; translate:0 0; scale:1.15;} 30%{scale:1;} 100%{opacity:0; translate:0 var(--m, -70px);}}
   /* 🏆 classement du Défi du jour (fenêtre + bloc dans la carte de fin) */
   .lbm{position:fixed; inset:0; z-index:60; display:grid; place-items:center; background:rgba(11,18,34,.55); backdrop-filter:blur(3px);} .lbm.hide{display:none;}
   .lbw{position:relative; width:min(540px, 94vw); max-height:min(560px, 92vh); overflow-y:auto; background:#0b1222ee; border:2px solid #ff7a45; border-radius:18px; padding:16px 18px 14px; color:#fff; box-shadow:0 0 40px rgba(255,122,69,.3);}
@@ -479,8 +479,8 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
     body.touch .beatlbl{font-size:.72rem; margin-bottom:4px; font-style:normal;} body.touch .brate{font-size:.9rem; margin-top:2px;}
     body.touch .lane{height:30px; border-radius:15px;} body.touch .note{top:3px; width:24px; height:24px; margin-left:-12px; border-width:2px;}
     body.touch .ptrack{height:32px;} body.touch .pk{width:26px; height:26px; font-size:.9rem; border-width:2px;} body.touch .rface{display:none;} body.touch .pheart{font-size:.75rem;} body.touch .prate{font-size:.9rem;}
-    body.touch .pcue{font-size:1.05rem; top:21%;} body.touch .slow, body.touch .slow.shore{font-size:.9rem; top:15%;} body.touch .slow.good, body.touch .slow.foot{font-size:.95rem; top:21%;}
-    body.touch .pops{top:27%;} body.touch:has(#beat:not(.hide)) .pops, body.touch:has(#plane:not(.hide)) .pops{top:38%;} body.touch .pop{font-size:1rem; animation-duration:1s;}
+    body.touch .pcue{font-size:1.05rem; top:21%;} body.touch .slow, body.touch .slow.shore{font-size:.9rem; top:15%;} body.touch .slow.good, body.touch .slow.foot{font-size:.95rem; top:calc(15% + 27px);}
+    body.touch .pops{top:calc(15% + 8px); --m:-8px;} body.touch:has(#shore.on) .pops{top:calc(15% + 63px);}   /* la rangée des consignes est libre quand on gagne des points ; une alerte, elle, y reste */ body.touch .pop em{font-size:1.15em; white-space:nowrap;} body.touch .pop{width:max-content; max-width:calc(100vw - 290px - 2*max(var(--enc-l, env(safe-area-inset-left)), var(--enc-r, env(safe-area-inset-right)))); white-space:normal; text-align:center; line-height:1.15;} body.touch:has(#beat:not(.hide)) .pops, body.touch:has(#plane:not(.hide)) .pops{top:38%;} body.touch .pop{font-size:1rem; animation-duration:1s;}
     body.touch .ofeed{top:calc(38px + var(--enc-t, env(safe-area-inset-top))); left:calc(8px + var(--enc-l, env(safe-area-inset-left))); max-width:30vw; gap:3px;}
     body.touch .ofeed div{font-size:.6rem; padding:2px 7px; border-width:1.5px; border-radius:8px; box-shadow:none; animation:ofin .4s ease-out, ofdim .6s ease-out 3s forwards;}
     body.touch .ofeed div:nth-child(n+2){display:none;}
@@ -626,6 +626,11 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   /* zone de toucher plus grande que le dessin : son, langues, flèches des ailes */
   @media (max-height:500px){ body.touch #tsnd, body.touch .dlg .langs button, body.touch #prev, body.touch #next{position:relative;} body.touch #tsnd::after{content:''; position:absolute; inset:-7px -1px -9px -6px;} body.touch .dlg .langs button::after{content:''; position:absolute; inset:-9px -2px;} body.touch #prev::after, body.touch #next::after{content:''; position:absolute; inset:-7px -4px;} }
   @media (min-height:370px) and (max-height:500px){ body.touch .endc.defi .erow button{padding:9px 10px;} }
+  /* très petit téléphone couché : la carte de fin en deux colonnes sur tous les spots, comme celle du défi ; « Garage » ne sort plus de l'écran */
+  @media (max-height:369px){ body.touch .endc:not(.defi):not(.hide){display:grid; grid-template-columns:minmax(0, 1.35fr) minmax(0, 1fr); column-gap:16px; align-items:center; width:min(600px, 94vw); max-width:94vw; padding:8px 16px;} body.touch .endc:not(.defi) > *{grid-column:1; justify-self:center;} body.touch .endc:not(.defi) > .erow{grid-column:2; grid-row:1 / span 12; justify-self:stretch; flex-direction:column; margin:0;} body.touch .endc:not(.defi) .erow button{margin:0; padding:9px 10px;} }
+  /* classement plein sur un petit téléphone : les trois premiers et soi, pour garder tous les boutons à l'écran sans défiler */
+  @media (max-height:500px) and (max-width:700px){ body.touch .endc .emini li:nth-child(n+4):not(.me){display:none;} }
+  @media (max-height:369px), (max-height:500px) and (max-width:600px){ body.touch .endc .elb .eform small:not(.prv){display:none;} body.touch .endc.defi .estk{font-size:.72rem;} body.touch .endc.defi{max-width:94vw;} body.touch .endc.defi .elb button{font-size:.78rem;} }
   body.indock .go .gmenu > *{all:unset; box-sizing:border-box; display:block; width:100%; padding:11px 14px; border-radius:10px; color:#f1f5f9; font:700 .95rem/1.25 system-ui, -apple-system, sans-serif; cursor:pointer; white-space:nowrap;}
   body.indock .go .gmenu > *:hover, body.indock .go .gmenu > *:focus-visible{background:rgba(255,255,255,.14);} body.indock .go .gmenu > .mine.on{color:#ff7a45;} body.indock .go .gmenu > [style*="none"]{display:none !important;}
   /* les autres façons de naviguer (vitesse, balade, pump) : une ligne en haut du menu ⋯ */
@@ -670,8 +675,16 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   @media (max-height:430px) and (max-width:799px){ body.indock #stats{grid-template-columns:1fr 1fr;} }
   @media (max-height:430px) and (min-width:800px){ body.indock #stats{grid-template-columns:repeat(4, minmax(max-content, 1fr));} body.indock .st.vs .val s, body.indock .st.vs .dl s{display:none;} }
   /* ordinateur : les points gagnés passent sous le bandeau du défi tant qu'il est là */
-  body.playing:not(.touch):has(#dban:not(.off)) .pops{top:max(16%, 134px);}
-  @media (max-height:520px), (max-width:760px){ body.playing:not(.touch):has(#dban:not(.off)) .pops{top:calc(184px + var(--enc-t, env(safe-area-inset-top)));} }
+  /* la ligne « pied avant » tient à côté du titre : la barre garde sa hauteur. Dessous, chaque texte a sa rangée : points gagnés, puis consignes, puis « pied avant » ; rien ne passe derrière la barre */
+  body:not(.touch) .tmid{display:grid; grid-template-columns:minmax(0, max-content) max-content minmax(0, 1fr); column-gap:12px; row-gap:4px; align-items:center;} body:not(.touch) .tmid > *{grid-column:1 / -1;} body:not(.touch) .tmid > #tcap:has(+ .keys:not(:empty)){grid-column:1;} body:not(.touch) .tmid > .keys{grid-column:2;} body:not(.touch) .keys kbd{min-width:20px; height:20px; padding:0 5px; font-size:.8rem; box-shadow:none;}
+  body:not(.touch) .pops{top:max(16%, 118px); --m:-24px;} body:not(.touch) .slow.shore, body:not(.touch) .slow.foot{font-size:1.9rem;} body:not(.touch) .slow.foot{top:calc(24% + 56px);}
+  @media (max-height:700px), (max-width:1100px){ body:not(.touch) .pop{font-size:1.35rem; width:max-content; max-width:calc(100vw - 2*365px); white-space:normal; text-align:center; line-height:1.1;} body:not(.touch) .pop em{font-size:1.15rem;} body:not(.touch) .slow, body:not(.touch) .slow.shore, body:not(.touch) .slow.good, body:not(.touch) .slow.foot{font-size:1.2rem; top:max(24%, 156px);} body:not(.touch) .slow.foot{top:calc(max(24%, 156px) + 42px);} }
+  @media (max-height:500px), (max-width:760px) and (orientation:portrait){ body:not(.touch) .pop{max-width:calc(100vw - 320px);} }
+  @media (max-width:760px) and (orientation:portrait){ body:not(.touch) .pops{top:190px;} body:not(.touch) .slow, body:not(.touch) .slow.good, body:not(.touch) .slow.shore{top:240px; width:max-content;} body:not(.touch) .slow.foot{top:282px;} }
+  body.playing:not(.touch):has(#dban:not(.off)) .pops{top:max(16%, 131px); --m:0px;} body.playing:not(.touch):has(#dban:not(.off)) .slow.shore{top:max(24%, 178px);} body.playing:not(.touch):has(#dban:not(.off)) .slow.foot{top:calc(max(24%, 178px) + 54px);}
+  @media (max-height:520px), (max-width:760px){ body.playing:not(.touch):has(#dban:not(.off)) .pops{top:calc(184px + var(--enc-t, env(safe-area-inset-top)));}
+    body.playing:not(.touch):not(:has(#beat:not(.hide))):not(:has(#plane:not(.hide))) .dban{top:64px;} body.playing:not(.touch):has(#dban:not(.off)):not(:has(#beat:not(.hide))):not(:has(#plane:not(.hide))) .pops{top:100px;} }
+  @media (max-width:760px) and (orientation:portrait){ body.playing:not(.touch):has(#dban:not(.off)) .slow.shore{top:240px;} body.playing:not(.touch):has(#dban:not(.off)) .slow.foot{top:282px;} }
   /* un conseil ou le bandeau du défi qui tombe pile à la fin ne recouvre plus les boutons de la carte ; sur petite fenêtre, « tu ralentis » attend que le bandeau s'efface */
   body.playing:has(#endc:not(.hide)) .toast{top:calc(8px + var(--enc-t, env(safe-area-inset-top))); bottom:auto;} body:has(#endc:not(.hide)) .dban{opacity:0;}
   @media (max-height:520px), (max-width:760px){ body.playing:not(.touch):has(#dban:not(.off)) .slow:not(.shore){opacity:0;} }
@@ -710,13 +723,25 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .st .lab i, .st .lab span{font-style:normal;} .loupe{border-color:#fff; outline:0;} .loupe:hover, .loupe:focus-visible{border-color:var(--orange);} .loupe span{background:rgba(7,20,48,.8);}
   .lbside{background:rgba(7,20,48,.72); border:1px solid var(--fil); box-shadow:none; color:#fff;} .lbside .lbst, .lbs3 li.first{color:#ffc3a6;} .lbside .lbsee, .elb .esee{border-color:rgba(255,255,255,.4); color:#fff;} .lbside .lbsee:hover, .elb .esee:hover{background:rgba(255,255,255,.16);}
   .lbtabs button{border-color:var(--fil); background:rgba(255,255,255,.08); color:#fff;} .lbtabs button.on{background:#fff; border-color:#fff; color:#0a1638;} .lbplay{background:var(--orange); color:#0a1638;} .lbw{box-shadow:0 18px 60px rgba(3,18,63,.5);} .elb input{border-color:#c5cde0;}
+  /* LE bouton du garage (retours Paul : « trop discret, beaucoup plus gros », puis « le centrer ») : au milieu en bas, sous le foil. Les petits boutons se rangent à droite sur grand écran ; ailleurs, ⋯ et 📍 à gauche, 🏆 à droite */
+  body.indock .go{--b:min(360px, calc(100vw - 232px - 2*max(var(--enc-l, env(safe-area-inset-left)), var(--enc-r, env(safe-area-inset-right))))); align-items:center; gap:8px; min-height:50px; pointer-events:none;} body.indock:not(.playing) .go > *{pointer-events:auto;}
+  body.indock .go .main{position:absolute; left:calc(50vw - 8px - var(--enc-l, env(safe-area-inset-left))); top:0; bottom:0; transform:translateX(-50%); width:var(--b); padding:4px 12px; font:900 1.15rem/1.05 Anybody, 'Instrument Sans', system-ui, sans-serif; box-shadow:none;} body.indock .go .main.parti{font-size:1.6rem;} body.indock .go .main:focus-visible{outline:3px solid #0a1638; outline-offset:2px;}
+  body.indock .go #duob b{display:block; font-weight:900;} body.indock .go #duob small{display:none; margin-top:5px; font:700 .95rem/1.1 'Instrument Sans', system-ui, sans-serif;}
+  body.indock:not(.statsup) .go{left:calc(8px + var(--enc-l, env(safe-area-inset-left))) !important; right:calc(8px + var(--enc-r, env(safe-area-inset-right))) !important; justify-content:flex-start;} body.indock:not(.statsup) .go .gmore{order:1;} body.indock:not(.statsup) .go #spotb{order:2;} body.indock:not(.statsup) .go .lbb{order:3; margin-left:auto;} body.indock:not(.statsup) .go #cont{order:4; margin-left:auto;} body.indock:not(.statsup) .go .lbb:not([style*="none"]) ~ #cont{margin-left:0;}
+  @media (max-height:500px){ body.indock .go{bottom:6px !important;} } @media (max-height:500px) and (min-height:431px){ body.indock .statsbar{bottom:60px;} }
+  @media (max-width:929px){ body.indock .go #spotb.alt:not(#duob) span{display:none;} body.indock .go #spotb.alt:not(#duob):not(.wchip){width:46px; padding:0; font-size:1.15rem;} }
+  body.indock:not(.statsup) .go .alt.lbb.lbb span{display:none !important;} body.indock:not(.statsup) .go .alt.lbb.lbb:not(#duob):not(.wchip){width:46px; padding:0; font-size:1.15rem;}
+  /* grand écran (classe statsup) : les chiffres sont en haut, le bas est libre */
+  body.indock.statsup .go{--b:380px; left:24px !important; min-height:92px; gap:10px; justify-content:flex-end;} body.indock.statsup .go .alt{min-height:46px;} body.indock.statsup .go .main{left:50%; padding:12px 24px; border-radius:30px; font-size:1.75rem; box-shadow:0 10px 30px rgba(3,18,63,.35), 0 0 0 5px rgba(255,255,255,.28);} body.indock.statsup .go .main.parti{font-size:2.5rem;} body.indock.statsup .go #duob small{display:block;}
+  @media (max-width:1279px){ body.indock.statsup .go .alt.lbb.lbb span{display:none !important;} body.indock.statsup .go .alt.lbb.lbb:not(#duob):not(.wchip){width:46px; padding:0; font-size:1.15rem;} }
+  @media (max-width:1023px){ body.indock.statsup .go #spotb.alt:not(#duob) span{display:none;} body.indock.statsup .go #spotb.alt:not(#duob):not(.wchip){width:46px; padding:0; font-size:1.15rem;} }
 /* 🌊 aide de vague : la vague pleine d'eau, le petit rider, la pente utile en vert, deux lignes de texte toujours à la même hauteur */
 .nfs-wave{position:relative;} .nw-svg{height:86px; border-radius:9px; overflow:hidden;} .w-line{stroke:#bfe6ff; stroke-width:2.5;} #wbon{fill:none; stroke:#4ade80; stroke-width:6; stroke-linecap:round; stroke-linejoin:round;}
 #wtoi .c{fill:none; stroke:#fff; stroke-linecap:round; stroke-linejoin:round;} #wtoi .m{fill:none; stroke:#0a1638; stroke-linecap:round;}
 .wlab b{display:block; font:900 1.06em/1.15 'Anybody', 'Instrument Sans', sans-serif; font-stretch:85%; letter-spacing:.01em; min-height:1.15em; color:#fff;} .wlab span{display:block; font-weight:700; font-size:.84em; line-height:1.25; min-height:1.25em; white-space:nowrap; color:#dbe7ff;} .wlab{margin-top:5px; white-space:nowrap;} .wlab.up b{color:#4ade80;} .wlab.dn b{color:#ff8f8f;}
 #wset{display:none; position:absolute; left:16px; top:13px; font:900 .74rem/1 'Anybody', 'Instrument Sans', sans-serif; font-stretch:85%; color:#0a1638; background:#ff7a45; border-radius:6px; padding:4px 7px;} #wset.on{display:block;}
 .mast{overflow:hidden; background:linear-gradient(#2a4a78, #16305c);} .m-red{height:24%; background:linear-gradient(#58b7f0, #1c6fb8); border-radius:0;} .m-pole{background:rgba(255,255,255,.5);} .m-board::before{box-shadow:none;}
-body.touch .nfs .wlab{font-size:1.6rem !important; line-height:1.15; min-height:0;} body.touch #wset{font-size:1.25rem;} body.touch .wlab span{font-size:1.02em;} @media (max-height:500px) and (max-width:640px){ body.touch .nfs-wave{width:270px;} body.touch .wlab span{font-size:.91em;} }
+body.touch .nfs .wlab{font-size:1.6rem !important; line-height:1.15; min-height:0;} body.touch #wset{font-size:1.25rem;} body.touch .wlab span{font-size:1.02em;} body.touch .wlab.lg span{font-size:.94em;} @media (max-height:500px) and (max-width:640px){ body.touch .nfs-wave{width:270px;} body.touch .wlab span{font-size:.91em;} body.touch .wlab.lg span{font-size:.78em;} }
 /* 📱 téléphone couché : pendant le départ, le panneau des notes passe en bas, à la place des flèches (inutiles à ce moment), pour laisser voir le rider en entier */
 @media (max-height:520px) and (orientation:landscape){
   body.touch .beat{top:auto; bottom:calc(8px + var(--enc-b, env(safe-area-inset-bottom))); left:calc(12px + var(--enc-l, env(safe-area-inset-left))); right:calc(118px + var(--enc-r, env(safe-area-inset-right))); padding:6px 14px 8px; background:rgba(7,20,48,.72);}
@@ -733,7 +758,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <script type="importmap">{"imports":{"three":"./assets/three/three.module.min.js","three/addons/":"./assets/three/jsm/"}}</script>
 <!-- ⚡ modules demandés tout de suite et en parallèle ; mêmes adresses (?v= compris) que les imports, vérifié par _tests/static_checks.mjs -->
 <link rel="modulepreload" href="assets/three/three.module.min.js">
-<link rel="modulepreload" href="dock-corps.js?v=20261231h">
+<link rel="modulepreload" href="dock-corps.js?v=20270101d">
 <link rel="modulepreload" href="dock-egg.js?v=20261230ze">
 <link rel="modulepreload" href="dock-foil.js?v=20261230ze">
 <link rel="modulepreload" href="assets/three/jsm/controls/OrbitControls.js">
@@ -751,7 +776,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 </head>
 <body>
 <!-- ⏳ écran de chargement (retour Paul : l'intro « freeze » pendant que le ciel, l'eau et le décor se préparent). Animations CSS en transform/opacity : elles restent fluides même quand le navigateur calcule. -->
-<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20270101a" aria-hidden="true"></div></div>
+<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20270101d" aria-hidden="true"></div></div>
 <div class="mver" id="mver" aria-hidden="true"></div>
 <script>(function(){ var b = document.getElementById('boot'); if(/[?&](video=1|poselab=|posecam=)/.test(location.search)){ b.hidden = true; return; }
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
@@ -860,7 +885,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   var last = 0; document.addEventListener('touchend', function(e){ var n = Date.now(); if(n - last < 300 && !(e.target.closest && e.target.closest('button, a, input, select, [role=button]'))) e.preventDefault(); last = n; }, {passive: false});
   document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, {passive: false}); })();
 </script>
-<script src="dock-i18n.js?v=20270101a"></script>
+<script src="dock-i18n.js?v=20270101d"></script>
 <script src="ailes.js?v=20261230d"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -868,7 +893,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-import {attachSkin, humeur, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, niveaux, forme, pret, gensEte, cuire, fouleMat, skinMat} from './dock-corps.js?v=20261231h';
+import {attachSkin, humeur, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, niveaux, forme, pret, gensEte, cuire, fouleMat, skinMat} from './dock-corps.js?v=20270101d';
 import {makeEgg} from './dock-egg.js?v=20261230ze';
 import {makeGear, makeLoupe, sansCarte} from './dock-foil.js?v=20261230ze';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -1000,26 +1025,30 @@ const ctl = new OrbitControls(cam, cv); ctl.target.set(0, 1.2, 0); ctl.enableDam
 /* PC sans accélération graphique (tout est dessiné par le processeur) : qualité basse dès le départ */
 performance.mark('dock-eau0'); const WTEX = waterTex(LEGER ? 256 : 512, SOFT ? 1 : LEGER ? 2 : 4); performance.mark('dock-eau1');   // clapot, écume et bruit : une texture générée (remplace le calcul par pixel, plus fin et moins cher)
 // ciel : la même formule pour le dôme, le reflet dans l'eau et la brume, l'horizon se raccorde donc partout
-const CIEL_GLSL = `/* couleur du ciel dans une direction, sans les nuages : horizon chaud côté soleil, frais de l'autre, zénith ; le même calcul sert au dôme, au reflet dans l'eau et à la brume au loin */
-    vec3 horiz(vec2 d, vec3 sn){ float a = 0.5 + 0.5*dot(normalize(d + 1e-5), normalize(sn.xz + 1e-5)); return mix(hC, hW, a*a*(0.35 + 0.65*a)); }
-    vec3 ciel(vec3 d, vec3 sn){ float s = max(dot(d, sn), 0.0), k = 1.0 - exp(-max(d.y, 0.0)*3.4); return mix(horiz(d.xz, sn), zE, k) + vec3(0.30, 0.22, 0.14)*(k*(1.0 - k)) + gw*(pow(s, 6.0)*0.16 + pow(s, 40.0)*0.30); }`;
+const CIEL_GLSL = `/* couleur du ciel dans une direction, sans les nuages ni le disque : horizon chaud côté soleil, frais de l'autre, zénith, puis le halo ; le même calcul sert au dôme, au reflet dans l'eau, à la brume au loin et aux collines */
+    vec3 bord(vec2 d, vec3 sn){ float a = 0.5 + 0.5*dot(normalize(d + 1e-5), normalize(sn.xz + 1e-5)); return mix(hC, hW, a*a*(0.35 + 0.65*a)); }
+    /* halo : la couleur du ciel glisse vers celle de la lueur à cette heure (lu.rgb), un peu plus lumineuse à mi-chemin pour ne pas passer par le gris. On mélange au lieu d'ajouter : la teinte reste juste, rien ne sature. l : lueur large (puissance 8), force lu.a ; s : lueur serrée (puissance 64) ; par carrés, moins cher que pow(). Loin du soleil la lueur tire un peu vers l'orangé : sinon le doré sur le bleu donne du vert */
+    vec3 halo(vec3 c, vec3 d, vec3 sn){ float s = max(dot(d, sn), 0.0); s *= s; s *= s; float l = s*s; s = l*l; s *= s; s *= s; float h = lu.a*l + 0.42*s; vec3 T = lu.rgb; T.g -= 0.16*(1.0 - T.b)*(1.0 - s); return mix(c, T, h) + T*(0.35*h*(1.0 - h)); }
+    vec3 horiz(vec2 d, vec3 sn){ vec2 n = normalize(d + 1e-5); return halo(bord(d, sn), vec3(n.x, 0.0, n.y), sn); }   /* le ciel pile à l'horizon */
+    vec3 ciel(vec3 d, vec3 sn){ float k = 1.0 - exp(-max(d.y, 0.0)*3.4); return halo(mix(bord(d.xz, sn), zE, k) + vec3(0.30, 0.22, 0.14)*(k*(1.0 - k)), d, sn); }`;
 const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, fog: false,
   uniforms: {wt: {value: WTEX}, sun: {value: new THREE.Vector3(-0.62, 0.07, 0.78).normalize()}, t: {value: 0}, hC: {value: new THREE.Vector3(0.88, 0.72, 0.70)}, hW: {value: new THREE.Vector3(1.0, 0.71, 0.42)}, zE: {value: new THREE.Vector3(0.36, 0.53, 0.78)},
-    gw: {value: new THREE.Vector3(1.0, 0.66, 0.34)}, cl: {value: new THREE.Vector3(1.0, 0.85, 0.74)}, cs: {value: new THREE.Vector3(0.68, 0.60, 0.68)}, cloud: {value: 1.0}, rond: {value: 0.0}},
+    gw: {value: new THREE.Vector3(1.0, 0.66, 0.34)}, lu: {value: new THREE.Vector4(1.0, 0.88, 0.50, 0.40)}, so: {value: new THREE.Vector4(1.0, 0.93, 0.56, 0.0)}, cl: {value: new THREE.Vector3(1.0, 0.85, 0.74)}, cs: {value: new THREE.Vector3(0.68, 0.60, 0.68)}, cloud: {value: 1.0}},
   vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position.z = gl_Position.w*0.999999; }',   /* au fond de l'image, derrière les collines */
-  // ☁️ nuages : bancs de cumulus lus dans la texture de bruit (3 échelles), éclairés du côté du soleil, liseré clair à contre-jour, voile de cirrus  ; hC, hW : horizon loin du soleil et de son côté, zE : zénith, gw / cl / cs : soleil et nuages, couleurs de l'heure de la session (TOD)
-  fragmentShader: `uniform sampler2D wt; uniform vec3 sun; uniform float t; uniform vec3 hC, hW, zE, gw; uniform vec3 cl; uniform vec3 cs; uniform float cloud, rond; varying vec3 vP;
+  // ☁️ nuages : bancs de cumulus lus dans la texture de bruit (3 échelles), éclairés du côté du soleil, liseré clair à contre-jour, voile de cirrus  ; hC, hW : horizon loin du soleil et de son côté, zE : zénith, gw / cl / cs : soleil et nuages, lu : lueur autour du soleil (couleur, force), so : bord du disque, couleurs de l'heure de la session (TOD)
+  fragmentShader: `uniform sampler2D wt; uniform vec3 sun; uniform float t; uniform vec3 hC, hW, zE, gw; uniform vec4 lu, so; uniform vec3 cl; uniform vec3 cs; uniform float cloud; varying vec3 vP;
     ${CIEL_GLSL}
     float dens(vec2 q){ return texture2D(wt, q*0.045 + vec2(0.31, 0.12)).a*0.50 + texture2D(wt, q*0.13 + vec2(0.7, 0.4)).a*0.27 + texture2D(wt, q*0.41).a*0.15 + texture2D(wt, q*1.15).a*0.08; }
-    /* rond (Carnon en fin d'après-midi) : la direction est remise à longueur 1. Sans ça on voit les facettes du dôme : une colonne pâle à bords droits au lieu du soleil. Halo doré par-dessus, qui s'éteint à l'horizon pour se raccorder à la mer, et couleurs vives adoucies au lieu de saturer. Les autres lumières ne changent pas */
-    void main(){ vec3 d = rond > 0.0 ? normalize(vP) : vP, c = ciel(d, sun); float s = max(dot(d, sun), 0.0);
-    if(rond > 0.0){ c = mix(c, vec3(1.0, 0.80, 0.53), rond*smoothstep(0.0, 0.16, d.y)*(0.42*pow(s, 9.0) + 0.45*pow(s, 70.0))); c = min(c, 0.86) + 0.14*(1.0 - exp(-max(c - 0.86, 0.0)/0.14)); }
-    c += vec3(1.0,0.97,0.85)*(smoothstep(0.9988, 0.9993, s)*3.0 + pow(s, 900.0)*0.6);
-    if(cloud > 0.0 && vP.y > 0.01){ vec2 q = vP.xz/(vP.y + 0.13)*1.35 + vec2(t*0.010, t*0.004), sd = normalize(sun.xz + 1e-4); vec3 hz = horiz(vP.xz, sun);
-      float ci = texture2D(wt, vec2(dot(q, vec2(0.86, 0.5))*0.022, dot(q, vec2(-0.5, 0.86))*0.10)).a; c = mix(c, mix(cl, hz, 0.4), smoothstep(0.50, 0.95, ci)*0.26*smoothstep(0.05, 0.35, vP.y));
-      float d = dens(q), m = smoothstep(0.555, 0.70, d)*smoothstep(0.015, 0.10, vP.y)*(1.0 - 0.55*smoothstep(0.45, 0.95, vP.y));
+    /* v : la direction, remise à longueur 1. Entre deux points du dôme elle raccourcit : sans ça on voyait ses facettes (un carré pâle, une croix) au lieu du soleil. r : écart au centre du soleil, n : épaisseur du nuage devant lui */
+    void main(){ vec3 v = normalize(vP), c = ciel(v, sun); float s = max(dot(v, sun), 0.0), r = length(v - sun), n = 0.0; c = mix(c, mix(so.rgb, vec3(1.0), 0.35), (0.95 - 0.75*so.w)*exp(-r*20.0)) + mix(so.rgb, vec3(1.0), 0.5)*(so.w*0.6*exp(-450.0*r*r));
+    if(cloud > 0.0 && v.y > 0.01){ vec2 q = v.xz/(v.y + 0.13)*1.35 + vec2(t*0.010, t*0.004), sd = normalize(sun.xz + 1e-4); vec3 hz = horiz(v.xz, sun);
+      float ci = texture2D(wt, vec2(dot(q, vec2(0.86, 0.5))*0.022, dot(q, vec2(-0.5, 0.86))*0.10)).a; c = mix(c, mix(cl, hz, 0.4), smoothstep(0.50, 0.95, ci)*0.26*smoothstep(0.05, 0.35, v.y));
+      float d = dens(q), e = smoothstep(0.555, 0.70, d), m = e*smoothstep(0.015, 0.10, v.y)*(1.0 - 0.55*smoothstep(0.45, 0.95, v.y)); n = e*cloud;
       if(m > 0.002){ float lit = clamp((d - dens(q + sd*0.42))*5.5 + 0.62 - 0.55*smoothstep(0.60, 0.82, d), 0.0, 1.0);
-        vec3 cc = mix(cs, cl, lit) + gw*pow(s, 6.0)*(1.0 - m*0.7)*0.35; cc = mix(cc, c, 0.45*(1.0 - smoothstep(0.03, 0.22, vP.y))); c = mix(c, cc, m*0.88*cloud); } }
+        vec3 cc = mix(cs, cl, lit) + gw*pow(s, 6.0)*(1.0 - m*0.7)*0.35; cc = mix(cc, c, 0.45*(1.0 - smoothstep(0.03, 0.22, v.y))); cc = mix(cc, mix(lu.rgb, vec3(1.0), 0.4), 0.85*exp(-r*9.0)); c = mix(c, cc, m*0.88*cloud); } }
+    /* le disque, posé après les nuages. so.w, l'éclat. 0, au coucher : petit disque doré au coeur plus clair ; plus le nuage est épais, plus son bord fond, jusqu'à n'être qu'une lueur. 1, quand le soleil éblouit : deux fois plus large, sa lumière s'ajoute, bien au-delà du blanc, et fond dans sa couronne ; un nuage l'éteint vite et s'éclaire à sa place. Comme elle s'ajoute, elle ne fait jamais une pastille plus grise que le nuage */
+    if(r < 0.2){ c = mix(c, mix(mix(so.rgb, vec3(1.0), 0.8), so.rgb, smoothstep(0.013, 0.027 + 0.09*n, r)), (1.0 - so.w)*(1.0 - 0.72*n)*(1.0 - smoothstep(0.0195*(1.0 - n), 0.0255 + 0.09*n, r)));
+      float p = (1.0 - n)*(1.0 - n); c += mix(so.rgb, vec3(1.0), 0.5)*(so.w*(3.3*p*p*(1.0 - smoothstep(0.037, 0.049, r)) + 0.13*n*exp(-160.0*r*r))); }
     gl_FragColor = vec4(c, 1.0); }`}));
 
 sky.renderOrder = 5; scene.add(sky);   /* le ciel en dernier : la mer, dessinée avant, évite de le peindre pour rien sur la moitié de l'écran */
@@ -1070,7 +1099,7 @@ const IRR = {on: 0};
 /* bosses courtes (25 m de large environ) qui avancent avec la houle, grossissent puis s'effacent ; u : position dans le repère de la vague, donc deux vagues qui se suivent n'ont pas leurs bosses au même endroit */
 const irrEnv = (x, z, t) => { if(!IRR.on) return 1; const s = WAVE.dx*x + WAVE.dz*z, c = -WAVE.dz*x + WAVE.dx*z, u = s - WAVE.w/WAVE.k*t; return Math.max(0.12, 1 + IRR.on*(0.50*Math.sin(0.23*c + 0.11*u + 0.10*t) + 0.42*Math.sin(0.13*c - 0.16*u - 0.07*t + 1.3) + 0.22*Math.sin(0.37*c + 0.05*u - 0.13*t + 4.0))); };
 const gEnv = (x, z, t) => SPOT ? (1 + SET.on*setEnv(x, z, t))*irrEnv(x, z, t)*SPOT.calm(x, z) : (1 + SET.on*setEnv(x, z, t))*irrEnv(x, z, t);
-const seaU = {wt: {value: WTEX}, botK: {value: 1}, shB: {value: new THREE.Vector4(0, 0, 0, 1)}, shK: {value: new THREE.Vector4(0, 0, 0, 0)}, seaD: {value: new THREE.Vector3(0.06, 0.19, 0.26)}, seaM: {value: new THREE.Vector3(0.11, 0.34, 0.40)}, seaT: {value: new THREE.Vector3(0.24, 0.58, 0.52)}, t: {value: 0}, sun: {value: new THREE.Vector3(-0.62, 0.07, 0.78).normalize()}, cam: {value: new THREE.Vector3()}, H: {value: 0.4}, WK: {value: new THREE.Vector3()}, WA: {value: WAVE.amp}, WS: {value: new THREE.Vector3(100, 45, 0)}, IR: {value: 0}, fxq: {value: 1}, fogC: {value: new THREE.Vector3(0.80, 0.72, 0.72)}}; ['hC', 'hW', 'zE', 'gw'].forEach(n => seaU[n] = sky.material.uniforms[n]);   /* mêmes objets que le ciel : ils changent ensemble */
+const seaU = {wt: {value: WTEX}, botK: {value: 1}, shB: {value: new THREE.Vector4(0, 0, 0, 1)}, shK: {value: new THREE.Vector4(0, 0, 0, 0)}, seaD: {value: new THREE.Vector3(0.06, 0.19, 0.26)}, seaM: {value: new THREE.Vector3(0.11, 0.34, 0.40)}, seaT: {value: new THREE.Vector3(0.24, 0.58, 0.52)}, t: {value: 0}, sun: {value: new THREE.Vector3(-0.62, 0.07, 0.78).normalize()}, cam: {value: new THREE.Vector3()}, H: {value: 0.4}, WK: {value: new THREE.Vector3()}, WA: {value: WAVE.amp}, WS: {value: new THREE.Vector3(100, 45, 0)}, IR: {value: 0}, fxq: {value: 1}, fogC: {value: new THREE.Vector3(0.80, 0.72, 0.72)}}; ['hC', 'hW', 'zE', 'gw', 'lu'].forEach(n => seaU[n] = sky.material.uniforms[n]);   /* mêmes objets que le ciel : ils changent ensemble */
 const waveSync = () => { seaU.WK.value.set(-WAVE.k*WAVE.dx, -WAVE.k*WAVE.dz, WAVE.w); seaU.WA.value = WAVE.amp; seaU.WS.value.set(WAVE.w/WAVE.k*SET.period, SET.len, SET.on); seaU.IR.value = IRR.on; }; waveSync();   // à rappeler si WAVE change
 // même fonction de hauteur dans les deux shaders (mer, shore break) et dans seaH (JS) : p = position MONDE (x, z)
 const SEA_GLSL = `uniform float t; uniform float H; uniform vec3 WK; uniform float WA; uniform vec3 WS; uniform float IR;
@@ -1089,7 +1118,7 @@ const sea = new THREE.Mesh(new THREE.PlaneGeometry(600, 600, LEGER ? 200 : 300, 
       vAm = vec3(hAm, hWo, texture2D(wt, vec2(cc/52.0 + id*0.37, id*0.173 + t*0.010)).a*0.40 + texture2D(wt, vec2(cc/15.0 + id*0.61, id*0.31 + t*0.030)).a*0.36);
       vH = y/max(H*WA*1.6, 0.05); w.y += y; vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
   // 🌊 rendu v4 (refonte) : relief de la houle calculé au pixel, vraie formule du ciel dans le reflet, eau sombre et crêtes translucides, écume qui naît sur la crête et se défait derrière ; calculs en lumière linéaire
-  fragmentShader: `uniform vec3 sun; uniform vec3 cam; uniform float t; uniform sampler2D wt; uniform float H; uniform float WA; uniform vec3 WK; uniform float fxq; uniform vec3 hC, hW, zE, gw; uniform vec3 seaD, seaM, seaT; uniform float botK; uniform vec4 shB, shK; varying vec3 vW; varying float vH; varying vec3 vAm; varying vec4 vGa;
+  fragmentShader: `uniform vec3 sun; uniform vec3 cam; uniform float t; uniform sampler2D wt; uniform float H; uniform float WA; uniform vec3 WK; uniform float fxq; uniform vec3 hC, hW, zE, gw; uniform vec4 lu; uniform vec3 seaD, seaM, seaT; uniform float botK; uniform vec4 shB, shK; varying vec3 vW; varying float vH; varying vec3 vAm; varying vec4 vGa;
     ${CIEL_GLSL}
     float seg(vec2 p, vec2 a, vec2 b){ vec2 d = b - a; return length(p - a - d*clamp(dot(p - a, d)/max(dot(d, d), 1e-4), 0.0, 1.0)); }
     vec3 lin(vec3 c){ return c*c*(0.3 + 0.7*c); }
@@ -1198,25 +1227,25 @@ const TOD = (() => { const q = (location.search.match(/[?&]tod=(\w+)/) || [])[1]
   if(!['matin', 'midi', 'coucher'].includes(k)) k = V ? 'coucher' : 'midi';
   return {k, env: k === 'coucher'}; })();
 const TODP = {
-    matin: {sun: [-0.55, 0.30, 0.78], hC: [0.78, 0.86, 0.92], hW: [0.99, 0.90, 0.77], zE: [0.33, 0.55, 0.84], gw: [1.0, 0.86, 0.62], cl: [1.0, 0.97, 0.93], cs: [0.70, 0.74, 0.84],
+    matin: {sun: [-0.55, 0.30, 0.78], hC: [0.78, 0.86, 0.92], hW: [0.99, 0.90, 0.77], zE: [0.33, 0.55, 0.84], gw: [1.0, 0.86, 0.62], lu: [1.0, 0.985, 0.94, 0.48], so: [1.0, 0.985, 0.92, 1.0], cl: [1.0, 0.97, 0.93], cs: [0.70, 0.74, 0.84],
       light: ['#ffe3c0', 2.4], hemi: ['#d6e6ff', '#5a6470', 0.75], fill: ['#eaf2ff', 1.1], fog: ['#d4dde6', 0.0038], fogC: [0.80, 0.86, 0.91], seaD: [0.07, 0.22, 0.28], seaM: [0.12, 0.38, 0.43], seaT: [0.22, 0.60, 0.55], exp: 1.0},
-    midi: {sun: [-0.35, 0.80, 0.48], hC: [0.75, 0.86, 0.94], hW: [0.84, 0.91, 0.96], zE: [0.21, 0.45, 0.80], gw: [1.0, 0.97, 0.88], cl: [1.0, 1.0, 1.0], cs: [0.78, 0.82, 0.88],
+    midi: {sun: [-0.35, 0.80, 0.48], hC: [0.75, 0.86, 0.94], hW: [0.84, 0.91, 0.96], zE: [0.21, 0.45, 0.80], gw: [1.0, 0.97, 0.88], lu: [1.0, 0.985, 0.94, 0.30], so: [1.0, 1.0, 0.98, 1.0], cl: [1.0, 1.0, 1.0], cs: [0.78, 0.82, 0.88],
       light: ['#fff4e2', 3.0], hemi: ['#dbeeff', '#6a6a5a', 0.8], fill: ['#ffffff', 0.9], fog: ['#cbdbe8', 0.0033], fogC: [0.77, 0.87, 0.94], seaD: [0.06, 0.24, 0.32], seaM: [0.11, 0.41, 0.48], seaT: [0.20, 0.64, 0.59], exp: 1.0},
     /* fin d'après-midi, seulement à Carnon : soleil bas et doré au large (la plage regarde le sud), ciel encore bleu ; en sortant, on voit les vagues à contre-jour */
-    soir: {sun: [0.62, 0.32, -0.72], hC: [0.74, 0.86, 0.95], hW: [1.0, 0.79, 0.54], zE: [0.20, 0.45, 0.82], gw: [1.0, 0.76, 0.42], cl: [1.0, 0.95, 0.87], cs: [0.73, 0.76, 0.85],
-      light: ['#ffd394', 3.9], hemi: ['#cfe0f7', '#75664f', 0.70], fill: ['#f1efff', 0.80], fog: ['#cddae2', 0.0022], fogC: [0.76, 0.82, 0.86], seaD: [0.07, 0.20, 0.25], seaM: [0.12, 0.35, 0.39], seaT: [0.27, 0.60, 0.48], exp: 1.02, rond: 1}};
+    soir: {sun: [0.62, 0.32, -0.72], hC: [0.74, 0.86, 0.95], hW: [1.0, 0.84, 0.56], zE: [0.20, 0.45, 0.82], gw: [1.0, 0.76, 0.42], lu: [1.0, 0.87, 0.55, 0.52], so: [1.0, 0.96, 0.70, 1.0], cl: [1.0, 0.95, 0.87], cs: [0.73, 0.76, 0.85],
+      light: ['#ffd394', 3.9], hemi: ['#cfe0f7', '#75664f', 0.70], fill: ['#f1efff', 0.80], fog: ['#cddae2', 0.0022], fogC: [0.76, 0.82, 0.86], seaD: [0.07, 0.20, 0.25], seaM: [0.12, 0.35, 0.39], seaT: [0.27, 0.60, 0.48], exp: 1.02}};
 // mode vidéo « nouveau décor » : on passe d'une ambiance à l'autre en direct ; la photo de l'ambiance de départ (coucher) permet de revenir
 const TODD = (() => { const su = sky.material.uniforms, o = {sun: su.sun.value.clone(), sunPos: sun.position.clone(), lc: sun.color.clone(), li: sun.intensity, fc: fillL.color.clone(), fi: fillL.intensity, fogc: scene.fog.color.clone(), fogd: scene.fog.density, exp: gl.toneMappingExposure, envK: ENV.k};
-  ['hC', 'hW', 'zE', 'gw', 'cl', 'cs'].forEach(n => o[n] = su[n].value.clone()); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => o[n] = seaU[n].value.clone()); return o; })();
+  ['hC', 'hW', 'zE', 'gw', 'lu', 'so', 'cl', 'cs'].forEach(n => o[n] = su[n].value.clone()); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => o[n] = seaU[n].value.clone()); return o; })();
 function applyTod(k){ applyTod0(k); envTod(); if(ENV.hill) ENV.hill(TODP[k] ? k : 'coucher'); if(ENV.nef) ENV.nef(TODP[k] ? k : 'coucher'); }
 function applyTod0(k){ const P = TODP[k], su = sky.material.uniforms, D = TODD;
   if(!D.hemi && ENV.hemi) D.hemi = [ENV.hemi.color.clone(), ENV.hemi.groundColor.clone(), ENV.hemi.intensity];
   if(!P && D.hemi && ENV.hemi){ ENV.hemi.color.copy(D.hemi[0]); ENV.hemi.groundColor.copy(D.hemi[1]); ENV.hemi.intensity = ENV.sunset ? 0.42 : D.hemi[2]; }
-  if(!P){ su.sun.value.copy(D.sun); seaU.sun.value.copy(D.sun); sun.position.copy(D.sunPos); sun.color.copy(D.lc); sun.intensity = D.li; ['hC', 'hW', 'zE', 'gw', 'cl', 'cs'].forEach(n => su[n].value.copy(D[n])); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => seaU[n].value.copy(D[n])); su.rond.value = 0;
+  if(!P){ su.sun.value.copy(D.sun); seaU.sun.value.copy(D.sun); sun.position.copy(D.sunPos); sun.color.copy(D.lc); sun.intensity = D.li; ['hC', 'hW', 'zE', 'gw', 'lu', 'so', 'cl', 'cs'].forEach(n => su[n].value.copy(D[n])); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => seaU[n].value.copy(D[n]));
     fillL.color.copy(D.fc); fillL.intensity = D.fi; scene.fog.color.copy(D.fogc); scene.fog.density = D.fogd; gl.toneMappingExposure = D.exp; ENV.k = D.envK; TOD.k = 'coucher'; TOD.env = true; return; }
   const d = new THREE.Vector3(...P.sun).normalize();
   su.sun.value.copy(d); seaU.sun.value.copy(d); sun.position.copy(d).multiplyScalar(55); sun.color.set(P.light[0]); sun.intensity = P.light[1];
-  ['hC', 'hW', 'zE', 'gw', 'cl', 'cs'].forEach(n => su[n].value.set(...P[n])); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => seaU[n].value.set(...P[n])); su.rond.value = P.rond || 0;
+  ['hC', 'hW', 'zE', 'gw', 'lu', 'so', 'cl', 'cs'].forEach(n => su[n].value.set(...P[n])); ['fogC', 'seaD', 'seaM', 'seaT'].forEach(n => seaU[n].value.set(...P[n]));
   if(ENV.hemi){ ENV.hemi.color.set(P.hemi[0]); ENV.hemi.groundColor.set(P.hemi[1]); ENV.hemi.intensity = P.hemi[2]; } fillL.color.set(P.fill[0]); fillL.intensity = P.fill[1];
   scene.fog.color.set(P.fog[0]); scene.fog.density = P.fog[1]; gl.toneMappingExposure = P.exp; ENV.k = TODD.envK*0.6; TOD.k = k; TOD.env = false; }
 /* reflets des objets : le ciel HDRI au couchant, notre propre ciel (rendu une fois en petit cube, puis gardé) le matin et à midi */
@@ -1428,10 +1457,10 @@ function buildVillage(){
     for(let i = 0; i < n; i++){ const a = 2*i; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
     const su = sky.material.uniforms; g.setAttribute('haut', new THREE.Float32BufferAttribute(pos.filter((v, i) => i % 3 === 1).map((v, i) => i % 2), 1));
-    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({side: THREE.DoubleSide, uniforms: {wt: su.wt, sun: su.sun, hC: su.hC, hW: su.hW, col: {value: new THREE.Color(col)}, hz: {value: new THREE.Vector2(voile, seed*0.137)}},
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({side: THREE.DoubleSide, uniforms: {wt: su.wt, sun: su.sun, hC: su.hC, hW: su.hW, zE: su.zE, lu: su.lu, col: {value: new THREE.Color(col)}, hz: {value: new THREE.Vector2(voile, seed*0.137)}},
       vertexShader: 'attribute float haut; varying vec3 vW; varying float vT; void main(){ vec4 w = modelMatrix*vec4(position, 1.0); vW = w.xyz; vT = haut; gl_Position = projectionMatrix*viewMatrix*w; }',
-      fragmentShader: `uniform sampler2D wt; uniform vec3 col, sun, hC, hW; uniform vec2 hz; varying vec3 vW; varying float vT;
-    vec3 horiz(vec2 d, vec3 sn){ float a = 0.5 + 0.5*dot(normalize(d + 1e-5), normalize(sn.xz + 1e-5)); return mix(hC, hW, a*a*(0.35 + 0.65*a)); }
+      fragmentShader: `uniform sampler2D wt; uniform vec3 col, sun, hC, hW, zE; uniform vec4 lu; uniform vec2 hz; varying vec3 vW; varying float vT;
+    ${CIEL_GLSL}
     /* versants : ravins qui descendent des crêtes, éclairés du côté du soleil ; la brume, de la couleur exacte du ciel derrière, mange le pied et les chaînes lointaines */
     float ra(vec2 q){ return texture2D(wt, vec2(q.x*0.0042 + hz.y, q.y*0.0048 + hz.y)).a*0.62 + texture2D(wt, vec2(q.x*0.017 + q.y*0.006, q.y*0.013 + hz.y)).a*0.38; }
     void main(){ vec2 q = vec2(vW.x + vW.y*0.25, vW.y); float e = sign(sun.x + 0.001)*4.0, l = clamp((ra(q) - ra(q + vec2(e, 1.5)))*5.0 + 0.5, 0.0, 1.0);
@@ -2040,7 +2069,7 @@ function srcTrailTick(t, on){ if(!on){ srcTrail.visible = false; trlH.length = 0
 // conseil affiché une seule fois par appareil (sur téléphone le toast cache le centre de l'écran)
 const srcTip = k => { try{ if(localStorage.getItem('dock-tip-' + k)) return; localStorage.setItem('dock-tip-' + k, '1'); }catch(e){} const m = T[k + 'Tip']; if(m) toast(m); };
 // à chaque image : affichage, ramassage du boost, salut du paddle, planche perdue
-function srcTick(t, dt, now){ const on = !!(test && test.surf && !LAC() && (!VID || VFULL)); srcBoost.visible = srcPad.visible = on; srcFlags.forEach(f => { f.g.visible = (!VID || VFULL) && !LAC(); f.fl.rotation.y = 0.12*Math.sin(t*2.2 + f.g.position.x); });
+function srcTick(t, dt, now){ const on = !!(test && test.surf && !LAC() && (!VID || VFULL)); srcBoost.visible = srcPad.visible = on; srcFlags.forEach(f => { f.g.visible = (!VID || VFULL) && !LAC() && !(SPOT && SPOT.name === 'kuhlungsborn'); /* pas de drapeau « PALAVAS » au bord de la Baltique */ f.fl.rotation.y = 0.12*Math.sin(t*2.2 + f.g.position.x); });
   const el = $('tboost'); if(!on){ srcLost.visible = false; srcTrailTick(t, false); if(el && !el.hidden) el.hidden = true; return; }
   const fly = test.manual && !test.pumpUp && !test.swim && !test.crashA && !test.done, avail = now >= (test.srcAt || 0);
   // boost
@@ -2355,13 +2384,16 @@ let DBG_HOLD = false, DUO = null; const TEST = {dur: 120, z0: -15}, ZONE = {warn
 // K : part de la poussée orbitale (g·w/v) récupérée · back : part du frein sur le dos · cruise / cruiseMax : rappel vers la croisière (m/s² par m/s, plafonné)
 // trough : frein du creux · cap : au-delà, l'accélération due à la vague est écrasée (pas de coup de pied) · vRef : la poussée orbitale ne croît plus sous vRef × décollage
 const TURN = {k: 0.35, ar0: 7.5, bank0: 45*Math.PI/180, bank1: 58*Math.PI/180, bankFlat: 0.7, fade0: 1.05, fadeW: 0.25};   // virage en Carve : k = coût de la gîte (m/s² à tan² = 1, à 1,15 × décollage) · bank0 → bank1 = gîte maxi tenable, d'une aile pas maniable (0/100) à très maniable (100/100) : à vitesse égale une aile notée « Tourner » haut vire vraiment plus serré · bankFlat = gîte maxi affichée hors Carve · fade0, fadeW : sous fade0 × décollage le surcoût s'efface (il ralentit, il ne fait pas tomber)
-const FOOT_S = 1300;   // cm² : à partir de cette surface le foil veut sortir de l'eau (pied avant)
+const FOOT_S = 1500, FOOT_H = 1.7;   // pied avant (retour Paul du 01/01/2027 : « trop sensible, seulement avec des gros foils dans de grosses vagues ») : surface en cm², houle en m (les deux plus grosses du garage)
+/* points de vol : la vitesse rapportée au décollage. Au-delà de 1,9 (grosse houle, boost), on la compte sur le décollage d'un rider de 80 kg : régler un poids plus léger ne rapporte pas plus de points */
+const volPts = r => Math.min(r, Math.max(1.9, r*Math.sqrt(ST.kg/80)));
+const footFoil = S => S >= FOOT_S && ST.H >= FOOT_H && !LAC();   // jamais sur un lac : la vague d'un bateau n'est pas une grosse vague
 // 🌊🏄 réalisme carve et houle (rapport tools/rapport-carve-houle.md, validé par Paul le 2026-12-11) :
 // CREST : l'eau qui monte devant la crête soulève le foil ; un pump à ce moment-là transforme ce surplus de portance en vitesse (« pump de crête »).
 // EXIT : un pump juste à la sortie d'un carve (planche délestée) relance mieux. TURN.ar0 : le coût du virage suit l'allongement (envergure² / surface) ; 7,5 = DW 1180, coût inchangé ; plus fin = moins cher (jusqu'à −40 %), jamais plus cher qu'avant.
 // WAVE_K : la houle s'allonge quand elle grossit (18 m à 0,5 m, ~29 m à 1,75 m et plus) ; les forces sont recalées (kC) pour pousser autant qu'avant.
 const FX = {wk: true, ar: true, kMin: 0.22}, CREST = {cos: 0.3, sin: 0.1, env: 0.45, k: 0.5, wRef: 0.5, pts: 80, cool: 1200}, EXIT = {win: 750, k: 1.3, pts: 60}, WAVE_K = h => h <= 0.5 ? 0.35 : 0.35 - (0.35 - FX.kMin)*Math.min(1, (h - 0.5)/1.25);
-const SW = {K: 0.46, back: 0.8, cruise: 1.2, cruiseMax: 2.4, trough: 0.7, cap: 1.5, vRef: 1.2, safe0: 0.95, safeW: 0.25};   // safe0, safeW : sous safe0 × décollage les freins de houle ajoutés s'effacent
+const SW = {tete: 1.34, fin: 2.55, K: 0.46, back: 0.8, cruise: 1.2, cruiseMax: 2.4, trough: 0.7, cap: 1.5, vRef: 1.2, safe0: 0.95, safeW: 0.25};   // safe0, safeW : sous safe0 × décollage les freins de houle ajoutés s'effacent
 // gain selon la hauteur de houle choisie : multiplie des termes déjà proportionnels à la hauteur (maintenant crête à creux = l'étiquette : 0,5 / 1 / 1,75 m)
 // pour garder l'effet total calibré, ×0,3 / ×1 / ×1,3. SWG.lo = gain à 0,5 m, SWG.hi = gain à 1,75 m, 1 à 1 m, linéaire entre les trois.
 const SWG = {lo: 0.66, hi: 0.64};
@@ -2475,7 +2507,9 @@ const pump = () => { if(!test || test.done || test.swim || test.crashA) return; 
     if(test.exitT && now - test.exitT < EXIT.win){ exitPump(); good = true; } }
   GESTE.pump(now - (test.lastPump || 0)); if(test.sol) test.sol = Math.min(test.sol, now - 180); test.gest = 1; test.lastPump = now; test.pushT = .3; test.squatT = 0; test.armT = test.armT > 0 ? -1 : 1; test.sta = Math.max(0, test.sta - (test.speedUp ? 0 : test.pumpCost)); test.pumps++; if(!test.flat && test.onFace && !good) bumpFlow(-6);   // pumper pour relier les vagues n'est pas puni, seulement dans la pente   // 🙌 bras en balancier : 1er pump devant, 2e derrière (retour Paul)
   $('tp').classList.add('on'); setTimeout(() => $('tp').classList.remove('on'), 160); };
-// 🦶 pied avant (demande Paul) : seulement en vague, avec une aile ≥ 1300 cm², une fois en vol
+// 🦶 pied avant (demande Paul) : seulement dans une grosse houle, avec une grosse aile (footFoil), une fois en vol
+/* la houle change d'un cran en cours de partie : redescendue à 1 m, plus de « pied avant » */
+const houleGrosse = () => !test.sw || test.sw.h >= FOOT_H - 0.2;
 const footOn = () => test && test.ff && !test.takeoff && !test.pumpUp && !test.done;
 const steerKey = (e, down) => { if(!test || test.done) return; const k = e.key.toLowerCase();
   if(test.takeoff){ if(k === ' ' || k === 'arrowup' || k === 'w' || k === 'z'){ e.preventDefault(); if(down && !e.repeat) beatHit(); } return; }
@@ -2517,11 +2551,20 @@ function visages(t){ if(!test) return; const on = EMO.fin > performance.now(), a
   if(runner.visible) humeur(RUN, t, c ? (c.land ? {penaud: 1} : {peur: 1}) : tk ? (tk.phase === 'jump' ? {wahou: 0.45, effort: 0.4} : tk.phase === 'plouf' ? {peur: 1} : avec({concentre: tk.phase === 'run' ? 0.75 : 0.25}, 0.3)) : {});
   if(swimmer.visible) humeur(SWM, t, test.swim && test.swim.reel ? {peur: 0.9} : {penaud: 0.85}); }
 const popUp = (txt, pts, bad) => { buzz(bad ? 45 : 12); if(bad) emo('penaud', 1100, 0.8); else if(pts >= 2000) emo('joie', 1900, 1); else if(pts > 0) emo('joie', 900, 0.7); if(test) test.popT = pnow(); if(VID){ VID.pops.push({txt, pts, bad, t0: pnow()}); VID.punch = 1; } const d = document.createElement('div'); d.className = 'pop' + (bad ? ' bad' : ''); d.innerHTML = txt + (pts ? '<em>+' + pts + '</em>' : '');
-  d.style.marginLeft = (Math.random()*80 - 40) + 'px'; if(test && test.takeoff) $('pops').textContent = '';   /* au départ : un seul message à la fois (« RATÉ » ne passe plus sur « PLOUF ») */
-  $('pops').appendChild(d); setTimeout(() => d.remove(), 1400); };
+  d.style.marginLeft = (Math.random() - 0.5)*(TOUCH || innerWidth < 1200 ? 20 : 80) + 'px'; if(test && test.takeoff) $('pops').textContent = '';   /* au départ : un seul message à la fois (« RATÉ » ne passe plus sur « PLOUF ») */
+  /* un message arrive pendant que l'autre est encore là : l'ancien descend d'une rangée ; si une consigne occupe cette rangée, il s'en va */
+  const anciens = VID ? [] : [...$('pops').children]; $('pops').appendChild(d);
+  if(anciens.length){ const pris = ['foot', 'shore'].some(i => $(i).classList.contains('on')), H = d.offsetHeight; /* la vraie hauteur : un long message tient parfois sur deux lignes */ for(const e of anciens){ const k = e.k = (e.k || 0) + 1; if(k > 1 || pris) e.remove(); else e.style.marginTop = 'max(' + (TOUCH ? '2.8em, ' + H + 'px + .5em' : '2em, ' + H + 'px + .9em') + ')'; } }
+  setTimeout(() => d.remove(), 1400); };
 const mult = () => 1 + test.flow/50;   // ×1 à ×3, un seul multiplicateur affiché
-const award = (key, base, extra) => { const pts = Math.round(base*mult()); test.score += pts; popUp((T[key] || key) + (extra || ''), pts); test.lastPop = pnow(); };
+const award = (key, base, extra) => { const pts = Math.round(base*mult()); test.score += pts; popUp((SPOT && SPOT.T && SPOT.T[key] || T[key] || key) + (extra || ''), pts); test.lastPop = pnow(); };
 const bumpFlow = d => { const m0 = mult().toFixed(1); test.flow = Math.max(0, Math.min(100, test.flow + d)); if(d > 0 && mult().toFixed(1) !== m0){ const m = $('nmult'); m.className = m.className === 'up' ? 'up up2' : 'up'; } };
+/* 🧭 étiquette du château et bulle du bateau (lacs) : ce qu'elles ne doivent pas recouvrir, en rectangles [gauche, haut, droite, bas]. Les mesures ne sont refaites que si un texte arrive ou part, jamais à chaque image ; la taille de l'écran vient de scrW et scrH (lire innerWidth ici referait toute la mise en page) */
+const GENE = {t: null, W: 0, n: 0, fixes: [], nfs: null, bar: null, P: null, f: -1, Z: []};
+function gene(){ const R = e => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }, G = GENE, p = $('pops'), P = p.lastElementChild, L = ['slow', 'good', 'foot', 'shore', 'pcue']; let f = 0; for(let i = 0; i < 5; i++) if($(L[i]).classList.contains('on')) f |= 1 << i;
+  const n = $('nscore').textContent.length; if(G.t !== test || G.n !== n || G.W !== scrW*1e4 + scrH){ G.t = test; G.n = n; G.W = scrW*1e4 + scrH; G.f = -1; G.nfs = R($('nfs')); G.nfs[0] = Math.min(G.nfs[0], R(document.querySelector('.nfs-score'))[0]); /* un grand score dépasse du cadre, à gauche */ G.bar = R($('tbar')); G.fixes = [G.nfs, G.bar, ...['tl', 'tr', 'tp', 'ntime'].map(i => R($(i)))].filter(q => q[2] > q[0]); }
+  if(P !== G.P || f !== G.f){ G.P = P; G.f = f; G.Z = [...G.fixes]; for(const e of p.children){ const q = R(p), x = q[0] + (parseFloat(e.style.marginLeft) || 0), y = q[1] + e.offsetTop, w = e.offsetWidth/2; G.Z.push([x - w, y - (TOUCH ? 8 : 24), x + w, y + e.offsetHeight]); } for(let i = 0; i < 5; i++) if(f >> i & 1) G.Z.push(R($(L[i]))); }
+  return ofOn ? [...G.Z, [ofX, ofY, ofX + ofW, ofY + ofH]] : G.Z; }
 /* ---------- 🎯 objectifs de session (demande Paul) : une liste par mode, cochée en jeu, mémorisée pour toujours par aile et par mode ----------
    Rien ici ne touche à la physique : on observe l'état du test (score, virages, position, cœur...) et on coche. Désactivé en mode vidéo. */
 const OBJ_LIST = {carve: ['s1', 's2', 's3', 's4', 's5', 'carve', 'big', 'cut', 'snake', 'x3', 'face', 'waves', 'read70', 'set', 'foil', 'pump', 'shore', 'tamed', 'nofall', 'kiss', 'tour', 'surfer', 'gate', 'rase', 't360', 'dolph', 'lowpump', 'fished', 'crest', 'chain', 'boost', 'paddle', 'lostb', 'secret'],
@@ -2531,7 +2574,7 @@ let OBJ_SAVE = {}; try{ OBJ_SAVE = JSON.parse(localStorage.getItem('dock-obj') |
 const OBJ_FRESH = {};   // ailes/modes où la dernière session a coché du nouveau (affiché « nouveau ! » au garage jusqu'au rechargement)
 const objMode = () => MODE === 'carve' ? 'carve' : MODE === 'vite' ? 'vite' : 'flat', objKey = () => fullName() + '|' + objMode() + (SPOT && (LAC() || SPOT.obj) && MODE === 'carve' ? '@' + SPOT.name : '');
 const OBJ_LAC = ['s1', 's2', 's3', 'mi', 'trav', 'wk5', 'wk25', 'jet', 'jet3', 'yeah', 'deux', 'carvw', 'frole', 'bouees', 'salut', 'canard', 'gros', 'foil', 'pump', 'tamed', 'nofall', 't360'];   // au lac : la vague du bateau, l'équipage, les avirons, les bouées, le ponton (textes dans dock-lacs.js)
-const objIds = S => (LAC() && MODE === 'carve' ? OBJ_LAC : SPOT && SPOT.obj && MODE === 'carve' ? SPOT.obj.concat(OBJ_LIST.carve) : OBJ_LIST[objMode()]).filter(id => id !== 'tamed' || S >= FOOT_S).filter(id => id !== 'canard' || SPOT.name === 'aix').concat(OBJ_DOCK);   // « foil dompté » seulement pour les grosses ailes
+const objIds = S => (LAC() && MODE === 'carve' ? OBJ_LAC : SPOT && SPOT.obj && MODE === 'carve' ? SPOT.obj.concat(OBJ_LIST.carve) : OBJ_LIST[objMode()]).filter(id => id !== 'tamed' || footFoil(S)).filter(id => id !== 'canard' || SPOT.name === 'aix').concat(OBJ_DOCK);   // « foil dompté » seulement pour les grosses ailes dans une grosse houle
 const objVars = S => ({v: Math.round(liftoffKmh(S, ST.kg)*OBJ.peak), f: (ST.H < 1 ? 1.3 : 1.5).toFixed(1).replace('.', LANG === 'en' ? '.' : ','), a: OBJ.dist[0], b: OBJ.dist[1], c: OBJ.dist[2]});
 const objName = (id, S, found) => SPOT && SPOT.T && SPOT.T[id] ? SPOT.T[id] : id === 'secret' && !found ? (T.objSecret || '???') : fill((T.objN || {})[id] || id, objVars(S));
 function objListe(on){ const p = $('objp'); if(on === !p.classList.contains('off')) return;
@@ -2543,13 +2586,19 @@ function objStart(){ if(VID && !VID.obj){ test.objList = null; return; } test.ob
   objListe(false); }
 const gc = (p, t) => { try{ if(!VID && window.gcEv) window.gcEv(p, t); }catch(e){} };
 /* objectif fait : affiché 10 s, puis il s'efface (retour Paul) ; la liste complète reste derrière la pastille 🎯 */
-const OF_V = new THREE.Vector3(), OF_R = new THREE.Vector3();
-const OF_C = new THREE.Vector3(); let ofP = {width: 0}, ofX = 0, ofY = 0, ofOn = false, ofRun = false, ofN = 0, ofW = 0, ofH = 0, scrW = innerWidth, scrH = innerHeight; addEventListener('resize', () => { scrW = innerWidth; scrH = innerHeight; ofN = -1; });
+const OF_V = new THREE.Vector3(), OF_H = new THREE.Vector3(), OF_R = new THREE.Vector3();
+const OF_C = new THREE.Vector3(); let ofZ = [], ofT = 0, ofM = 'd', ofS = 0, ofX = 0, ofY = 0, ofOn = false, ofRun = false, ofN = 0, ofW = 0, ofH = 0, scrW = innerWidth, scrH = innerHeight; addEventListener('resize', () => { scrW = innerWidth; scrH = innerHeight; ofN = -1; });
 /* perf : une seule boucle à la fois, et la taille du bloc n'est relue que si une ligne arrive ou part (la lire à chaque image fait recalculer toute la page) */
 function ofFollow(){ const F = $('ofeed'); if(VID || !test || test.done || !F.firstChild){ F.classList.remove('near'); F.style.transform = ''; ofOn = ofRun = false; ofN = 0; return; }
   requestAnimationFrame(ofFollow);
   if(rider.visible){ (RID.torso || rider).getWorldPosition(OF_V); if(!RID.torso) OF_V.y += 1.35; OF_C.copy(OF_V).project(cam); OF_R.setFromMatrixColumn(cam.matrixWorld, 0); OF_V.addScaledVector(OF_R, 0.55).project(cam);
-    if(ofN !== F.childElementCount){ ofN = F.childElementCount; ofW = F.offsetWidth; ofH = F.offsetHeight; const a = $('nfswave').getBoundingClientRect(), g = document.querySelector('.nfs-gauge'), c = g && g.getBoundingClientRect(); ofP = c && c.width && TOUCH && scrH <= 500 ? {width: a.width || c.width, left: Math.min(a.width ? a.left : c.left, c.left), top: Math.min(a.width ? a.top : c.top, c.top), bottom: Math.max(a.bottom, c.bottom)} : a; } const w = ofW, h = ofH; let x = Math.max(8, Math.min(scrW - w - 8, (OF_V.x + 1)/2*scrW)), y = Math.max(scrH*0.2, Math.min(scrH*0.62, (1 - OF_V.y)/2*scrH - h/2)); if(ofP.width && x + w > ofP.left - 8 && y + h > ofP.top - 8 && y < ofP.bottom + 8){ if(TOUCH && scrH <= 500 && ofP.bottom + 6 + h < scrH - 96) y = ofP.bottom + 6; else x = Math.max(8, (OF_C.x + 1)*scrW - x - w); } if(ofOn){ ofX += (x - ofX)*0.18; ofY += (y - ofY)*0.18; } else { ofX = x; ofY = y; } }
+    const ns = $('nscore').textContent.length + ($('nfs').classList.contains('hide') ? 100 : 0);
+    if(ofN !== F.childElementCount || ofS !== ns){ if(ofN !== F.childElementCount){ F.classList.add('near'); ofW = F.offsetWidth; ofH = F.offsetHeight; } ofN = F.childElementCount; ofS = ns; ofT = $('tp').getBoundingClientRect().top || scrH; ofZ = [...$('nfs').children].map(e => e.getBoundingClientRect()).filter(q => q.width && q.right > scrW*0.6); }
+    /* près du maillot, sans jamais cacher un compteur (chrono, vague, score, vitesse) : à droite du rider, sinon sous les compteurs sur un téléphone couché, sinon à sa gauche ; la place choisie est gardée tant qu'elle est libre */
+    const w = ofW, h = ofH, cx = (OF_C.x + 1)/2*scrW, d = Math.max(0, OF_V.x - OF_C.x)/2*scrW, hx = RID.head ? (RID.head.getWorldPosition(OF_H).project(cam).x + 1)/2*scrW : cx, cd = Math.max(cx, hx), cg = Math.min(cx, hx), X = v => Math.max(8, Math.min(scrW - w - 8, v)), y0 = Math.max(scrH*0.2, Math.min(scrH*0.62, (1 - OF_V.y)/2*scrH - h/2)), bas = Math.max(0, ...ofZ.map(q => q.bottom)) + 5;
+    const gene = (x, y, m) => ofZ.find(q => x + w > q.left - m && x < q.right + m && y + h > q.top - m && y < q.bottom + m), P = {d: [X(cd + d), y0], b: TOUCH && scrH <= 500 && bas + h < ofT - 1 ? [X(cx + d), Math.max(y0, bas)] : null, g: [X(cg - d - w), y0]};
+    const ok = (k, m) => P[k] && !gene(P[k][0], P[k][1], m) && (k === 'g' || P[k][0] >= (k === 'd' ? cd : cx) + d/2); if(!ofOn || !ok(ofM, 4)) ofM = ['d', 'b', 'g'].find(k => ok(k, k === 'b' ? 4 : 16)) || 'g'; const [x, y] = P[ofM];
+    if(ofOn){ ofX += (x - ofX)*0.18; ofY += (y - ofY)*0.18; } else { ofX = x; ofY = y; } if(ofM === 'd' && ofX + w/2 > cd) ofX = Math.max(ofX, Math.min(x, cd + d/2)); else if(ofM === 'g' && ofX + w/2 < cg) ofX = Math.min(ofX, Math.max(x, cg - d/2 - w)); const q = gene(ofX, ofY, 4); if(q) ofX = Math.max(8, q.left - 4 - w); }   /* en chemin d'une place à l'autre non plus */
   else if(!ofOn){ ofX = scrW*0.56; ofY = scrH*0.35; }
   ofOn = true; if(!F.classList.contains('near')) F.classList.add('near'); F.style.transform = 'translate(' + ofX.toFixed(1) + 'px,' + ofY.toFixed(1) + 'px)'; }
 const objFeed = txt => { if(!VID && !ofRun){ ofRun = true; requestAnimationFrame(ofFollow); } const d = document.createElement('div'); d.textContent = txt; $('ofeed').prepend(d); if(!VID) setTimeout(() => { d.classList.add('gone'); setTimeout(() => d.remove(), 500); }, 3500); };
@@ -2830,9 +2879,9 @@ function startTest(){ if(SPOT && MODE !== 'carve') spotSet(''); if(!VID && MODE 
     cd: 0.024 + 0.036*(1 - g/100), pumpCost: 0.7 + 3.0*Math.pow(1 - g/100, 1.3),   /* 🔋 retour utilisateur : la barre d'énergie doit montrer la différence entre foils ; % par pump : ~1 pour un foil qui glisse très bien, ~4,5 pour un foil qui glisse mal (6,4 rendait l'après-départ trop dur, retour Paul) */ sta: 100, pushT: 0, pumps: 0,
     flat: MODE === 'apprendre' || MODE === 'loin', slalom: MODE === 'vite' && !VID ? {next: 0, pen: 0, t0: 0} : null, I: 0.55 + 0.65*Math.max(0, Math.min(1, (S - 700)/1300)),
     manual: false, hist: [], acc: 0, dir: 0, turns: 0, rMin: Infinity, sample: 0, score: 0, flow: 0, tAng: 0, tDir: 0, tBank: 0, tV0: 0, tQuiet: 0, lastPop: 0, swellT: 0, swellPaid: false, wasLow: false, swim: null, falls: 0};
-  // 🦶 gros foils (demande Paul) : à partir de 1300 cm², trop de portance quand ça va vite → la planche monte sur le mât, il faut appuyer sur le pied avant.
-  // big : 0,3 à 1300 cm², 1 à 1800 ; vTrim : au-dessus de cette vitesse (en × décollage) la portance en excès fait monter (1,49 à 1300, 1,35 à 1800)
-  test.ff = MODE === 'carve' && !VID && S >= FOOT_S; test.big = test.ff ? Math.min(1.3, 0.3 + (S - 1300)/700) : 0; test.vTrim = 1.55 - 0.2*test.big; test.up = 0; test.swM = swGain(ST.H); test.arK = (VID && !VFULL) || !FX.ar ? 1 : Math.max(0.6, Math.min(1, TURN.ar0/(b*b/S))); test.crestN = 0; test.exitN = 0; test.exitT = 0; test.cLift = 0;
+  // 🦶 gros foils dans une grosse houle (demande Paul, footFoil) : sur une vague qui pousse, trop de portance quand ça va vite → la planche monte sur le mât, il faut appuyer sur le pied avant.
+  // big : 0,3 à 1500 cm², 1 à 2000 ; vTrim : au-dessus de cette vitesse (en × décollage) la portance en excès fait monter (1,49 à 1500, 1,35 à 2000)
+  test.ff = MODE === 'carve' && !VID && footFoil(S); test.big = test.ff ? Math.min(1.3, 0.3 + (S - FOOT_S)/700) : 0; test.vagK = 0; test.footR = 0; test.vTrim = 1.55 - 0.2*test.big; test.up = 0; test.swM = swGain(ST.H); test.arK = (VID && !VFULL) || !FX.ar ? 1 : Math.max(0.6, Math.min(1, TURN.ar0/(b*b/S))); test.crestN = 0; test.exitN = 0; test.exitT = 0; test.cLift = 0;
   $('mboard').parentNode.classList.toggle('ff', test.ff); $('mboard').classList.remove('hot'); $('foot').classList.remove('on');
   $('gstall').setAttribute('d', arcPath(0, Math.min(1, vs*3.6/GMAX))); $('nfs').classList.remove('hide'); $('nfs').classList.toggle('slalom', MODE === 'vite'); $('nsl').textContent = T.pScore || 'SCORE'; $('endc').classList.add('hide'); $('pops').innerHTML = ''; swimmer.visible = false;
   keys.l = keys.r = keys.f = false; ['tl', 'tr', 'tp', 'td', 'tu'].forEach(id => $(id).classList.remove('on', 'hide2')); $('thud').classList.remove('hide2');
@@ -2933,7 +2982,7 @@ const defiProf = D => { const x = DEFI_PROF[D.wave] * (DEFI_PROF_MOD[D.mod] || 1
 /* spot du jour, et mer du jour du spot où on est. window.__LIEU : seulement en local, pour des tests qui ne dépendent pas de la date */
 const lieuDu = day => DOCK_LOCAL && typeof window.__LIEU === 'string' ? window.__LIEU : lieuOf(day), defiD = day => defiOf(day, lieuDu(day)), lieuIci = () => SPOT ? SPOT.name : '', spotD = day => LAC() ? Object.assign(defiOf(day, ''), {wave: 1, tod: 'midi', mod: 'aucun', lieu: SPOT.name}) : SPOT && SPOT.mer ? Object.assign(defiOf(day, ''), SPOT.mer, {lieu: SPOT.name}) : defiOf(day, lieuIci()), lieuNom = l => ({aix: 'Aix-les-Bains', annecy: 'Annecy', kuhlungsborn: 'Kühlungsborn'})[l] || (l ? 'Carnon' : 'Maguelone');
 function rnd(){ return DEFI && DEFI.rng ? DEFI.rng() : Math.random(); }
-/* Anti-triche : au lancement du défi, jeton de partie signé par le serveur (POST /start, usage unique, valable si au moins 115 s réelles se sont écoulées).
+/* Anti-triche : au lancement du défi, jeton de partie signé par le serveur (POST /start, usage unique, valable après une durée réelle minimale).
    Pendant la partie : journal compact des entrées (pumps, gauche/droite, pied avant), en centièmes de seconde, vérifié par le serveur avec le score. */
 function lbArm(t){ t.lb = {log: {p: [], s: [], f: []}, t0: 0, pumps: 0, st: 0, fr: 0, tk: null}; if(DEFI && DEFI.replayLog){ t.rp0 = DEFI.replayLog; DEFI.replayLog = null; } t.rp = t.rp0 ? {log: t.rp0, i: {p: 0, s: 0, f: 0}} : null;
   /* « Jouer sans classement » : aucun ticket demandé (ni quota consommé, ni IP hachée) */
@@ -3286,7 +3335,7 @@ function shiftT(d){ ['mt0', 't0', 'beat0', 'fN', 'last', 'lastPump', 'exitT', 'b
 /* au lac : la coupe de l'eau sur 20 m dans le sens où tu vas (devant toi à gauche) ; vert = ça descend, la pente du sillage pousse */
 function aideLac(t, dt, ride, h30){ const vu = test.manual && !test.flat && !test.pumpUp, sw = vu ? test.swS || 0 : 0, L = SPOT.T; AIDE.d = 1; const v = sw > 0.2 ? 1 : sw < -0.2 ? -1 : 0, k = !vu ? '' : test.sill && v > 0 ? 'face' : test.sill && v < 0 ? 'climb' : 'aim';
   if(k === AIDE.k) AIDE.kt = 0; else { AIDE.kt += dt; if(!k || !AIDE.k || AIDE.kt > 0.5){ AIDE.k = k; AIDE.kv = k === 'aim' ? 0 : v; AIDE.kt = 0; } }
-  if(!h30) return; const kv = AIDE.k ? AIDE.kv : 0, A = T.aide, fx = -Math.sin(test.h), fz = -Math.cos(test.h), n = q => q.toFixed(1), Y = x => { const w = (100 - x)/10; return 59 - 46*(seaH(test.x + fx*w, test.z + fz*w, t) - sea.position.y); }; tx($('wl1'), !AIDE.k ? '' : kv > 0 ? A.up : kv < 0 ? A.dn : A.ok); tx($('wl2'), AIDE.k ? L[AIDE.k] : ''); at($('wlab'), 'class', 'wlab' + (kv > 0 ? ' up' : kv < 0 ? ' dn' : '')); at($('wset'), 'class', '');
+  if(!h30) return; const kv = AIDE.k ? AIDE.kv : 0, A = T.aide, fx = -Math.sin(test.h), fz = -Math.cos(test.h), n = q => q.toFixed(1), Y = x => { const w = (100 - x)/10; return 59 - 46*(seaH(test.x + fx*w, test.z + fz*w, t) - sea.position.y); }; tx($('wl1'), !AIDE.k ? '' : kv > 0 ? A.up : kv < 0 ? A.dn : A.ok); tx($('wl2'), AIDE.k ? L[AIDE.k] : ''); at($('wlab'), 'class', 'wlab' + (kv > 0 ? ' up' : kv < 0 ? ' dn' : '') + (AIDE.k && L[AIDE.k].length > 24 ? ' lg' : '')); at($('wset'), 'class', '');
   const P = []; for(let x = -40; x <= 240; x += 10) P.push([x, Y(x)]); const d = P.map((p, i) => (i ? ' L' : 'M') + p[0] + ' ' + n(p[1])).join(''); at($('wprof'), 'd', d); at($('weau'), 'd', d + ' L240 90 L-40 90 Z'); let g = ''; for(let i = 1; i < P.length; i++) if(P[i][1] < P[i - 1][1] - 1.1) g += ' M' + P[i - 1][0] + ' ' + n(P[i - 1][1]) + ' L' + P[i][0] + ' ' + n(P[i][1]); at($('wbon'), 'd', g); cs($('wbon'), 'opacity', '1');
   AIDE.a += (Math.max(-22, Math.min(22, Math.atan((Y(104) - Y(96))/8)*57.3)) - AIDE.a)*0.35; at($('wtoi'), 'transform', `translate(100 ${n(Y(100))}) rotate(${n(AIDE.a)}) translate(0 ${n(7 - 7*Math.min(1, ride))})`);
   const Z = kv && sw*kv > 0.1 ? 13 + 30*Math.min(1, Math.abs(sw)/1.6) : 0, x1 = n(-17 - Z); at($('warr'), 'd', !Z ? '' : kv > 0 ? `M-17 -12 H${x1} m8 -7 l-8 7 l8 7` : `M${x1} -12 H-17 m-8 -7 l8 7 l-8 7`); cs($('warr'), 'stroke', kv > 0 ? '#4ade80' : '#ff5d5d'); }
@@ -3376,17 +3425,18 @@ function testFrame(now){
     // 🦶 gros foils : portance en excès au-dessus de vTrim → test.up monte (0 = vol normal, 1 = le foil sort de l'eau). Pied avant = ça redescend ;
     // appuyer sans excès de portance = on pique, la planche plonge vers l'eau et ça freine fort (sinon ce serait gratuit)
     if(test.ff){ const bAft = !(test.boostT > 0) && test.bEnd && pnow() - test.bEnd < 3000; if(bAft && test.v > test.vl*(test.vTrim || 1.55)) a -= 1.6;   /* après le boost : un gros foil revient en douceur à sa vitesse de croisière au lieu de sortir de l'eau */
-      /* 🛶 au lac, l'eau est plate : la vitesse gagnée en pompant ne fait pas sortir le foil, le rider s'équilibre tout seul (retour Paul : « pied avant » au bout de quelques pumps). Seule la vague du bateau, quand elle pousse, réclame le pied avant */
-      if(LAC()) test.vagK = Math.max(0, Math.min(1, (test.vagK || 0) + (test.sill && test.wkS > 0.4 ? 2*dt : -dt/1.2)));
-      const ex = test.pumpUp || test.boostT > 0 || bAft ? 0 : (LAC() ? test.vagK : 1)*test.big*Math.max(0, test.v/test.vl - test.vTrim)/0.3, press = keys.f && !test.pumpUp; test.liftEx = ex;
+      /* la vitesse gagnée en pompant ne fait pas sortir le foil, le rider s'équilibre tout seul : il faut une vague qui pousse fort, plus d'une seconde. vagK : 0 hors de la vague, 1 bien calé dessus. footR : secondes de tranquillité après un bon appui */
+      test.vagK = Math.max(0, Math.min(1, test.vagK + (test.swS > 1 && houleGrosse() ? dt/1.5 : -dt))); test.footR = Math.max(0, test.footR - dt);
+      const ex = test.pumpUp || test.boostT > 0 || bAft || test.footR > 0 ? 0 : test.vagK*test.big*Math.max(0, Math.min(1.9, test.v/test.vl) - test.vTrim)/0.3, press = keys.f && !test.pumpUp; test.liftEx = ex;
       if(press) a -= test.up > 0.05 ? 0.35 : test.vl*(0.1 + 0.5*Math.max(0, -test.up));   // un petit appui de trop coûte peu, tenir l'appui fait piquer et freine fort
-      let du = ex > 0 ? 0.4*ex : test.up > 0 ? -0.7*test.up - 0.05 : 0; if(press) du -= 1.2; else if(test.up < 0) du += 1.5;
+      let du = ex > 0 ? 0.13*ex : test.up > 0 ? -0.7*test.up - 0.05 : 0; if(press) du -= 1.2; else if(test.up < 0) du += 1.5;
       const u0 = test.up; test.up = Math.max(-0.5, Math.min(1.05, test.up + du*dt)); if(!press && u0 < 0 && test.up > 0 && ex <= 0) test.up = 0;
       if(press && u0 > -0.25 && test.up <= -0.25){ popUp(T.pNose || '⤵️ TROP D\'APPUI', 0, true); beep(180, 0.12, 'sawtooth'); bumpFlow(-8); }
-      if(test.up > 0.6) test.upHigh = true; else if(test.upHigh && test.up < 0.2){ test.upHigh = false; if(press || u0 > test.up) { award('pTamed', 120); objDone('tamed'); } } }
+      if(test.up > 0.3) test.upHigh = true; else if(test.upHigh && test.up < 0.12){ test.upHigh = false; if(press){ test.footR = 12; award('pTamed', 120); objDone('tamed'); } } }
     if(test.boostT > 0 && !test.pumpUp){ const vb = SRC.vb, d = vb - test.v; if(d > 0) a += Math.min(SRC.acc, SRC.gain*d); test.sta = Math.min(100, test.sta + SRC.sta*dt); }   // ⚡ boost Source (retour Paul : « doit aller à 30 km/h ») : pousse vers 30 km/h et y reste ; sur les gros foils l'excès de portance est neutralisé pendant le boost (hauteur bridée, pas de sortie d'eau) ; recharge un peu l'énergie
     if(test.pushT > 0){ a += 1.6*(test.pushGain || 1); test.pushT -= dt; } else if(pnow() - (test.lastPump || 0) > 1100) test.sta = Math.min(100, test.sta + ((100 - test.sta)/SES.tau + SES.base)*dt);   // on ne récupère qu'en se laissant porter
-    { const cap = test.boostT > 0 ? Math.max(test.vl*1.9, SRC.vb + 0.4) : test.vl*1.9, nv = Math.max(0, test.v + a*dt); test.v = nv <= cap ? nv : Math.max(cap, Math.min(nv, test.v - 2.2*dt)); }   /* au-dessus du plafond (fin du boost) la vitesse redescend en douceur au lieu de chuter d'un coup */
+    /* plafond de vitesse : 1,9 × décollage, ou un tiers de plus que la houle si elle est rapide (retour Paul du 01/01/2027 : « dans 2,5 m la houle me double, elle doit m'envoyer à 35 km/h »). Jamais plus de 2,55 × le décollage d'un rider de 80 kg, donc la même limite pour tous les poids : à 35 km/h une aile de 2000 cm² porterait trop et sortirait de l'eau (retour Paul), elle en sort déjà vers 25 sans pied avant. La traînée fait le reste : sans vague qui pousse, on n'y monte pas. Au lac, sur la vague d'un bateau : un peu plus vite que lui, sinon ses vagues nous doublent */
+    { const cap0 = Math.max(test.vl*1.9, !surf ? 0 : !LAC() ? Math.min(SW.tete*WAVE.w/WAVE.k, SW.fin*test.vl*Math.sqrt(80/ST.kg)) : test.sill ? SPOT.vSill(test.sill) : 0), cap = test.boostT > 0 ? Math.max(cap0, SRC.vb + 0.4) : cap0, nv = Math.max(0, test.v + a*dt); test.v = nv <= cap ? nv : Math.max(cap, Math.min(nv, test.v - 2.2*dt)); }   /* au-dessus du plafond (fin du boost) la vitesse redescend en douceur au lieu de chuter d'un coup */
     test.vmax = Math.max(test.vmax, test.v);
     test.accS = (test.accS || 0) + (a - (test.accS || 0))*(1 - Math.exp(-dt*4)); }
   const v = test.v; if(test.manual) test.airT = (test.airT || 0) + dt;
@@ -3408,7 +3458,7 @@ function testFrame(now){
   const bkMax = test.surf ? test.bankMax + 0.03 : TURN.bankFlat, bank = Math.max(-bkMax, Math.min(bkMax, Math.atan(test.om*v/9.81)));   // en Carve la gîte affichée = la gîte physique (plafond 50°)   // penché vers l'intérieur du virage
   // hauteur de vol : plus on ralentit, plus la planche descend vers l'eau ; le pump fait rebondir
   if(test.speedUp){ test.speedUp.el += dt; if(v >= test.speedUp.target){ test.speedUp = null; popUp(T.pGo || 'GO!'); bumpFlow(10); } else if(test.speedUp.el > 8) test.speedUp = null; }
-  if(test.pumpUp && v >= test.vl){ if((test.puPumps || 0) < 3) objDone('pumps'); test.pumpUp = null; if(test.surf && !VID && !test.readTip && T.readTip){ test.readTip = 1; toast(T.readTip); } setKeys(test.flat ? 'flat' : 'wave'); if(test.slalom && !test.slalom.t0){ test.slalom.t0 = performance.now(); placeGates(test.x, test.z); } if(!test.flat) test.speedUp = {target: test.vl*1.3, el: 0}; if(test.flat){ test.beat0 = performance.now() + (VID ? 0 : laneLead()*1000); test.page = -1; test.pat = {}; test.unweighted = true; test.hr = test.hr || 110; $('plane').classList.remove('hide'); } popUp(T.pAirborne || 'AIRBORNE!'); bumpFlow(15); }
+  if(test.pumpUp && v >= test.vl){ if((test.puPumps || 0) < 3) objDone('pumps'); test.pumpUp = null; if(test.surf && !LAC() && !VID && !test.readTip && T.readTip){ test.readTip = 1; toast(T.readTip); } setKeys(test.flat ? 'flat' : 'wave'); if(test.slalom && !test.slalom.t0){ test.slalom.t0 = performance.now(); placeGates(test.x, test.z); } if(!test.flat) test.speedUp = {target: test.vl*1.3, el: 0}; if(test.flat){ test.beat0 = performance.now() + (VID ? 0 : laneLead()*1000); test.page = -1; test.pat = {}; test.unweighted = true; test.hr = test.hr || 110; $('plane').classList.remove('hide'); } popUp(T.pAirborne || 'AIRBORNE!'); bumpFlow(15); }
   const ride = test.pumpUp ? 0 : Math.max(0, Math.min(1, (v - test.vs)/(test.vl*0.35))), pb = test.pushT > 0 ? Math.sin((0.3 - test.pushT)/0.3*Math.PI) : 0;
   test.cLift = (test.cLift || 0) + ((test.crest || 0) - (test.cLift || 0))*(1 - Math.exp(-dt*3)); const cL = test.manual && !test.pumpUp ? test.cLift : 0;
   const up = test.ff ? test.up : 0, upP = Math.max(0, up), dive = Math.max(0, -up)*2;   // 🦶 gros foil : upP = la planche grimpe vers la sortie d'eau, dive = on pique (0 à 1)
@@ -3465,7 +3515,7 @@ function testFrame(now){
   // score : vitesse en continu, bonifiée par le flow ; popups rares (une par seconde max)
   if(test.manual && !test.pumpUp){ const kmhNow = v*3.6, quiet = pnow() - test.lastPop > 1000;
     // points relatifs à TON aile (v / vitesse de décollage), pas aux km/h absolus ; en Longue distance on marque les mètres
-    test.score += MODE === 'loin' ? dt*v*1.5*mult() : dt*12*(v/test.vl)*mult();
+    test.score += MODE === 'loin' ? dt*v*1.5*mult() : dt*12*volPts(v/test.vl)*mult();
     const sl = (seaH(test.x + fx*.5, test.z + fz*.5, t) - seaH(test.x - fx*.5, test.z - fz*.5, t))*(test.kC || 1), onFace = sl < -0.02 && !test.against; test.onFace = onFace; if(LAC()) SPOT.suivi(test, dt, onFace, t);
     if(onFace){ test.swellT += dt; bumpFlow(dt*8); if(test.swellT > 2 && !test.swellPaid && quiet){ test.swellPaid = true; award('pSwell', 200); test.wavesRow = (test.wavesRow || 0) + 1; if(test.wavesRow >= 3) objDone('waves'); } }
     else { test.swellT = Math.max(0, test.swellT - dt*2); if(test.swellT === 0) test.swellPaid = false; }
@@ -3499,7 +3549,7 @@ function testFrame(now){
     test.goodT = good ? Math.min(0.8, (test.goodT || 0) + dt) : Math.max(0, (test.goodT || 0) - dt*2);
     // voile proportionnel à la force de la houle : vert = elle pousse, rouge léger = elle freine (dos de vague, creux, contre-sens), rouge fort = décrochage
     const sw = !test.flat && test.manual && !test.pumpUp ? (test.swS || 0) : 0, brake = ride >= 0.4 && sw < -0.4 ? Math.min(0.55, (-sw - 0.4)*0.3) : 0;
-    vg.classList.toggle('up', ride >= 0.4 && !brake); const vo = String(Math.round(25*(test.manual && !test.pumpUp && ride < 0.4 ? Math.min(0.9, (0.4 - ride)/0.4*0.9) : brake ? brake : Math.min(0.8, test.goodT*1.5)*(0.25 + 0.75*Math.min(1, Math.max(0, sw)/2.4))))/25); if(vg.style.opacity !== vo) vg.style.opacity = vo;   // rouge = décrochage ou frein, vert = bien placé
+    vg.classList.toggle('up', ride >= 0.4 && !brake); const vo = String(Math.round(25*(test.manual && !test.pumpUp && ride < 0.4 ? Math.min(0.9, (0.4 - ride)/0.4*0.9) : brake ? brake : Math.min(LAC() ? 0.24 : 1, Math.min(0.8, test.goodT*1.5)*(0.25 + 0.75*Math.min(1, Math.max(0, sw)/2.4)))))/25); /* lac : on suit la vague du bateau longtemps, le vert reste une lueur au bord */ if(vg.style.opacity !== vo) vg.style.opacity = vo;   // rouge = décrochage ou frein, vert = bien placé
     $('good').classList.toggle('on', test.goodT > 0.35 && ride >= 0.4 && !test.footCue && pnow() - (test.popT || 0) > 1300); tx($('good'), T.goodPos || '🏄 GOOD SPOT');
     const cause = test.inTrough || test.against || test.onBack || Math.abs(test.om) > 1.5; test.slowT = ac < -0.5 && cause ? (test.slowT || 0) + dt : 0; const sl = $('slow'); sl.classList.toggle('on', test.slowT > 0.4 && !test.farOn && !$('pcue').classList.contains('on') && pnow() - (test.popT || 0) > 1300);
     if(test.slowT > 0.3) tx(sl, (T.slowing || '▼ TU RALENTIS') + (test.inTrough ? ' · ' + (T.whyTrough || '') : test.against ? ' · ' + (T.whyAgainst || '') : test.onBack ? ' · ' + (T.whyBack || 'dos de la vague') : Math.abs(test.om) > 1.5 ? ' · ' + (T.whyTurn || '') : '')); }
@@ -3652,7 +3702,7 @@ if(DOCK_DBG) window.__wingRnd = wingRnd;
 function enter(k){ enter.seen = true; MODE = k; gc('mode/' + k); try{ waveChip(); }catch(e){} $('dlg').classList.add('hide'); $('big').classList.add('hide'); hud(true); $('mode').textContent = T.tabs[MODE];
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.k === k));
   $('more').href = GO[MODE]; $('more').textContent = fill(T.detail, {p: T.pages[MODE]}); $('cont').href = GO[MODE]; $('cont').textContent = fill(T.detail, {p: T.pages[MODE]}); $('more').style.display = 'none';
-  document.body.classList.toggle('learn', learning()); $('test').textContent = MODE === 'apprendre' || MODE === 'loin' ? (T.testFlat || T.test) : T.test;
+  document.body.classList.toggle('learn', learning()); $('test').textContent = MODE === 'carve' ? T.parti : MODE === 'apprendre' || MODE === 'loin' ? (T.testFlat || T.test) : T.test; $('test').classList.toggle('parti', MODE === 'carve');
   const au = k === 'carve' && !wingRnd.fait && wingRnd();
   if(!learning() && !au){ showAll = false; if(!brandHasFit(BR[bi])) stepBrand(1); wi = bestIn(BR[bi]); }   // on arrive sur l'aile de la marque la plus adaptée au mode
   render(false); comment(); }
@@ -3771,10 +3821,10 @@ function duoStart(c){ if(test) endTest(true); duoCarve();
 function duoBtn(){ const b = $('duob'); if(!b) return; if(SPOT && MODE !== 'carve' && !test) spotSet(''); if(duoBtn.ok) spotJour(); if($('spotb')) $('spotb').style.display = MODE === 'carve' && spotOpen() ? '' : 'none'; const on = MODE === 'carve' && !LAC() && !(SPOT && SPOT.solo); b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; }
 const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20261231i', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], perso: () => PERSO.i, fit: i => habit(0.4, i), pret: i => pret(habit(0.4, i)), touch: TOUCH, who: () => lbGet('dock-lb-off') === '1' ? null : {p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}, prep: () => { if(!test) duoCarve(); audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
   actor: () => rider.visible ? RID : runner.visible ? RUN : swimmer.visible ? SWM : null, test: () => test, mode: () => MODE, wing: () => ({brand: BR[bi].n, w: current()}), wave: () => ST.H, brand: n => BR.find(b => b.n === n), start: duoStart, spot: () => SPOT ? SPOT.name : '', slots: () => SPOT && SPOT.slots, rock: (x, z) => SPOT ? SPOT.rock(x, z) : 99, solo: () => { if(test) endTest(true); playTest(); }, pump: () => pump(), beat: s => beatHit(s)}); if(DOCK_DBG) window.__DUO = DUO; return DUO; }).catch(e => { duoLoad.p = null; throw e; }));
-if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main'; b.id = 'duob'; b.textContent = {fr: '👥 Multijoueur', es: '👥 Multijugador', it: '👥 Multigiocatore', de: '👥 Mehrspieler'}[LANG] || '👥 Multiplayer'; b.onclick = () => { b.blur(); spotJour().then(duoLoad).then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
+if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main parti'; b.id = 'duob'; b.innerHTML = '<b>' + T.parti + '</b><small>' + T.enligne + '</small>'; b.onclick = () => { b.blur(); spotJour().then(duoLoad).then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 /* 🪨 choix du spot : un bouton 📍 au garage, deux cartes. Carnon s'ouvre dès qu'une partie a été terminée dans ce navigateur ; une partie d'avant compte si elle a laissé une trace (record, chrono, nom ou série du classement).
    Simple encouragement, pas une protection. Un lien d'invitation (?duo=…&spot=carnon) ouvre le spot à l'invité ; en local, ?spot=carnon suffit. */
-const SPOTS = {v: '20270101a', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
+const SPOTS = {v: '20270101d', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
 /* 🤫 spots cachés, à l'essai : ouverts seulement par l'adresse (?spot=aix, ?spot=annecy ou ?spot=kuhlungsborn), absents du choix de spot et du tirage du défi. En solo, rien n'est envoyé au classement. Un lien d'invitation (?duo=…) passe avant. */
 const LACS = {mods: {}, est: k => k === 'aix' || k === 'annecy'}, BALT = {n: 'kuhlungsborn', mod: null};
 SPOTS.cache = !SPOTS.test && !/[?&]duo=/.test(location.search) && (/[?&]spot=(aix|annecy|kuhlungsborn)\b/.exec(location.search) || [])[1] || ''; if(SPOTS.cache) SPOTS.test = true;
@@ -3782,7 +3832,7 @@ if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search) || SPOTS.test) SPOTS.jour = day
 const spotOpen = () => SPOTS.test || ['dock-carnon', 'dock-lb-pseudo', 'dock-lb-tok', 'dock-lb-streak'].some(lbGet) || Object.keys(BEST).length > 0 || Object.keys(BESTT).length > 0;
 /* un spot se construit toujours à partir de la mer de Maguelone : celui qui est affiché s'efface le temps du calcul (aucune image dessinée entre les deux) */
 const neutre = f => { const h = SPOT; if(h){ SPOT = null; h.leave(); } try{ return f(); }finally{ if(h){ SPOT = h; h.enter(); } } };
-const lacLoad = k => LACS.mods[k] ? Promise.resolve() : import(new URL('dock-lacs.js?v=' + SPOTS.v, document.baseURI).href).then(async M => { const L = await neutre(() => M.makeLac({scene, cam, sea, shoreMesh, seaU, sky, sun, WTEX, MAG, TOD, applyTod, MOB, piouz, lang: LANG, deckY, popUp, toast, beep, splash, ripple, objDone, makeHuman, corps: {gensEte, cuire, fouleMat, skinMat, etapes}, audio: () => SND && AC && AC.state === 'running' ? {AC, out: BUS || AC.destination} : null, now: () => clock.elapsedTime, champ: CHAMP.add}, k)); LACS.mods[k] = L; return L.pret; });
+const lacLoad = k => LACS.mods[k] ? Promise.resolve() : import(new URL('dock-lacs.js?v=' + SPOTS.v, document.baseURI).href).then(async M => { const L = await neutre(() => M.makeLac({scene, cam, sea, shoreMesh, seaU, sky, sun, WTEX, MAG, TOD, applyTod, MOB, piouz, lang: LANG, deckY, popUp, toast, gene, zones: GENE, beep, splash, ripple, objDone, makeHuman, corps: {gensEte, cuire, fouleMat, skinMat, etapes}, audio: () => SND && AC && AC.state === 'running' ? {AC, out: BUS || AC.destination} : null, now: () => clock.elapsedTime, champ: CHAMP.add}, k)); LACS.mods[k] = L; return L.pret; });
 const spotMod = k => LACS.est(k) ? LACS.mods[k] : k === BALT.n ? BALT.mod : SPOTS.mod, spotLoad = k => LACS.est(k) ? lacLoad(k) : k === BALT.n ? baltLoad() : SPOTS.p || (SPOTS.p = import(new URL('dock-carnon.js?v=' + SPOTS.v, document.baseURI).href).then(M => SPOTS.mod = neutre(() => M.makeCarnon({scene, gl, cam, sea, shoreMesh, seaU, sky, sun, WTEX, sandTex, MAG, FISH, fisher, JELLY, TOD, applyTod, MOB, ENV, S0: SAND.z0.toFixed(1), KS: Math.tan(SAND.a).toFixed(5)}))).catch(e => { SPOTS.p = null; throw e; }));
 /* les effets d'un spot se préparent pendant qu'on regarde encore l'ancien : plus d'image figée à l'ouverture. Une seule fois par spot, 4 s au plus */
 const spotChaud = async L => { if(!L || !L.root || L.chaud || !gl.compileAsync) return; L.chaud = true; const O = [L.root]; if(L.eau){ const m = sea.clone(false); m.material = L.eau; O.push(m); }
