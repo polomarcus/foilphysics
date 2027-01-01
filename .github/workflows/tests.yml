@@ -1,8 +1,10 @@
 # Tests du Dock : à chaque PR de mise en ligne et à chaque push sur main, si le jeu ou le classement change.
-# Contrôles statiques, puis E2E sur Chromium, WebKit (moteur de Safari) et Firefox (sans écran, contre le faux classement public _tests/mock_lb.mjs). Les tests du serveur du classement sont privés (lancés avant chaque push).
+# 1. « plan » : contrôles statiques (une seule fois) et répartition des scénarios en lots de même durée (_tests/lots.mjs).
+# 2. « tests » : E2E sur Chromium, WebKit (moteur de Safari) et Firefox (sans écran, contre le faux classement public _tests/mock_lb.mjs). Les tests du serveur du classement sont privés (lancés avant chaque push).
+# Après une fusion, main n'est pas retesté si ses fichiers sont exactement ceux que la PR vient de passer au vert (_tests/plan_ci.mjs ; au moindre doute, tout est relancé). Pour forcer : bouton « Run workflow ».
 # Sécurité (dépôt public) :
 # - aucun secret GitHub, aucun appel à la prod (l'E2E échoue si une requête part vers workers.dev) ;
-# - permissions en lecture seule, pas de pull_request_target ;
+# - permissions en lecture seule, pas de pull_request_target ; seul « plan » peut aussi lire les résultats des passages et les PR de ce dépôt public (jeton automatique de GitHub, en lecture) ;
 # - actions épinglées par SHA de commit (la version est indiquée en commentaire) ;
 # - aucune donnée d'événement interpolée dans le shell ;
 # - navigateurs fournis par l'image officielle de Playwright, figée par empreinte (rien à télécharger d'autre, aucun cache partagé).
@@ -20,19 +22,44 @@ concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      lots: ${{ steps.lots.outputs.lots }}
+    defaults:
+      run:
+        working-directory: _tests
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Contrôles statiques, et chaque scénario dans un lot et un seul
+        run: npm test
+      - name: Lots à lancer (aucun si ces fichiers exacts viennent d'être testés dans la PR)
+        id: lots
+        run: node plan_ci.mjs >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
   tests:
+    needs: plan
+    if: needs.plan.outputs.lots != '[]'
+    name: tests (${{ matrix.nav }}, ${{ matrix.lot }}/${{ matrix.sur }})
     runs-on: ubuntu-24.04
     # image officielle de Playwright (navigateurs, bibliothèques et écran virtuel déjà dedans), figée par son empreinte ; même version que _tests/package.json
     container:
       image: mcr.microsoft.com/playwright:v1.58.2-noble@sha256:6446946a1d9fd62d9ae501312a2d76a43ee688542b21622056a372959b65d63d
       options: --ipc=host
-    # simple garde-fou : un lot de Safari prend 13 à 24 min selon la machine prêtée par GitHub
+    # simple garde-fou : un lot prend 10 à 15 min selon la machine prêtée par GitHub
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        nav: [chromium, webkit, firefox]   # Chrome, moteur de Safari, Firefox
-        lot: [1, 2, 3, 4, 5, 6]   # tous les scénarios, répartis sur 6 machines (lot n/6)
+        include: ${{ fromJSON(needs.plan.outputs.lots) }}   # { nav, lot, sur } : tous les scénarios sur chaque navigateur, plus de machines pour les plus lents
     defaults:
       run:
         working-directory: _tests
@@ -42,11 +69,9 @@ jobs:
           persist-credentials: false
       - name: Dépendances (versions figées par package-lock.json, 2 paquets)
         run: npm ci --no-audit --no-fund --ignore-scripts
-      - name: Contrôles statiques
-        run: npm test
       # Chrome et Firefox dans un écran virtuel : Firefox n'a pas la 3D sans écran, et Chrome y dessine avec Mesa, plus rapide que son moteur logiciel. Safari reste sans fenêtre (deux fois plus rapide)
       - name: E2E
-        run: xvfb-run -a npm run e2e -- ${{ matrix.nav != 'webkit' && '--headed --mesa' || '' }} --browser ${{ matrix.nav }} --lot ${{ matrix.lot }}/6
+        run: xvfb-run -a npm run e2e -- ${{ matrix.nav != 'webkit' && '--headed --mesa' || '' }} --browser ${{ matrix.nav }} --lot ${{ matrix.lot }}/${{ matrix.sur }}
         env:
           HOME: /root
       - name: Captures et traces en cas d'échec
