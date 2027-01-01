@@ -2397,7 +2397,7 @@ const footFoil = S => S >= FOOT_S && ST.H >= FOOT_H && !LAC();   // jamais sur u
 // EXIT : un pump juste à la sortie d'un carve (planche délestée) relance mieux. TURN.ar0 : le coût du virage suit l'allongement (envergure² / surface) ; 7,5 = DW 1180, coût inchangé ; plus fin = moins cher (jusqu'à −40 %), jamais plus cher qu'avant.
 // WAVE_K : la houle s'allonge quand elle grossit (18 m à 0,5 m, ~29 m à 1,75 m et plus) ; les forces sont recalées (kC) pour pousser autant qu'avant.
 const FX = {wk: true, ar: true, kMin: 0.22}, CREST = {cos: 0.3, sin: 0.1, env: 0.45, k: 0.5, wRef: 0.5, pts: 80, cool: 1200}, EXIT = {win: 750, k: 1.3, pts: 60}, WAVE_K = h => h <= 0.5 ? 0.35 : 0.35 - (0.35 - FX.kMin)*Math.min(1, (h - 0.5)/1.25);
-const SW = {tete: 1.34, fin: 2.55, K: 0.46, back: 0.8, cruise: 1.2, cruiseMax: 2.4, trough: 0.7, cap: 1.5, vRef: 1.2, safe0: 0.95, safeW: 0.25};   // safe0, safeW : sous safe0 × décollage les freins de houle ajoutés s'effacent
+const SW = {bat: 3, batG: 0.2, batDos: 0.1, batH: 0.8, tete: 1.34, fin: 2.55, K: 0.46, back: 0.8, cruise: 1.2, cruiseMax: 2.4, trough: 0.7, cap: 1.5, vRef: 1.2, safe0: 0.95, safeW: 0.25};   // safe0, safeW : sous safe0 × décollage les freins de houle ajoutés s'effacent
 // gain selon la hauteur de houle choisie : multiplie des termes déjà proportionnels à la hauteur (maintenant crête à creux = l'étiquette : 0,5 / 1 / 1,75 m)
 // pour garder l'effet total calibré, ×0,3 / ×1 / ×1,3. SWG.lo = gain à 0,5 m, SWG.hi = gain à 1,75 m, 1 à 1 m, linéaire entre les trois.
 const SWG = {lo: 0.66, hi: 0.64};
@@ -3395,8 +3395,10 @@ function testFrame(now){
     if(test.surf && !VID) swellTick(dt);
     const surf = test.surf, gH = surf ? test.swM : 1, tanB = test.om*test.v/9.81, aOld = 0.0035*Math.abs(test.om)*test.v*test.v,
       aTurn = surf ? aOld + Math.max(0, TURN.k*(test.arK || 1)*Math.pow(1.15*test.vl/Math.max(test.v, 0.5), 2)*tanB*tanB - aOld)*Math.max(0, Math.min(1, (test.v/test.vl - TURN.fade0)/TURN.fadeW)) : 0;   // près du décrochage on retombe sur l'ancien coût (le virage ralentit, il ne fait pas tomber)   // Carve : force de houle calibrée (gH = gain selon la hauteur) ; slalom et eau plate : inchangés
+    /* 🛳️ vagues de bateau (demande Paul : pouvoir enchaîner les virages dessus comme dans la houle). vir : 0 en ligne droite, 1 en virage, avec une bonne seconde d'inertie (l'aide reste entre deux virages). Tout droit rien ne change, sinon le rider fait le yoyo entre deux crêtes */
+    const vir = LAC() && surf && test.sill ? (test.virB = (test.virB || 0) + (Math.min(1, Math.abs(tanB)/SW.batG) - (test.virB || 0))*(1 - Math.exp(-dt/1.2))) : (test.virB = 0);
     // les freins ajoutés par le calibrage (dos de vague, creux plus marqué) s'effacent près du décrochage : ils ralentissent, ils ne font pas tomber
-    const safe = Math.max(0, Math.min(1, (test.v/test.vl - SW.safe0)/SW.safeW)), aSlope = test.flat ? 0 : 9.81*(slope > 0 ? slope/(test.kC || 1) : slope)*0.55*gH;   // houle allongée : la descente pousse comme avant ; la montée garde sa vraie pente (plus douce mais plus longue : même énergie par vague)
+    const safe = Math.max(0, Math.min(1, (test.v/test.vl - SW.safe0)/SW.safeW)), aSlope = test.flat ? 0 : 9.81*(slope > 0 ? slope/(test.kC || 1)*(1 - (1 - SW.batDos)*vir) : slope)*0.55*gH;   // houle allongée : la descente pousse comme avant ; la montée garde sa vraie pente (plus douce mais plus longue : même énergie par vague)
     // 🪶 Carve : polaire de foil (retour utilisateur : « on ne dépasse quasiment pas la houle, l'inertie n'est pas assez forte ») : traînée induite (∝ 1/v²) + profil (∝ v²),
     // minimale vers 1,4 × décollage, finesse 6 à 16 selon la glisse ; l'ancien cd·v² rendait la vitesse hors de prix (3 m/s² à 1,5 × décollage pour un petit foil)
     const LD = 6 + 10*Math.max(0, Math.min(1, 1 - (test.cd - 0.024)/0.036)), vo = 1.4*test.vl, rr = test.v/vo, aOldD = (test.cd + (test.pumpUp ? 0.02 : 0) + (surf ? 0 : 0.0035*Math.abs(test.om)))*test.v*test.v, aDrag = surf && !test.pumpUp ? Math.min(aOldD, 9.81/LD*0.5*(rr*rr + 1/Math.max(rr*rr, 0.3))) : aOldD;   // jamais plus de traînée qu'avant (retour Paul : la phase juste après le départ était devenue dure) : la polaire ne fait que soulager la vitesse
@@ -3409,7 +3411,7 @@ function testFrame(now){
     const backDown = !test.flat && along < -0.3 && slope < -0.01; test.backDown = backDown;
     if(!test.flat && !backDown) a += SPOT ? 0.08*Hs*along*gH*SPOT.calm(test.x, test.z) : 0.08*Hs*along*gH;
     const hn = (seaH(test.x, test.z, t) - sea.position.y)/(LAC() ? 0.2 : Hs*0.25 + 1e-6);   // −1 = fond du creux, +1 = crête
-    if(!test.flat && hn < -0.2) a -= (surf ? (0.2 + (SW.trough - 0.2)*safe)*gH/(test.kC || 1) : 0.2)*Hs*(-hn - 0.2);   // creux plus long avec la houle allongée : frein réduit d'autant (même freinage par vague)
+    if(!test.flat && hn < -0.2) a -= (surf ? (0.2 + (SW.trough - 0.2)*safe)*gH/(test.kC || 1) : 0.2)*(Hs + (SW.batH - Hs)*vir)*(-hn - 0.2);   // creux plus long avec la houle allongée : frein réduit d'autant (même freinage par vague)
     // 🏄 vitesse de croisière (retour Paul : « la houle me double », « avec un bon angle je devrais tenir ») : tant que tu es dans la pente
     // et pas à contre-sens, la vague te tire vers ~1,45× ta vitesse de décollage ; elle avance à ~15 km/h, donc avec un bon angle tu restes dessus
     // (au-dessus de la croisière la vague ne retient presque plus : sur une belle face on peut vraiment prendre de la vitesse)
@@ -3426,6 +3428,9 @@ function testFrame(now){
     let aw = 0; test.crest = 0; if(surf && !test.pumpUp){ const ge = gEnv(test.x, test.z, t), ph = wavePh(test.x, test.z, t), w = Hs*WAVE.amp*ge*WAVE.w*Math.cos(ph)*(test.kC || 1); aw = SW.K*gH*9.81*w/Math.max(test.v, test.vl*SW.vRef);
       if(Math.cos(ph) > CREST.cos && Math.sin(ph) > CREST.sin && ge > CREST.env && !test.against) test.crest = Math.min(1, w/CREST.wRef);
       if(test.crest > 0.3 && !test.crestN && !CREST.tip && !VID && test.mt0 && now - test.mt0 > 12000){ CREST.tip = 1; try{ if(!localStorage.getItem('dock-tip-crest')){ localStorage.setItem('dock-tip-crest', '1'); if(T.crestTip) toast(T.crestTip); } }catch(e){} } if(aw < 0) aw *= along > 0 ? SW.back*safe/(test.kC || 1) : 0; a += aw; }   // le frein du dos ne vaut qu'en remontant le dos dans le sens de la houle   // le frein du dos de vague s'efface près du décrochage : il ralentit, il ne fait pas tomber
+    /* 🛳️ en virage sur une vague de bateau, l'eau qui monte devant la crête porte le foil, comme dans la houle et quel que soit le cap.
+       SW.bat : dosage · SW.batG : gîte (tangente) à partir de laquelle l'aide est entière · SW.batDos : part du frein gardée quand on remonte la vague en fin de virage · SW.batH : le creux d'une vague de bateau freine à sa taille, pas à celle d'une houle */
+    if(vir > 0.01 && !test.pumpUp) a += SW.bat*vir*SW.K*gH*9.81*Math.max(0, SPOT.monte(test.x, test.z, t))/Math.max(test.v, test.vl*SW.vRef);
     test.onBack = aw < -0.25 && !test.inTrough;   // dos de la vague : l'eau redescend
     if(surf && a > SW.cap) a = SW.cap + 0.1*(a - SW.cap);   // pointe écrasée : la vague pousse fort, elle ne catapulte pas
     const swA = a - a0; test.swA = swA; test.aNet = a; test.swS = (test.swS || 0) + (swA - (test.swS || 0))*(1 - Math.exp(-dt*5));   // force de houle lissée (m/s²) : > 0 pousse, < 0 freine
