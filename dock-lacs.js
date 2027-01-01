@@ -104,8 +104,12 @@ export async function makeLac(C, nom){
   const RIVE = `uniform vec4 uB, uC; float rive(vec2 p){ float k = p.x*p.x*p.x*p.x; return ${f1(L.z0)} + ${f1(L.q)}*p.x*p.x - (p.x < 0.0 ? ${f1(BA[0])}*k/(k + ${f1(BA[1]**4)}) : ${f1(BA[2])}*k/(k + ${f1(BA[3]**4)})) - p.y; }\n`;
   const LIG = `uniform float uP;
     /* 🛳️ la grosse vague : même formule que grosse() ; x : hauteur, yz : pente, w : écume */
-    float gro(float u, float a, float x){ float q = a/(6.5 + 0.12*u), w = u + ${f1(GV.B)}, e = (a - 0.34*w - 0.6)*${f1(GV.C)}, b = (a - ${f1(GV.R)}*w)/(5.0 + 0.045*w), f = 1.0 - smoothstep(14.0, 21.0, a), H = 0.0; if(f > 0.0){ if(u > 13.0) H = ${f1(GV.A)}*smoothstep(13.0, 20.0, u)*(1.0 - smoothstep(72.0, 92.0, u))*exp(-(u - 20.0)/75.0)*cos(${f1(GV.k)}*(u - ${f1(GV.U0)}))/(1.0 + q*q*q*q); H = f*(H + ${f1(GV.V)}*smoothstep(0.0, 4.0, w)*exp(-e*e/1.6 - w/38.0)); }
-      if(abs(b) < 3.2) H += mix(f, 1.0 - smoothstep(46.0, 56.0, a), x)*${f1(GV.E)}*smoothstep(3.0, 12.0, w)*(1.0 - smoothstep(104.0, 134.0, w))*exp(-b*b - w/170.0)*cos(${f1(GV.kc)}*(${f1(GV.cw)}*w - ${f1(GV.ca)}*a) - ${f1(GV.P0)}); return H; }
+    float gro(float u, float a){ float q = a/(6.5 + 0.12*u), w = u + ${f1(GV.B)}, e = (a - 0.34*w - 0.6)*${f1(GV.C)}, f = 1.0 - smoothstep(14.0, 21.0, a), H = 0.0; if(f > 0.0){ if(u > 13.0) H = ${f1(GV.A)}*smoothstep(13.0, 20.0, u)*(1.0 - smoothstep(72.0, 92.0, u))*exp(-(u - 20.0)/75.0)*cos(${f1(GV.k)}*(u - ${f1(GV.U0)}))/(1.0 + q*q*q*q); H = f*(H + ${f1(GV.V)}*smoothstep(0.0, 4.0, w)*exp(-e*e/1.6 - w/38.0)); }
+      return H; }
+    /* les vagues de côté : hauteur, pente selon u, pente selon a, d'un seul calcul (les fondus de bout de zone ne comptent pas dans la pente) */
+    vec3 cotes(float u, float a, float x){ float w = u + ${f1(GV.B)}, L = 5.0 + 0.045*w, b = (a - ${f1(GV.R)}*w)/L; if(abs(b) > 2.8) return vec3(0.0);
+      float A = mix(1.0 - smoothstep(14.0, 21.0, a), 1.0 - smoothstep(46.0, 56.0, a), x)*${f1(GV.E)}*smoothstep(3.0, 12.0, w)*(1.0 - smoothstep(104.0, 134.0, w))*exp(-b*b - w/170.0), F = ${f1(GV.kc)}*(${f1(GV.cw)}*w - ${f1(GV.ca)}*a) - ${f1(GV.P0)}, c = A*cos(F), d = A*sin(F);
+      return vec3(c, c*(2.0*b*(${f1(GV.R)} + 0.045*b)/L - ${f1(1/170)}) - d*${f1(GV.kc*GV.cw)}, -2.0*b/L*c + d*${f1(GV.kc*GV.ca)}); }
     bool grou(vec2 p, out float u, out float a, out float x, out vec2 du, out vec2 da){ float X = p.x - ${f1(GO.x)}; vec2 v = vec2(X - clamp(X, ${f1(-GO.h)}, ${f1(GO.h)}), p.y - ${f1(GO.zc)}); u = x = 0.0; a = 99.0; du = da = vec2(0.0); if(abs(v.y) > ${f1(GO.R + GV.L)}) return false; float ro = length(v), s; a = abs(ro - ${f1(GO.R)}); if(a > ${f1(GV.L)}) return false; x = step(${f1(GO.R)}, ro);
       if(v.x > 0.0) s = ${f1(2*GO.L + GO.T)} + ${f1(GO.R)}*atan(v.x, -v.y); else if(v.x < 0.0) s = ${f1(GO.L)} + ${f1(GO.R)}*atan(-v.x, v.y); else s = v.y > 0.0 ? ${f1(GO.h)} - X : ${f1(GO.L + GO.T + GO.h)} + X;
       u = mod(uP + ${f1(GV.B)} - s, ${f1(GO.P)}) - ${f1(GV.B)}; if(u > ${f1(GV.D)}) return false; vec2 n = v/max(ro, 0.01); da = ro < ${f1(GO.R)} ? -n : n; du = vec2(n.y, -n.x)*(v.x != 0.0 ? ${f1(GO.R)}/max(ro, 1.0) : 1.0); return true; }
@@ -124,7 +128,7 @@ export async function makeLac(C, nom){
   const MER = sea.material, seaM = sea.material.clone(); seaM.uniforms = seaU; seaM.onBeforeCompile = sea.material.onBeforeCompile;
   seaM.vertexShader = `uniform float t; ${RIVE} ${LIG} float sil(vec2 p){ if(uB.w <= 0.001) return 0.0; float H = droit(${f1(OH)} - p.x, abs(p.y - ${f1(OV.z1)}), uB.y).x + droit(${f1(OH)} + p.x, abs(p.y - ${f1(OZ - OR)}), uB.z).x, u, a, e, vi, ds, g, m; vec2 n;
       if(frais(p, u, a, e, vi, ds, n, g, m)) H += ds*(vi*ARC(u, e)*cos(${f1(W.k1)}*e) - bosse(u, a)*cos(${f1(W.kt)}*(u - ${f1(W.U0)}))); return H; }
-    float gsil(vec2 p){ float u, a, x; vec2 q, w; return grou(p, u, a, x, q, w) ? gro(u, a, x) : 0.0; }
+    float gsil(vec2 p){ float u, a, x; vec2 q, w; return grou(p, u, a, x, q, w) ? gro(u, a) + cotes(u, a, x).x : 0.0; }
     float h(vec2 p){ return (1.0 - smoothstep(-6.0, 3.0, -rive(p)))*(${f1(CLAP)}*(0.05*sin(1.3*p.y - 1.6*t + 0.4*p.x) + 0.03*sin(2.4*p.x + 2.0*p.y + 2.6*t)) + sil(p) + gsil(p)); }
     varying vec3 vW; varying float vH; varying vec3 vAm; varying vec4 vGa;
     void main(){ vec4 w = modelMatrix*vec4(position, 1.0); float y = h(w.xz); vGa = vec4(0.0); vAm = vec3(0.0); vH = y/0.36; w.y += y; vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`;
@@ -137,7 +141,7 @@ export async function makeLac(C, nom){
         float o = 0.95*exp(-e*e*0.9)*exp(-u/30.0)*smoothstep(0.5, 3.0, u); o = max(o, exp(-w*w)*exp(-max(u - 6.0, 0.0)/40.0)*smoothstep(3.0, 5.0, u)); f = max(f, o*min(1.0, ds*1.2)); }
       return vec3(G, min(f, 1.0)); }
     /* pente et écume de la grosse vague : bouillon de l'hélice, moustache de l'étrave, crête qui mousse un peu */
-    vec3 silP(vec2 p){ float u, a, x; vec2 du, da; if(!grou(p, u, a, x, du, da)) return vec3(0.0); float h0 = gro(u, a, x), w = u + ${f1(GV.B)}, e = a - 0.34*w - 0.6, l = a/(2.2 + 0.055*max(u, 0.0)), f = 0.95*exp(-l*l)*exp(-max(u - 16.0, 0.0)/34.0)*smoothstep(11.0, 13.5, u); f = max(f, 0.9*exp(-e*e*1.1)*exp(-w/26.0)*smoothstep(0.0, 2.0, w)); f = max(f, 0.55*smoothstep(0.36, 0.56, h0)*smoothstep(16.0, 22.0, u)); return vec3(du*(gro(u + 0.15, a, x) - h0)/0.15 + da*(gro(u, a + 0.15, x) - h0)/0.15, f); }
+    vec3 silP(vec2 p){ float u, a, x; vec2 du, da; if(!grou(p, u, a, x, du, da)) return vec3(0.0); vec3 C = cotes(u, a, x); vec2 Q = du*C.y + da*C.z; if(a > 21.0) return vec3(Q, 0.0); float h0 = gro(u, a), w = u + ${f1(GV.B)}, e = a - 0.34*w - 0.6, l = a/(2.2 + 0.055*max(u, 0.0)), f = 0.95*exp(-l*l)*exp(-max(u - 16.0, 0.0)/34.0)*smoothstep(11.0, 13.5, u); f = max(f, 0.9*exp(-e*e*1.1)*exp(-w/26.0)*smoothstep(0.0, 2.0, w)); f = max(f, 0.55*smoothstep(0.36, 0.56, h0 + C.x)*smoothstep(16.0, 22.0, u)); return vec3(Q + du*(gro(u + 0.15, a) - h0)/0.15 + da*(gro(u, a + 0.15) - h0)/0.15, f); }
     void main(){ vec3 V = cam - vW;`);
   F = swap(F, 'vec2 G = vAm.x*cp*(1.0 + 0.55*sp)*(WK.xy + vGa.zw)*1.25 + sp*vGa.xy + vec2(0.4, 1.3)*0.05*cos(1.3*p.y - 1.6*t + 0.4*p.x) + vec2(2.4, 2.0)*0.022*cos(2.4*p.x + 2.0*p.y + 2.6*t)*fade;', `vec3 SL = silG(p) + silP(p); vec2 G = SL.xy*1.2 + ${f1(CLAP)}*(vec2(0.4, 1.3)*0.05*cos(1.3*p.y - 1.6*t + 0.4*p.x) + vec2(2.4, 2.0)*0.022*cos(2.4*p.x + 2.0*p.y + 2.6*t)*fade);`);
   F = swap(F, 'float gust = 0.55 + 0.95*W.a;', 'float ris = smoothstep(0.40, 0.68, 0.72*W.a + 0.28*A.a), gust = mix(0.10, 0.62, ris), lis = mix(0.34, 1.0, ris)*mix(1.0, 0.55, loin);');

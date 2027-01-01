@@ -392,7 +392,7 @@ window.DOCK_I18N_EXTRA = {
   de: {rotTxt: 'Dreh dein Handy quer: Der Dock wird mit beiden Daumen gespielt.', rotOk: '⛶ Vollbild', kTap: 'TIPP', beatHintTap: '🎵 TIPPE jede Note, HOP am Ende!'}};
   for(const l in add) window.DOCK_I18N_EXTRA[l] = Object.assign(window.DOCK_I18N_EXTRA[l] || {}, add[l]); })();
 
-// 🌊 force de houle + 🦶 gros foils (≥ 1300 cm²) qui veulent sortir de l'eau : pied avant, ventilation
+// 🌊 force de houle + 🦶 gros foils (≥ 1500 cm²) qui veulent sortir de l'eau dans une grosse houle : pied avant, ventilation
 (function(){ const add = {
   fr: {kFoot: 'pied avant', footNow: '🦶 PIED AVANT !', pVent: '💨 VENTILÉ !', pNose: '⤵️ TROP D\'APPUI', pTamed: 'FOIL DOMPTÉ !', whyBack: 'dos de la vague',
     ventTip: 'Gros foil + vitesse : il veut sortir de l\'eau. Appuie sur le pied avant (↓ ou 🦶) quand la planche monte sur le mât.'},
