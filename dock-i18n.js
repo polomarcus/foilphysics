@@ -13,7 +13,7 @@ fr: {
     verdict: ['Elle s\'enroule au quart de tour : surf radical.', 'Elle tourne bien et relance encore : le bon compromis carve.', 'Elle tourne, mais en grandes courbes : faite pour enchaîner.', 'Elle est faite pour glisser loin, pas pour tourner court.'],
     prof: '◀ Prof. Foil', test: '🌊 Tester dans la vague', cont: 'Continuer ▶', back: '↩ Revenir au menu principal',
     testCap: '🌊 Test : {n} · {k}', turnKinds: ['virages serrés', 'courbes moyennes', 'grandes courbes'],
-    next: '▼ clique pour continuer', jouer: 'Jouer', open: '▶ ouvrir le Dock', who: 'Prof. Foil'},
+    next: '▼ clique pour continuer', jouer: 'Jouer', parti: 'C\'est parti !', enligne: 'Jouer en ligne', open: '▶ ouvrir le Dock', who: 'Prof. Foil'},
   script: {
     intro: ['Bonjour foiler ! Bienvenue au Dock.', 'Moi, c\'est la Prof. Foil. J\'étudie les ailes de pump foil depuis que la mer est mouillée.', 'On va carver ?'],
     carve: ['Pour carver, ce qui compte d\'abord, c\'est l\'envergure : plus elle est courte, plus l\'aile tourne vite.', 'Choisis ton aile avec les flèches. Je te dis ce que j\'en pense à chaque fois.'],
@@ -87,7 +87,7 @@ en: {
     verdict: ['It rolls in on a dime: radical surfing.', 'It turns well and still pumps back: the right carving compromise.', 'It turns, but in wide arcs: made for linking waves.', 'It is built to glide far, not to turn tight.'],
     prof: '◀ Prof. Foil', test: '🌊 Try it in the wave', cont: 'Continue ▶', back: '↩ Back to main menu',
     testCap: '🌊 Test: {n} · {k}', turnKinds: ['tight turns', 'medium arcs', 'wide arcs'],
-    next: '▼ click to continue', jouer: 'Play', open: '▶ open the Dock', who: 'Prof. Foil'},
+    next: '▼ click to continue', jouer: 'Play', parti: 'Let\'s go!', enligne: 'Play online', open: '▶ open the Dock', who: 'Prof. Foil'},
   script: {
     intro: ['Hello foiler! Welcome to the Dock.', 'I\'m Prof. Foil. I\'ve been studying pump foil wings since the sea was wet.', 'Shall we carve?'],
     carve: ['For carving, span comes first: the shorter it is, the faster the wing turns.', 'Pick your wing with the arrows. I\'ll tell you what I think every time.'],
@@ -161,7 +161,7 @@ es: {
     verdict: ['Gira en un pañuelo: surf radical.', 'Gira bien y aún relanza: el buen equilibrio para carvear.', 'Gira, pero en curvas amplias: hecha para encadenar olas.', 'Está hecha para planear lejos, no para girar cerrado.'],
     prof: '◀ Prof. Foil', test: '🌊 Probar en la ola', cont: 'Seguir ▶', back: '↩ Volver al menú principal',
     testCap: '🌊 Prueba: {n} · {k}', turnKinds: ['giros cerrados', 'curvas medias', 'curvas amplias'],
-    next: '▼ haz clic para seguir', jouer: 'Jugar', open: '▶ abrir el Dock', who: 'Prof. Foil'},
+    next: '▼ haz clic para seguir', jouer: 'Jugar', parti: '¡Vamos!', enligne: 'Jugar en línea', open: '▶ abrir el Dock', who: 'Prof. Foil'},
   script: {
     intro: ['¡Hola, foiler! Bienvenido al Dock.', 'Soy la Prof. Foil. Estudio las alas de pump foil desde que el mar está mojado.', '¿Vamos a carvear?'],
     carve: ['Para carvear, lo primero es la envergadura: cuanto más corta, más rápido gira el ala.', 'Elige tu ala con las flechas. Cada vez te digo lo que pienso.'],
@@ -235,7 +235,7 @@ it: {
     verdict: ['Gira su un fazzoletto: surf radicale.', 'Gira bene e rilancia ancora: il giusto compromesso per carvare.', 'Gira, ma con curve ampie: fatta per concatenare le onde.', 'È fatta per scivolare lontano, non per girare stretto.'],
     prof: '◀ Prof. Foil', test: '🌊 Provala sull\'onda', cont: 'Continua ▶', back: '↩ Torna al menu principale',
     testCap: '🌊 Test: {n} · {k}', turnKinds: ['curve strette', 'curve medie', 'curve ampie'],
-    next: '▼ clicca per continuare', jouer: 'Gioca', open: '▶ apri il Dock', who: 'Prof. Foil'},
+    next: '▼ clicca per continuare', jouer: 'Gioca', parti: 'Si parte!', enligne: 'Gioca online', open: '▶ apri il Dock', who: 'Prof. Foil'},
   script: {
     intro: ['Ciao foiler! Benvenuto al Dock.', 'Io sono la Prof. Foil. Studio le ali da pump foil da quando il mare è bagnato.', 'Andiamo a carvare?'],
     carve: ['Per carvare, la prima cosa è l\'apertura alare: più è corta, più l\'ala gira in fretta.', 'Scegli la tua ala con le frecce. Ogni volta ti dico cosa ne penso.'],
@@ -309,7 +309,7 @@ de: {
     verdict: ['Er dreht auf dem Bierdeckel: radikales Surfen.', 'Er dreht gut und pumpt noch gut nach: der richtige Carve-Kompromiss.', 'Er dreht, aber in weiten Bögen: gemacht, um Wellen aneinanderzureihen.', 'Er ist zum weiten Gleiten gemacht, nicht für enge Kurven.'],
     prof: '◀ Prof. Foil', test: '🌊 In der Welle testen', cont: 'Weiter ▶', back: '↩ Zurück zum Hauptmenü',
     testCap: '🌊 Test: {n} · {k}', turnKinds: ['enge Kurven', 'mittlere Bögen', 'weite Bögen'],
-    next: '▼ klick zum Weitermachen', jouer: 'Spielen', open: '▶ Dock öffnen', who: 'Prof. Foil'},
+    next: '▼ klick zum Weitermachen', jouer: 'Spielen', parti: 'Los geht\'s!', enligne: 'Online spielen', open: '▶ Dock öffnen', who: 'Prof. Foil'},
   script: {
     intro: ['Hallo Foiler! Willkommen am Dock.', 'Ich bin Prof. Foil. Ich studiere Flügel fürs Pump Foil, seit das Meer nass ist.', 'Gehen wir carven?'],
     carve: ['Fürs Carven zählt zuerst die Spannweite: je kürzer sie ist, desto schneller dreht der Flügel.', 'Wähl deinen Flügel mit den Pfeilen. Ich sag dir jedes Mal, was ich davon halte.'],
