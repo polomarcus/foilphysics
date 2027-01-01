@@ -3636,7 +3636,7 @@ function sessionTick(now, el){
   test.done = true; if(test.manual) lbSet('dock-carnon', '1');   /* une partie terminée ouvre Carnon */
   if(TOUCH && innerHeight <= 500) $('ofeed').innerHTML = ''; ['good', 'shore', 'slow', 'foot'].forEach(id => $(id) && $(id).classList.remove('on')); $('pad').classList.add('hide'); keys.l = keys.r = keys.f = false; ['tl', 'tr', 'tp', 'thint', 'thud'].forEach(id => $(id).classList.add('hide2')); $('pcue').classList.remove('on'); $('plane').classList.add('hide'); $('vig').style.opacity = 0; $('slow').classList.remove('on'); $('foot').classList.remove('on'); $('td').classList.remove('on', 'need');
   const [n] = current(), sec = Math.round(air);
-  $('tcap').textContent = '🏁 ' + fill(T.res3 || '{s} s · {t} · {vmax} km/h · {p}', {s: Math.round(test.airT || 0), t: test.turns, vmax: Math.round(test.vmax*3.6), p: test.pumps}) + ' · 💦 ' + test.falls + (SPOT && SPOT.suivre ? ' · ⭕ ' + (test.an || 0) + '/' + SPOT.CRO.max : '');
+  $('tcap').textContent = '🏁 ' + fill(T.res3 || '{s} s · {t} · {vmax} km/h · {p}', {s: Math.round(test.airT || 0), t: test.turns, vmax: Math.round(test.vmax*3.6), p: test.pumps}) + ' · 💦 ' + test.falls + (SPOT && SPOT.suivre ? ' · ⭕ ' + (test.an || 0) + '/' + Math.max(SPOT.CRO.max, test.an || 0) : '');
   // carte de fin façon jeu de course : score, médaille, record par aile (mémorisé)
   const rd = test.surf ? readScore() : 0; if(test.surf && rd >= 70 && air >= 60) objDone('read70');
   if(!test.falls) objDone('nofall'); if(test.surf && test.pumps < 100) objDone('lowpump'); if(test.surf && !test.cols) objDone('nocol'); if(test.flat && (test.hr || 110) < 130) objDone('zen');
@@ -3645,7 +3645,7 @@ function sessionTick(now, el){
   if(rec){ BEST[key] = sc; try{ localStorage.setItem('dock-best', JSON.stringify(BEST)); }catch(e){} }
   $('escore').textContent = sc.toLocaleString(LANG); $('emedal').textContent = MEDALS.find(([k]) => sc >= k)[1]; $('esl').textContent = T.pScore || 'SCORE';
   $('erec').textContent = rec ? (T.newBest || 'NEW BEST!') : fill(T.best || 'best {b}', {b: old.toLocaleString(LANG)}); $('erec').className = 'rec' + (rec ? '' : ' old');
-  $('eread').innerHTML = LAC() ? '🚤 ' + SPOT.T.sc + ' ' + Math.round(test.wkT || 0) + ' s' : test.surf ? '🌊 ' + (T.readLbl || 'Lecture de houle') + ' ' + rd + '/100 <em>· ' + readWord(rd) + '</em>' : '';
+  $('eread').innerHTML = LAC() ? '🚤 ' + (SPOT.T.scE || SPOT.T.sc) + ' ' + Math.round(test.wkT || 0) + ' s' : test.surf ? '🌊 ' + (T.readLbl || 'Lecture de houle') + ' ' + rd + '/100 <em>· ' + readWord(rd) + '</em>' : '';
   objEnd();
   { const sv = test.objList ? (OBJ_SAVE[test.objKey] || []) : [], dist = Math.round(test.dist || 0);
     test.share = {medal: $('emedal').textContent, label: test.flat ? (T.shDist || 'DISTANCE') : (T.pScore || 'SCORE'), value: test.flat ? dist.toLocaleString(LANG) + ' m' : sc.toLocaleString(LANG),
