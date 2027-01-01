@@ -1,4 +1,4 @@
-/* ⚓ Kühlungsborn (mer Baltique, Allemagne) : spot caché, chargé seulement quand on l'ouvre par l'adresse (?spot=kuhlungsborn).
+/* ⚓ Kühlungsborn (mer Baltique, Allemagne) : spot en partie libre, chargé seulement quand on l'ouvre (menu des spots, ou ?spot=kuhlungsborn).
    Départ de l'échelle Piouz entre la digue est et le premier épi, houle courte du large ; on longe la digue, on passe le coude, puis on entre dans le port de plaisance.
    Le plan est relevé sur une vue aérienne (points en pixels ci-dessous, 0,436 m par pixel d'après l'échelle de la carte) : distances vraies, sauf l'ouest du port (raccourci de 95 m) et la jetée (rapprochée de 410 m).
    Même physique et mêmes points qu'ailleurs. Aucune image n'est embarquée : formes et textures sont faites par le code.
