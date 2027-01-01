@@ -1,7 +1,8 @@
 // Faux classement du Dock pour les tests (public) : node _tests/mock_lb.mjs [--port 8791]
 // Il ne reproduit PAS le vrai serveur : pas de vérification fine des parties, seuils larges et génériques, tout en mémoire.
 // Il fait juste ce qu'il faut pour l'interface : ticket signé, pseudos (règles et pseudos réservés lus dans dock.html), refus d'un score absurde,
-// meilleur score du jour, rang, série de jours, champion d'hier, record, classements jour, semaine et tout temps, données de démo.
+// meilleur score du jour, rang, série de jours, champion d'hier, record, classements jour, semaine, saison en cours et palmarès de la saison 1, données de démo.
+// Saison 2 (date et poids lus dans dock.html) : poids vérifié, classements qui repartent de zéro.
 // Spot du jour : un seul classement ; option lieu ('' = Maguelone, 'carnon') = celui du jour, un score joué ailleurs est refusé (bad_spot).
 // Secret de signature, clé admin et code maison : factices, tirés au hasard à chaque lancement (option : LB_RESERVED_CODE).
 // Option locale : LB_LIMITS=/chemin/hors/depot.json pour appliquer d'autres seuils (scoreMax, minElapsed en ms, maxElapsed en ms, startsPerDay, pseudosPerIp).
@@ -24,11 +25,18 @@ function pseudoRules() {
   return c.F;
 }
 
+/* saison 2 : date et poids, lus dans dock.html */
+function saison() {
+  const m = readFileSync(path.join(ROOT, 'dock.html'), 'utf8').match(/^const SAISON2 = '(\d{4}-\d{2}-\d{2})', SAISON_KG = (\d+),/m);
+  if (!m) throw new Error('dock.html : SAISON2 introuvable');
+  return { debut: m[1], kg: +m[2] };
+}
+
 /* seuils génériques, volontairement larges (ce ne sont pas ceux du vrai serveur) */
 const GENERIC = { scoreMax: 1000000, minElapsed: 0, maxElapsed: 86400000, startsPerDay: 1000, pseudosPerIp: 1000 };
 
 export function createMock(opt = {}) {
-  const F = pseudoRules();
+  const F = pseudoRules(), S2 = saison();
   let lim = { ...GENERIC };
   const lf = opt.limitsFile || process.env.LB_LIMITS;
   if (lf) lim = { ...lim, ...JSON.parse(readFileSync(lf, 'utf8')) };
@@ -45,15 +53,15 @@ export function createMock(opt = {}) {
 
   function top(q) {
     const n = Math.min(50, Math.max(1, +q.get('n') || 20)), per = q.get('period');
-    if (per === 'week' || per === 'all') {
-      const from = per === 'week' ? day(6) : '0000', best = new Map();
-      for (const x of scores.values()) if (x.day >= from && (!best.has(x.pkey) || x.score > best.get(x.pkey).score)) best.set(x.pkey, x);
+    if (per === 'week' || per === 'all' || per === 's1') {
+      const s2 = day() >= S2.debut ? S2.debut : '0000', from = per === 's1' ? '0000' : per === 'week' && day(6) > s2 ? day(6) : s2, best = new Map();
+      for (const x of scores.values()) if (x.day >= from && (per !== 's1' || x.day < S2.debut) && (!best.has(x.pkey) || x.score > best.get(x.pkey).score)) best.set(x.pkey, x);
       const r = [...best.values()].sort((a, b) => b.score - a.score).slice(0, n);
-      return [200, { period: per, rows: r.map((x, i) => ({ rank: i + 1, ...pub(x), ...(per === 'all' ? { day: x.day } : {}) })) }];
+      return [200, { period: per, rows: r.map((x, i) => ({ rank: i + 1, ...pub(x), ...(per !== 'week' ? { day: x.day } : {}) })) }];
     }
     const d = /^\d{4}-\d{2}-\d{2}$/.test(q.get('day') || '') ? q.get('day') : day(), all = rowsOf(d), fire = q.get('fire') === '1';
     const rows = all.slice(0, n).map((x, i) => { const k = streak.get(x.pkey); return { rank: i + 1, ...pub(x), ...(fire ? { streak: k && k.last === d ? k.n : null } : {}) }; });
-    const yd = rowsOf(dayBefore(d))[0], rec = [...scores.values()].sort((a, b) => b.score - a.score)[0];
+    const yd = rowsOf(dayBefore(d))[0], rec = [...scores.values()].filter(x => (x.day >= S2.debut) === (d >= S2.debut)).sort((a, b) => b.score - a.score)[0];
     return [200, { day: d, rec: rec ? { score: rec.score, pseudo: rec.pseudo, day: rec.day } : null, yday: yd ? pub(yd) : null, total: all.length, rows }];
   }
 
@@ -69,6 +77,7 @@ export function createMock(opt = {}) {
     if (!b || typeof b !== 'object' || b.mode !== 'defi') return no('bad_mode');
     if ((b.spot || '') !== (opt.lieu || '')) return no('bad_spot');
     if (b.day !== day()) return no('bad_day');
+    if (b.day >= S2.debut && b.kg !== S2.kg) return no('bad_weight');
     const sc = Number(b.score);
     if (!Number.isFinite(sc) || sc < 0 || sc > lim.scoreMax) return no('implausible');
     if (F.pseudoCheck(b.pseudo, F.R)) return no('bad_pseudo');
