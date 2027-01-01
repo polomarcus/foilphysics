@@ -718,13 +718,18 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .st .lab i, .st .lab span{font-style:normal;} .loupe{border-color:#fff; outline:0;} .loupe:hover, .loupe:focus-visible{border-color:var(--orange);} .loupe span{background:rgba(7,20,48,.8);}
   .lbside{background:rgba(7,20,48,.72); border:1px solid var(--fil); box-shadow:none; color:#fff;} .lbside .lbst, .lbs3 li.first{color:#ffc3a6;} .lbside .lbsee, .elb .esee{border-color:rgba(255,255,255,.4); color:#fff;} .lbside .lbsee:hover, .elb .esee:hover{background:rgba(255,255,255,.16);}
   .lbtabs button{border-color:var(--fil); background:rgba(255,255,255,.08); color:#fff;} .lbtabs button.on{background:#fff; border-color:#fff; color:#0a1638;} .lbplay{background:var(--orange); color:#0a1638;} .lbw{box-shadow:0 18px 60px rgba(3,18,63,.5);} .elb input{border-color:#c5cde0;}
-  /* LE bouton du garage (retour Paul : « trop discret, beaucoup plus gros ») : sur grand écran, toute la largeur de la barre, sous les petits boutons ; sur téléphone, la place qui reste à côté d'eux */
-  body.indock .go .main{font:900 1.5rem/1.05 Anybody, 'Instrument Sans', system-ui, sans-serif; } body.indock .go .main:focus-visible{outline:3px solid #0a1638; outline-offset:2px;} body.indock .go #duob b{display:block; font-weight:900;} body.indock .go #duob small{display:block; margin-top:5px; font:700 .95rem/1.1 'Instrument Sans', system-ui, sans-serif;}
-  @media (min-height:501px){ body.indock .go .main{flex:1 1 auto; min-width:0; min-height:52px; padding:4px 12px; font-size:1.15rem; box-shadow:none;} body.indock .go .main.parti{font-size:1.6rem;} body.indock:not(.statsup) .go #duob small{display:none;}
-    /* les chiffres sont en haut (classe statsup) : le bas est libre */
-    body.indock.statsup .go{flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:14px 10px; width:400px;} body.indock.statsup .go .alt{min-height:46px;} body.indock.statsup .go .main{order:9; flex:1 0 100%; min-height:92px; padding:12px 24px; border-radius:30px; font-size:1.75rem; box-shadow:0 10px 30px rgba(3,18,63,.35), 0 0 0 5px rgba(255,255,255,.28);} body.indock.statsup .go .main.parti{font-size:2.5rem;} }
-  @media (min-height:501px) and (min-width:701px){ body.indock:not(.statsup) .go .main{width:330px; flex:0 1 auto;} }
-  @media (max-height:500px){ body.indock .go .main{flex:0 1 auto; width:330px; min-height:50px; padding:4px 18px; font-size:1.15rem; box-shadow:none;} body.indock .go .main.parti{font-size:1.6rem;} body.indock .go #duob small{display:none;} }
+  /* LE bouton du garage (retours Paul : « trop discret, beaucoup plus gros », puis « le centrer ») : au milieu en bas, sous le foil. Les petits boutons se rangent à droite sur grand écran ; ailleurs, ⋯ et 📍 à gauche, 🏆 à droite */
+  body.indock .go{--b:min(360px, calc(100vw - 232px - 2*max(var(--enc-l, env(safe-area-inset-left)), var(--enc-r, env(safe-area-inset-right))))); align-items:center; gap:8px; min-height:50px; pointer-events:none;} body.indock .go > *{pointer-events:auto;}
+  body.indock .go .main{position:absolute; left:calc(50vw - 8px - var(--enc-l, env(safe-area-inset-left))); top:0; bottom:0; transform:translateX(-50%); width:var(--b); padding:4px 12px; font:900 1.15rem/1.05 Anybody, 'Instrument Sans', system-ui, sans-serif; box-shadow:none;} body.indock .go .main.parti{font-size:1.6rem;} body.indock .go .main:focus-visible{outline:3px solid #0a1638; outline-offset:2px;}
+  body.indock .go #duob b{display:block; font-weight:900;} body.indock .go #duob small{display:none; margin-top:5px; font:700 .95rem/1.1 'Instrument Sans', system-ui, sans-serif;}
+  body.indock:not(.statsup) .go{left:calc(8px + var(--enc-l, env(safe-area-inset-left))) !important; right:calc(8px + var(--enc-r, env(safe-area-inset-right))) !important; justify-content:flex-start;} body.indock:not(.statsup) .go .gmore{order:1;} body.indock:not(.statsup) .go #spotb{order:2;} body.indock:not(.statsup) .go .lbb{order:3; margin-left:auto;} body.indock:not(.statsup) .go #cont{order:4; margin-left:auto;} body.indock:not(.statsup) .go .lbb:not([style*="none"]) ~ #cont{margin-left:0;}
+  @media (max-height:500px){ body.indock .go{bottom:6px !important;} } @media (max-height:500px) and (min-height:431px){ body.indock .statsbar{bottom:60px;} }
+  @media (max-width:929px){ body.indock .go #spotb.alt:not(#duob) span{display:none;} body.indock .go #spotb.alt:not(#duob):not(.wchip){width:46px; padding:0; font-size:1.15rem;} }
+  body.indock:not(.statsup) .go .alt.lbb.lbb span{display:none !important;} body.indock:not(.statsup) .go .alt.lbb.lbb:not(#duob):not(.wchip){width:46px; padding:0; font-size:1.15rem;}
+  /* grand écran (classe statsup) : les chiffres sont en haut, le bas est libre */
+  body.indock.statsup .go{--b:380px; left:24px !important; min-height:92px; gap:10px; justify-content:flex-end;} body.indock.statsup .go .alt{min-height:46px;} body.indock.statsup .go .main{left:50%; padding:12px 24px; border-radius:30px; font-size:1.75rem; box-shadow:0 10px 30px rgba(3,18,63,.35), 0 0 0 5px rgba(255,255,255,.28);} body.indock.statsup .go .main.parti{font-size:2.5rem;} body.indock.statsup .go #duob small{display:block;}
+  @media (max-width:1279px){ body.indock.statsup .go .alt.lbb.lbb span{display:none !important;} body.indock.statsup .go .alt.lbb.lbb:not(#duob):not(.wchip){width:46px; padding:0; font-size:1.15rem;} }
+  @media (max-width:1023px){ body.indock.statsup .go #spotb.alt:not(#duob) span{display:none;} body.indock.statsup .go #spotb.alt:not(#duob):not(.wchip){width:46px; padding:0; font-size:1.15rem;} }
 /* 🌊 aide de vague : la vague pleine d'eau, le petit rider, la pente utile en vert, deux lignes de texte toujours à la même hauteur */
 .nfs-wave{position:relative;} .nw-svg{height:86px; border-radius:9px; overflow:hidden;} .w-line{stroke:#bfe6ff; stroke-width:2.5;} #wbon{fill:none; stroke:#4ade80; stroke-width:6; stroke-linecap:round; stroke-linejoin:round;}
 #wtoi .c{fill:none; stroke:#fff; stroke-linecap:round; stroke-linejoin:round;} #wtoi .m{fill:none; stroke:#0a1638; stroke-linecap:round;}
@@ -748,7 +753,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <script type="importmap">{"imports":{"three":"./assets/three/three.module.min.js","three/addons/":"./assets/three/jsm/"}}</script>
 <!-- ⚡ modules demandés tout de suite et en parallèle ; mêmes adresses (?v= compris) que les imports, vérifié par _tests/static_checks.mjs -->
 <link rel="modulepreload" href="assets/three/three.module.min.js">
-<link rel="modulepreload" href="dock-corps.js?v=20261231h">
+<link rel="modulepreload" href="dock-corps.js?v=20270101c">
 <link rel="modulepreload" href="dock-egg.js?v=20261230ze">
 <link rel="modulepreload" href="dock-foil.js?v=20261230ze">
 <link rel="modulepreload" href="assets/three/jsm/controls/OrbitControls.js">
@@ -883,7 +888,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-import {attachSkin, humeur, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, niveaux, forme, pret, gensEte, cuire, fouleMat, skinMat} from './dock-corps.js?v=20261231h';
+import {attachSkin, humeur, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, niveaux, forme, pret, gensEte, cuire, fouleMat, skinMat} from './dock-corps.js?v=20270101c';
 import {makeEgg} from './dock-egg.js?v=20261230ze';
 import {makeGear, makeLoupe, sansCarte} from './dock-foil.js?v=20261230ze';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';

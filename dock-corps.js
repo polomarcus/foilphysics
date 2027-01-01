@@ -438,7 +438,8 @@ const SKIN_FN = `
       h += (1.0 - arm)*0.0013*exp(-pow((yL - 0.44)/0.05, 2.0))*sin(yL*170.0 + 1.2*sin(an*2.0))*smoothstep(-0.02, 0.03, p.z); h += 0.0010*smoothstep(0.72, 0.80, yL)*sin(yL*210.0 + sin(an*2.0)); if(uCut.z > 0.5) h *= 1.0 - max(step(uCut.x, t)*arm, step(uCut.y, yL)*(1.0 - arm)); }
     else if(vZ > 1.5 && vZ < 2.5 && uCut.z < 0.5) h = 0.0010*exp(-pow((p.z + 0.035)/0.03, 2.0))*sin(p.z*230.0 + p.y*90.0)*smoothstep(-0.05, -0.02, p.y);
     return h; }
-  #else
+  #endif
+  #ifdef TETE
   ${TETE_FN}
   #endif
   void paint(out vec3 col, out float ro, out float me, out float rim){ vec3 p = vRp; float ax = abs(p.x); ro = 0.7; me = 0.0; rim = 0.0; col = cSkin;
@@ -482,7 +483,11 @@ const SKIN_FN = `
       float bare = max(max(up(uCut.x, t)*arm, up(uCut.y, yL)*(1.0 - arm)), (uOpt.w > 1.5 ? up(0.0, ec) : up(uRe.w > 0.5 ? 0.5540 : uM3.z > 0.5 ? 0.5490 : 0.545 + 0.06*step(1.5, uOpt.x) + 0.12*p.z, Y))*step(ax, 0.12)); col = mix(col, sk*(uRe.w > 0.5 || uM3.z > 0.5 ? 0.74 : 1.0), bare); ro = mix(ro, 0.62, bare); rim = mix(rim, 0.1, bare); }
     else if(vZ < 1.5){ col = sk*mix(vec3(1.0), vec3(1.05, 0.9, 0.86), smoothstep(-0.09, -0.13, p.y)); ro = 0.6; rim = 0.1; if(uOpt.x > 1.5){ float mc = up(0.001, p.y); col = mix(col, uOpt.x > 2.5 ? cTop*0.72 : mix(cAcc, cTop, up(uEp < 0.18 ? 0.0479 : 0.0425, p.y)), mc); ro = mix(ro, 0.66, mc); } else if(uOpt.x > 0.5 && p.x < 0.0){ col = mix(col, vec3(0.05), bx(0.006, 0.03, p.y)); ro = mix(ro, 0.3, bx(0.006, 0.03, p.y)); } }
     else if(vZ < 2.5){ if(uCut.z > 0.5){ col = sk; ro = 0.65; } else { col = cShoe; float sole = 1.0 - up(-0.0575, p.y); col = mix(col, cShoe*0.6, max(ln(p.z + 0.085 + 0.6*(p.y + 0.05), 0.0012), ln(p.y + 0.040 - 0.10*(p.z + 0.03), 0.0012))*0.8); col = mix(col, cAcc, bx(-0.070, -0.052, p.z + 0.5*p.y)*up(-0.045, p.y)*min(uOpt.x, 1.0)*step(uOpt.x, 2.5)); col = mix(col, vec3(0.045), sole); ro = mix(uOpt.x > 2.5 ? 0.34 : 0.72, 0.9, sole); } rim = 0.1; }
-    #else
+    #endif
+    #if defined(CORPS) && defined(TETE)
+    else
+    #endif
+    #ifdef TETE
     if(vZ < 3.5){ float cheek = exp(-dot(vec2(ax - 0.045, p.y + 0.018), vec2(ax - 0.045, p.y + 0.018))*2200.0); col = sk + vec3(0.060, 0.006, 0.002)*cheek*(0.4 + sk.r); ro = 0.56; rim = 0.12;
       float jaw = -0.036 + 0.030*smoothstep(0.030, 0.066, ax) + 0.010*exp(-ax*ax/0.0004), beard = smoothstep(jaw + 0.004, jaw - 0.006, p.y)*smoothstep(-0.125, -0.10, p.y)*(1.0 - smoothstep(0.0, 0.02, p.z)); col = mix(col, mix(cHair*0.50, cHair, step(0.8, uCut.w)) + sk*0.12, beard*uCut.w*(0.70 + 0.45*hs1(floor(vec2(atan(p.x, -p.z)*90.0, p.y*1000.0)))));
       float fz = step(p.z, -0.06); vec3 c0 = col; { float aa = fwidth(p.y)*0.8 + 1e-5, ys = p.y + 0.0476 - 9.0*p.x*p.x - 0.03*p.x, wm = ax/0.0262;   /* lèvres fermées, un coin de la bouche un peu plus haut */
@@ -508,7 +513,7 @@ const reglages = o => { const c = v => { const k = new THREE.Color(v); return {v
     uCut: {value: new THREE.Vector4(o.sleeve === undefined ? 9 : o.sleeve, o.short === undefined ? 9 : o.short, o.barefoot ? 1 : 0, o.beard || 0)}, uOpt: {value: new THREE.Vector4(o.look && o.look.corps ? 3 : o.suit === false || o.civil ? 0 : o.helmet && o.shorts !== false ? 2 : 1, o.loose || 0, o.back === undefined ? -9 : o.back, o.civil ? 2 : o.band === false ? 0 : 1)}, uBack: {value: o.backTex || null}, uGold: {value: 0}, uEp: {value: o.look && o.look.sh || SHX},
     /* visage : crème solaire (0 rien, 1 nez, 2 joues blanc, 3 joues en couleur), taches de rousseur, joues moins roses, pointes de cheveux teintes ; place des narines */
     uFig: {value: new THREE.Vector4(...(o.fig || [1, 1, 0, 0]))}, uNar: {value: new THREE.Vector4(...(o.nar || [0.0100, -0.0390, -0.1020, 1]))}, cTip: c(o.tip || '#000000'), ...mimeU(o)}; };   // uGold : lumière du couchant (pages du site), 0 dans le jeu
-/* deux programmes au lieu d'un (perf) : le corps d'un côté, la tête de l'autre. Chaque pixel ne porte plus que le code de sa partie ; l'image est la même. partie : 'CORPS' ou 'TETE' ; U : réglages partagés */
+/* deux programmes au lieu d'un (perf) : le corps d'un côté, la tête de l'autre. Chaque pixel ne porte plus que le code de sa partie ; l'image est la même. partie : 'CORPS' ou 'TETE' ; U : réglages partagés. Un dessin qui porte les deux (la foule, les rameurs) demande les deux : m.defines.TETE = 1, sinon la tête garde la couleur de la peau partout */
 export function skinMat(o, partie = 'CORPS', U = reglages(o)){ const m = new THREE.MeshStandardMaterial({color: '#ffffff', roughness: 0.7}); m.userData.U = U; m.defines[partie] = 1; if(partie === 'CORPS' && U.uOpt.value.x > 2.5) m.defines.PECHEUR = 1;
   m.onBeforeCompile = s => { Object.assign(s.uniforms, U);
     s.vertexShader = 'uniform vec4 uCut, uOpt; attribute vec3 rp; attribute float zone; varying vec3 vRp; varying float vZ; varying vec3 vRn;\n' + MIME_VS + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n vec3 posM = position; if(uMi > 0.5 && zone > 7.75) visage(posM, objectNormal);').replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = posM; vRp = rp; vLe = -1.0; if(rp.z > 1.99 && zone > 10.75 && zone < 11.5){ vLe = rp.z - 2.0; vRp = (position - vec3(0.0, uBd.w, 0.0))/uBd.z; } vZ = zone; vRn = normal; if(uOpt.y > 0.0 && zone < 0.5){ float Y = rp.y - 0.92, ax = abs(rp.x), t = (ax - 0.186)*0.70711 - (Y - 0.45)*0.70711, lat = -(ax - 0.186)*0.70711 - (Y - 0.45)*0.70711; bool arm = t > 0.0 && Y > -0.05 && lat < 0.085; float k = arm ? 1.0 - smoothstep(uCut.x - 0.01, uCut.x + 0.012, t) : (1.0 - smoothstep(uCut.y - 0.01, uCut.y + 0.012, -Y))*(1.0 - smoothstep(0.42, 0.52, Y)); if(!arm && Y < 0.02) k *= 1.0 + 1.6*smoothstep(0.0, 0.35, -Y); transformed += normal*uOpt.y*k; }');
@@ -565,13 +570,13 @@ export function cuire(H){ H.apply(); H.g.updateMatrixWorld(true); const m = H.sk
   for(let i = 0; i < n; i++){ v.fromBufferAttribute(g.attributes.position, i); w.fromBufferAttribute(g.attributes.normal, i).multiplyScalar(0.01).add(v); m.applyBoneTransform(i, v); m.applyBoneTransform(i, w); v.applyMatrix4(M); w.applyMatrix4(M).sub(v).normalize(); P.set([v.x, v.y, v.z], 3*i); N.set([w.x, w.y, w.z], 3*i); let a = 0; for(let k = 0; k < 4; k++){ const b = I.getComponent(i, k), q = S.getComponent(i, k); if(b >= 2 && b < 8) a += b < 5 ? -q : q; } B[i] = a; }
   const o = new THREE.InstancedBufferGeometry(); o.setIndex(g.index); o.setAttribute('position', new THREE.BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.BufferAttribute(N, 3)); o.setAttribute('rp', g.attributes.rp); o.setAttribute('zone', g.attributes.zone); o.setAttribute('bras', new THREE.BufferAttribute(B, 1)); o.userData.epaule = [H.sw, SHY + H.p.neck.y - (PEL + 0.53), 0]; const A = H.aR.a.position; o.userData.epaule = [Math.abs(A.x), A.y, A.z]; return o; }
 /* iP : place et cap · iK : phase, genre (0 au repos, 2 fait coucou), taille · iT, iL, iS, iH : haut, bas, peau, cheveux ; joie, tv : uniformes partagés */
-export function fouleMat(o, ep, joie, tv){ const m = skinMat(o), f = m.onBeforeCompile; delete m.defines.RELIEF; m.onBeforeCompile = s => { f(s); s.uniforms.joie = joie; s.uniforms.tv = tv; s.uniforms.ep = {value: new THREE.Vector3(...ep)};
+export function fouleMat(o, ep, joie, tv){ const m = skinMat(o), f = m.onBeforeCompile; delete m.defines.RELIEF; m.defines.TETE = 1; m.onBeforeCompile = s => { f(s); s.uniforms.joie = joie; s.uniforms.tv = tv; s.uniforms.ep = {value: new THREE.Vector3(...ep)};
     s.vertexShader = 'uniform float joie, tv; uniform vec3 ep; attribute vec4 iP; attribute vec3 iK, iT, iL, iS, iH; attribute float bras; varying vec3 cTop, cLeg, cSkin, cHair;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(normal.x*cos(iP.w) + normal.z*sin(iP.w), normal.y, -normal.x*sin(iP.w) + normal.z*cos(iP.w));').replace('#include <project_vertex>', `cTop = iT; cLeg = iL; cSkin = iS; cHair = iH; { float J = iK.y > 1.5 ? 0.0 : joie, w = abs(bras), s = sign(bras);
         if(w > 0.0){ float up = 0.05*sin(tv*1.3 + iK.x) + J*(2.35 + 0.24*sin(tv*9.0 + iK.x)); if(iK.y > 1.5 && iK.y < 2.5 && s > 0.0) up = 2.30 + 0.36*sin(tv*7.0 + iK.x); if(iK.y > 0.5 && iK.y < 1.5 && s > 0.0){ float av = (0.05*sin(tv*2.1 + iK.x) + 0.34*smoothstep(0.35, 0.95, sin(tv*0.7 + iK.x)))*(1.0 - J)*smoothstep(0.0, 1.0, w); vec3 q = transformed - vec3(ep.x, ep.y, ep.z); q.yz = vec2(q.y*cos(av) - q.z*sin(av), q.y*sin(av) + q.z*cos(av)); transformed = q + vec3(ep.x, ep.y, ep.z); up *= J; } up *= s*smoothstep(0.0, 1.0, w); vec3 q = transformed - vec3(s*ep.x, ep.y, ep.z); q.xy = vec2(q.x*cos(up) - q.y*sin(up), q.x*sin(up) + q.y*cos(up)); transformed = q + vec3(s*ep.x, ep.y, ep.z); }
         transformed.y += J*0.08*abs(sin(tv*6.0 + iK.x)); transformed *= iK.z; float cy = cos(iP.w), sy = sin(iP.w); transformed.xz = vec2(transformed.x*cy + transformed.z*sy, -transformed.x*sy + transformed.z*cy); transformed += iP.xyz; }
       #include <project_vertex>`);
     s.fragmentShader = s.fragmentShader.replace('uniform vec3 cTop, cLeg, cAcc, cSkin, cShoe, cHat, cHair, cEye;', 'varying vec3 cTop, cLeg, cSkin, cHair; uniform vec3 cAcc, cShoe, cHat, cEye;'); };
-  m.customProgramCacheKey = () => 'foule1' + (LOW ? 'l' : ''); return m; }
+  m.customProgramCacheKey = () => 'foule2' + (LOW ? 'l' : ''); return m; }
 
 /* ---------- 🐬 le dauphin : corps lofté, bec et melon, ailerons profilés, robe à trois tons ; ondulation et cambrure dans le shader ---------- */
 export function dolphinGeo(){ const P = [], ID = [];
