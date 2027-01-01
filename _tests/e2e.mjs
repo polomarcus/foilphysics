@@ -2627,7 +2627,8 @@ test('caméra : en virage le rider reste au milieu de l\'écran, sans glisser po
 });
 /* ---------- exécution ---------- */
 async function done(ctx, page) {
-  if (page) await page.screenshot({ path: path.join(OUT, ctx.name + '.png') }).catch(() => {});
+  /* capture de chaque scénario réussi : pour regarder en local. Sur GitHub, personne ne la voit (seuls les échecs sont gardés) et elle coûte 0,5 s ou plus sans carte graphique : on laisse seulement passer une image, pour voir une erreur de dernière minute */
+  if (page) await (process.env.CI ? page.evaluate(() => new Promise(ok => { requestAnimationFrame(() => ok()); setTimeout(ok, 5000); })) : page.screenshot({ path: path.join(OUT, ctx.name + '.png') })).catch(() => {});
   const errs = ctx.errors.splice(0);
   await ctx.tracing.stop().catch(() => {}); await ctx.close();
   assert(!errs.length, 'erreurs dans la console :\n  ' + errs.join('\n  '));
