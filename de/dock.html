@@ -2535,8 +2535,9 @@ function visages(t){ if(!test) return; const on = EMO.fin > performance.now(), a
 const popUp = (txt, pts, bad) => { buzz(bad ? 45 : 12); if(bad) emo('penaud', 1100, 0.8); else if(pts >= 2000) emo('joie', 1900, 1); else if(pts > 0) emo('joie', 900, 0.7); if(test) test.popT = pnow(); if(VID){ VID.pops.push({txt, pts, bad, t0: pnow()}); VID.punch = 1; } const d = document.createElement('div'); d.className = 'pop' + (bad ? ' bad' : ''); d.innerHTML = txt + (pts ? '<em>+' + pts + '</em>' : '');
   d.style.marginLeft = (Math.random() - 0.5)*(TOUCH || innerWidth < 1200 ? 20 : 80) + 'px'; if(test && test.takeoff) $('pops').textContent = '';   /* au départ : un seul message à la fois (« RATÉ » ne passe plus sur « PLOUF ») */
   /* un message arrive pendant que l'autre est encore là : l'ancien descend d'une rangée ; si une consigne occupe cette rangée, il s'en va */
-  if(!VID){ const pris = ['foot', 'shore'].some(i => $(i).classList.contains('on')); for(const e of [...$('pops').children]){ const k = e.k = (e.k || 0) + 1; if(k > 1 || pris) e.remove(); else e.style.marginTop = TOUCH ? '2.8em' : '2em'; } }
-  $('pops').appendChild(d); setTimeout(() => d.remove(), 1400); };
+  const anciens = VID ? [] : [...$('pops').children]; $('pops').appendChild(d);
+  if(anciens.length){ const pris = ['foot', 'shore'].some(i => $(i).classList.contains('on')), H = d.offsetHeight; /* la vraie hauteur : un long message tient parfois sur deux lignes */ for(const e of anciens){ const k = e.k = (e.k || 0) + 1; if(k > 1 || pris) e.remove(); else e.style.marginTop = 'max(' + (TOUCH ? '2.8em, ' + H + 'px + .5em' : '2em, ' + H + 'px + .9em') + ')'; } }
+  setTimeout(() => d.remove(), 1400); };
 const mult = () => 1 + test.flow/50;   // ×1 à ×3, un seul multiplicateur affiché
 const award = (key, base, extra) => { const pts = Math.round(base*mult()); test.score += pts; popUp((SPOT && SPOT.T && SPOT.T[key] || T[key] || key) + (extra || ''), pts); test.lastPop = pnow(); };
 const bumpFlow = d => { const m0 = mult().toFixed(1); test.flow = Math.max(0, Math.min(100, test.flow + d)); if(d > 0 && mult().toFixed(1) !== m0){ const m = $('nmult'); m.className = m.className === 'up' ? 'up up2' : 'up'; } };
