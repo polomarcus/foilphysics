@@ -5,34 +5,36 @@
 // Lots en parallèle : DOCK_PORT=8801 DOCK_LOT=a node e2e.mjs --gpu --only 'réglages|garage' (--gpu : vraie carte graphique du Mac ; DOCK_PAGE : autre page). La CI reste en rendu logiciel.
 // DOCK_JOUR=AAAA-MM-JJ : jouer un autre jour (le spot du défi et la mer dépendent de la date).
 // Option : --headed (voir le navigateur), --only <mot> (ne lancer que les scénarios dont le nom contient ce mot).
-import { chromium, firefox, webkit } from 'playwright';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createMock } from './mock_lb.mjs';
+import { matrice, repartir, unite } from './lots.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..'), OUT = path.join(HERE, 'out', process.env.DOCK_LOT || '');
 const ARGS = process.argv.slice(2), P0 = +(process.env.DOCK_PORT || 8791), SITE = 'http://localhost:' + (P0 + 1), LB = 'http://localhost:' + P0;
 const PAGE = process.env.DOCK_PAGE || 'dock.html', GPU = ARGS.includes('--gpu'), MESA = ARGS.includes('--mesa');   /* --mesa : Chrome dessine avec l'OpenGL du système (CI Linux, avec un écran virtuel et --headed) */
 const ONLY = ARGS.includes('--only') ? ARGS[ARGS.indexOf('--only') + 1] : '';
-/* --lot 2/3 : un tiers des scénarios (CI en parallèle) ; ensemble, les lots les contiennent tous. Les « défi » partagent une partie : même lot. */
+/* --lot 2/3 : un tiers des scénarios (CI en parallèle), réparti selon les durées mesurées (lots.mjs, durees.json) ; ensemble, les lots les contiennent tous, une fois chacun (vérifié par lots_check.mjs). Les « défi » partagent une partie : même lot. */
 const LOT = ARGS.includes('--lot') ? ARGS[ARGS.indexOf('--lot') + 1].split('/').map(Number) : null;
-if (LOT && !(LOT[0] >= 1 && LOT[0] <= LOT[1])) { console.log('ÉCHEC lot invalide'); process.exit(1); }
+if (LOT && !(Number.isInteger(LOT[0]) && Number.isInteger(LOT[1]) && LOT[0] >= 1 && LOT[0] <= LOT[1])) { console.log('ÉCHEC lot invalide'); process.exit(1); }
 /* --browser webkit | firefox : moteur de Safari ou Firefox (Chromium par défaut) */
 const NAV = ARGS.includes('--browser') ? ARGS[ARGS.indexOf('--browser') + 1] : 'chromium', CHROME = NAV === 'chromium';
 if (!['chromium', 'firefox', 'webkit'].includes(NAV)) { console.log('ÉCHEC navigateur inconnu : ' + NAV); process.exit(1); }
 /* DOCK_JOUR=2026-12-30 : jouer les tests comme si on était ce jour-là (page et faux classement). Les conditions du jour changent chaque jour : à lancer avant une règle qui commence à une date */
 const decaler = d => { const V = Date; globalThis.Date = class extends V { constructor(...a) { if (a.length) super(...a); else super(V.now() + d); } static now() { return V.now() + d; } }; };
 const DECALE = process.env.DOCK_JOUR ? (Date.parse(process.env.DOCK_JOUR) - Date.parse(new Date().toISOString().slice(0, 10))) : 0; if (!Number.isFinite(DECALE)) { console.log('ÉCHEC DOCK_JOUR invalide'); process.exit(1); } if (DECALE) decaler(DECALE);
+/* --list : noms des scénarios (du lot) ; --plan : tâches de la CI. Ni navigateur, ni serveur, ni dépendance */
+const LISTE = ARGS.includes('--list') || ARGS.includes('--plan'), { chromium, firefox, webkit } = LISTE ? {} : await import('playwright');
 const T0 = Date.now(), sec = () => ((Date.now() - T0) / 1000).toFixed(1) + ' s';
-rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
+if (!LISTE) { rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true }); }
 
 /* ---------- serveurs locaux ---------- */
 /* ports déjà pris : on ne teste pas contre un autre serveur que les nôtres */
 const busy = async u => { try { await fetch(u); return true; } catch (e) { return false; } };
-for (const u of [SITE + '/', LB + '/top']) if (await busy(u)) { console.log('ÉCHEC port déjà occupé : ' + u + ' (arrête ce serveur, ou relance plus tard)'); process.exit(1); }
+if (!LISTE) for (const u of [SITE + '/', LB + '/top']) if (await busy(u)) { console.log('ÉCHEC port déjà occupé : ' + u + ' (arrête ce serveur, ou relance plus tard)'); process.exit(1); }
 const waitUp = async (url, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { try { const r = await fetch(url); if (r.status < 500) return; } catch (e) {} await new Promise(z => setTimeout(z, 150)); } throw new Error('serveur absent : ' + url); };
 /* site statique servi par Node (python -m http.server perdait des connexions sous la rafale de chargement des modèles 3D : faux échecs) */
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.gltf': 'model/gltf+json', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream', '.css': 'text/css', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain' };
@@ -41,18 +43,17 @@ const site = http.createServer(async (req, res) => {
     if (!f.startsWith(ROOT + path.sep)) { res.writeHead(403); return res.end(); }
     const b = await readFile(f); res.writeHead(200, { 'Content-Type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(b);
   } catch (e) { res.writeHead(404); res.end(); } });
-site.listen(P0 + 1, '127.0.0.1');
+if (!LISTE) site.listen(P0 + 1, '127.0.0.1');
 /* faux classement public : code maison factice tiré à chaque passage */
-const mock = createMock(); await mock.listen(P0);
-await waitUp(SITE + '/dock.html'); await waitUp(LB + '/top');
+const mock = createMock(); if (!LISTE) { await mock.listen(P0); await waitUp(SITE + '/dock.html'); await waitUp(LB + '/top'); }
 
 /* ---------- navigateur ---------- */
 /* prodLike : page servie sous un nom d'hôte non local (dock-prod.example, résolu vers 127.0.0.1) pour vérifier ce que voit le vrai site */
 const PROD_HOST = 'dock-prod.example';
-const browser = NAV === 'webkit' ? await webkit.launch({ headless: !ARGS.includes('--headed') }) : NAV === 'firefox' ? await firefox.launch({ headless: !ARGS.includes('--headed'), firefoxUserPrefs: { 'webgl.force-enabled': true, 'media.autoplay.default': 0 } }) : await chromium.launch({ headless: !ARGS.includes('--headed'), ...(GPU ? { channel: 'chromium' } : {}), args: ['--host-resolver-rules=MAP ' + PROD_HOST + ' 127.0.0.1', ...(GPU ? ['--use-angle=metal', '--enable-gpu'] : MESA ? ['--use-angle=gl', '--enable-gpu', '--no-sandbox'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const browser = LISTE ? null : NAV === 'webkit' ? await webkit.launch({ headless: !ARGS.includes('--headed') }) : NAV === 'firefox' ? await firefox.launch({ headless: !ARGS.includes('--headed'), firefoxUserPrefs: { 'webgl.force-enabled': true, 'media.autoplay.default': 0 } }) : await chromium.launch({ headless: !ARGS.includes('--headed'), ...(GPU ? { channel: 'chromium' } : {}), args: ['--host-resolver-rules=MAP ' + PROD_HOST + ' 127.0.0.1', ...(GPU ? ['--use-angle=metal', '--enable-gpu'] : MESA ? ['--use-angle=gl', '--enable-gpu', '--no-sandbox'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 /* sans 3D, aucun scénario ne peut passer : on le dit tout de suite au lieu d'attendre chaque délai */
-{ const p = await browser.newPage(), g = await p.evaluate(() => { const x = document.createElement('canvas').getContext('webgl2'), e = x && x.getExtension('WEBGL_debug_renderer_info'); return x ? String(x.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : x.RENDERER)) : ''; }); await p.close();
-  if (!ARGS.includes('--list')) console.log(NAV + ' ' + browser.version() + ' · 3D : ' + (g || 'ABSENTE')); if (!g) { console.log('ÉCHEC ce navigateur n\'a pas la 3D (WebGL2) sur cette machine'); process.exit(1); } }
+if (!LISTE) { const p = await browser.newPage(), g = await p.evaluate(() => { const x = document.createElement('canvas').getContext('webgl2'), e = x && x.getExtension('WEBGL_debug_renderer_info'); return x ? String(x.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : x.RENDERER)) : ''; }); await p.close();
+  console.log(NAV + ' ' + browser.version() + ' · 3D : ' + (g || 'ABSENTE')); if (!g) { console.log('ÉCHEC ce navigateur n\'a pas la 3D (WebGL2) sur cette machine'); process.exit(1); } }
 const prodHits = [];
 async function newCtx(name, viewport = { width: 1280, height: 800 }, prodLike = false, touch = false, annonce = false) {
   const ctx = await browser.newContext({ viewport, acceptDownloads: true, locale: 'fr-FR', ...(touch ? { hasTouch: true, ...(NAV === 'firefox' ? {} : { isMobile: true }) } : {}) });
@@ -1143,14 +1144,15 @@ const ESPACE = { key: ' ', code: 'Space' };
 /* partie du défi en solo (relais « plein ») : physique à pas fixe, donc le même résultat sur une machine lente ou rapide */
 async function enMer(nom) { const ctx = await newCtx(nom, { width: 900, height: 600 }), page = await ctx.newPage(); await ctx.routeWebSocket(/^ws:\/\/localhost:9\//, ws => { ws.send(JSON.stringify({ k: 'no', why: 'full' })); ws.close({ code: 4001 }); });
   await open(page, { lang: 'fr', ...DUO_Q }); await page.locator('#duob').click(); await enVol(page, false); return { ctx, page }; }
-/* pose le rider en vol face au large, joue pendant `ms` de jeu : pomper = une poussée toutes les 700 ms ; renvoie l'état à la fin */
-const vole = (page, ms, pomper, cote) => page.evaluate(([ms, pomper, cote, ESPACE]) => new Promise(ok => { window.__dockFly(0, -60, 0); const t = window.__dockTest(), P = { pumps: t.pumps, score: t.score, turns: t.turns, falls: t.falls || 0 }, tape = (type, o) => dispatchEvent(new KeyboardEvent(type, { bubbles: true, ...o }));
-  /* temps du JEU (pas fixe), pas celui de l'horloge */
-  const t0 = performance.now(), f0 = t.fN; let e = 0, img = 0, lp = -1e9, vmin = 1e9, tenu = '', cap = 0, h0 = t.h; const fin = () => { if (tenu) tape('keyup', { key: tenu, code: tenu }); ok({ v: t.v, vl: t.vl, vmin, cap, img, chute: !!(t.swim || t.crashA) || (t.falls || 0) > P.falls, pumps: t.pumps - P.pumps, score: t.score - P.score, turns: t.turns - P.turns, sta: t.sta, s: (performance.now() - t0) / 1000 }); };
-  const f = () => { e = t.fN - f0; img++; vmin = Math.min(vmin, t.v); cap = Math.max(cap, Math.abs(t.h - h0)); if (t.done || t.swim || t.crashA || e > ms) return fin();
+/* pose le rider en vol face au large, joue pendant `ms` de jeu : pomper = une poussée toutes les 700 ms ; renvoie l'état à la fin.
+   Le jeu avance au même pas fixe qu'en partie (1/60 s), à la main : de vraies touches et la vraie physique, sans attendre 27 s qu'un vol se passe ni dépendre de la vitesse de la machine */
+const vole = (page, ms, pomper, cote) => page.evaluate(([ms, pomper, cote, ESPACE]) => { window.__dockHold(true); window.__dockFly(0, -60, 0); const t = window.__dockTest(), P = { pumps: t.pumps, score: t.score, turns: t.turns, falls: t.falls || 0 }, tape = (type, o) => dispatchEvent(new KeyboardEvent(type, { bubbles: true, ...o }));
+  const H = 1000 / 60, f0 = t.fN; let e = 0, pas = 0, lp = -1e9, vmin = 1e9, tenu = '', cap = 0, h0 = t.h;
+  for (;;) { e = t.fN - f0; pas++; vmin = Math.min(vmin, t.v); cap = Math.max(cap, Math.abs(t.h - h0)); if (t.done || t.swim || t.crashA || e > ms) break;
     if (pomper && e - lp > 700) { lp = e; tape('keydown', ESPACE); tape('keyup', ESPACE); }
     if (cote) { const k = Math.floor(e / cote) % 2 ? 'ArrowRight' : 'ArrowLeft'; if (k !== tenu) { if (tenu) tape('keyup', { key: tenu, code: tenu }); tape('keydown', { key: k, code: k }); tenu = k; } }
-    requestAnimationFrame(f); }; f(); }), [ms, pomper, cote, ESPACE]);
+    t.fN = t.last + H; window.__dockTemps(1, H); }
+  if (tenu) tape('keyup', { key: tenu, code: tenu }); return { v: t.v, vl: t.vl, vmin, cap, pas, chute: !!(t.swim || t.crashA) || (t.falls || 0) > P.falls, pumps: t.pumps - P.pumps, score: t.score - P.score, turns: t.turns - P.turns, sta: t.sta, s: e / 1000 }; }, [ms, pomper, cote, ESPACE]);
 
 test('ordinateur, fenêtres étroites : au départ, les notes ne se chevauchent pas et rien ne passe sur le panneau de rythme', async () => {
   const ctx = await newCtx('rythme', { width: 1000, height: 700 }), page = await ctx.newPage(); await open(page, { lang: 'en', mode: 'carve' }); await page.evaluate(() => document.getElementById('test').click()); await page.waitForSelector('#beat:not(.hide)', { state: 'attached', timeout: 20000 });
@@ -1185,7 +1187,7 @@ test('garage carve : aile de départ tirée au hasard parmi celles qui carvent b
 });
 test('rider : pomper garde la vitesse et coûte de l\'énergie ; sans pomper, on ralentit puis on tombe', async () => {
   const { ctx, page } = await enMer('rider-pump'); const avec = await vole(page, 5000, true, 0), sans = await vole(page, 5000, false, 0);
-  assert(avec.pumps >= 3 && !avec.chute, 'en pompant : ' + JSON.stringify(avec)); assert(sans.pumps === 0 && (sans.chute || sans.v < avec.v - 0.2), 'pomper n\'apporte rien : ' + JSON.stringify({ avec, sans }));
+  if (process.env.DOCK_VOIR) console.log('      avec ' + avec.v.toFixed(2) + ' sans ' + sans.v.toFixed(2) + ' chute ' + sans.chute); assert(avec.pumps >= 3 && !avec.chute, 'en pompant : ' + JSON.stringify(avec)); assert(sans.pumps === 0 && (sans.chute || sans.v < avec.v - 1), 'pomper n\'apporte rien : ' + JSON.stringify({ avec, sans }));
   assert(avec.sta < sans.sta || sans.chute, 'pomper ne coûte pas d\'énergie : ' + JSON.stringify({ avec, sans }));
   const fin = await vole(page, 60000, false, 0); assert(fin.chute, 'sans jamais pomper, le rider devrait finir par tomber : ' + JSON.stringify(fin));
   await done(ctx, page);
@@ -1315,7 +1317,7 @@ test('Kühlungsborn : houle entière au large, abritée dans le port, sans march
   assert(Math.max(...r.map(q => q.jeu)) - Math.min(...r.map(q => q.jeu)) > 0.8, 'pas de vraie houle à comparer'); assert(Math.abs(pire.gpu - pire.jeu) < 0.03, 'eau dessinée ' + pire.gpu + ', eau du jeu ' + pire.jeu + ' en ' + pire.p); await done(ctx, page);
 });
 for (const tel of [false, true]) test('Kühlungsborn : dessin léger, ' + (tel ? 'téléphone' : 'ordinateur, et rien ne reste en partant (Maguelone retrouvée)'), async () => {
-  const mesure = page => page.evaluate(async () => { const t = window.__dockTest(), g = window.__gl, R = g.render; let c = 0, k = 0; g.render = function (a, b) { R.call(g, a, b); c += g.info.render.calls; k += g.info.render.triangles; }; const O = { c: 0, k: 0 }; for (const [x, z, h] of [[0, -30, 0], [0, -120, 0], [0, -120, 3.14], [30, -80, -1.57]]) { t.swim = t.crashA = t.takeoff = null; window.__dockFly(x, z, h); for (let i = 0; i < 30; i++) { t.x = x; t.z = z; t.h = h; t.v = t.vl * 1.4; await new Promise(requestAnimationFrame); } c = k = 0; for (let i = 0; i < 12; i++) { t.x = x; t.z = z; t.h = h; t.v = t.vl * 1.4; await new Promise(requestAnimationFrame); } O.c = Math.max(O.c, Math.round(c / 12)); O.k = Math.max(O.k, Math.round(k / 12)); } g.render = R; return O; });
+  const mesure = page => page.evaluate(async () => { const t = window.__dockTest(), g = window.__gl, R = g.render, net = g.getPixelRatio(); let c = 0, k = 0; /* on compte les dessins et les triangles, les mêmes quelle que soit la finesse : image très réduite, 168 images bien plus vite sans carte graphique */ g.setPixelRatio(net/8); g.render = function (a, b) { R.call(g, a, b); c += g.info.render.calls; k += g.info.render.triangles; }; const O = { c: 0, k: 0 }; for (const [x, z, h] of [[0, -30, 0], [0, -120, 0], [0, -120, 3.14], [30, -80, -1.57]]) { t.swim = t.crashA = t.takeoff = null; window.__dockFly(x, z, h); for (let i = 0; i < 30; i++) { t.x = x; t.z = z; t.h = h; t.v = t.vl * 1.4; await new Promise(requestAnimationFrame); } c = k = 0; for (let i = 0; i < 12; i++) { t.x = x; t.z = z; t.h = h; t.v = t.vl * 1.4; await new Promise(requestAnimationFrame); } O.c = Math.max(O.c, Math.round(c / 12)); O.k = Math.max(O.k, Math.round(k / 12)); } g.render = R; g.setPixelRatio(net); return O; });
   const { ctx, page } = await auxBaltes('baltique-leger' + tel, tel ? { width: 844, height: 390 } : { width: 1280, height: 720 }, tel); await baltJoue(page); const b = await mesure(page); await done(ctx, page);
   const c2 = await newCtx('baltique-ref' + tel, tel ? { width: 844, height: 390 } : { width: 1280, height: 720 }, false, tel), p2 = await c2.newPage(); await c2.addInitScript(() => { window.__LIEU = ''; }); await open(p2, { lang: 'fr', mode: 'carve' });
   const etat = p => p.evaluate(() => { const s = window.__scene, F = window.__FISH; return JSON.stringify([s.children.length, F.bx, F.bz, F.hx, F.hz, F.tx, F.tz, window.__JELLY.C.x, window.__JELLY.C.z, s.fog.color.getHexString(), s.fog.density, window.__seaU.botK.value, window.__spot()]); }); assert(!await p2.evaluate(() => performance.getEntriesByType('resource').some(r => /dock-baltique/.test(r.name))), 'le décor du spot est chargé alors qu\'on n\'y va pas');
@@ -2311,6 +2313,24 @@ for (const aile of ['Alpine Foil RSX 1400 G2', 'Alpine Foil DW 1180', 'Takoon Fl
       S.placer(75); window.__dockTemps(1, 16); const gros = un(() => ({ x: S.promoP(now()).x + w0 - GV.B, z: GO.z1 + GV.R*w0, h: Math.PI/2, v: 5.8 }), t => { const w = t.x - S.promoP(now()).x + GV.B, a = t.z - GO.z1; return -(GV.kc*(GV.cw*w - GV.ca*a) - GV.P0 - 4*Math.PI)/Math.PI; }, Math.PI/2, 12); return { petit, gros }; });
     console.log('      ' + aile + ' ' + JSON.stringify(r)); assert(r.petit.tenu > 7.5 && r.petit.carves >= 2 && !r.petit.pumps, aile + ', petit bateau : ' + JSON.stringify(r.petit)); assert(r.gros.tenu > 10 && r.gros.carves >= 2 && !r.gros.pumps, aile + ', gros bateau : ' + JSON.stringify(r.gros)); await ctx.close();
 });
+/* retour de Paul (01/01/2027) : « avec l'Orca 1250 derrière le bateau, j'ai pas réussi à faire des mini-virages, l'impression d'avoir une aile de 1700 ». Repère : un rider filmé derrière un bateau à vapeur change de côté toutes les 0,9 s. Robot aux touches, sans pomper : il change de côté dès que son cap a tourné d'une quinzaine de degrés. Avant : 1,3 s */
+test('lacs, GP Orca 1250 : petits virages rapides sur la vague des deux bateaux, sans pomper, au rythme d\'un vrai rider', async () => {
+  const ctx = await newCtx('lac-mini', { width: 480, height: 300 }), page = await ctx.newPage(); await auLac(page, 'annecy'); assert(await page.evaluate(() => window.__dockGoW('F4 Foils GP Orca 1250')), 'aile introuvable'); await partieLac(page, true);
+  const r = await page.evaluate(() => { const S = window.__spot(), T = () => window.__dockTest(), KE = window.__dockKeys, now = () => window.__seaU.t.value, dt = 1/60, D2 = 180/Math.PI, { GV, GO, W, OV } = S, K = W.K, C = W.C; window.__dockHold(true); T().manual = true; S.tick = () => 0; S.AV.forEach(o => { o.zc = 900; });
+    const a0 = 8, u = (a0 - 1.8/C)/K, al = 20 + K*a0, r1 = al + u - W.B, age = (r1 + OV.P - OV.s0)/OV.v + OV.ta/2, w0 = (4*Math.PI + GV.P0 - 1)/GV.kc/(GV.cw - GV.ca*GV.R);
+    const un = (pose, pos, base, sec) => { const t = T(); t.swim = t.crashA = t.takeoff = t.pumpUp = t.speedUp = null; t.done = false; const q = pose(); window.__dockFly(q.x, q.z, q.h); t.v = q.v; t.om = 0; t.sta = 80; t.tAng = t.tBank = t.tDir = 0; t.lastPump = -1e9; const n0 = t.falls || 0, p0 = t.pumps; let D = 0, V = 0, n = 0, perdu = 0, dir = 1, cotes = 0, t1 = 0;
+      while (D < sec && (t.falls || 0) === n0 && !T().swim && !T().crashA) { const e = pos(t), b = base - Math.max(-0.35, Math.min(0.35, (e - 0.45)*0.5)), h = Math.atan2(Math.sin(t.h - b), Math.cos(t.h - b))*D2; if (dir*h > 13.5) { dir = -dir; cotes++; t1 = D; } KE.l = dir > 0; KE.r = dir < 0; window.__dockTemps(1, 1000*dt); D += dt; V += t.v*3.6; n++; if (t.sill && e < 1.7 && e > -1) perdu = 0; else if ((perdu += dt) > 1.5) break; } KE.l = KE.r = false; return { tenu: +(D - perdu).toFixed(1), rythme: +(t1/Math.max(1, cotes)).toFixed(2), cotes, moy: Math.round(V/n), pumps: t.pumps - p0 }; };
+    let T0; S.RUN.att = 0; const petit = un(() => { S.RUN.t0 = now() - age; T0 = now() - age; return { x: OV.h - al, z: OV.z1 + a0, h: Math.PI/2 + 0.345, v: 8.5 }; }, t => { const q = (OV.v*(now() - T0 - OV.ta/2) + OV.s0) % OV.P; return (t.z - OV.z1 - K*(q + W.B - OV.h + t.x))*C/4.5; }, Math.PI/2 + 0.345, 9);
+    S.placer(75); window.__dockTemps(1, 16); const gros = un(() => ({ x: S.promoP(now()).x + w0 - GV.B, z: GO.z1 + GV.R*w0, h: Math.PI/2, v: 5.8 }), t => { const w = t.x - S.promoP(now()).x + GV.B, a = t.z - GO.z1; return -(GV.kc*(GV.cw*w - GV.ca*a) - GV.P0 - 4*Math.PI)/Math.PI; }, Math.PI/2, 12); return { petit, gros }; });
+  console.log('      ' + JSON.stringify(r)); for (const [n, x, s, m] of [['petit', r.petit, 8.5, 1.15], ['gros', r.gros, 11.5, 1.1]]) assert(x.tenu > s && x.rythme < m && x.cotes >= 7 && x.moy > 18 && !x.pumps, n + ' bateau : ' + JSON.stringify(x)); await done(ctx, page);
+});
+/* « plus vifs dès maintenant » (Paul, 01/01/2027) : même réponse en mer et au lac. Les ailes vives ne changent pas, l'ordre des ailes reste le même, et les autres modes gardent la réponse d'avant */
+test('maniabilité : en Carve, en mer comme au lac, les ailes moyennes et grandes répondent plus vite, dans le même ordre ; les autres modes ne changent pas', async () => {
+  const lis = async (spot, mode, ailes) => { const ctx = await newCtx('mania', { width: 480, height: 300 }), page = await ctx.newPage(), O = []; if (spot) await auLac(page, spot); else await open(page, { lang: 'fr', mode }); for (const a of ailes) { assert(await page.evaluate(a => window.__dockGoW(a), a), 'aile introuvable : ' + a); await page.evaluate(() => document.getElementById('test').click()); await page.waitForFunction(() => window.__dockTest() && window.__dockTest().L, null, { timeout: 30000 }); O.push(await page.evaluate(() => { const t = window.__dockTest(), r = { m: t.m, R: t.L.Rmin, tau: t.L.tau }; window.__dockDefiExit(); return r; })); assert(await page.evaluate(() => !window.__dockTest()), 'la partie ne se ferme pas'); } await done(ctx, page); return O; };
+  const A = ['Takoon Flare 1050', 'F4 Foils GP Orca 1250', 'Alpine Foil RSX 1400 G2'], mer = await lis(null, 'carve', A), lac = await lis('annecy', 'carve', A), loin = await lis(null, 'loin', [A[1]]), f = m => 1.4 + 6.5*(1 - m/100), g = m => 0.12 + 0.55*(1 - m/100), pareil = (a, b) => Math.abs(a - b) < 1e-9;
+  assert(loin[0].m < 50 && pareil(loin[0].R, f(loin[0].m)) && pareil(loin[0].tau, g(loin[0].m)), 'un autre mode a changé : ' + JSON.stringify(loin));
+  for (const [n, L] of [['mer', mer], ['lac', lac]]) { assert(L[0].m >= 70 && pareil(L[0].R, f(L[0].m)), n + ', une aile vive a changé : ' + JSON.stringify(L[0])); assert(L[1].m === loin[0].m && L[1].R < 0.8*loin[0].R && L[1].tau < 0.8*loin[0].tau, n + ', pas plus vive : ' + JSON.stringify([loin[0], L[1]])); assert(L[0].R < L[1].R && L[1].R < L[2].R && L[0].tau < L[1].tau && L[1].tau < L[2].tau, n + ', ordre des ailes perdu : ' + JSON.stringify(L)); }
+});
 test('croisière : le bateau attend le rider, file droit 2 minutes à 20 km/h, et la vague dessinée est celle du jeu dès le départ', async () => {
   const ctx = await newCtx('croisiere-route', { width: 640, height: 400 }), page = await ctx.newPage(); await auLac(page, 'croisiere'); await partieLac(page, false);
   const r = await page.evaluate(() => { const S = window.__spot(), t = window.__dockTest(), now = () => window.__seaU.t.value; window.__dockHold(true); const x0 = S.promoP(now()).x; window.__dockTemps(120, 1000/60); const x1 = S.promoP(now() + 1e-4).x; window.__dockFly(-1, -20, 0); window.__dockTemps(1, 16); const t0 = now(), P = [1, 4, 10, 60, 119].map(d => { const b = S.promoP(t0 + d); return [d, +(x1 - b.x).toFixed(1), b.uz, +b.z.toFixed(1)]; }); return { x0, x1, P, t0, petit: S.bat.visible, coque: S.heurt ? 1 : 0, an: S.CRO.AN.length, d: S.CRO.AN.map(o => +S.contour(o.x, o.z).toFixed(1)).reduce((a, b) => Math.min(a, b)), libre: S.CRO.AN.every(o => S.fixe(o.x, o.z) > 6) }; });
@@ -2551,7 +2571,7 @@ test('lacs, aix : le canard doré au milieu des gonflables vaut 10 000 points, u
 /* « gros problème sur le "pied avant" avec la RSX 1400 G2, en quelques pumps, comme si on était dans une grosse vague » */
 for (const spot of ['aix', 'annecy']) test('lacs, ' + spot + ' : la RSX 1400 G2 pompe sur l\'eau plate sans jamais demander le pied avant', async () => {
   const ctx = await newCtx('lac-pied-' + spot, { width: 640, height: 400 }), page = await ctx.newPage(); await auLac(page, spot); await page.evaluate(() => window.__dockGoW('Alpine Foil RSX 1400 G2')); await partieLac(page);
-  const r = await page.evaluate(() => { window.__dockHold(true); const t = window.__dockTest(), vrai = performance.now.bind(performance), O = []; performance.now = () => t.last || vrai(); for (const pas of [0.8, 1.1, 1.5]) { /* eau vraiment plate : le gros bateau est de l'autre côté de son tour, ses vagues aussi */ window.__spot().placer(270); let vague = 0; t.swim = t.crashA = null; window.__dockFly(0, -60, 0); t.v = t.vl*1.25; t.up = 0; t.sta = 100; t.lastPump = 0; t.done = false; const n0 = t.falls || 0; let n = 0, al = 0, haut = 0, T = 0, i = 0; while (T < 12 && (t.falls || 0) === n0) { if (T/pas > n && t.sta > 20) { n++; t.fN = t.last; window.__pump(); } const d = 16 + i++ % 3; window.__dockStep(1, d); t.h = 0; T += d/1000; if (t.footCue) al += d/1000; if (t.sill) vague += d/1000; haut = Math.max(haut, t.up); } O.push({ pas, vague: +vague.toFixed(2), pumps: n, pied: +al.toFixed(2), haut: +haut.toFixed(2), T: +T.toFixed(1) }); } performance.now = vrai; return { big: t.big, ff: t.ff, O }; }); assert(!r.ff, 'au lac, le pied avant ne sert jamais');
+  const r = await page.evaluate(() => { window.__dockHold(true); const t = window.__dockTest(), vrai = performance.now.bind(performance), O = [], g = window.__gl, dessin = g.render; /* 36 s de vol calculées image par image : sans dessiner les 2 100 images (3 min sans carte graphique), on ne lit que la physique */ g.render = () => {}; performance.now = () => t.last || vrai(); for (const pas of [0.8, 1.1, 1.5]) { /* eau vraiment plate : le gros bateau est de l'autre côté de son tour, ses vagues aussi */ window.__spot().placer(270); let vague = 0; t.swim = t.crashA = null; window.__dockFly(0, -60, 0); t.v = t.vl*1.25; t.up = 0; t.sta = 100; t.lastPump = 0; t.done = false; const n0 = t.falls || 0; let n = 0, al = 0, haut = 0, T = 0, i = 0; while (T < 12 && (t.falls || 0) === n0) { if (T/pas > n && t.sta > 20) { n++; t.fN = t.last; window.__pump(); } const d = 16 + i++ % 3; window.__dockStep(1, d); t.h = 0; T += d/1000; if (t.footCue) al += d/1000; if (t.sill) vague += d/1000; haut = Math.max(haut, t.up); } O.push({ pas, vague: +vague.toFixed(2), pumps: n, pied: +al.toFixed(2), haut: +haut.toFixed(2), T: +T.toFixed(1) }); } performance.now = vrai; g.render = dessin; return { big: t.big, ff: t.ff, O }; }); assert(!r.ff, 'au lac, le pied avant ne sert jamais');
   console.log('      ' + spot + ' ' + JSON.stringify(r)); assert(r.O.every(x => x.pumps >= 6), 'le robot n\'a pas pompé'); assert(r.O.every(x => x.vague === 0), 'le robot n\'est pas sur l\'eau plate : ' + JSON.stringify(r.O)); assert(r.O.every(x => x.pied < 0.1), '« pied avant » sur le lac plat : ' + JSON.stringify(r.O)); await done(ctx, page);
 });
 /* retour Paul (01/01/2027, Flare 1050 dans 2,5 m) : « la houle me double, normalement elle doit m'envoyer à 35 km/h ». Un rider automatique lancé sur la face enchaîne les carves 10 s, sans pomper. Six départs à des heures fixes de la mer : un départ seul peut tomber derrière la crête, on juge sur les médianes */
@@ -2677,12 +2697,14 @@ test('caméra : en virage le rider reste au milieu de l\'écran, sans glisser po
 });
 /* ---------- exécution ---------- */
 async function done(ctx, page) {
-  if (page) await page.screenshot({ path: path.join(OUT, ctx.name + '.png') }).catch(() => {});
+  /* capture de chaque scénario réussi : pour regarder en local. Sur GitHub, personne ne la voit (seuls les échecs sont gardés) et elle coûte 0,5 s ou plus sans carte graphique : on laisse seulement passer une image, pour voir une erreur de dernière minute */
+  if (page) await (process.env.CI ? page.evaluate(() => new Promise(ok => { requestAnimationFrame(() => ok()); setTimeout(ok, 5000); })) : page.screenshot({ path: path.join(OUT, ctx.name + '.png') })).catch(() => {});
   const errs = ctx.errors.splice(0);
   await ctx.tracing.stop().catch(() => {}); await ctx.close();
   assert(!errs.length, 'erreurs dans la console :\n  ' + errs.join('\n  '));
 }
-const units = [...new Set(tests.map(t => t.name.startsWith('défi') ? 'défi' : t.name))], inLot = t => !LOT || units.indexOf(t.name.startsWith('défi') ? 'défi' : t.name) % LOT[1] === LOT[0] - 1;
+const NOMS = tests.map(t => t.name), OU = LOT && repartir(NOMS, NAV, LOT[1]).lot, inLot = t => !LOT || OU.get(unite(t.name)) === LOT[0];
+if (ARGS.includes('--plan')) { console.log(JSON.stringify(matrice(NOMS))); process.exit(0); }
 if (ARGS.includes('--list')) { for (const t of tests.filter(inLot)) console.log(t.name); process.exit(0); }
 let fails = 0;
 for (const t of tests) {
