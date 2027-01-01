@@ -1117,7 +1117,7 @@ test('garage carve : aile de départ tirée au hasard parmi celles qui carvent b
 });
 test('rider : pomper garde la vitesse et coûte de l\'énergie ; sans pomper, on ralentit puis on tombe', async () => {
   const { ctx, page } = await enMer('rider-pump'); const avec = await vole(page, 5000, true, 0), sans = await vole(page, 5000, false, 0);
-  assert(avec.pumps >= 3 && !avec.chute, 'en pompant : ' + JSON.stringify(avec)); assert(sans.pumps === 0 && (sans.chute || sans.v < avec.v - 0.2), 'pomper n\'apporte rien : ' + JSON.stringify({ avec, sans }));
+  if (process.env.DOCK_VOIR) console.log('      avec ' + avec.v.toFixed(2) + ' sans ' + sans.v.toFixed(2) + ' chute ' + sans.chute); assert(avec.pumps >= 3 && !avec.chute, 'en pompant : ' + JSON.stringify(avec)); assert(sans.pumps === 0 && (sans.chute || sans.v < avec.v - 1), 'pomper n\'apporte rien : ' + JSON.stringify({ avec, sans }));
   assert(avec.sta < sans.sta || sans.chute, 'pomper ne coûte pas d\'énergie : ' + JSON.stringify({ avec, sans }));
   const fin = await vole(page, 60000, false, 0); assert(fin.chute, 'sans jamais pomper, le rider devrait finir par tomber : ' + JSON.stringify(fin));
   await done(ctx, page);
