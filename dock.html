@@ -259,6 +259,10 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   /* 🏆 classement du Défi du jour (fenêtre + bloc dans la carte de fin) */
   .lbm{position:fixed; inset:0; z-index:60; display:grid; place-items:center; background:rgba(11,18,34,.55); backdrop-filter:blur(3px);} .lbm.hide{display:none;}
   .lbw{position:relative; width:min(540px, 94vw); max-height:min(560px, 92vh); overflow-y:auto; background:#0b1222ee; border:2px solid #ff7a45; border-radius:18px; padding:16px 18px 14px; color:#fff; box-shadow:0 0 40px rgba(255,122,69,.3);}
+  .kgn{font-size:.82rem; font-weight:700; color:#ffc3a6; margin-top:4px;} .kgn[hidden], #kg[hidden], .lbtabs button[hidden]{display:none;} .lbs2{margin-top:5px; font-size:.82rem; font-weight:800; color:#ffc3a6;} .lbl li.lbnote{background:none; font-size:.78rem; color:#cbd5e1;}
+  .s2w{width:min(540px, 94vw); text-align:center;} .s2t{font-weight:900; font-size:1.7rem; line-height:1.15; margin:2px 0 8px;} .s2l{list-style:none; margin:0 0 10px; padding:0; text-align:left; font-size:.95rem; line-height:1.35;} .s2l li{margin:5px 0;} .s2w .lbl{margin:0 auto 12px; max-width:340px; text-align:left;} .s2b{display:flex; flex-direction:column; gap:8px;} .s2see{border:1px solid rgba(255,255,255,.4); background:none; color:#fff; border-radius:999px; padding:7px 14px; font-weight:800; font-size:.9rem; cursor:pointer;}
+  .lbtabs button{flex:1 1 auto; white-space:nowrap;} @media (max-height:500px), (max-width:620px){ .lbtabs{gap:4px;} .lbtabs button{padding:4px 5px; font-size:.78rem;} }
+  @media (max-height:500px){ .s2w{width:min(560px, 94vw);} .s2t{font-size:1.25rem; margin-bottom:4px;} .s2l{font-size:.82rem; margin-bottom:6px;} .s2l li{margin:2px 0;} .s2w .lbl{margin-bottom:8px;} .s2b{flex-direction:row;} .s2b button{flex:1;} }
   .lbx{position:absolute; right:10px; top:8px; background:none; border:0; color:#fff; font-size:1.2rem; cursor:pointer;} .lbt{font-weight:900; font-style:italic; font-size:1.2rem; color:#ffd3bf; margin-right:28px;}
   .lbr{font-size:.85rem; margin:4px 0 8px;} .lbr b{color:#7dd3fc;} .lbspot{font-weight:900; font-size:1rem; color:#fff; margin-bottom:3px;} .lbcond{display:flex; flex-wrap:wrap; gap:4px 12px; opacity:.95;} .lbmod{margin:5px 0; padding:5px 9px; border-radius:10px; background:#ff7a4522; border:1px solid #ff7a4566;} .lbmod b{color:#ffd3bf;} .lbrule{font-size:.78rem; opacity:.8;} .lbtabs{display:flex; gap:6px; margin-bottom:6px;} .lbtabs button{flex:1; border:1px solid #334155; background:#1e293b; color:#cbd5e1; border-radius:999px; padding:4px 8px; font-weight:800; cursor:pointer;} .lbtabs button.on{background:#ff7a45; color:#0b1222; border-color:#ff7a45;} .lbl li.prof{border:1px dashed #64748b; color:#cbd5e1; font-style:italic;} .lbl .sp{display:block; font-size:.68rem; opacity:.65; font-style:normal; overflow:hidden; text-overflow:ellipsis;} .estk{display:flex; flex-wrap:wrap; justify-content:center; gap:2px 10px; font-size:.74rem; color:#ffd3bf;} .estk .lbnext, .lbmeta .lbnext{color:#94a3b8;} .lbmeta{display:flex; flex-wrap:wrap; gap:2px 10px; font-size:.78rem; color:#cbd5e1; margin-top:2px;} .lbmeta:empty{display:none;} .lbl .fire{flex:none; font-size:.74rem; color:#fb923c; font-weight:800;} .lbprv{font-size:.72rem; text-align:center; flex-basis:100%;} .lbprv .lk{background:none !important; border:0 !important; padding:0 !important; color:#94a3b8 !important; text-decoration:underline; font-weight:600; font-size:inherit; cursor:pointer;} .lbprv small[hidden]{display:none;} .lbprv small{display:block; margin-top:3px; color:#cbd5e1; font-size:.7rem; line-height:1.3; text-align:left; letter-spacing:0; opacity:1;} .elb input.ecode{width:9.5em; border-color:#a78bfa;} .lbwho{font-size:.74rem; color:#cbd5e1; text-align:center;} .lbwho .lk{background:none !important; border:0 !important; padding:0 !important; color:#ff7a45 !important; text-decoration:underline; font-weight:700; font-size:inherit; cursor:pointer;} .lbwho input{width:9em; padding:2px 8px; font-size:.8rem;} .lbjoin{margin-top:4px; border:1px solid #ff7a45; background:transparent; color:#ff7a45; border-radius:999px; padding:2px 10px; font-weight:800; cursor:pointer;} .lbrec{margin-top:4px; font-size:.82rem; color:#ffd3bf;} .lbfirst{font-weight:900; color:#ff7a45; text-align:center; padding:6px 0;}
   .lbl{list-style:none; margin:0; padding:0; font-variant-numeric:tabular-nums;} .lbl li{display:flex; gap:8px; align-items:baseline; padding:3px 8px; border-radius:8px; font-size:.92rem;} .lbl li:nth-child(odd){background:#ffffff0d;} .lbl li.me{background:#ff7a45; color:#0b1222; font-weight:900;}
@@ -780,7 +784,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 </head>
 <body>
 <!-- ⏳ écran de chargement (retour Paul : l'intro « freeze » pendant que le ciel, l'eau et le décor se préparent). Animations CSS en transform/opacity : elles restent fluides même quand le navigateur calcule. -->
-<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20270101f" aria-hidden="true"></div></div>
+<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20270104a" aria-hidden="true"></div></div>
 <div class="mver" id="mver" aria-hidden="true"></div>
 <script>(function(){ var b = document.getElementById('boot'); if(/[?&](video=1|poselab=|posecam=)/.test(location.search)){ b.hidden = true; return; }
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
@@ -819,7 +823,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   <div style="display:flex; justify-content:space-between; align-items:center; gap:8px"><b id="mode">🔥 Carver à fond</b><a id="more" href="carve.html" style="color:var(--amber); font-size:.85rem; font-weight:800">📖 Le détail →</a></div>
   <div class="verdict" id="verdict">…</div>
   <div><div class="k">Stab</div><div class="seg" id="stab"><button data-v="65">65</button><button data-v="90">90</button><button data-v="130" class="on">130</button><button data-v="175">175</button></div></div>
-  <div><div class="k">Ton poids · <span id="kgv">80</span> kg</div><input type="range" id="kg" min="50" max="110" value="80" aria-label="Ton poids"></div>
+  <div><div class="k">Ton poids · <span id="kgv">80</span> kg</div><input type="range" id="kg" min="50" max="110" value="80" aria-label="Ton poids"><div class="kgn" id="kgn" hidden></div></div>
   <div><div class="k">La houle</div><div class="seg" id="swell"><button data-v="0.5">0,5 m</button><button data-v="1" class="on">1 m</button><button data-v="1.75">1,5-2 m</button><button data-v="2.5">2,5 m</button></div></div>
   <p class="sub">Point blanc : l'aile d'avant, pour comparer. Mêmes calculs que la page Carve.</p>
 </aside>
@@ -852,7 +856,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <div class="beat hide" id="beat"><div class="bface" id="bface" aria-hidden="true"></div><div class="beatlbl" id="beatlbl"></div><div class="lane"><i class="note"></i><i class="note"></i><i class="note"></i><i class="note hop"></i><b class="bhead" id="bhead"></b></div><div class="brate" id="brate"></div></div>
 <div class="vig" id="vig"></div><div class="slow good" id="good"></div><div class="slow foot" id="foot"></div><div class="slow shore" id="shore"></div><div class="fade" id="fade"></div><div class="objp off" id="objp"></div><div class="slow" id="slow"></div>
 <div class="pops" id="pops"></div>
-<div class="lbm hide" id="lbm" role="dialog" aria-modal="true" aria-labelledby="lbt"><div class="lbw"><button class="lbx" id="lbx" type="button">✕</button><div class="lbt" id="lbt"></div><div class="lbr" id="lbr"></div><div class="lbtabs"><button type="button" id="lbtd" class="on"></button><button type="button" id="lbtw"></button><button type="button" id="lbta"></button></div><ol class="lbl" id="lbl"></ol><div class="lbmsg" id="lbmsg"></div><div class="lbwg" id="lbwg"></div><button class="lbplay" id="lbplay" type="button"></button></div></div>
+<div class="lbm hide" id="lbm" role="dialog" aria-modal="true" aria-labelledby="lbt"><div class="lbw"><button class="lbx" id="lbx" type="button">✕</button><div class="lbt" id="lbt"></div><div class="lbr" id="lbr"></div><div class="lbtabs"><button type="button" id="lbtd" class="on"></button><button type="button" id="lbtw"></button><button type="button" id="lbta"></button><button type="button" id="lbtp"></button></div><ol class="lbl" id="lbl"></ol><div class="lbmsg" id="lbmsg"></div><div class="lbwg" id="lbwg"></div><button class="lbplay" id="lbplay" type="button"></button></div></div>
 <div class="endc hide" id="endc"><div class="etitle" id="etitle"></div><div class="medal" id="emedal">🥇</div><small id="esl">SCORE</small><b id="escore">0</b><div class="estats" id="estats"></div><div class="rec" id="erec"></div><div class="eread" id="eread"></div><div class="eobj" id="eobj"></div><div class="elb" id="elb"></div><div class="erow"><button class="eshare" id="eshare" type="button"></button><button class="ebtn" id="eagain" type="button"></button><button class="ebtn" id="ewave" type="button"></button><button class="ebtn" id="espot" type="button" style="display:none"></button><button class="ebtn" id="emenu" type="button"></button></div></div>
 <div class="pad hide" id="pad" data-k="step"><button id="tl" class="steer" aria-label="gauche">⬅️</button><button id="td" class="steer lk" aria-label="appuie">↓</button><button id="tu" class="steer lk" aria-label="déleste">↑</button><button id="tp" class="steer pump">💪 Pump</button><button id="tr" class="steer" aria-label="droite">➡️</button></div>
 <div class="wpick hide" id="wpick" role="dialog" aria-modal="true" aria-labelledby="wpt"><div class="wp-box"><b class="wp-t" id="wpt">🌊 Choisis ta vague</b><div class="wp-row" id="wprow"></div><button class="wp-x" id="wpx">↩</button></div></div>
@@ -889,7 +893,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   var last = 0; document.addEventListener('touchend', function(e){ var n = Date.now(); if(n - last < 300 && !(e.target.closest && e.target.closest('button, a, input, select, [role=button]'))) e.preventDefault(); last = n; }, {passive: false});
   document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, {passive: false}); })();
 </script>
-<script src="dock-i18n.js?v=20270101f"></script>
+<script src="dock-i18n.js?v=20270104a"></script>
 <script src="ailes.js?v=20261230d"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -2340,7 +2344,13 @@ $('mine').onclick = () => { const f = fullName(); MINE = MINE && MINE.full === f
     for(let i = 0; i < BR.length; i++){ const w = sortW(BR[i]), j = w.findIndex(x => (BR[i].n + ' ' + x[0]).toLowerCase() === v || x[0].toLowerCase() === v);
       if(j >= 0){ prevW = {full: fullName(), n: current()[0], b: current()[1], S: current()[2]}; bi = i; $('brand').value = i; if(!isFit(BR[i], w[j])) showAll = true; wi = listW(BR[i]).findIndex(x => x[0] === w[j][0]); e.target.value = ''; e.target.blur(); render(true, true); return; } } }); }
 const keepWing = f => { const n = current()[0]; f(); const l = listW(BR[bi]), j = l.findIndex(x => x[0] === n); if(j >= 0) wi = j; else { showAll = true; wi = listW(BR[bi]).findIndex(x => x[0] === n); } };
-$('kg').oninput = e => keepWing(() => { ST.kg = +e.target.value; $('kgv').textContent = ST.kg; }) || render(false);
+let KG_J = ST.kg;   /* poids choisi par le joueur */
+$('kg').oninput = e => keepWing(() => { ST.kg = KG_J = +e.target.value; $('kgv').textContent = ST.kg; }) || render(false);
+/* saison 2 : en Carve, même poids pour tous. day : jour du défi joué (une partie commencée avant minuit garde sa règle) ; jamais pendant une partie. sec : sans redessiner (enter s'en charge) */
+const classe = () => !SPOT || SPOT.name === 'carnon';   /* les deux spots du classement ; les autres (lacs, Kühlungsborn) sont réglés pour 80 kg et gardent le poids du joueur */
+function poidsRegle(day, sec){ if(test) return; const on = !VID && MODE === 'carve' && classe() && saisonDe(day || dayUTC()) === 2, k = on ? SAISON_KG : KG_J;
+  $('kg').hidden = on; $('kgn').hidden = !on; $('kgn').textContent = fill(T.s2Kg || '🏁 Saison 2 : {k} kg pour tous en Carve', {k: SAISON_KG}); if(ST.kg === k) return;
+  const f = () => { ST.kg = k; $('kg').value = k; $('kgv').textContent = k; }; if(sec) f(); else { keepWing(f); render(false); } }
 const segBind = (id, key) => $(id).querySelectorAll('button').forEach(bt => bt.onclick = () => {
   const before = ST[key]; $(id).querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === bt); x.setAttribute('aria-pressed', x === bt ? 'true' : 'false'); });
   if(key === 'stab' && +bt.dataset.v !== before){ const [n, b, S] = current(), A = rawOf(b, S); ST.stab = +bt.dataset.v; const B2 = rawOf(b, S);
@@ -2352,7 +2362,7 @@ $('swell').addEventListener('click', e => { const b = e.target.closest('button')
 initStats();
 // UI simplifiée (retour Paul) : la rotation s'arrête dès qu'on fait pivoter le foil à la main ; réglages repliés derrière ⚙️
 let autoSpin = !RM; ctl.addEventListener('start', () => { autoSpin = false; });
-$('setb').onclick = () => { const on = document.body.classList.toggle('showset'); $('setb').setAttribute('aria-expanded', on ? 'true' : 'false'); if(typeof lbSide === 'function') lbSide(); };
+$('setb').onclick = () => { poidsRegle(); const on = document.body.classList.toggle('showset'); $('setb').setAttribute('aria-expanded', on ? 'true' : 'false'); if(typeof lbSide === 'function') lbSide(); };
 applyUI(); $('setb').textContent = '⚙️ ' + (T.settings || 'Réglages'); $('rotTxt').textContent = T.rotTxt || ''; $('rotOk').textContent = T.rotOk || '';
 /* adresse du jeu dans une langue ; en local, les copies /en/… peuvent manquer : on garde ?lang= */
 const DOCK_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname), DOCK_ROOT = location.origin + location.pathname.replace(DOCK_DIR ? /[^/]+\/[^/]*$/ : /[^/]*$/, '');
@@ -2879,10 +2889,10 @@ function setKeys(kind){ const ff = kind === 'wave' && test && test.ff; $('pad').
   const K = (a, l, w) => '<span>' + a.map(k => '<kbd' + (w ? ' class="wide"' : '') + '>' + k + '</kbd>').join('') + ' ' + l + '</span>';
   /* en haut, seulement les touches que les boutons du bas ne montrent pas (retour Paul : « les flèches en haut sont en doublon ») */
   $('tkeys').innerHTML = kind === 'flat' ? K(['↓'], T.kPress || 'press') + K(['↑'], T.kUnw || 'unweight') : ff ? K(['↓'], T.kFoot || 'front foot') : ''; }
-function startTest(){ if(SPOT && MODE !== 'carve') spotSet(''); if(!VID && MODE === 'carve' && (!DEFI || !DEFI.duo && !DEFI.replayLog && DEFI.day !== dayUTC())) defiSetup(); else if(DEFI && (VID || MODE !== 'carve')) defiExit(); if(SPOT && !(DEFI && DEFI.duo)){ piouz.position.x = SPOT.slots[0]; RUN_X = SPOT.slots[0] - 0.9; } $('ntime').classList.remove('hide'); gc('test/' + MODE); if(window.DOCK_CADRE && HAUT.dockCouche) gc('ecran-couche');
+function startTest(){ if(SPOT && MODE !== 'carve') spotSet(''); if(!VID && MODE === 'carve' && (!DEFI || !DEFI.duo && !DEFI.replayLog && DEFI.day !== dayUTC())) defiSetup(); else if(DEFI && (VID || MODE !== 'carve')) defiExit(); poidsRegle(DEFI && DEFI.day); if(SPOT && !(DEFI && DEFI.duo)){ piouz.position.x = SPOT.slots[0]; RUN_X = SPOT.slots[0] - 0.9; } $('ntime').classList.remove('hide'); gc('test/' + MODE); if(window.DOCK_CADRE && HAUT.dockCouche) gc('ecran-couche');
   if(test) return; PERSO.tire(); const [n, b, S] = current(), m = manGame(b, S), L = turnLimits(m);
   const vl = liftoffKmh(S, ST.kg)/3.6, vs = vl/1.15*0.88, g = glideScore(b, S), P = takeoffPower(b, S, ST.kg);
-  test = {t0: performance.now(), last: performance.now(), m, n, L, S, x: -5, z: TEST.z0, h: Math.PI/2, om: 0, v: vl*1.4, vl, vs, vmax: 0,
+  test = {kg: ST.kg, t0: performance.now(), last: performance.now(), m, n, L, S, x: -5, z: TEST.z0, h: Math.PI/2, om: 0, v: vl*1.4, vl, vs, vmax: 0,
     cd: 0.024 + 0.036*(1 - g/100), pumpCost: 0.7 + 3.0*Math.pow(1 - g/100, 1.3),   /* 🔋 retour utilisateur : la barre d'énergie doit montrer la différence entre foils ; % par pump : ~1 pour un foil qui glisse très bien, ~4,5 pour un foil qui glisse mal (6,4 rendait l'après-départ trop dur, retour Paul) */ sta: 100, pushT: 0, pumps: 0,
     flat: MODE === 'apprendre' || MODE === 'loin', slalom: MODE === 'vite' && !VID ? {next: 0, pen: 0, t0: 0} : null, I: 0.55 + 0.65*Math.max(0, Math.min(1, (S - 700)/1300)),
     manual: false, hist: [], acc: 0, dir: 0, turns: 0, rMin: Infinity, sample: 0, score: 0, flow: 0, tAng: 0, tDir: 0, tBank: 0, tV0: 0, tQuiet: 0, lastPop: 0, swellT: 0, swellPaid: false, wasLow: false, swim: null, falls: 0};
@@ -2975,16 +2985,19 @@ const defiHash = s => { let h = 0x811c9dc5; for(let i = 0; i < s.length; i++){ h
 const mulb = a => () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0)/4294967296; };
 /* spot du jour : un jour sur deux à Carnon, à partir de cette date ; les autres jours (et tous ceux d'avant) à Maguelone (''). Un seul classement par jour, celui du spot du jour */
 const CARNON0 = '2026-12-30', lieuOf = day => { const n = Math.round((Date.parse(day + 'T12:00:00Z') - Date.parse(CARNON0 + 'T12:00:00Z'))/864e5); return n >= 0 && n % 2 === 0 ? 'carnon' : ''; };
+/* saison 2 : à partir de ce jour, tout le monde joue à SAISON_KG kg en Carve et les classements repartent de zéro ; les parties d'avant restent au palmarès de la saison 1 */
+const SAISON2 = '2027-01-04', SAISON_KG = 65, saisonDe = day => day >= SAISON2 ? 2 : 1;
 /* lieu : le spot du jour, sauf si on demande l'autre (partie libre). Même calcul partout, tirage à part pour Carnon, toujours à midi */
 function defiOf(day, lieu = lieuOf(day)){ const h = defiHash('dock-defi-' + (lieu ? lieu + '-' : '') + day), r = mulb(h ^ 0x5bd1e995), pick = l => l[Math.floor(r()*l.length)], rd = (a, b) => Math.round(a + (b - a)*r());
   const wave = pick(DEFI_WAVES), tod = pick(['matin', 'midi', 'coucher']), mod = pick(DEFI_MODS), spot = Math.floor(r()*8), period = mod === 'longue' ? 36 : pick([20, 26, 30]);
   const buoy = [rd(-28, 12), rd(-66, -52)], lost = [rd(-45, 45), rd(-130, -100)], padz = rd(-70, -58), dolph = mod === 'dauphins' ? [rd(-15, 15), rd(-95, -80)] : [rd(-30, 30), rd(-170, -130)];
   /* spot : tirage gardé pour ne pas décaler la suite (bouée, planche, dauphins des jours déjà joués), plus affiché. sea : type de mer du record, modificateur x houle petite (0,5-1 m) ou grosse (1,5-2,5 m), 100 et plus pour ne jamais se confondre avec les anciens index de spot, 200 et plus à Carnon */
   const sea = (lieu ? 200 : 100) + DEFI_MODS.indexOf(mod)*2 + (wave >= 1.75 ? 1 : 0);
-  return {seed: h, wave, tod: lieu ? 'midi' : tod, mod, spot, sea, period, buoy, lost, padz, dolph, lieu}; }
+  return {seed: h, wave, tod: lieu ? 'midi' : tod, mod, spot, sea, period, buoy, lost, padz, dolph, lieu, saison: saisonDe(day)}; }
 /* score de la Prof Foil : référence à battre, non classée. Formule en entiers calée sur le robot du banc (tools/leaderboard/bench.js, moyenne de 3 ailes) selon la houle et le modificateur, plus un écart fixe du jour */
-const DEFI_PROF = {0.5: 54000, 1: 66000, 1.75: 64500, 2.5: 72000}, DEFI_PROF_MOD = {dauphins: 92, huile: 97, boost2: 102};
-const defiProf = D => { const x = DEFI_PROF[D.wave] * (DEFI_PROF_MOD[D.mod] || 100) / 100 + ((D.seed % 61) - 30) * 50; return Math.floor(x / 10) * 10; };
+const DEFI_PROF = {0.5: 54000, 1: 66000, 1.75: 64500, 2.5: 72000}, DEFI_PROF2 = {0.5: 62000, 1: 74000, 1.75: 71500, 2.5: 77000}, DEFI_PROF_MOD = {dauphins: 92, huile: 97, boost2: 102};
+/* saison 2 : même robot à 65 kg, 7 à 15 % de points en plus selon la houle */
+const defiProf = D => { const x = (D.saison === 2 ? DEFI_PROF2 : DEFI_PROF)[D.wave] * (DEFI_PROF_MOD[D.mod] || 100) / 100 + ((D.seed % 61) - 30) * 50; return Math.floor(x / 10) * 10; };
 /* DEFI-RULES-END */
 /* spot du jour, et mer du jour du spot où on est. window.__LIEU : seulement en local, pour des tests qui ne dépendent pas de la date */
 const lieuDu = day => DOCK_LOCAL && typeof window.__LIEU === 'string' ? window.__LIEU : lieuOf(day), defiD = day => defiOf(day, lieuDu(day)), lieuIci = () => SPOT ? SPOT.name : '', spotD = day => LAC() ? Object.assign(defiOf(day, ''), {wave: 1, tod: 'midi', mod: 'aucun', lieu: SPOT.name}) : SPOT && SPOT.mer ? Object.assign(defiOf(day, ''), SPOT.mer, {lieu: SPOT.name}) : defiOf(day, lieuIci()), lieuNom = l => ({aix: 'Aix-les-Bains', annecy: 'Annecy', croisiere: 'Annecy 🛳️', kuhlungsborn: 'Kühlungsborn'})[l] || (l ? 'Carnon' : 'Maguelone');
@@ -3062,7 +3075,7 @@ const waveName = h => { const i = WAVES.findIndex(w => Math.abs(w.h - h) < 0.01)
 function lbChip(){ const b = $('lbb'); if(!b || typeof LB_URL === 'undefined') return; const top = LBS.r && LBS.r.rows && LBS.r.rows[0], tx = (T.lbBtn || '🏆 Défi du jour') + (top ? '|' + top.score : ''); if(b.dataset.t !== tx){ b.dataset.t = tx; b.textContent = T.lbBtn || '🏆 Défi du jour'; goSplit(); if(top){ const m = document.createElement('small'); m.textContent = '1. ' + Math.round(top.score).toLocaleString(LANG); b.appendChild(m); b.title = '1. @' + top.pseudo; } } duoBtn(); b.style.display = LB_URL && MODE === 'carve' && !VID ? '' : 'none'; }
 function setSwellH(h){ ST.H = h; $('swell').querySelectorAll('button').forEach(x => { const on = +x.dataset.v === h; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
 /* lancé depuis l'accueil (« Voir le classement » puis « Jouer ») : on passe d'abord au garage Carve, sinon la Prof restait ouverte et le garage revenait par-dessus à la fin ; l'aile déjà choisie est gardée */
-function defiStart(replayLog, noPlay){ if(!$('dlg').classList.contains('hide')){ const keep = enter.seen && MODE === 'carve' ? [bi, wi, showAll] : null; enter('carve'); if(keep){ [bi, wi, showAll] = keep; render(false, true); } }
+function defiStart(replayLog, noPlay){ poidsRegle(); if(!$('dlg').classList.contains('hide')){ const keep = enter.seen && MODE === 'carve' ? [bi, wi, showAll] : null; enter('carve'); if(keep){ [bi, wi, showAll] = keep; render(false, true); } }
   const day = dayUTC(), D = spotD(day), prev = DEFI ? DEFI.prev : {H: ST.H, tod: TOD.k, period: SET.period, b: SRC.b.slice(), lost: SRC.lost.slice(), padz: SRC.pad.z, dur: SRC.dur, dolph: [DOLPH.cx, DOLPH.cz]}, w = current();
   DEFI = Object.assign({day, lieu: SPOT ? SPOT.name : '', prev, rng: null, brand: BR[bi].n, wing: w[0], replayLog: replayLog || null}, D); defiApply(D); $('lbm').classList.add('hide'); if(!noPlay) playTest(); }
 /* bandeau non bloquant au départ : « 🏆 Défi du jour · Samedi : mer d'huile puis ça rentre » (+ record de cette mer s'il est connu) */
@@ -3087,7 +3100,22 @@ function defiExit(){ if(!DEFI) return; const p = DEFI.prev; DEFI = null; RUN_X =
   try{ if(SPOT) SPOT.light(); else applyTod(p.tod); waveSync(); waveChip(); }catch(e){} }
 const brandOf = n => BR.find(B => B.n === n);
 function brandChip(n){ const B = brandOf(n), sp = document.createElement('span'); sp.className = 'bc'; sp.textContent = initials(n || '?'); sp.title = n || ''; sp.style.background = B ? B.c : '#64748b'; return sp; }
-let lbTab = 'day';
+let lbTab = 'day'; const MEDAILLE = ['🥇', '🥈', '🥉'];
+/* 🏁 annonce de la saison 2 : en arrivant au garage Carve, une seule fois par appareil, pour ceux qui ont déjà joué (un nouveau joueur n'a pas connu la saison 1). Jamais devant une partie ni devant une invitation */
+const s2Ancien = () => !!lbGet('dock-lb-pseudo') || !!lbGet('dock-lb-streak') || Object.keys(BEST).length > 0;
+function s2Annonce(){ if(VID || !LB_URL || test || saisonDe(dayUTC()) < 2 || lbGet('dock-saison') === '2' || /[?&]duo=/.test(location.search) || !s2Ancien() || $('s2m')) return;
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if(cls) e.className = cls; if(txt !== undefined) e.textContent = txt; return e; };
+  const m = mk('div', 'lbm s2m'), w = mk('div', 'lbw s2w'), go = mk('button', 'lbplay', T.s2Go || "C'est parti !"), see = mk('button', 's2see', T.s2Voir || '🏅 Voir tout le palmarès'), pod = mk('ol', 'lbl'), t = mk('div', 's2t', T.s2Titre || '🏁 Saison 2 !');
+  m.id = 's2m'; t.id = 's2t'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 's2t'); go.type = see.type = 'button'; go.id = 's2go'; see.id = 's2see';
+  const ul = mk('ul', 's2l'); ul.append(mk('li', '', fill(T.s2L1 || '⚖️ Tout le monde à {k} kg en Carve : même poids, mêmes chances', {k: SAISON_KG})), mk('li', '', T.s2L2 || '🏆 Les classements repartent de zéro : la première place est libre'), mk('li', '', T.s2L3 || '🏅 Les records de la saison 1 restent au palmarès'));
+  const fin = () => { lbSet('dock-saison', '2'); m.remove(); removeEventListener('keydown', esc, true); }, esc = e => { if(e.key === 'Escape'){ e.stopPropagation(); fin(); } else if(e.key === 'Tab'){ e.preventDefault(); (document.activeElement === go ? see : go).focus(); } };
+  go.onclick = fin; m.onclick = e => { if(e.target === m) fin(); }; see.onclick = () => { fin(); lbTab = 's1'; lbOpen(); }; addEventListener('keydown', esc, true);
+  const b = mk('div', 's2b'); b.append(go, see); w.append(t, ul, pod, b); m.appendChild(w); document.body.appendChild(m); go.focus();
+  /* podium de la saison 1 : s'il n'arrive pas, la carte se passe de lui */
+  lbFetch('/top?period=s1&n=3').then(r => { ((r && r.rows) || []).slice(0, 3).forEach((x, i) => { const li = mk('li'); li.append(mk('span', 'rk', MEDAILLE[i]), mk('span', 'ps', '@' + x.pseudo), mk('span', 'sc', Math.round(x.score).toLocaleString(LANG))); pod.appendChild(li); }); }); }
+/* « Saison 2 : 65 kg pour tous » ; les jours d'avant, l'annonce avec la date */
+const saisonTxt = day => saisonDe(day) === 2 ? fill(T.s2Regle || '🏁 Saison 2 : tout le monde à {k} kg', {k: SAISON_KG})
+  : fill(T.s2Bientot || '🏁 Saison 2 le {d} : tout le monde à {k} kg, compteurs à zéro', {k: SAISON_KG, d: new Date(SAISON2 + 'T12:00:00Z').toLocaleDateString(LANG, {weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC'})});
 async function lbOpen(fromEnd){
   const day = dayUTC(), D = defiD(day), dt = new Date(day + 'T12:00:00Z'), w = current(), M = (T.lbMods || {})[D.mod] || [D.mod, ''];
   $('lbt').textContent = fill(T.lbCond || '🏆 Défi du {d} : conditions', {d: dt.toLocaleDateString(LANG, {day: '2-digit', month: '2-digit', timeZone: 'UTC'})});
@@ -3096,11 +3124,11 @@ async function lbOpen(fromEnd){
     + '<span>🌊 <b>' + esc(waveName(D.wave)) + '</b> · ' + esc(fill(T.lbSeries || 'séries toutes les {p} s', {p: D.period})) + '</span>'
     + '<span>' + esc((T.lbTods || {})[heureDe(D)] || D.tod) + '</span><span>' + esc(fill(T.lbBuoy || '⚡ bouée boost à {m} m', {m: Math.round(Math.hypot(D.buoy[0], D.buoy[1]))})) + '</span></div>'
     + '<div class="lbmod"><b>' + esc(M[0]) + '</b> ' + esc(M[1]) + '</div>'
-    + '<div class="lbrule">' + esc(T.lbRule || '') + ' ' + esc(T.lbWing || 'Ton aile') + ' <b>' + esc(BR[bi].n + ' ' + w[0]) + '</b></div><div class="lbrec" id="lbrec"></div><div class="lbmeta" id="lbmeta"></div>';
+    + '<div class="lbrule">' + esc(T.lbRule || '') + ' ' + esc(T.lbWing || 'Ton aile') + ' <b>' + esc(BR[bi].n + ' ' + w[0]) + '</b></div><div class="lbs2">' + esc(saisonTxt(day)) + '</div><div class="lbrec" id="lbrec"></div><div class="lbmeta" id="lbmeta"></div>';
   if(lbGet('dock-lb-pseudo') && lbGet('dock-lb-off') !== '1') $('lbr').appendChild(lbWho());
   $('lbr').appendChild(lbPrivacyEl());
   if(lbGet('dock-lb-off') === '1'){ const j = document.createElement('button'); j.type = 'button'; j.className = 'lbjoin'; j.textContent = T.lbJoin || '🏆 Participer au classement'; j.onclick = () => { lbSet('dock-lb-off', ''); j.remove(); }; $('lbr').appendChild(j); }
-  $('lbtd').textContent = T.lbToday || "Aujourd'hui"; $('lbtw').textContent = T.lbWeek || '7 jours'; $('lbta').textContent = T.lbAll || 'Tous les temps'; $('lbplay').textContent = T.lbPlay || '▶ Jouer le défi'; $('lbplay').style.display = test ? 'none' : '';
+  $('lbtd').textContent = T.lbToday || "Aujourd'hui"; $('lbtw').textContent = T.lbWeek || '7 jours'; $('lbta').textContent = saisonDe(day) === 2 ? T.s2Nom || 'Saison 2' : T.lbAll || 'Tous les temps'; $('lbtp').textContent = '🏅 ' + (T.s1Nom || 'Saison 1'); $('lbtp').hidden = saisonDe(day) < 2; if(saisonDe(day) < 2 && lbTab === 's1') lbTab = 'day'; $('lbplay').textContent = T.lbPlay || '▶ Jouer le défi'; $('lbplay').style.display = test ? 'none' : '';
   $('lbm').classList.remove('hide'); $('lbx').focus(); await lbList(); }
 /* la mer du jour en mots (modificateur, houle petite ou grosse, heure) : « mer d'huile puis ça rentre », « grosse série au large », « petite houle du matin » */
 const heureDe = D => D.lieu === 'carnon' ? 'soir' : D.tod;   /* Carnon : toujours en fin d'après-midi (le tirage du défi, lui, ne change pas) */
@@ -3123,8 +3151,8 @@ function lbNextEl(){ const s = document.createElement('span'); s.className = 'lb
   up(); const h = setInterval(() => { if(!s.isConnected) clearInterval(h); else up(); }, 30000); return s; }
 /* « 👑 Hier : @x 88 120 · RSX Carve 960 » : champion de la veille (réponse /top), rien si personne */
 const lbYdayTxt = r => r && r.yday ? fill(T.lbYday || '👑 Hier : @{p} {s} · {w}', {p: r.yday.pseudo, s: Math.round(r.yday.score).toLocaleString(LANG), w: r.yday.wing}) : '';
-async function lbList(){ const L = $('lbl'), M = $('lbmsg'); ['d', 'w', 'a'].forEach(k => $('lbt' + k).classList.toggle('on', lbTab === {d: 'day', w: 'week', a: 'all'}[k])); M.className = 'lbmsg'; M.textContent = '…'; L.innerHTML = '';
-  const r = await lbFetch(lbTab === 'week' ? '/top?period=week&n=20' : lbTab === 'all' ? '/top?period=all&n=20' : '/top?day=' + dayUTC() + '&n=20&fire=1'); if(!r.rows){ M.textContent = lbErr(r.err); return; }
+async function lbList(){ const L = $('lbl'), M = $('lbmsg'); ['d', 'w', 'a', 'p'].forEach(k => $('lbt' + k).classList.toggle('on', lbTab === {d: 'day', w: 'week', a: 'all', p: 's1'}[k])); const onglet = lbTab; M.className = 'lbmsg'; M.textContent = '…'; L.innerHTML = '';
+  const r = await lbFetch(lbTab === 'week' ? '/top?period=week&n=20' : lbTab === 'all' ? '/top?period=all&n=20' : lbTab === 's1' ? '/top?period=s1&n=20' : '/top?day=' + dayUTC() + '&n=20&fire=1'); if(onglet !== lbTab) return; if(!r.rows){ M.textContent = lbErr(r.err); return; }
   /* jour : record du spot (au départ du défi) ; classement vide = « sois le premier » */
   if(lbTab === 'day' && $('lbmeta')){ const m = $('lbmeta'), y = lbYdayTxt(r); m.innerHTML = ''; if(y) m.append(Object.assign(document.createElement('span'), {textContent: y})); m.append(lbNextEl()); }
   if(lbTab === 'day' && $('lbrec')){ $('lbrec').textContent = r.rec ? fill(T.lbRecord || '🏅 Record de ce spot : {s} par @{p}', {s: Math.round(r.rec.score).toLocaleString(LANG), p: r.rec.pseudo}) : ''; }
@@ -3134,14 +3162,15 @@ async function lbList(){ const L = $('lbl'), M = $('lbmsg'); ['d', 'w', 'a'].for
     const cell = (c, v) => { const sp = document.createElement('span'); sp.className = c; sp.textContent = v; return sp; };
     /* l'aile en entier, jamais tronquée (la marque est dans la pastille et l'infobulle) ; c'est le pseudo qui cède la place */
     const wg = cell('wg', x.wing || ''); wg.title = (x.brand || '') + ' ' + (x.wing || '');
-    if(x.day && lbTab === 'all'){ const sp = document.createElement('i'); sp.className = 'sp'; sp.textContent = lbSpotOf(x.day); wg.appendChild(sp); }
+    if(x.day && (lbTab === 'all' || lbTab === 's1')){ const sp = document.createElement('i'); sp.className = 'sp'; sp.textContent = lbSpotOf(x.day); wg.appendChild(sp); }
     const sc = cell('sc', Math.round(x.score).toLocaleString(LANG));
-    li.append(cell('rk', x.rank), cell('ps', '@' + x.pseudo)); if(x.streak >= 2 && lbTab === 'day'){ const f = cell('fire', '🔥' + x.streak); f.title = fill(T.lbStreak || "🔥 {n} jours d'affilée", {n: x.streak}); li.append(f); }
+    li.append(cell('rk', lbTab === 's1' && MEDAILLE[x.rank - 1] || x.rank), cell('ps', '@' + x.pseudo)); if(x.streak >= 2 && lbTab === 'day'){ const f = cell('fire', '🔥' + x.streak); f.title = fill(T.lbStreak || "🔥 {n} jours d'affilée", {n: x.streak}); li.append(f); }
     li.append(brandChip(x.brand), wg, sc); L.appendChild(li); };
   /* score de la Prof Foil : ligne de référence non classée (jamais un joueur), placée à son rang de score, onglet du jour seulement */
   const prof = lbTab === 'day' && !lieuDu(dayUTC()) ? defiProf(defiD(dayUTC())) : 0; let profDone = !prof;
   const profRow = () => { const li = document.createElement('li'); li.className = 'prof'; const c = (k, v) => { const sp = document.createElement('span'); sp.className = k; sp.textContent = v; return sp; };
     li.append(c('rk', '🎓'), c('ps', T.lbProf || 'Score de la Prof Foil'), c('sc', prof.toLocaleString(LANG))); li.title = T.lbProfTip || ''; L.appendChild(li); profDone = true; };
+  if(lbTab === 's1') L.appendChild(Object.assign(document.createElement('li'), {className: 'lbnote', textContent: T.s1Note || 'Palmarès de la saison 1 : chacun choisissait son poids.'}));
   r.rows.forEach(x => { if(!profDone && prof > x.score) profRow(); row(x); }); if(!profDone) profRow(); lbWings(lbTab === 'day' ? r.rows : []);
   }
 /* encart « Les ailes du jour » : les 3 ailes les plus jouées dans le top et l'aile du meilleur score */
@@ -3176,7 +3205,7 @@ function lbEnd(sc, air){ const E = $('elb'); E.innerHTML = ''; E.className = 'el
   /* refus du pseudo : mémorisé (aucun envoi), réversible ici ou depuis le classement */
   no.onclick = () => { lbSet('dock-lb-off', '1'); if(DUO) DUO.moi(); form.remove(); out.className = 'lbo'; out.textContent = T.lbOffNote || ''; E.insertBefore(on, see); };
   on.onclick = () => { lbSet('dock-lb-off', ''); on.remove(); out.textContent = ''; E.insertBefore(form, out); form.style.display = ''; inp.focus(); };
-  const L = test.lb || {log: {p: [], s: [], f: []}}, S = Math.round(sc), day = test.defi, body = {mode: 'defi', day, brand: DEFI ? DEFI.brand : '', wing: DEFI ? DEFI.wing : '', wave: ST.H, score: S, dur: Math.min(TEST.dur, Math.round(air)), carves: test.turns || 0, pumps: L.log.p.length, log: L.log, v: 1}; if(lieu) body.spot = lieu;
+  const L = test.lb || {log: {p: [], s: [], f: []}}, S = Math.round(sc), day = test.defi, body = {mode: 'defi', day, brand: DEFI ? DEFI.brand : '', wing: DEFI ? DEFI.wing : '', wave: ST.H, score: S, dur: Math.min(TEST.dur, Math.round(air)), kg: test.kg, carves: test.turns || 0, pumps: L.log.p.length, log: L.log, v: 1}; if(lieu) body.spot = lieu;
   const fmt = n => Math.round(n).toLocaleString(LANG), ord = n => LANG === 'fr' && n === 1 ? '1re' : fill(T.lbOrd || '{n}e', {n}), rk1 = t => LANG === 'fr' ? t.replace(/(^|\D)1e /, '$11er ') : t;
   /* top 5 + ma ligne ; avant l'envoi, ma ligne « toi » est placée à son rang probable, sans numéro */
   const draw = (r, me) => { board.innerHTML = ''; board.style.display = r && r.rows ? '' : 'none'; const rows = (r && r.rows) || [], my = me && me.pseudo ? lbNorm(me.pseudo) : '';
@@ -3218,14 +3247,14 @@ function lbEnd(sc, air){ const E = $('elb'); E.innerHTML = ''; E.className = 'el
 $('lbb').onclick = () => { lbTab = 'day'; lbOpen(false); };
 $('lbx').onclick = () => $('lbm').classList.add('hide');
 $('lbm').addEventListener('click', e => { if(e.target === $('lbm')) $('lbm').classList.add('hide'); });
-$('lbtd').onclick = () => { lbTab = 'day'; lbList(); }; $('lbtw').onclick = () => { lbTab = 'week'; lbList(); }; $('lbta').onclick = () => { lbTab = 'all'; lbList(); };
+$('lbtd').onclick = () => { lbTab = 'day'; lbList(); }; $('lbtw').onclick = () => { lbTab = 'week'; lbList(); }; $('lbta').onclick = () => { lbTab = 'all'; lbList(); }; $('lbtp').onclick = () => { lbTab = 's1'; lbList(); };
 $('lbplay').onclick = async () => { if(test) endTest(true); $('lbm').classList.add('hide'); duoCarve(); await spotJour(true); if(test) return; defiStart(null, true); if($('duob')) $('duob').click(); else playTest(); };   /* tout le monde joue en multijoueur */
 /* encart classement sur l'accueil (sous les 4 modes) et dans le garage Carve (sous la bulle de la Prof, à droite) :
    un seul GET /top par minute au plus (cache), rien si l'encart n'est pas affiché ou l'onglet caché, masqué hors ligne */
 /* n : échecs de suite. Un échec (réseau, téléphone lent) est retenté après 3, 6, 12… s, 60 s au plus ; un succès est gardé 60 s */
 const lbSideWait = () => LBS.n ? Math.min(60000, 3000*Math.pow(2, LBS.n - 1)) : 60000;
 const LBS = {n: 0, t: 0, day: '', r: null, busy: false, key: ''};
-function lbSideWhere(){ if(!LB_URL || VID || test || document.hidden || document.body.classList.contains('showset') || !$('lbm').classList.contains('hide') || !$('endc').classList.contains('hide')) return '';
+function lbSideWhere(){ if(!LB_URL || VID || test || document.hidden || $('s2m') || document.body.classList.contains('showset') || !$('lbm').classList.contains('hide') || !$('endc').classList.contains('hide')) return '';
   if(document.body.classList.contains('indock')) return '';   /* garage épuré : le bouton 🏆 Classement suffit */
   return $('dlg') && !$('dlg').classList.contains('hide') ? 'home' : ''; }
 function lbSide(){ let E = $('lbside'); const where = lbSideWhere();
@@ -3248,6 +3277,7 @@ function lbSide(){ let E = $('lbside'); const where = lbSideWhere();
     const t = (rows[0] ? fill(T.lbSideOne || '🏆 1er @{p} {s}', {p: rows[0].pseudo, s: fmt(rows[0].score)}) : (T.lbFirstShort || '🏆 Sois le premier !')) + (alive ? ' · 🔥' + sk.n : '');
     E.append(mk('span', 'l1', t), see); see.textContent = T.lbSeeShort || 'voir'; E.classList.remove('hide'); return; }
   E.appendChild(mk('b', 'lbst', fill(T.lbSideT || '🏆 Défi du jour : {d}', {d: lbSpotOf(day)})));
+  E.appendChild(mk('div', 'lbsl w', saisonTxt(day)));
   const ol = mk('ol', 'lbs3');
   rows.slice(0, 3).forEach((x, i) => { const li = mk('li'); li.append(mk('span', 'rk', String(i + 1)), mk('span', 'ps', '@' + x.pseudo), brandChip(x.brand), mk('span', 'wg', x.wing), mk('span', 'sc', fmt(x.score))); ol.appendChild(li); });
   if(!rows.length){ ol.appendChild(mk('li', 'first', T.lbFirstShort || '🏆 Sois le premier !')); if(!D.lieu){ const li = mk('li', 'prof'); li.append(mk('span', 'rk', '🎓'), mk('span', 'ps', T.lbProf || 'Score de la Prof Foil'), mk('span', 'sc', fmt(defiProf(D)))); ol.appendChild(li); } }
@@ -3645,7 +3675,7 @@ function sessionTick(now, el){
   const rd = test.surf ? readScore() : 0; if(test.surf && rd >= 70 && air >= 60) objDone('read70');
   if(!test.falls) objDone('nofall'); if(test.surf && test.pumps < 100) objDone('lowpump'); if(test.surf && !test.cols) objDone('nocol'); if(test.flat && (test.hr || 110) < 130) objDone('zen');
   if(test.surf) (SPOT && SPOT.paliers || OBJ.score).forEach((s, i) => { if(test.score >= s) objDone('s' + (i + 1)); });
-  const sc = Math.round(test.score), key = BR[bi].n + ' ' + n + (SPOT ? ' @' + SPOT.name : ''), old = BEST[key] || 0, rec = sc > old;
+  const sc = Math.round(test.score), key = BR[bi].n + ' ' + n + (SPOT ? ' @' + SPOT.name : '') + (test.defi && classe() && saisonDe(test.defi) === 2 ? ' · S2' : ''), old = BEST[key] || 0, rec = sc > old;
   if(rec){ BEST[key] = sc; try{ localStorage.setItem('dock-best', JSON.stringify(BEST)); }catch(e){} }
   $('escore').textContent = sc.toLocaleString(LANG); $('emedal').textContent = MEDALS.find(([k]) => sc >= k)[1]; $('esl').textContent = T.pScore || 'SCORE';
   $('erec').textContent = rec ? (T.newBest || 'NEW BEST!') : fill(T.best || 'best {b}', {b: old.toLocaleString(LANG)}); $('erec').className = 'rec' + (rec ? '' : ' old');
@@ -3706,13 +3736,13 @@ wingRnd.tire = L => { const [i, ok] = L[Math.floor(Math.random()*L.length)], w =
 function spotAile(n, auto){ if(MODE !== 'carve' || !n) return; if(!(auto && (L => L.length && wingRnd.tire(L))(wingRnd.liste()))){ const w = BR[bi].w.find(x => x[0] === n); if(!showAll && w && !isFit(BR[bi], w)) showAll = true; wi = Math.max(0, listW(BR[bi]).findIndex(x => x[0] === n)); } if(enter.seen && !test){ render(false); comment(); } }
 wingRnd.liste = () => BR.map((B, i) => { if(auLac()){ const ok = sortW(B).filter(w => w[2] >= EASY_S && isFit(B, w)).sort((a, b) => lacNote(b[1], b[2]) - lacNote(a[1], a[2])); return [i, ok.slice(0, 3)]; } const ok = sortW(B).filter(w => w[2] >= EASY_S && carveGrade(w[1], w[2]) === 2).sort((a, b) => manOf(b[1], b[2]) - manOf(a[1], a[2])), top = ok.filter(w => manOf(w[1], w[2]) >= 75); return [i, top.length ? top : ok.slice(0, 1)]; }).filter(x => x[1].length);   /* pas d'aile à 75 : la meilleure de la marque */
 if(DOCK_DBG) window.__wingRnd = wingRnd;
-function enter(k){ enter.seen = true; MODE = k; gc('mode/' + k); try{ waveChip(); }catch(e){} $('dlg').classList.add('hide'); $('big').classList.add('hide'); hud(true); $('mode').textContent = T.tabs[MODE];
+function enter(k){ enter.seen = true; MODE = k; poidsRegle('', true); gc('mode/' + k); try{ waveChip(); }catch(e){} $('dlg').classList.add('hide'); $('big').classList.add('hide'); hud(true); $('mode').textContent = T.tabs[MODE];
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.k === k));
   $('more').href = GO[MODE]; $('more').textContent = fill(T.detail, {p: T.pages[MODE]}); $('cont').href = GO[MODE]; $('cont').textContent = fill(T.detail, {p: T.pages[MODE]}); $('more').style.display = 'none';
   document.body.classList.toggle('learn', learning()); $('test').textContent = MODE === 'carve' ? T.parti : MODE === 'apprendre' || MODE === 'loin' ? (T.testFlat || T.test) : T.test; $('test').classList.toggle('parti', MODE === 'carve');
   const au = k === 'carve' && !wingRnd.fait && wingRnd();
   if(!learning() && !au){ showAll = false; if(!brandHasFit(BR[bi])) stepBrand(1); wi = bestIn(BR[bi]); }   // on arrive sur l'aile de la marque la plus adaptée au mode
-  render(false); comment(); }
+  render(false); comment(); if(k === 'carve') s2Annonce(); }
 $('dlg').addEventListener('click', advance);
 addEventListener('keydown', e => { if(!$('dlg').classList.contains('hide') && (e.key === 'Enter' || e.key === ' ')){ if(e.target.closest && e.target.closest('button')) return; e.preventDefault(); if(dlgLine && dlgLine.ch) start('carve'); else advance(); } });
 $('profbtn').onclick = () => { $('dlg').classList.remove('hide'); $('big').classList.remove('hide'); $('tip').classList.add('hide'); hud(false); start('intro'); };
@@ -3819,7 +3849,7 @@ const EGG = VID ? null : makeEgg({scene, cam, foil, rider, RID, piouz, makeHuman
 const EGG_GO = DOCK_DBG && (/[?&]egg=([1dg])\b/.exec(location.search) || [])[1], EGG_AN = {d: 1, g: -1}[EGG_GO] || 0.13; if(DOCK_DBG) window.__dockEGG = EGG;
 /* 👥 à plusieurs (dock-duo.js) : chargé seulement si on clique sur le bouton ou si on arrive par un lien ?duo= */
 /* passe en Carve sans perdre l'aile choisie : fait avant d'annoncer son matériel aux autres */
-function duoCarve(){ if($('dlg').classList.contains('hide') && MODE === 'carve') return; const keep = enter.seen && MODE === 'carve' ? [bi, wi, showAll] : null; enter('carve'); if(keep){ [bi, wi, showAll] = keep; render(false, true); } }
+function duoCarve(){ poidsRegle(); if($('dlg').classList.contains('hide') && MODE === 'carve') return; const keep = enter.seen && MODE === 'carve' ? [bi, wi, showAll] : null; enter('carve'); if(keep){ [bi, wi, showAll] = keep; render(false, true); } }
 function duoStart(c){ if(test) endTest(true); duoCarve();
   /* même mer que le défi du jour (houle, heure, bouées, dauphins) : le score va au classement comme avant */
   const day = DEFI_DAY || c.day, D = spotD(day), prev = DEFI ? DEFI.prev : {H: ST.H, tod: TOD.k, period: SET.period, b: SRC.b.slice(), lost: SRC.lost.slice(), padz: SRC.pad.z, dur: SRC.dur, dolph: [DOLPH.cx, DOLPH.cz]};
@@ -3845,7 +3875,7 @@ const spotMod = k => LACS.est(k) ? LACS.mods[k] : k === BALT.n ? BALT.mod : SPOT
 const spotChaud = async L => { if(!L || !L.root || L.chaud || !gl.compileAsync) return; L.chaud = true; const O = [L.root]; if(L.eau){ const m = sea.clone(false); m.material = L.eau; O.push(m); }
   try{ await Promise.race([Promise.all(O.map(o => gl.compileAsync(o, cam, scene))), new Promise(f => setTimeout(f, 4000))]); }catch(e){} };
 const baltLoad = () => BALT.p || (BALT.p = import(new URL('dock-baltique.js?v=' + SPOTS.v, document.baseURI).href).then(M => { BALT.mod = neutre(() => M.makeBaltique({champ: CHAMP.add, scene, gl, cam, sea, shoreMesh, seaU, sky, sun, WTEX, sandTex, MAG, FISH, fisher, JELLY, TOD, applyTod, MOB: LEGER, ENV, S0: SAND.z0.toFixed(1), KS: Math.tan(SAND.a).toFixed(5), lang: LANG, seaVis, OBJ_POS, popUp, toast, objDone, audio: () => SND && AC && AC.state === 'running' ? {AC, out: BUS || AC.destination} : null})); }).catch(e => { BALT.p = null; throw e; }));
-function spotSet(k){ const had = SPOT; if((had ? had.name : '') === (k || '')) return; const lac0 = LAC(), ail0 = MODE === 'carve' && current() ? current()[0] : '', aut0 = !!ail0 && wingRnd.nom === fullName(); if(DEFI) defiExit(); if(had){ SPOT = null; had.leave(); } const M = spotMod(k); if(k && M){ SPOT = M; SPOT.enter(); if($('dban')) $('dban').classList.add('off'); } srcFlags.forEach(f => { f.g.position.z = shoreZ(f.g.position.x) + 4; }); document.body.classList.toggle('carnon', !!SPOT); spotNom(); if(DUO) DUO.spot(); duoBtn(); lbChip(); if(lac0 !== LAC()) spotAile(ail0, aut0); if((SPOT && SPOT.obj) || (had && had.obj)) objGarage(); }
+function spotSet(k){ const had = SPOT; if((had ? had.name : '') === (k || '')) return; const lac0 = LAC(), ail0 = MODE === 'carve' && current() ? current()[0] : '', aut0 = !!ail0 && wingRnd.nom === fullName(); if(DEFI) defiExit(); if(had){ SPOT = null; had.leave(); } const M = spotMod(k); if(k && M){ SPOT = M; SPOT.enter(); if($('dban')) $('dban').classList.add('off'); } srcFlags.forEach(f => { f.g.position.z = shoreZ(f.g.position.x) + 4; }); document.body.classList.toggle('carnon', !!SPOT); spotNom(); poidsRegle(); if(DUO) DUO.spot(); duoBtn(); lbChip(); if(lac0 !== LAC()) spotAile(ail0, aut0); if((SPOT && SPOT.obj) || (had && had.obj)) objGarage(); }
 /* auto : spot du jour ouvert tout seul (même sans avoir débloqué le choix) ; sinon choix du joueur, gardé jusqu'au lendemain */
 const spotGo = (k, auto) => SPOTS.busy ? SPOTS.now : (SPOTS.now = spotVa(k, auto));
 async function spotVa(k, auto){ if(test) return; if(!auto){ SPOTS.veut = k; SPOTS.jour = dayUTC(); } $('spick').classList.add('hide'); if(!k){ spotSet(''); return; }

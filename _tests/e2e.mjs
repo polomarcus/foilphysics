@@ -54,7 +54,7 @@ const browser = NAV === 'webkit' ? await webkit.launch({ headless: !ARGS.include
 { const p = await browser.newPage(), g = await p.evaluate(() => { const x = document.createElement('canvas').getContext('webgl2'), e = x && x.getExtension('WEBGL_debug_renderer_info'); return x ? String(x.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : x.RENDERER)) : ''; }); await p.close();
   if (!ARGS.includes('--list')) console.log(NAV + ' ' + browser.version() + ' · 3D : ' + (g || 'ABSENTE')); if (!g) { console.log('ÉCHEC ce navigateur n\'a pas la 3D (WebGL2) sur cette machine'); process.exit(1); } }
 const prodHits = [];
-async function newCtx(name, viewport = { width: 1280, height: 800 }, prodLike = false, touch = false) {
+async function newCtx(name, viewport = { width: 1280, height: 800 }, prodLike = false, touch = false, annonce = false) {
   const ctx = await browser.newContext({ viewport, acceptDownloads: true, locale: 'fr-FR', ...(touch ? { hasTouch: true, ...(NAV === 'firefox' ? {} : { isMobile: true }) } : {}) });
   /* Safari et Firefox : le faux nom d'hôte du « vrai site » est servi par notre serveur local */
   if (prodLike && !CHROME) await ctx.route('http://' + PROD_HOST + ':*/**', async q => { const u = new URL(q.request().url()), a = await fetch(SITE + u.pathname); await q.fulfill({ status: a.status, contentType: a.headers.get('content-type') || undefined, body: Buffer.from(await a.arrayBuffer()) }); });
@@ -67,6 +67,8 @@ async function newCtx(name, viewport = { width: 1280, height: 800 }, prodLike = 
   /* pas de mesure d'audience depuis les tests */
   await ctx.route(/goatcounter|gc\.zgo\.at/, r => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
   if (DECALE) await ctx.addInitScript(decaler, DECALE);
+  /* l'annonce de la saison 2 se pose devant le garage d'un ancien joueur à partir du 4 janvier : déjà vue ici, sauf dans ses propres scénarios (annonce = true) */
+  if (!annonce) await ctx.addInitScript(() => { try { localStorage.setItem('dock-saison', '2'); } catch (e) {} });
   /* spot du jour figé à Maguelone, sinon les tests changeraient d'un jour à l'autre ; un scénario qui veut un jour de Carnon appelle jourDeCarnon(ctx) */
   await ctx.addInitScript(() => { if (window.__LIEU === undefined) window.__LIEU = ''; });
   /* partage natif absent (comme sur un ordinateur) : l'image de story part en téléchargement, qu'on intercepte */
@@ -290,6 +292,66 @@ test('défi : score invraisemblable refusé avec un message clair', async () => 
 });
 
 /* retour de joueur : « l'encart du défi est au-dessus des réglages de la houle et du stab, on ne peut pas les modifier » */
+/* saison 2 : même poids pour tous en Carve. La page est mise au jour voulu (defiday) ; le classement est simulé ici, celui des autres tests reste au jour réel */
+const S1 = [['ces.un', 196716], ['bad.deux', 172070], ['mod.trois', 160000], ['ed.quatre', 150260]].map(([pseudo, score], i) => ({ rank: i + 1, pseudo, score, brand: 'Axis', wing: 'Surge 1010', day: '2026-12-28' }));
+async function saisonCtx(nom, vp, ancien = true, tel = false) {
+  const ctx = await newCtx(nom, vp, false, tel, true); ctx.vus = []; ctx.envois = [];
+  await ctx.route(u => u.href.startsWith(LB + '/top') || u.href.startsWith(LB + '/score'), r => { const u = new URL(r.request().url()), per = u.searchParams.get('period'); ctx.vus.push(per || 'jour');
+    const H = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type' }; if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: H });
+    if (u.pathname === '/score') { ctx.envois.push(JSON.parse(r.request().postData())); return r.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify({ ok: true, rank: 1, best: 52000, improved: true }) }); }
+    r.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify(per ? { period: per, rows: per === 's1' ? S1.slice(0, +u.searchParams.get('n')) : [] } : { day: u.searchParams.get('day'), rec: null, yday: null, total: 0, rows: [] }) }); });
+  if (ancien) await ctx.addInitScript(() => { try { localStorage.setItem('dock-lb-pseudo', 'ancien.joueur'); localStorage.setItem('dock-best', JSON.stringify({ 'Axis Surge 1010': 1 })); } catch (e) {} });
+  return ctx;
+}
+test('saison 2 : 65 kg pour tous en Carve, poids libre ailleurs, et le poids part avec le score', async () => {
+  const ctx = await saisonCtx('saison2', { width: 1280, height: 800 }, false), page = await ctx.newPage();
+  const mode = k => page.evaluate(k => document.querySelector('#tabs [data-k=' + k + ']').click(), k), kg = () => page.evaluate(() => [window.__dockST.kg, document.getElementById('kg').hidden, document.getElementById('kgn').hidden, document.getElementById('kgv').textContent]);
+  const regle = v => page.evaluate(v => { const i = document.getElementById('kg'); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }, v), egal = (a, b, m) => assert(JSON.stringify(a) === JSON.stringify(b), m + ' : ' + JSON.stringify(a));
+  await open(page, { lang: 'fr', mode: 'carve', defiday: '2027-01-03' });
+  await mode('vite'); await regle(50); await mode('carve'); egal(await kg(), [50, false, true, '50'], 'la veille, le poids doit rester libre en Carve');
+  /* minuit passe, page restée ouverte : la partie suivante est à 65 kg */
+  await page.evaluate(() => window.__dockDefiDay('2027-01-05')); await play(page, 52000);
+  egal(await page.evaluate(() => window.__dockTest().kg), 65, 'poids de la partie après minuit'); egal(await kg(), [65, true, false, '65'], 'réglages en Carve');
+  assert(!(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('dock-best'))).some(k => !/· S2$/.test(k)))), 'record personnel rangé avec ceux de la saison 1');
+  await page.locator('#elb .eform input:not(.ecode)').fill('saison.deux'); await page.locator('#elb .eform > button:not(.eno)').first().click(); await waitLbo(page, /Score envoyé/);
+  egal([ctx.envois.length, ctx.envois[0].kg, ctx.envois[0].day], [1, 65, '2027-01-05'], 'envoi du score');
+  await page.click('#emenu'); await mode('vite'); egal(await kg(), [50, false, true, '50'], 'le poids du joueur doit revenir en Vitesse');
+  await mode('carve'); egal(await kg(), [65, true, false, '65'], 'retour en Carve'); await done(ctx, page);
+});
+/* les lacs et Kühlungsborn ne comptent jamais au classement et sont réglés pour 80 kg : la saison 2 n'y touche pas */
+test('saison 2 : 65 kg à Maguelone et à Carnon seulement, les lacs et Kühlungsborn gardent le poids du joueur et ses records', async () => {
+  const ctx = await saisonCtx('saison2-spots', { width: 1000, height: 700 }, false), page = await ctx.newPage(), vu = [];
+  const kg = () => page.evaluate(() => [window.__dockST.kg, document.getElementById('kg').hidden].join());
+  await open(page, { lang: 'fr', mode: 'carve', spot: 'aix', defiday: '2027-01-05' }); await page.waitForFunction(() => window.__spot && window.__spot() && window.__spot().name === 'aix'); vu.push(await kg());
+  for (const k of ['', 'kuhlungsborn', 'carnon', 'annecy']) { await page.evaluate(k => window.__spotSet(k), k); await page.waitForFunction(k => ((window.__spot() || {}).name || '') === k, k); vu.push(await kg()); }
+  assert(vu.join(' ') === '80,false 65,true 80,false 65,true 80,false', 'poids par spot (aix, Maguelone, Kühlungsborn, Carnon, annecy) : ' + vu.join(' '));
+  await page.evaluate(() => document.getElementById('test').click()); await finLibre(page, 21000);   /* partie libre : pas de classement sur la carte de fin */
+  const cles = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('dock-best') || '{}'))); assert(cles.length === 1 && / @annecy$/.test(cles[0]), 'record du lac rangé ailleurs : ' + cles); await done(ctx, page);
+});
+test('saison 2 : annoncée une seule fois aux anciens joueurs, jamais aux nouveaux, palmarès de la saison 1 consultable', async () => {
+  const ctx = await saisonCtx('saison2-annonce', { width: 1280, height: 800 }), page = await ctx.newPage(), q = { lang: 'fr', defiday: '2027-01-05' };
+  await open(page, q); await page.waitForSelector('#lbside:not(.hide)'); assert(/Saison 2 : tout le monde à 65 kg/.test(await page.locator('#lbside').innerText()), 'saison 2 absente de l\'accueil');
+  await page.click('#jouer'); await page.waitForSelector('#s2m .lbl li:nth-child(3)'); const carte = await page.locator('#s2m').innerText();
+  assert(/Saison 2/.test(carte) && /65 kg/.test(carte) && /@ces\.un/.test(carte), 'carte incomplète : ' + carte); await clickable(page, ['#s2go', '#s2see'], 'annonce', 2);
+  await page.click('#s2see'); await page.waitForSelector('#lbm:not(.hide) #lbl li:nth-child(5)'); assert(await page.locator('#s2m').count() === 0, 'la carte reste');
+  const pal = await page.locator('#lbl').innerText(); assert(/chacun choisissait son poids/.test(pal) && /🥇/.test(pal) && /@ed\.quatre/.test(pal) && ctx.vus.includes('s1'), 'palmarès : ' + pal);
+  await page.click('#lbta'); await page.waitForFunction(() => /sois le premier/.test(document.getElementById('lbmsg').textContent)); assert(await page.locator('#lbta').innerText() === 'Saison 2', 'nom de l\'onglet');
+  await page.keyboard.press('Escape'); await open(page, q); await page.click('#jouer'); await page.waitForSelector('#lbb', { state: 'visible' }); assert(await page.locator('#s2m').count() === 0, 'annonce montrée deux fois'); await done(ctx, page);
+  const neuf = await saisonCtx('saison2-nouveau', { width: 1280, height: 800 }, false), p2 = await neuf.newPage(); await open(p2, q); await p2.click('#jouer'); await p2.waitForSelector('#lbb', { state: 'visible' }); assert(await p2.locator('#s2m').count() === 0, 'annonce montrée à un nouveau joueur'); await done(neuf, p2);
+});
+test('saison 2, la veille : annoncée avec sa date, classements et poids inchangés', async () => {
+  const ctx = await saisonCtx('saison1-fin', { width: 1280, height: 800 }), page = await ctx.newPage(); await open(page, { lang: 'fr', defiday: '2027-01-03' }); await page.click('#jouer'); await page.waitForSelector('#lbb', { state: 'visible' });
+  assert(await page.locator('#s2m').count() === 0, 'annonce trop tôt'); await page.click('#lbb'); await page.waitForSelector('#lbm:not(.hide)');
+  assert(/Saison 2 le lundi 4 janvier/.test(await page.locator('#lbm .lbs2').innerText()), 'date absente'); assert(!(await page.locator('#lbtp').isVisible()) && await page.locator('#lbta').innerText() === 'Tous les temps', 'onglets changés trop tôt'); await done(ctx, page);
+});
+for (const [w, h] of [[568, 320], [540, 375]]) test('saison 2 sur téléphone ' + w + 'x' + h + ' : annonce et onglets tiennent, dans les 5 langues', async () => {
+  for (const l of ['fr', 'en', 'es', 'it', 'de']) { const ctx = await saisonCtx('saison2-tel-' + w + l, { width: w, height: h }, true, true), page = await ctx.newPage(); await open(page, { lang: l, defiday: '2027-01-05' });
+    await page.evaluate(() => document.querySelector('#tabs [data-k=carve]').click()); await page.waitForSelector('#s2m .lbl li:nth-child(3)'); await clickable(page, ['#s2go', '#s2see'], 'annonce ' + l, 2);
+    assert(await page.evaluate(() => { const w = document.querySelector('#s2m .lbw'); return w.scrollHeight <= w.clientHeight + 1; }), 'annonce ' + l + ' : il faut faire défiler'); await page.screenshot({ path: path.join(OUT, 'saison2-' + w + '-' + l + '.png') });
+    await page.click('#s2see'); await page.waitForSelector('#lbm:not(.hide) #lbl li:nth-child(5)');
+    const t = await page.evaluate(() => [...document.querySelectorAll('.lbtabs button')].filter(b => b.scrollWidth > b.clientWidth + 1 || b.offsetHeight > 40).map(b => b.textContent)); assert(!t.length, 'onglets coupés en ' + l + ' : ' + t.join(', ')); await page.screenshot({ path: path.join(OUT, 'palmares-' + w + '-' + l + '.png') }); await done(ctx, page); }
+});
+
 test('réglages 1920x910, 1280x800, 1024x768 : panneau houle/stab/poids entièrement cliquable, encart du défi masqué', async () => {
   await fetch(LB + '/demo', { method: 'POST' });
   const ctx = await newCtx('reglages', { width: 1920, height: 910 }), page = await ctx.newPage();
@@ -1193,7 +1255,7 @@ test('Carnon en solo : houle calme derrière les digues, choc sur la digue, part
   /* jour de Maguelone : la partie de Carnon est libre ; record gardé ici, rien n'est envoyé, et la carte dit où est le défi */
   await finLibre(page, 41000); const txt = await page.locator('#elb').textContent(); assert(/Partie libre/.test(txt) && /Maguelone/.test(txt) && !await page.locator('#elb .emini, #elb .eform').count(), 'carte de fin d\'une partie libre : ' + txt);
   assert(!mock.vus.some(x => /^POST/.test(x)) && ![...mock.scores.values()].some(x => x.pseudo === moi) && !await page.evaluate(() => localStorage.getItem('dock-lb-streak')), 'une partie libre a été envoyée ou compte dans la série : ' + mock.vus);
-  const rec = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('dock-best') || '{}'))); assert(rec.length === 1 && / @carnon$/.test(rec[0]), 'le record de Carnon écrase celui de Maguelone : ' + rec);
+  const rec = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('dock-best') || '{}'))); assert(rec.length === 1 && / @carnon( · S2)?$/.test(rec[0]), 'le record de Carnon écrase celui de Maguelone : ' + rec);
   await page.locator('#emenu').click(); await page.locator('#spotb').click(); await page.locator('#spmag').click(); await page.waitForFunction(() => !window.__spot());
   const apres = await page.evaluate(() => { const s = window.__scene.children.length, F = window.__FISH; return JSON.stringify([s, F.bx, F.bz, F.hx, F.hz]); }); assert(apres === avant, 'Maguelone n\'est pas remis comme avant : ' + avant + ' puis ' + apres);
   await page.evaluate(() => window.__dockDefiStart()); await page.waitForFunction(() => { const t = window.__dockTest(), D = window.__dockDEFI(); return t && t.defi && !D.lieu && D.seed === window.__dockDefiOf(D.day, '').seed; }, null, { timeout: 20000 });
@@ -1448,7 +1510,7 @@ test('Carnon avec un serveur multijoueur qui ne le connaît pas : solo', async (
   { await open(page, { lang: 'fr', mode: 'carve', duosrv: SITE.replace('http', 'ws') }); await choisirCarnon(page);
     mock.vus.length = 0; const t0 = Date.now(); await page.locator('#duob').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && !t.duo && window.__dockDEFI().lieu === 'carnon'; }, null, { timeout: 20000 }); console.log('      repli en solo en ' + (Date.now() - t0) + ' ms');
     await finLibre(page, 39000); assert(!mock.vus.some(x => /^POST/.test(x)), 'une partie libre a été envoyée : ' + mock.vus);
-    assert(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('dock-best') || '{}')).some(k => / @carnon$/.test(k))), 'record local de Carnon perdu');
+    assert(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('dock-best') || '{}')).some(k => / @carnon( · S2)?$/.test(k))), 'record local de Carnon perdu');
   } await done(ctx, page);
 });
 test('Carnon à plusieurs : salle à part, échelles sûres, invitation qui ouvre le bon spot, jamais une salle de Maguelone', async () => {
