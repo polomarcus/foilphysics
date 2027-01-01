@@ -10,13 +10,13 @@ Il faut Node 22 ou plus. Toutes les commandes se lancent depuis `_tests`.
 npm ci
 ```
 
-Contrôles statiques, en 1 s :
+Contrôles statiques et contrôle des lots, en quelques secondes :
 
 ```bash
 npm test
 ```
 
-Tests E2E, environ 2 min. Il faut d'abord installer Chromium une fois (environ 170 Mo) :
+Tests E2E (plus de 300 scénarios, c'est long : choisis-en quelques-uns avec `--only`). Il faut d'abord installer Chromium une fois (environ 170 Mo) :
 
 ```bash
 npx playwright install chromium
@@ -36,9 +36,19 @@ Options de l'E2E :
 - `npm run e2e -- --headed` montre le navigateur ;
 - `npm run e2e -- --only mobile` ne lance que les scénarios dont le nom contient « mobile » ;
 - `npm run e2e -- --browser webkit` (moteur de Safari) ou `--browser firefox` change de navigateur, à installer d'abord avec `npx playwright install webkit firefox` ;
-- `npm run e2e -- --lot 2/6` lance le 2e sixième des scénarios (`--list` les affiche sans les lancer).
+- `npm run e2e -- --browser webkit --lot 2/8` lance le 2e des 8 lots de Safari (`--list` affiche ses scénarios sans les lancer, `--plan` affiche tous les lots de GitHub).
 
-À chaque PR, GitHub lance tous les scénarios sur les trois navigateurs, en 4 lots chacun. Le glissement réel du doigt n'est simulé que dans Chromium.
+À chaque PR, GitHub lance tous les scénarios sur les trois navigateurs. Le glissement réel du doigt n'est simulé que dans Chromium.
+
+## Les lots sur GitHub
+
+- GitHub prête 20 machines à la fois : 19 pour les scénarios, 1 pour le contrôle des copies.
+- `lots.mjs` partage les scénarios entre ces machines d'après leur durée mesurée (`durees.json`, en secondes : Chrome, Safari, Firefox). Le navigateur le plus lent reçoit plus de machines.
+- Un scénario nouveau ou renommé n'a rien à déclarer : il compte comme la moyenne de son navigateur.
+- Les scénarios dont le nom commence par « défi » partagent une partie : ils restent ensemble.
+- `lots_check.mjs` (dans `npm test`) échoue si un scénario manque ou passe deux fois.
+- Pour remettre les durées à jour quand les lots se déséquilibrent, avec le numéro d'un ou plusieurs passages réussis : `node durees.mjs 53134784825`.
+- Après une fusion, `plan_ci.mjs` ne relance pas les tests sur `main` si les fichiers sont exactement ceux que la PR vient de passer au vert, depuis moins de 24 h. Au moindre doute, tout est relancé. Pour forcer : bouton « Run workflow » sur GitHub.
 
 Si un test échoue, les captures et la trace sont dans `_tests/out/`. Pour ouvrir une trace :
 
@@ -48,7 +58,7 @@ npx playwright show-trace out/trace-defi.zip
 
 ## Ce qui est testé
 
-**`npm test`** lance `static_checks.mjs` :
+**`npm test`** lance `lots_check.mjs` (voir plus haut) et `static_checks.mjs` :
 - syntaxe de `dock.html` et de `dock-i18n.js` ;
 - traductions complètes dans les 5 langues ;
 - aucun tiret cadratin ;
@@ -82,4 +92,4 @@ npx playwright show-trace out/trace-defi.zip
 - Le rendu fin des images.
 - Le son.
 - Le partage natif des téléphones.
-- Safari et Firefox.
+- Le vrai Safari d'un iPhone ou d'un Mac (GitHub teste son moteur, WebKit, sous Linux).
