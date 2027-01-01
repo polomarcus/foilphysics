@@ -780,7 +780,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 </head>
 <body>
 <!-- ⏳ écran de chargement (retour Paul : l'intro « freeze » pendant que le ciel, l'eau et le décor se préparent). Animations CSS en transform/opacity : elles restent fluides même quand le navigateur calcule. -->
-<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20270101f" aria-hidden="true"></div></div>
+<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20270101g" aria-hidden="true"></div></div>
 <div class="mver" id="mver" aria-hidden="true"></div>
 <script>(function(){ var b = document.getElementById('boot'); if(/[?&](video=1|poselab=|posecam=)/.test(location.search)){ b.hidden = true; return; }
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
@@ -2397,7 +2397,7 @@ const footFoil = S => S >= FOOT_S && ST.H >= FOOT_H && !LAC();   // jamais sur u
 // EXIT : un pump juste à la sortie d'un carve (planche délestée) relance mieux. TURN.ar0 : le coût du virage suit l'allongement (envergure² / surface) ; 7,5 = DW 1180, coût inchangé ; plus fin = moins cher (jusqu'à −40 %), jamais plus cher qu'avant.
 // WAVE_K : la houle s'allonge quand elle grossit (18 m à 0,5 m, ~29 m à 1,75 m et plus) ; les forces sont recalées (kC) pour pousser autant qu'avant.
 const FX = {wk: true, ar: true, kMin: 0.22}, CREST = {cos: 0.3, sin: 0.1, env: 0.45, k: 0.5, wRef: 0.5, pts: 80, cool: 1200}, EXIT = {win: 750, k: 1.3, pts: 60}, WAVE_K = h => h <= 0.5 ? 0.35 : 0.35 - (0.35 - FX.kMin)*Math.min(1, (h - 0.5)/1.25);
-const SW = {tete: 1.34, fin: 2.55, K: 0.46, back: 0.8, cruise: 1.2, cruiseMax: 2.4, trough: 0.7, cap: 1.5, vRef: 1.2, safe0: 0.95, safeW: 0.25};   // safe0, safeW : sous safe0 × décollage les freins de houle ajoutés s'effacent
+const SW = {bat: 3, batG: 0.2, batDos: 0.1, batH: 0.8, tete: 1.34, fin: 2.55, K: 0.46, back: 0.8, cruise: 1.2, cruiseMax: 2.4, trough: 0.7, cap: 1.5, vRef: 1.2, safe0: 0.95, safeW: 0.25};   // safe0, safeW : sous safe0 × décollage les freins de houle ajoutés s'effacent
 // gain selon la hauteur de houle choisie : multiplie des termes déjà proportionnels à la hauteur (maintenant crête à creux = l'étiquette : 0,5 / 1 / 1,75 m)
 // pour garder l'effet total calibré, ×0,3 / ×1 / ×1,3. SWG.lo = gain à 0,5 m, SWG.hi = gain à 1,75 m, 1 à 1 m, linéaire entre les trois.
 const SWG = {lo: 0.66, hi: 0.64};
@@ -2578,7 +2578,7 @@ let OBJ_SAVE = {}; try{ OBJ_SAVE = JSON.parse(localStorage.getItem('dock-obj') |
 const OBJ_FRESH = {};   // ailes/modes où la dernière session a coché du nouveau (affiché « nouveau ! » au garage jusqu'au rechargement)
 const objMode = () => MODE === 'carve' ? 'carve' : MODE === 'vite' ? 'vite' : 'flat', objKey = () => fullName() + '|' + objMode() + (SPOT && (LAC() || SPOT.obj) && MODE === 'carve' ? '@' + SPOT.name : '');
 const OBJ_LAC = ['s1', 's2', 's3', 'mi', 'trav', 'wk5', 'wk25', 'jet', 'jet3', 'yeah', 'deux', 'carvw', 'frole', 'bouees', 'salut', 'canard', 'gros', 'foil', 'pump', 'tamed', 'nofall', 't360'];   // au lac : la vague du bateau, l'équipage, les avirons, les bouées, le ponton (textes dans dock-lacs.js)
-const OBJ_CRO = ['s1', 's2', 's3', 'gros', 'cr10', 'cr25', 'crs', 'crc', 'crk', 'crf', 'carvw', 'nofall'];   // 🛳️ suivre le gros bateau
+const OBJ_CRO = ['s1', 's2', 's3', 'gros', 'cr10', 'cr25', 'crs', 'crc', 'crk', 'crf', 'cra', 'carvw', 'nofall'];   // 🛳️ suivre le gros bateau
 const objIds = S => (SPOT && SPOT.suivre && MODE === 'carve' ? OBJ_CRO : LAC() && MODE === 'carve' ? OBJ_LAC : SPOT && SPOT.obj && MODE === 'carve' ? SPOT.obj.concat(OBJ_LIST.carve) : OBJ_LIST[objMode()]).filter(id => id !== 'tamed' || footFoil(S)).filter(id => id !== 'canard' || SPOT.name === 'aix').concat(OBJ_DOCK);   // « foil dompté » seulement pour les grosses ailes dans une grosse houle
 const objVars = S => ({v: Math.round(liftoffKmh(S, ST.kg)*OBJ.peak), f: (ST.H < 1 ? 1.3 : 1.5).toFixed(1).replace('.', LANG === 'en' ? '.' : ','), a: OBJ.dist[0], b: OBJ.dist[1], c: OBJ.dist[2]});
 const objName = (id, S, found) => SPOT && SPOT.T && SPOT.T[id] ? SPOT.T[id] : id === 'secret' && !found ? (T.objSecret || '???') : fill((T.objN || {})[id] || id, objVars(S));
@@ -3395,8 +3395,10 @@ function testFrame(now){
     if(test.surf && !VID) swellTick(dt);
     const surf = test.surf, gH = surf ? test.swM : 1, tanB = test.om*test.v/9.81, aOld = 0.0035*Math.abs(test.om)*test.v*test.v,
       aTurn = surf ? aOld + Math.max(0, TURN.k*(test.arK || 1)*Math.pow(1.15*test.vl/Math.max(test.v, 0.5), 2)*tanB*tanB - aOld)*Math.max(0, Math.min(1, (test.v/test.vl - TURN.fade0)/TURN.fadeW)) : 0;   // près du décrochage on retombe sur l'ancien coût (le virage ralentit, il ne fait pas tomber)   // Carve : force de houle calibrée (gH = gain selon la hauteur) ; slalom et eau plate : inchangés
+    /* 🛳️ vagues de bateau (demande Paul : pouvoir enchaîner les virages dessus comme dans la houle). vir : 0 en ligne droite, 1 en virage, avec une bonne seconde d'inertie (l'aide reste entre deux virages). Tout droit rien ne change, sinon le rider fait le yoyo entre deux crêtes */
+    const vir = LAC() && surf && test.sill ? (test.virB = (test.virB || 0) + (Math.min(1, Math.abs(tanB)/SW.batG) - (test.virB || 0))*(1 - Math.exp(-dt/1.2))) : (test.virB = 0);
     // les freins ajoutés par le calibrage (dos de vague, creux plus marqué) s'effacent près du décrochage : ils ralentissent, ils ne font pas tomber
-    const safe = Math.max(0, Math.min(1, (test.v/test.vl - SW.safe0)/SW.safeW)), aSlope = test.flat ? 0 : 9.81*(slope > 0 ? slope/(test.kC || 1) : slope)*0.55*gH;   // houle allongée : la descente pousse comme avant ; la montée garde sa vraie pente (plus douce mais plus longue : même énergie par vague)
+    const safe = Math.max(0, Math.min(1, (test.v/test.vl - SW.safe0)/SW.safeW)), aSlope = test.flat ? 0 : 9.81*(slope > 0 ? slope/(test.kC || 1)*(1 - (1 - SW.batDos)*vir) : slope)*0.55*gH;   // houle allongée : la descente pousse comme avant ; la montée garde sa vraie pente (plus douce mais plus longue : même énergie par vague)
     // 🪶 Carve : polaire de foil (retour utilisateur : « on ne dépasse quasiment pas la houle, l'inertie n'est pas assez forte ») : traînée induite (∝ 1/v²) + profil (∝ v²),
     // minimale vers 1,4 × décollage, finesse 6 à 16 selon la glisse ; l'ancien cd·v² rendait la vitesse hors de prix (3 m/s² à 1,5 × décollage pour un petit foil)
     const LD = 6 + 10*Math.max(0, Math.min(1, 1 - (test.cd - 0.024)/0.036)), vo = 1.4*test.vl, rr = test.v/vo, aOldD = (test.cd + (test.pumpUp ? 0.02 : 0) + (surf ? 0 : 0.0035*Math.abs(test.om)))*test.v*test.v, aDrag = surf && !test.pumpUp ? Math.min(aOldD, 9.81/LD*0.5*(rr*rr + 1/Math.max(rr*rr, 0.3))) : aOldD;   // jamais plus de traînée qu'avant (retour Paul : la phase juste après le départ était devenue dure) : la polaire ne fait que soulager la vitesse
@@ -3409,7 +3411,7 @@ function testFrame(now){
     const backDown = !test.flat && along < -0.3 && slope < -0.01; test.backDown = backDown;
     if(!test.flat && !backDown) a += SPOT ? 0.08*Hs*along*gH*SPOT.calm(test.x, test.z) : 0.08*Hs*along*gH;
     const hn = (seaH(test.x, test.z, t) - sea.position.y)/(LAC() ? 0.2 : Hs*0.25 + 1e-6);   // −1 = fond du creux, +1 = crête
-    if(!test.flat && hn < -0.2) a -= (surf ? (0.2 + (SW.trough - 0.2)*safe)*gH/(test.kC || 1) : 0.2)*Hs*(-hn - 0.2);   // creux plus long avec la houle allongée : frein réduit d'autant (même freinage par vague)
+    if(!test.flat && hn < -0.2) a -= (surf ? (0.2 + (SW.trough - 0.2)*safe)*gH/(test.kC || 1) : 0.2)*(Hs + (SW.batH - Hs)*vir)*(-hn - 0.2);   // creux plus long avec la houle allongée : frein réduit d'autant (même freinage par vague)
     // 🏄 vitesse de croisière (retour Paul : « la houle me double », « avec un bon angle je devrais tenir ») : tant que tu es dans la pente
     // et pas à contre-sens, la vague te tire vers ~1,45× ta vitesse de décollage ; elle avance à ~15 km/h, donc avec un bon angle tu restes dessus
     // (au-dessus de la croisière la vague ne retient presque plus : sur une belle face on peut vraiment prendre de la vitesse)
@@ -3426,6 +3428,9 @@ function testFrame(now){
     let aw = 0; test.crest = 0; if(surf && !test.pumpUp){ const ge = gEnv(test.x, test.z, t), ph = wavePh(test.x, test.z, t), w = Hs*WAVE.amp*ge*WAVE.w*Math.cos(ph)*(test.kC || 1); aw = SW.K*gH*9.81*w/Math.max(test.v, test.vl*SW.vRef);
       if(Math.cos(ph) > CREST.cos && Math.sin(ph) > CREST.sin && ge > CREST.env && !test.against) test.crest = Math.min(1, w/CREST.wRef);
       if(test.crest > 0.3 && !test.crestN && !CREST.tip && !VID && test.mt0 && now - test.mt0 > 12000){ CREST.tip = 1; try{ if(!localStorage.getItem('dock-tip-crest')){ localStorage.setItem('dock-tip-crest', '1'); if(T.crestTip) toast(T.crestTip); } }catch(e){} } if(aw < 0) aw *= along > 0 ? SW.back*safe/(test.kC || 1) : 0; a += aw; }   // le frein du dos ne vaut qu'en remontant le dos dans le sens de la houle   // le frein du dos de vague s'efface près du décrochage : il ralentit, il ne fait pas tomber
+    /* 🛳️ en virage sur une vague de bateau, l'eau qui monte devant la crête porte le foil, comme dans la houle et quel que soit le cap.
+       SW.bat : dosage · SW.batG : gîte (tangente) à partir de laquelle l'aide est entière · SW.batDos : part du frein gardée quand on remonte la vague en fin de virage · SW.batH : le creux d'une vague de bateau freine à sa taille, pas à celle d'une houle */
+    if(vir > 0.01 && !test.pumpUp) a += SW.bat*vir*SW.K*gH*9.81*Math.max(0, SPOT.monte(test.x, test.z, t))/Math.max(test.v, test.vl*SW.vRef);
     test.onBack = aw < -0.25 && !test.inTrough;   // dos de la vague : l'eau redescend
     if(surf && a > SW.cap) a = SW.cap + 0.1*(a - SW.cap);   // pointe écrasée : la vague pousse fort, elle ne catapulte pas
     const swA = a - a0; test.swA = swA; test.aNet = a; test.swS = (test.swS || 0) + (swA - (test.swS || 0))*(1 - Math.exp(-dt*5));   // force de houle lissée (m/s²) : > 0 pousse, < 0 freine
@@ -3640,7 +3645,7 @@ function sessionTick(now, el){
   test.done = true;
   if(TOUCH && innerHeight <= 500) $('ofeed').innerHTML = ''; ['good', 'shore', 'slow', 'foot'].forEach(id => $(id) && $(id).classList.remove('on')); $('pad').classList.add('hide'); keys.l = keys.r = keys.f = false; ['tl', 'tr', 'tp', 'thint', 'thud'].forEach(id => $(id).classList.add('hide2')); $('pcue').classList.remove('on'); $('plane').classList.add('hide'); $('vig').style.opacity = 0; $('slow').classList.remove('on'); $('foot').classList.remove('on'); $('td').classList.remove('on', 'need');
   const [n] = current(), sec = Math.round(air);
-  $('tcap').textContent = '🏁 ' + fill(T.res3 || '{s} s · {t} · {vmax} km/h · {p}', {s: Math.round(test.airT || 0), t: test.turns, vmax: Math.round(test.vmax*3.6), p: test.pumps}) + ' · 💦 ' + test.falls + (SPOT && SPOT.suivre ? ' · ⭕ ' + (test.an || 0) + '/' + Math.max(SPOT.CRO.max, test.an || 0) : '');
+  $('tcap').textContent = '🏁 ' + fill(T.res3 || '{s} s · {t} · {vmax} km/h · {p}', {s: Math.round(test.airT || 0), t: test.turns, vmax: Math.round(test.vmax*3.6), p: test.pumps}) + ' · 💦 ' + test.falls + (SPOT && SPOT.suivre ? ' · ⭕ ' + (test.an || 0) + '/' + Math.max(SPOT.CRO.max, test.an || 0) + (test.arc ? ' 🏁' : '') : '');
   // carte de fin façon jeu de course : score, médaille, record par aile (mémorisé)
   const rd = test.surf ? readScore() : 0; if(test.surf && rd >= 70 && air >= 60) objDone('read70');
   if(!test.falls) objDone('nofall'); if(test.surf && test.pumps < 100) objDone('lowpump'); if(test.surf && !test.cols) objDone('nocol'); if(test.flat && (test.hr || 110) < 130) objDone('zen');
@@ -3831,7 +3836,7 @@ const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20
 if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main parti'; b.id = 'duob'; b.innerHTML = '<b>' + T.parti + '</b><small>' + T.enligne + '</small>'; b.onclick = () => { b.blur(); spotJour().then(duoLoad).then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 /* 🪨 choix du spot : un bouton 📍 au garage, une carte par spot, dès la première visite (demande de Paul, 01/01/2027).
    Un lien d'invitation (?duo=…&spot=carnon) ouvre le garage directement sur le spot ; en local, ?spot=carnon suffit. */
-const SPOTS = {v: '20270101f', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
+const SPOTS = {v: '20270101g', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
 /* 🏔️ spots en partie libre : dans le choix de spot, et par l'adresse (?spot=aix, ?spot=annecy, ?spot=croisiere ou ?spot=kuhlungsborn) ; absents du tirage du défi. En solo, rien n'est envoyé au classement. Un lien d'invitation (?duo=…) passe avant. */
 const LACS = {mods: {}, est: k => k === 'aix' || k === 'annecy' || k === 'croisiere'}, BALT = {n: 'kuhlungsborn', mod: null};
 SPOTS.cache = !SPOTS.test && !/[?&]duo=/.test(location.search) && (/[?&]spot=(aix|annecy|croisiere|kuhlungsborn)\b/.exec(location.search) || [])[1] || ''; if(SPOTS.cache) SPOTS.test = true;
@@ -3839,7 +3844,7 @@ if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search) || SPOTS.test) SPOTS.jour = day
 let spotNom = () => {};   /* nom du spot sur le bouton 📍 */
 /* un spot se construit toujours à partir de la mer de Maguelone : celui qui est affiché s'efface le temps du calcul (aucune image dessinée entre les deux) */
 const neutre = f => { const h = SPOT; if(h){ SPOT = null; h.leave(); } try{ return f(); }finally{ if(h){ SPOT = h; h.enter(); } } };
-const lacLoad = k => LACS.mods[k] ? Promise.resolve() : import(new URL('dock-lacs.js?v=' + SPOTS.v, document.baseURI).href).then(async M => { const L = await neutre(() => M.makeLac({scene, cam, sea, shoreMesh, seaU, sky, sun, WTEX, MAG, TOD, applyTod, MOB, piouz, lang: LANG, deckY, popUp, toast, gene, zones: GENE, beep, splash, ripple, objDone, makeHuman, corps: {gensEte, cuire, fouleMat, skinMat, etapes}, audio: () => SND && AC && AC.state === 'running' ? {AC, out: BUS || AC.destination} : null, now: () => clock.elapsedTime, champ: CHAMP.add}, k)); LACS.mods[k] = L; return L.pret; });
+const lacLoad = k => LACS.mods[k] ? Promise.resolve() : import(new URL('dock-lacs.js?v=' + SPOTS.v, document.baseURI).href).then(async M => { const L = await neutre(() => M.makeLac({scene, cam, sea, shoreMesh, seaU, sky, sun, WTEX, MAG, TOD, applyTod, MOB, piouz, lang: LANG, deckY, popUp, toast, gene, zones: GENE, beep, splash, ripple, objDone, makeHuman, corps: {gensEte, cuire, fouleMat, skinMat, etapes}, audio: () => SND && AC && AC.state === 'running' ? {AC, out: BUS || AC.destination} : null, now: () => clock.elapsedTime, reste: () => test && test.mt0 ? Math.max(0, TEST.dur - (pnow() - test.mt0)/1000) : TEST.dur, champ: CHAMP.add}, k)); LACS.mods[k] = L; return L.pret; });
 const spotMod = k => LACS.est(k) ? LACS.mods[k] : k === BALT.n ? BALT.mod : SPOTS.mod, spotLoad = k => LACS.est(k) ? lacLoad(k) : k === BALT.n ? baltLoad() : SPOTS.p || (SPOTS.p = import(new URL('dock-carnon.js?v=' + SPOTS.v, document.baseURI).href).then(M => SPOTS.mod = neutre(() => M.makeCarnon({scene, gl, cam, sea, shoreMesh, seaU, sky, sun, WTEX, sandTex, MAG, FISH, fisher, JELLY, TOD, applyTod, MOB, ENV, S0: SAND.z0.toFixed(1), KS: Math.tan(SAND.a).toFixed(5)}))).catch(e => { SPOTS.p = null; throw e; }));
 /* les effets d'un spot se préparent pendant qu'on regarde encore l'ancien : plus d'image figée à l'ouverture. Une seule fois par spot, 4 s au plus */
 const spotChaud = async L => { if(!L || !L.root || L.chaud || !gl.compileAsync) return; L.chaud = true; const O = [L.root]; if(L.eau){ const m = sea.clone(false); m.material = L.eau; O.push(m); }
