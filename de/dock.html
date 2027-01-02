@@ -791,7 +791,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <link rel="modulepreload" href="assets/three/three.module.min.js">
 <link rel="modulepreload" href="dock-corps.js?v=20270101f">
 <link rel="modulepreload" href="dock-egg.js?v=20261230ze">
-<link rel="modulepreload" href="dock-foil.js?v=20270102t">
+<link rel="modulepreload" href="dock-foil.js?v=20270102u">
 <link rel="modulepreload" href="assets/three/jsm/controls/OrbitControls.js">
 <link rel="modulepreload" href="assets/three/jsm/loaders/RGBELoader.js">
 <link rel="modulepreload" href="assets/three/jsm/loaders/GLTFLoader.js">
@@ -807,7 +807,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 </head>
 <body>
 <!-- ⏳ écran de chargement (retour Paul : l'intro « freeze » pendant que le ciel, l'eau et le décor se préparent). Animations CSS en transform/opacity : elles restent fluides même quand le navigateur calcule. -->
-<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20270102t" aria-hidden="true"></div></div>
+<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20270102u" aria-hidden="true"></div></div>
 <div class="mver" id="mver" aria-hidden="true"></div>
 <script>(function(){ var b = document.getElementById('boot'); if(/[?&](video=1|poselab=|posecam=)/.test(location.search)){ b.hidden = true; return; }
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
@@ -915,7 +915,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   var last = 0; document.addEventListener('touchend', function(e){ var n = Date.now(); if(n - last < 300 && !(e.target.closest && e.target.closest('button, a, input, select, [role=button]'))) e.preventDefault(); last = n; }, {passive: false});
   document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, {passive: false}); })();
 </script>
-<script src="dock-i18n.js?v=20270102t"></script>
+<script src="dock-i18n.js?v=20270102u"></script>
 <script src="ailes.js?v=20261230d"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -925,7 +925,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {attachSkin, humeur, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, niveaux, forme, pret, gensEte, cuire, fouleMat, skinMat} from './dock-corps.js?v=20270101f';
 import {makeEgg} from './dock-egg.js?v=20261230ze';
-import {makeGear, makeLoupe, sansCarte} from './dock-foil.js?v=20270102t';
+import {makeGear, makeLoupe, sansCarte} from './dock-foil.js?v=20270102u';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -2719,7 +2719,7 @@ $('eshare').onclick = shareSession;
 $('eagain').onclick = () => $('treplay').click();
 $('ewave').onclick = () => pickWave(() => { if(test){ endTest(true, true); startTest(); } });
 $('emenu').onclick = () => $('tback').click();
-const endBtns = () => { $('eagain').textContent = T.replay || '🔁 Rejouer'; $('ewave').textContent = T.waveTitle || '🌊 Choisis ta vague'; $('emenu').textContent = '↩ ' + (LANG === 'es' ? 'Garaje' : 'Garage'); $('ewave').style.display = 'none'; { const e = $('espot'), on = !VID && MODE === 'carve'; e.style.display = on ? '' : 'none'; e.textContent = '📍 ' + (T.spotBtn || 'Changer de spot'); e.classList.toggle('main', on && !lbGet('dock-spot-vu')); } ['eagain', 'emenu'].forEach(id => $(id).style.display = VID ? 'none' : ''); };
+const endBtns = () => { $('enext').hidden = true; $('endc').classList.remove('reussi'); $('eagain').textContent = T.replay || '🔁 Rejouer'; $('ewave').textContent = T.waveTitle || '🌊 Choisis ta vague'; $('emenu').textContent = '↩ ' + (LANG === 'es' ? 'Garaje' : 'Garage'); $('ewave').style.display = 'none'; { const e = $('espot'), on = !VID && MODE === 'carve'; e.style.display = on ? '' : 'none'; e.textContent = '📍 ' + (T.spotBtn || 'Changer de spot'); e.classList.toggle('main', on && !lbGet('dock-spot-vu')); } ['eagain', 'emenu'].forEach(id => $(id).style.display = VID ? 'none' : ''); };
 // fin de session : récap dans la carte de fin, les nouveaux du jour en surbrillance
 function objEnd(){ const e = $('eobj'); if(!test || !test.objList){ e.innerHTML = ''; return; } if(test.or){ e.innerHTML = ''; return; } const saved = OBJ_SAVE[test.objKey] || [], n = test.objList.filter(id => saved.includes(id)).length;
   e.innerHTML = '<span class="eo-n">🎯 ' + n + '/' + test.objList.length + '</span>' + (test.objNew.length ? ' <span class="eo-new">' + (T.objNew || 'nouveau !') + '</span><span class="eo-l">' + test.objNew.map(id => '✅ ' + objName(id, test.S, true)).join(' · ') + '</span>' : ''); }
@@ -3882,12 +3882,12 @@ function duoStart(c){ if(test) endTest(true); duoCarve();
   DEFI = Object.assign({day, lieu: SPOT ? SPOT.name : '', duo: true, t0: c.t0, prev, rng: null, brand: BR[bi].n, wing: current()[0]}, D); defiApply(D); RUN_X = -0.9 + c.dx; piouz.position.x = c.dx; startTest(); gc('plusieurs'); }
 /* en Carve, on joue en ligne par défaut ; le solo ne sert que de secours (serveur plein ou qui ne répond pas) */
 function duoBtn(){ const b = $('duob'); if(!b) return; if(SPOT && MODE !== 'carve' && !test) spotSet(''); if(duoBtn.ok) spotJour(); if($('spotb')) $('spotb').style.display = MODE === 'carve' ? '' : 'none'; const on = MODE === 'carve' && !OR.on && !LAC() && !(SPOT && SPOT.solo); b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; }
-const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20270102t', document.baseURI).href).then(m => { DUO = m.makeDuo({or: () => OR.on || CARR.on, scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], perso: () => PERSO.i, fit: i => habit(0.4, i), pret: i => pret(habit(0.4, i)), touch: TOUCH, who: () => lbGet('dock-lb-off') === '1' ? null : {p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}, prep: () => { if(!test) duoCarve(); audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
+const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20270102u', document.baseURI).href).then(m => { DUO = m.makeDuo({or: () => OR.on || CARR.on, scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], perso: () => PERSO.i, fit: i => habit(0.4, i), pret: i => pret(habit(0.4, i)), touch: TOUCH, who: () => lbGet('dock-lb-off') === '1' ? null : {p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}, prep: () => { if(!test) duoCarve(); audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
   actor: () => rider.visible ? RID : runner.visible ? RUN : swimmer.visible ? SWM : null, test: () => test, mode: () => MODE, wing: () => ({brand: BR[bi].n, w: vraie()}), wave: () => ST.H, brand: n => BR.find(b => b.n === n), start: duoStart, spot: () => SPOT ? SPOT.name : '', slots: () => SPOT && SPOT.slots, rock: (x, z) => SPOT ? SPOT.rock(x, z) : 99, solo: () => { if(test) endTest(true); playTest(); }, pump: () => pump(), beat: s => beatHit(s)}); if(DOCK_DBG) window.__DUO = DUO; return DUO; }).catch(e => { duoLoad.p = null; throw e; }));
 if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main parti'; b.id = 'duob'; b.innerHTML = '<b>' + T.enligne + '</b><small>' + T.car.toutes + '</small>'; b.onclick = () => { b.blur(); spotJour().then(duoLoad).then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 /* 🪨 choix du spot : un bouton 📍 au garage, une carte par spot, dès la première visite (demande de Paul, 01/01/2027).
    Un lien d'invitation (?duo=…&spot=carnon) ouvre le garage directement sur le spot ; en local, ?spot=carnon suffit. */
-const SPOTS = {v: '20270102t', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
+const SPOTS = {v: '20270102u', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
 /* 🏔️ spots en partie libre : dans le choix de spot, et par l'adresse (?spot=aix, ?spot=annecy, ?spot=croisiere, ?spot=zoug, ?spot=savines ou ?spot=kuhlungsborn) ; absents du tirage du défi. En solo, rien n'est envoyé au classement. Un lien d'invitation (?duo=…) passe avant. */
 const LACS = {mods: {}, lieux: ['zoug'] /* un fichier par lieu : dock-lieu-<clé>.js, lac-<clé>.webp et lac-<clé>.txt (la crête de l'horizon) */, est: k => k === 'aix' || k === 'annecy' || k === 'croisiere' || LACS.lieux.includes(k)}, BALT = {n: 'kuhlungsborn', mod: null}, SAV = {n: 'savines', mod: null};
 SPOTS.cache = !SPOTS.test && !/[?&]duo=/.test(location.search) && (/[?&]spot=(aix|annecy|croisiere|zoug|kuhlungsborn|savines)\b/.exec(location.search) || [])[1] || ''; if(SPOTS.cache) SPOTS.test = true;
@@ -3959,13 +3959,13 @@ function carMode(on, rend){ if(CARR.on === on) return; if(on) orNon(); CARR.on =
   if(!enter.seen || test) return; render(false); comment(); }
 /* une autre marque en pleine carrière : on y reste, au lieu où elle en est si celui d'ici n'est pas encore ouvert pour elle */
 async function carChoisir(k){ lbSet('dock-car', CAR_M = k); if(CARR.on){ carAile(); render(false); comment(); const L = CAR.bilan(), x = L.lieux.find(y => y.l === (SPOT ? SPOT.name : '')); if(x && !x.ouvert && L.suite){ carMaj(); if(SPOTS.busy) await SPOTS.now; if(CARR.on && !test) await spotGo(L.suite.l); } } carMaj(); }
-const carLoad = () => carLoad.p || (carLoad.p = import(new URL('dock-carriere.js?v=20270102t', document.baseURI).href).then(m => { const ix = k => BR.findIndex(B => B.k === k); CAR = m.makeCarriere({T, OR, fill, gc, beep, calme: RM, gear: GEAR, lieux: k => k ? carLieux(ix(k)) : carLieux(), poche: carPoche, pose: p => lbSet('dock-e', CAR_P = JSON.stringify(p)), seul: () => { if(DUO && DUO.on){ DUO.leave(); toast(T.car.seul); } }, maj: carMaj, vraie, setWing, render, comment, duoBtn, test: () => test,
+const carLoad = () => carLoad.p || (carLoad.p = import(new URL('dock-carriere.js?v=20270102u', document.baseURI).href).then(m => { const ix = k => BR.findIndex(B => B.k === k); CAR = m.makeCarriere({T, OR, fill, gc, beep, calme: RM, gear: GEAR, lieux: k => k ? carLieux(ix(k)) : carLieux(), poche: carPoche, pose: p => lbSet('dock-e', CAR_P = JSON.stringify(p)), seul: () => { if(DUO && DUO.on){ DUO.leave(); toast(T.car.seul); } }, maj: carMaj, vraie, setWing, render, comment, duoBtn, test: () => test,
   marque: () => { const B = BR[carB()]; return B ? {k: B.k, n: B.n} : {k: '', n: ''}; }, marques: () => BR.map(B => ({k: B.k, n: B.n, c: B.c, e: inkFor(B.c), i: initials(B.n)})), choisir: carChoisir, sort: () => carMode(false),
   garage: () => document.body.classList.contains('indock') && !$('s2m'), photo: k => new URL('spot-' + k + '.webp?v=' + SPOTS.v, document.baseURI).href, carve: () => { if(MODE !== 'carve') enter('carve'); }, rentre: () => $('tback').click(), libre: l => spotGo(l), aller: async l => { if(MODE !== 'carve') enter('carve'); carMode(true); if(SPOTS.busy) await SPOTS.now; await spotGo(l); if(CARR.on && !test){ carAile(); render(false); carMaj(); } }}); carMaj(); return CAR; }).catch(e => { carLoad.p = null; throw e; }));
 const carOuvre = () => carLoad().then(c => c.ouvrir()).catch(e => { console.error(e); toast(T.car.err); });
 /* 🏁 carte de fin : spot réussi avec la marque de l'aile jouée, même hors carrière, et le prochain spot à un clic. Il prend la place de « Changer de spot » */
-function carFin(){ const e = $('enext'), c = $('endc'), t0 = test; e.hidden = true; c.classList.remove('reussi'); if(VID || !test || test.or || MODE !== 'carve') return;
-  carLoad().then(m => { const r = test === t0 && !c.classList.contains('hide') && m.fin(BR[bi].k, SPOT ? SPOT.name : '', CARR.on, (test.objNew || []).length > 0); if(!r) return; c.classList.add('reussi'); $('etitle').textContent = '🏁 ' + r.titre; if(!r.va) return;
+function carFin(){ const e = $('enext'), c = $('endc'), t0 = test; if(VID || !test || test.or || MODE !== 'carve') return;
+  carLoad().then(m => { const r = test === t0 && !c.classList.contains('hide') && m.fin(BR[bi].k, SPOT ? SPOT.name : '', CARR.on, test.objNew || []); if(!r) return; c.classList.add('reussi'); $('etitle').textContent = '🏁 ' + r.titre; if(!r.va) return;
     const im = e.querySelector('img'); im.hidden = !r.photo; if(r.photo) im.src = r.photo; e.querySelector('em').textContent = r.dit; e.querySelector('strong').textContent = r.nom; e.onclick = r.va; $('espot').style.display = 'none'; e.hidden = false; }).catch(() => {}); }
 /* retour au garage après une partie : la page s'ouvre seulement s'il y a du nouveau */
 function carRetour(){ if(CARR.on && bi !== carB()) carMode(false);   /* la marque a changé sur un autre appareil pendant le vol */
