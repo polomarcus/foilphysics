@@ -2150,6 +2150,12 @@ for (const [w, h, doigt] of [[844, 390, 1], [667, 375, 1], [568, 320, 1], [390, 
   assert(m.B.every(v => v >= 0) && !m.bas.length, 'menu ou cartes coupés : ' + JSON.stringify(m)); await page.locator('#spcro').scrollIntoViewIfNeeded(); await clickable(page, ['#spcro', '#spx'], 'dernière carte', 2);
   await page.locator('#spcro')[doigt ? 'tap' : 'click'](); await page.waitForFunction(() => window.__spot() && window.__spot().name === 'croisiere', null, { timeout: 30000 }); await done(ctx, page);
 });
+/* la carte montait au survol : souris posée à son bord du bas, elle montait et redescendait sans fin */
+test('menu des spots : la souris au bord d\'une carte ne la fait pas trembler', async () => {
+  const ctx = await menuCtx('menu-bord', { width: 1280, height: 720 }), page = await ctx.newPage(); await open(page, { lang: 'fr', mode: 'carve' }); await ouvreMenu(page); await page.waitForFunction(() => [...document.querySelectorAll('#spick img')].every(i => i.complete)); const B = await page.locator('#spcar').boundingBox(); await page.mouse.move(B.x + B.width/2, B.y + B.height - 1);
+  const r = await page.evaluate(async () => { const e = document.getElementById('spcar'), Y = new Set(), t0 = performance.now(); let n = 0, vu = 0; while (n < 20 || performance.now() - t0 < 800) { await new Promise(q => requestAnimationFrame(q)); n++; vu += e.matches(':hover'); Y.add(e.getBoundingClientRect().y.toFixed(1)); } return { n, vu, Y: [...Y].slice(0, 6) }; });
+  assert(r.vu > 5 && r.Y.length === 1, 'la carte bouge sous la souris : ' + JSON.stringify(r)); await done(ctx, page);
+});
 /* 🏔️ lacs d'Aix et d'Annecy : lac plat, la seule vague est le sillage d'un bateau */
 /* avance le jeu à la main, image par image de 1/60 s : même résultat sur une machine lente et sur une rapide */
 const ATT_LAC = () => { window.__att = async ms => { window.__dockHold(true); const dt = 1000 / 60; for (let n = Math.max(1, Math.round(ms / dt)); n--;) { const t = window.__dockTest(); if (t.fN !== undefined) t.fN = t.last + dt; window.__dockTemps(1, dt); } window.__cam.updateMatrixWorld(); }; };
