@@ -2143,9 +2143,9 @@ test('menu des spots : chaque carte ouvre son spot, le bouton dit où on est, et
     await ouvreMenu(page); assert(await page.evaluate(() => [...document.querySelectorAll('#spick .wp-c.on')].map(e => e.id).join() + document.activeElement.id) === id + id, id + ' : carte du spot affiché pas marquée'); await page.keyboard.press('Escape'); }
   await done(ctx, page);
 });
-test('menu des spots : une partie choisie au menu sur un lac n\'envoie rien au classement', async () => {
-  const ctx = await menuCtx('menu-libre', { width: 1100, height: 640 }), page = await ctx.newPage(), envois = []; page.on('request', q => { if (/\/(start|score)$/.test(new URL(q.url()).pathname)) envois.push(q.url()); });
-  await open(page, { lang: 'fr', mode: 'carve' }); await ouvreMenu(page); await page.locator('#spann').click(); await page.waitForFunction(() => window.__spot() && window.__spot().name === 'annecy', null, { timeout: 30000 }); await page.locator('#test').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.fN !== undefined; }, null, { timeout: 30000 }); await page.waitForTimeout(1500);
+for (const [nom, carte] of [['annecy', '#spann'], ['zoug', '#spzou'], ['savines', '#spsav']]) test('menu des spots : une partie choisie au menu à ' + nom + ' n\'envoie rien au classement', async () => {
+  const ctx = await menuCtx('menu-libre-' + nom, { width: 1100, height: 640 }), page = await ctx.newPage(), envois = []; page.on('request', q => { if (/\/(start|score)$/.test(new URL(q.url()).pathname)) envois.push(q.url()); });
+  await open(page, { lang: 'fr', mode: 'carve' }); await ouvreMenu(page); await page.locator(carte).click(); await page.waitForFunction(k => window.__spot() && window.__spot().name === k, nom, { timeout: 30000 }); await page.locator('#test').click(); await page.waitForFunction(() => { const t = window.__dockTest(); return t && t.fN !== undefined; }, null, { timeout: 30000 }); await page.waitForTimeout(1500);
   assert(!envois.length, 'partie libre envoyée au classement : ' + envois); await done(ctx, page);
 });
 for (const [w, h, doigt] of [[844, 390, 1], [667, 375, 1], [568, 320, 1], [390, 780, 0], [1024, 560, 0]]) test('menu des spots, écran ' + w + 'x' + h + ' : la croix reste visible, la dernière carte s\'atteint et s\'ouvre', async () => {
