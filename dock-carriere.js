@@ -106,7 +106,7 @@ export function makeCarriere(H){
   /* carte de fin d'une partie jouée avec la marque k au lieu l. Rien si le spot n'est pas réussi. En carrière, le prochain est celui qui vient de s'ouvrir ; en partie libre, le suivant de la liste pas encore réussi avec cette marque. Dernier spot de la carrière : le bouton ramène au garage, où la page fête le foil d'or.
      On range ce qui est gagné avant de partir, sinon la page s'ouvrirait au garage par-dessus le prochain spot */
   function fin(k, l, car, neuves){ const moi = k === H.marque().k, b = bilan(H.lieux(k), H.poche(), k), i = b.lieux.findIndex(x => x.l === l), x = b.lieux[i]; if(!x || !x.fini) return null;
-    const titre = neuves || moi && x.neuf ? C.reussi : C.deja, or = moi && b.etapes.find(e => e.neuf), s = car ? b.suite : [...b.lieux.slice(i + 1), ...b.lieux.slice(0, i)].find(y => !y.fini);
+    /* réussi à l'instant : pas encore rangé, ou pour une autre marque, il ne l'était pas sans les objectifs de cette partie */ const titre = (moi ? x.neuf : x.faits.filter(f => !neuves.includes(f)).length < x.but) ? C.reussi : C.deja, or = moi && b.etapes.find(e => e.neuf), s = car ? b.suite : [...b.lieux.slice(i + 1), ...b.lieux.slice(0, i)].find(y => !y.fini);
     if(or) return {titre, dit: fill(C.tout, {m: H.marque().n}), nom: or.ico + ' ' + C.et[or.id][3], va: H.rentre}; if(!s) return {titre};
     return {titre, dit: C.prochain, nom: s.nom, photo: H.photo(s.k), va: () => { if(moi) compte(); H.rentre(); H.gc('carriere/suite-' + s.k); (car ? H.aller : H.libre)(s.l); }}; }
 
