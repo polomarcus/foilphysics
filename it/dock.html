@@ -2639,11 +2639,13 @@ function ofFollow(){ const F = $('ofeed'); if(VID || !test || test.done || !F.fi
   else if(!ofOn){ ofX = scrW*0.56; ofY = scrH*0.35; }
   ofOn = true; if(!F.classList.contains('near')) F.classList.add('near'); F.style.transform = 'translate(' + ofX.toFixed(1) + 'px,' + ofY.toFixed(1) + 'px)'; }
 const objFeed = txt => { if(!VID && !ofRun){ ofRun = true; requestAnimationFrame(ofFollow); } const d = document.createElement('div'); d.textContent = txt; $('ofeed').prepend(d); if(!VID) setTimeout(() => { d.classList.add('gone'); setTimeout(() => d.remove(), 500); }, 3500); };
+/* un autre onglet a pu réussir des objectifs depuis : on les reprend avant d'écrire la liste */
+function objAutre(){ let d = null; try{ d = JSON.parse(localStorage.getItem('dock-obj') || '{}'); }catch(e){} if(d && typeof d === 'object') for(const k in d) if(Array.isArray(d[k])){ const a = Array.isArray(OBJ_SAVE[k]) ? OBJ_SAVE[k] : OBJ_SAVE[k] = []; d[k].forEach(i => { if(!a.includes(i)) a.push(i); }); } }
 function objDone(id){ if(!test || (VID && !VID.obj) || !test.objList || !test.objList.includes(id)) return; if(!test.or) gc('objectif/' + id); const saved = test.or ? test.objList : OBJ_SAVE[test.objKey] || (OBJ_SAVE[test.objKey] = []);
   const paid = test.objPaid || (test.objPaid = []), bonus = paid.includes(id) || /^s\d$/.test(id) ? 0 : SPOT && SPOT.prix && SPOT.prix[id] ? SPOT.prix[id] : id === 'pump' ? 20000 : id === 'foil' ? 10000 : ['surfer', 't360', 'secret', 'gate', 'rase', 'dolph', 'fished', 'paddle', 'lostb', 'jet', 'yeah', 'deux', 'carvw', 'frole', 'passe', 'bouees', 'salut', 'mi'].includes(id) ? 5000 : 2000;   // 💰 objectif (hors paliers de score) = points, une fois par session
   if(bonus){ paid.push(id); test.score += bonus; }
   if(saved.includes(id)){ if(bonus){ if(VID) popUp('🎯 ' + objName(id, test.S, true) + ' +' + bonus.toLocaleString(LANG)); objFeed('✅ ' + objName(id, test.S, true) + ' +' + bonus.toLocaleString(LANG)); } return; }
-  saved.push(id); test.objNew.push(id); if(!VID) try{ localStorage.setItem('dock-obj', JSON.stringify(OBJ_SAVE)); }catch(e){} OBJ_FRESH[test.objKey] = true;
+  saved.push(id); test.objNew.push(id); if(!VID) try{ objAutre(); localStorage.setItem('dock-obj', JSON.stringify(OBJ_SAVE)); }catch(e){} OBJ_FRESH[test.objKey] = true;
   if(VID) popUp('🎯 ' + (T.objWin || 'OBJECTIF !') + ' ' + objName(id, test.S, true) + (bonus ? ' +' + bonus.toLocaleString(LANG) : '')); objFeed('🎯 ' + (T.objWin || 'OBJECTIF !') + ' ' + objName(id, test.S, true) + (bonus ? ' +' + bonus.toLocaleString(LANG) : '')); buzz(70); beep(784, 0.09, 'triangle', 0.14); setTimeout(() => beep(1047, 0.09, 'triangle', 0.14), 90); setTimeout(() => beep(1319, 0.16, 'triangle', 0.14), 180); }
 // garage : compteur d'objectifs de l'aile affichée, pour le mode choisi, à côté du badge ; « nouveau ! » si la dernière session en a coché
 function objGarage(){ carMaj(); if(!$('fitb')) return; let g = $('objg'); if(!g){ $('fitb').insertAdjacentHTML('afterend', '<button type="button" id="objg" class="wfit objg" aria-expanded="false" aria-controls="objp"></button>'); g = $('objg'); g.onclick = () => { g.blur(); objListe($('objp').classList.contains('off')); }; }
@@ -2746,7 +2748,7 @@ function objTick(dt, v, ride, fx, fz){ if(!test.objList || test.pumpUp) return;
 // un carve vient d'être validé (angle en degrés, same = même sens que le précédent)
 function objCarve(ang, same){ if(LAC()) SPOT.carve(test); objDone('carve'); if(ang >= 100) objDone('big'); if(ang >= 160) objDone('cut'); test.snake = same ? 1 : test.snake + 1; if(test.snake >= 3) objDone('snake'); }
 const MEDALS = [[50000, '🥇'], [20000, '🥈'], [8000, '🥉'], [0, '🌊']];   // relevés : les objectifs rapportent maintenant des points   // session de 2 min
-let BEST = {}; try{ BEST = JSON.parse(localStorage.getItem('dock-best') || '{}'); }catch(e){}
+let BEST = {}; try{ BEST = JSON.parse(localStorage.getItem('dock-best') || '{}') || {}; }catch(e){}
 // 🎵 départ du ponton façon PaRappa (retours Paul + relecture rider) : Prof. Foil montre le rythme, puis « à toi ! »
 // 3 foulées qui accélèrent + l'impulsion (HOP), planche portée à la hanche, posée à plat sous les pieds au saut ;
 // on atterrit SOUS la vitesse de vol : les premiers pumps font décoller (la vraie leçon du dockstart). Un appui hors temps compte raté.
