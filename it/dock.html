@@ -641,6 +641,20 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   @media (max-width:899px){ body.indock .selbar #q{width:120px;} }
   .lbb small{margin-left:7px; color:#ff7a45; font-size:.82em; font-weight:800;} @media (max-width:1100px){ .lbb small{display:none;} }
   @media (min-width:700px) and (min-height:501px){ body.indock .go .alt.lbb span{display:inline !important;} body.indock .go .alt.lbb.lbb:not(#duob):not(.wchip){width:auto; padding:10px 16px; font-size:.88rem;} }
+  .orb{position:fixed; z-index:4; left:calc(24px + var(--enc-l, env(safe-area-inset-left))); top:calc(var(--ban, 124px) + 10px); min-height:44px; padding:0 16px; border:2px solid #ffd54a; border-radius:22px; background:rgba(11,18,34,.82); color:#ffe08a; font:800 .95rem/1.15 'Instrument Sans', system-ui, sans-serif; cursor:pointer;} .orb.hide, body.playing .orb, body.learn .orb, body:not(.indock) .orb{display:none;}
+  .orb.ok, body.enor .orb{background:linear-gradient(180deg, #ffe58a, #f2b90f); color:#1a1300;} .orb:focus-visible{outline:3px solid #7dd3fc; outline-offset:2px;} @media (max-width:899px), (max-height:539px){ .orb{left:calc(8px + var(--enc-l, env(safe-area-inset-left))); padding:0 13px; font-size:.86rem;} /* un message passe au même endroit : le bouton s'efface le temps de le lire */ body:has(.toast.on) .orb{visibility:hidden;} }
+  /* 🏁 deux gros boutons : « Jouer en ligne » à gauche, « Carrière » à droite ; en carrière, « Quitter » et « C'est parti ! » */
+  #carj, #carq, .carh{display:none;} body.indock.cardeux .go #carj{display:block;} body.indock.encar .go #carq{display:block;} body.indock.encar .go #duob, body.indock.encar .go #test{display:none !important;}
+  body.indock.cardeux .go .main.main{width:calc(var(--b)/2 - 5px); transform:translateX(calc(-100% - 5px)); padding:4px 6px; font-size:1.12rem; line-height:1.05;} body.indock.cardeux .go #carj.main{transform:translateX(5px); background:linear-gradient(180deg, #ffe27a, #f5b916); color:#1a1300;} body.indock.cardeux .go #carq.main{background:rgba(11,18,34,.78); color:#fff;}
+  body.indock .go #carj b, body.indock .go #carq b{display:block; font-weight:900;} body.indock.cardeux .go .main small{display:block !important; margin-top:3px; font:700 .88rem/1.1 'Instrument Sans', system-ui, sans-serif;}
+  body.indock.statsup.cardeux .go{--b:500px;} body.indock.statsup.cardeux .go .main.main{padding:10px 12px; font-size:1.6rem;} body.indock.statsup.cardeux .go .main small{margin-top:5px; font-size:.92rem;} @media (max-width:1099px){ body.indock.statsup.cardeux .go{--b:380px;} body.indock.statsup.cardeux .go .main.main{font-size:1.28rem;} body.indock.statsup.cardeux .go .main small{font-size:.84rem;} }
+  /* le meilleur score du jour élargit 🏆 Classement : il pousserait ⋯ sous « Carrière » */ /* nom d'aile sur deux lignes, petit téléphone couché : l'image de l'aile rapetisse au lieu de couvrir une jauge */ @media (max-height:339px){ body.indock .loupe:not(.on){height:calc(100vh - 126px - var(--ban, 124px)); min-height:48px; max-height:80px;} }
+  @media (max-width:1599px){ body.indock.cardeux #lbb small{display:none;} body.indock.statsup.cardeux .go{--b:470px;} }
+  /* fenêtre étroite et haute : les deux gros boutons sur leur propre rangée, au-dessus des petits */ @media (max-width:560px) and (min-height:501px){ body.indock.cardeux .go{--b:calc(100vw - 24px); min-height:110px; align-items:flex-end;} body.indock.cardeux .go .main.main{bottom:auto; height:52px;} body.indock.cardeux .statsbar{bottom:calc(126px + var(--enc-b, env(safe-area-inset-bottom)));} body.indock.cardeux .tip{bottom:calc(256px + var(--enc-b, env(safe-area-inset-bottom)));} }
+  body.encar .cat > *:not(.carh), body.encar.encar #q{display:none !important;} body.encar .cat .carh{display:flex; align-items:center; gap:10px; min-height:44px; margin:0 auto 0 0; padding:0 16px; border:0; border-radius:22px; background:linear-gradient(180deg, #ffe27a, #f5b916); color:#1a1300; font:900 1rem/1.15 'Instrument Sans', system-ui, sans-serif; cursor:pointer;} .carh small{font-size:.95rem; font-weight:800;} .carh::after{content:'▾';} .carh:focus-visible, #carj:focus-visible, #carq:focus-visible{outline:3px solid #0a1638; outline-offset:2px;}
+  body.enor #objg, body.enor #fitb, body.enor #fitall, body.enor #mine, body.enor #wlink .ext, body.enor #verdict{display:none !important;} body.enor #wlink{pointer-events:none;} body.enor .st .bar i{background:linear-gradient(90deg, #f2b90f, #ffe58a) !important;}
+  /* téléphone couché : le menu ⋯ sur deux colonnes, une ligne de plus ne le fait plus défiler */ @media (max-height:430px) and (min-width:480px){ body.indock .go .gmenu:not(.hide){display:grid; grid-template-columns:auto auto; gap:2px 4px; max-height:calc(100vh - 70px);} body.indock .go .gmenu > .tabs{grid-column:1/-1;} }
+  body.enor .endc .rec.old{color:#ffe08a;} .oaut{margin:8px 0 0; font-size:.85rem; line-height:1.3; opacity:.85;}
   /* 📍 choix du spot */
   .spick{padding:10px;} .spick .wp-box{width:min(1060px, 100%); max-height:100%; display:flex; flex-direction:column; overflow:hidden; padding:16px 18px 18px;} .spick .wp-t{margin-bottom:12px;}
   .spick .wp-row{grid-template-columns:repeat(3, 1fr); grid-auto-rows:max-content; gap:14px; min-height:0; overflow-y:auto; margin:0 -6px -6px; padding:5px 6px 6px;}
@@ -769,7 +783,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <link rel="modulepreload" href="assets/three/three.module.min.js">
 <link rel="modulepreload" href="dock-corps.js?v=20270101f">
 <link rel="modulepreload" href="dock-egg.js?v=20261230ze">
-<link rel="modulepreload" href="dock-foil.js?v=20261230ze">
+<link rel="modulepreload" href="dock-foil.js?v=20270102c">
 <link rel="modulepreload" href="assets/three/jsm/controls/OrbitControls.js">
 <link rel="modulepreload" href="assets/three/jsm/loaders/RGBELoader.js">
 <link rel="modulepreload" href="assets/three/jsm/loaders/GLTFLoader.js">
@@ -785,7 +799,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 </head>
 <body>
 <!-- ⏳ écran de chargement (retour Paul : l'intro « freeze » pendant que le ciel, l'eau et le décor se préparent). Animations CSS en transform/opacity : elles restent fluides même quand le navigateur calcule. -->
-<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20270101i" aria-hidden="true"></div></div>
+<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20270102c" aria-hidden="true"></div></div>
 <div class="mver" id="mver" aria-hidden="true"></div>
 <script>(function(){ var b = document.getElementById('boot'); if(/[?&](video=1|poselab=|posecam=)/.test(location.search)){ b.hidden = true; return; }
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
@@ -894,7 +908,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   var last = 0; document.addEventListener('touchend', function(e){ var n = Date.now(); if(n - last < 300 && !(e.target.closest && e.target.closest('button, a, input, select, [role=button]'))) e.preventDefault(); last = n; }, {passive: false});
   document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, {passive: false}); })();
 </script>
-<script src="dock-i18n.js?v=20270101f"></script>
+<script src="dock-i18n.js?v=20270102c"></script>
 <script src="ailes.js?v=20261230d"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -904,7 +918,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {attachSkin, humeur, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, niveaux, forme, pret, gensEte, cuire, fouleMat, skinMat} from './dock-corps.js?v=20270101f';
 import {makeEgg} from './dock-egg.js?v=20261230ze';
-import {makeGear, makeLoupe, sansCarte} from './dock-foil.js?v=20261230ze';
+import {makeGear, makeLoupe, sansCarte} from './dock-foil.js?v=20270102c';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -1764,7 +1778,7 @@ const BOARD_DZ = -0.2;   // 📸 photos : le mât est à ~25 cm de la queue, pas
 const GEAR = makeGear({foil, dz: BOARD_DZ, mob: MOB}), drawLoupe = makeLoupe(gl, GEAR);
 let WING_HS = 0.47;   // demi-envergure, en m
 const WING_D = 0.8, TIPV = new THREE.Vector3();
-function setWing(b_cm, S_cm2){ WING_HS = b_cm/200; GEAR.set(BR[bi], current()[0], b_cm, S_cm2, ST.stab); }
+function setWing(b_cm, S_cm2){ WING_HS = b_cm/200; GEAR.set(OR.on ? OR.br : BR[bi], current()[0], b_cm, S_cm2, ST.stab); }
 // 🪜 cohérence avec la Piouz (retour Paul) : plus de plateau tournant noir ; au menu le foil flotte au-dessus de l'eau à côté de l'échelle, vu d'en bas
 const SHOW_Y = 2.0;   // retour Paul : foil entier en plein milieu, planche qui se découpe dans le ciel orange (caméra basse, au ras de l'eau)
 plate.visible = ring.visible = pole.visible = false;
@@ -2273,7 +2287,7 @@ $('ball').addEventListener('keydown', e => { e.stopPropagation(); if(e.key === '
 $('brands').addEventListener('wheel', e => { if(Math.abs(e.deltaY) > Math.abs(e.deltaX)){ e.preventDefault(); $('brands').scrollBy({left: e.deltaY, behavior: 'instant'}); } }, {passive: false});
 function drawBrands(){ const box = $('brands');
   if(!box.children.length) BR.forEach((B, i) => { const b = document.createElement('button'); b.className = 'bp'; b.setAttribute('role', 'tab'); b.style.setProperty('--bc', B.c);
-    b.innerHTML = '<i style="background:' + B.c + ';color:' + inkFor(B.c) + '">' + initials(B.n) + '</i>' + B.n + '<em></em>'; b.onclick = () => i === bi ? openBrands() : stepBrand(i - bi, true); box.appendChild(b); });
+    b.innerHTML = '<i style="background:' + B.c + ';color:' + inkFor(B.c) + '">' + initials(B.n) + '</i>' + B.n + '<em></em>'; b.onclick = () => i === bi && !OR.on ? openBrands() : stepBrand(i - bi, true); box.appendChild(b); });
   [...box.children].forEach((b, i) => { const nf = BR[i].w.filter(w => isFit(BR[i], w)).length; b.classList.toggle('on', i === bi); b.setAttribute('aria-selected', i === bi ? 'true' : 'false');
     b.classList.toggle('off', !showAll && nf === 0); b.querySelector('em').textContent = showAll ? BR[i].w.length : nf; b.title = fill(T.fitAll, {k: nf}); });
   if(shownBrand !== bi){ const on = box.children[bi]; box.scrollLeft = on.offsetLeft - box.clientWidth/2 + on.offsetWidth/2;
@@ -2281,14 +2295,24 @@ function drawBrands(){ const box = $('brands');
     shownBrand = bi; } }
 // 🎓 Apprendre (retour Paul) : pas de choix d'aile, on te prête une grande aile débutant
 const BEGIN = [110, 1800], learning = () => MODE === 'apprendre';
-function current(){ if(learning()) return [T.begWing || 'Beginner wing', BEGIN[0], BEGIN[1]]; const w = listW(BR[bi]); wi = (wi + w.length) % w.length; return w[wi]; }
-const fullName = () => BR[bi].n + ' ' + current()[0];
+/* 👑 foil d'or de la Prof Foil (dock-carriere.js) : une aile inventée, gagnée en finissant tous les lieux. Partie libre seulement : ni classement, ni record, ni objectif.
+   Son nom : « Piouz Foil » (Paul, 02/01/2027), le même dans toutes les langues, peint aussi sur la planche et le mât.
+   w : nom, envergure, surface · vl : vitesse de référence en vol · vs : vitesse de chute (m/s) */
+const OR = {on: false, w: [T.car.or, 105, 900], br: {k: 'or', n: 'Piouz Foil', c: '#f2b90f'}, vl: 4.6, vs: 2.4, av: '', rend: null, fin: null};
+/* 🏁 mode carrière : on = le garage ne montre que la marque choisie, on joue seul · av : l'aile d'avant, rendue en quittant */
+const CARR = {on: false, av: null};
+function current(){ return OR.on ? OR.w : vraie(); }
+/* la vraie aile revient, celle d'avant */
+function orNon(){ if(!OR.on) return; OR.on = false; OR.fin(); document.body.classList.remove('enor'); let j = listW(BR[bi]).findIndex(w => w[0] === OR.av); if(j < 0){ showAll = true; j = listW(BR[bi]).findIndex(w => w[0] === OR.av); } wi = Math.max(0, j); duoBtn(); }
+function vraie(){ if(learning()) return [T.begWing || 'Beginner wing', BEGIN[0], BEGIN[1]]; const w = listW(BR[bi]); wi = (wi + w.length) % w.length; return w[wi]; }
+const fullName = () => OR.on ? OR.w[0] : BR[bi].n + ' ' + vraie()[0];
 function words(m){ return T.verdict[m >= 75 ? 0 : m >= 55 ? 1 : m >= 35 ? 2 : 3]; }
 function rawOf(b, S){ const sc = scores(b, S); return {sc, vl: liftoffKmh(S, ST.kg), ses: waveSession(b, S, ST.kg, ST.H)}; }
 function refWing(){ if(learning()) return null; if(MINE && MINE.full !== fullName()){ const B = BR.find(x => MINE.full.indexOf(x.n + ' ') === 0), w = B && B.w.find(x => B.n + ' ' + x[0] === MINE.full); if(w) return {n: w[0], b: w[1], S: w[2], mine: true}; }
   return prevW && prevW.full !== fullName() ? prevW : null; }
 function initStats(){ $('stats').innerHTML = [0, 1, 2, 3].map(i => '<div class="st" data-i="' + i + '"><div class="lab"><b></b><span><i class="val"></i> <em class="dl"></em></span></div><div class="bar"><i></i><u></u><b></b></div></div>').join(''); }
 function render(anim = true, wingChanged = false){
+  if(OR.on){ OR.rend(); if(anim) pop = 1; return; }
   const [n, b, S] = current(), R = rawOf(b, S), sc = R.sc, ref = refWing(), RF = ref ? rawOf(ref.b, ref.S) : null;
   $('wn').textContent = n; $('wb').textContent = learning() ? (T.begLent || '') : BR[bi].n; $('bname').textContent = BR[bi].n;
   const fl = window.foilLink ? window.foilLink(BR[bi].n + ' ' + n, 'dock') : null; $('wlink').href = fl && !learning() ? fl.u : '#'; $('wlink').title = fl ? fill(fl.size ? T.linkSize : T.linkRange, {b: BR[bi].n}) : '';
@@ -2317,16 +2341,16 @@ function render(anim = true, wingChanged = false){
   setWing(b, S); if(anim) pop = 1;
   if(wingChanged && $('dlg').classList.contains('hide')) comment();
 }
-const goWing = d => { prevW = {full: fullName(), n: current()[0], b: current()[1], S: current()[2]}; wi += d; render(true, true); };
+const goWing = d => { if(OR.on){ orNon(); d = 0; } prevW = {full: fullName(), n: current()[0], b: current()[1], S: current()[2]}; wi += d; render(true, true); };
 $('prev').onclick = () => goWing(-1); $('next').onclick = () => goWing(1);
 // 📱 P1 : au doigt, on glisse sur le foil pour changer d'aile (la rotation à la souris est coupée, le plateau tourne déjà tout seul)
 if(TOUCH){ ctl.enableRotate = false; let sw = null;
   cv.addEventListener('pointerdown', e => { sw = test || !$('dlg').classList.contains('hide') ? null : {x: e.clientX, y: e.clientY, t: performance.now()}; });
-  cv.addEventListener('pointerup', e => { if(!sw) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y; if(Math.abs(dx) > 45 && Math.abs(dx) > 1.5*Math.abs(dy) && performance.now() - sw.t < 800) goWing(dx < 0 ? 1 : -1); sw = null; }); }
+  cv.addEventListener('pointerup', e => { if(!sw) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y; if(Math.abs(dx) > 45 && Math.abs(dx) > 1.5*Math.abs(dy) && performance.now() - sw.t < 800 && !OR.on) goWing(dx < 0 ? 1 : -1); sw = null; }); }
 // flèches : seulement hors champ de saisie, hors dialogue et hors test
 addEventListener('keydown', e => { const tg = e.target, typing = tg && (tg.tagName === 'INPUT' || tg.tagName === 'SELECT' || tg.isContentEditable);
   if(typing || test || !$('dlg').classList.contains('hide')) return; if(e.key === 'ArrowLeft') goWing(-1); if(e.key === 'ArrowRight') goWing(1); });
-const stepBrand = (d, exact) => { if(exact && d === 0) return; prevW = {full: fullName(), n: current()[0], b: current()[1], S: current()[2]}; let k = 0; do { bi = (bi + (exact && k === 0 ? d : Math.sign(d) || 1) + BR.length) % BR.length; k++; } while(!exact && !showAll && !brandHasFit(BR[bi]) && k < BR.length); $('brand').value = bi; wi = bestIn(BR[bi]); render(true, true); };
+const stepBrand = (d, exact) => { if(CARR.on) return; if(exact && d === 0){ if(OR.on) goWing(0); return; } orNon(); prevW = {full: fullName(), n: current()[0], b: current()[1], S: current()[2]}; let k = 0; do { bi = (bi + (exact && k === 0 ? d : Math.sign(d) || 1) + BR.length) % BR.length; k++; } while(!exact && !showAll && !brandHasFit(BR[bi]) && k < BR.length); $('brand').value = bi; wi = bestIn(BR[bi]); render(true, true); };
 $('brand').onchange = e => { stepBrand(+e.target.value - bi); };
 $('bprev').onclick = () => stepBrand(-1); $('bnext').onclick = () => stepBrand(1);
 $('back').onclick = () => $('profbtn').click();
@@ -2343,8 +2367,8 @@ $('mine').onclick = () => { const f = fullName(); MINE = MINE && MINE.full === f
   $('q').placeholder = T.search;
   $('q').addEventListener('change', e => { const v = e.target.value.trim().toLowerCase(); if(!v) return;
     for(let i = 0; i < BR.length; i++){ const w = sortW(BR[i]), j = w.findIndex(x => (BR[i].n + ' ' + x[0]).toLowerCase() === v || x[0].toLowerCase() === v);
-      if(j >= 0){ prevW = {full: fullName(), n: current()[0], b: current()[1], S: current()[2]}; bi = i; $('brand').value = i; if(!isFit(BR[i], w[j])) showAll = true; wi = listW(BR[i]).findIndex(x => x[0] === w[j][0]); e.target.value = ''; e.target.blur(); render(true, true); return; } } }); }
-const keepWing = f => { const n = current()[0]; f(); const l = listW(BR[bi]), j = l.findIndex(x => x[0] === n); if(j >= 0) wi = j; else { showAll = true; wi = listW(BR[bi]).findIndex(x => x[0] === n); } };
+      if(j >= 0){ orNon(); carMode(false); prevW = {full: fullName(), n: current()[0], b: current()[1], S: current()[2]}; bi = i; $('brand').value = i; if(!isFit(BR[i], w[j])) showAll = true; wi = listW(BR[i]).findIndex(x => x[0] === w[j][0]); e.target.value = ''; e.target.blur(); render(true, true); return; } } }); }
+const keepWing = f => { if(OR.on) return void f(); const n = current()[0]; f(); const l = listW(BR[bi]), j = l.findIndex(x => x[0] === n); if(j >= 0) wi = j; else { showAll = true; wi = listW(BR[bi]).findIndex(x => x[0] === n); } };
 $('kg').oninput = e => keepWing(() => { ST.kg = +e.target.value; $('kgv').textContent = ST.kg; }) || render(false);
 const segBind = (id, key) => $(id).querySelectorAll('button').forEach(bt => bt.onclick = () => {
   const before = ST[key]; $(id).querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === bt); x.setAttribute('aria-pressed', x === bt ? 'true' : 'false'); });
@@ -2584,15 +2608,15 @@ const OBJ_LIST = {carve: ['s1', 's2', 's3', 's4', 's5', 'carve', 'big', 'cut', '
 const OBJ = {score: [5000, 12000, 20000, 50000, 100000], dist: [150, 300, 450], shoreIn: 30, shoreOut: 45, catchR: 1.7, peak: 1.12};   // seuils (dist en m : en 2 min on ne dépasse pas ~550 m en eau plate)
 let OBJ_SAVE = {}; try{ OBJ_SAVE = JSON.parse(localStorage.getItem('dock-obj') || '{}') || {}; }catch(e){ OBJ_SAVE = {}; }
 const OBJ_FRESH = {};   // ailes/modes où la dernière session a coché du nouveau (affiché « nouveau ! » au garage jusqu'au rechargement)
-const objMode = () => MODE === 'carve' ? 'carve' : MODE === 'vite' ? 'vite' : 'flat', objKey = () => fullName() + '|' + objMode() + (SPOT && (LAC() || SPOT.obj) && MODE === 'carve' ? '@' + SPOT.name : '');
+const objMode = () => MODE === 'carve' ? 'carve' : MODE === 'vite' ? 'vite' : 'flat', objKey = () => fullName() + '|' + objCle(), objCle = () => objMode() + (SPOT && (LAC() || SPOT.obj) && MODE === 'carve' ? '@' + SPOT.name : '');
 const OBJ_LAC = ['s1', 's2', 's3', 'mi', 'trav', 'wk5', 'wk25', 'jet', 'jet3', 'yeah', 'deux', 'carvw', 'frole', 'bouees', 'salut', 'canard', 'gros', 'foil', 'pump', 'tamed', 'nofall', 't360'];   // au lac : la vague du bateau, l'équipage, les avirons, les bouées, le ponton (textes dans dock-lacs.js)
 const OBJ_CRO = ['s1', 's2', 's3', 'gros', 'cr10', 'cr25', 'crs', 'crc', 'crk', 'crf', 'cra', 'carvw', 'nofall'];   // 🛳️ suivre le gros bateau
 const objIds = S => (SPOT && SPOT.suivre && MODE === 'carve' ? OBJ_CRO : LAC() && MODE === 'carve' ? OBJ_LAC : SPOT && SPOT.obj && MODE === 'carve' ? SPOT.obj.concat(OBJ_LIST.carve) : OBJ_LIST[objMode()]).filter(id => id !== 'tamed' || footFoil(S)).filter(id => id !== 'canard' || SPOT.name === 'aix').concat(OBJ_DOCK);   // « foil dompté » seulement pour les grosses ailes dans une grosse houle
 const objVars = S => ({v: Math.round(liftoffKmh(S, ST.kg)*OBJ.peak), f: (ST.H < 1 ? 1.3 : 1.5).toFixed(1).replace('.', LANG === 'en' ? '.' : ','), a: OBJ.dist[0], b: OBJ.dist[1], c: OBJ.dist[2]});
 const objName = (id, S, found) => SPOT && SPOT.T && SPOT.T[id] ? SPOT.T[id] : id === 'secret' && !found ? (T.objSecret || '???') : fill((T.objN || {})[id] || id, objVars(S));
 function objListe(on){ const p = $('objp'); if(on === !p.classList.contains('off')) return;
-  if(on){ const S = current()[2], ids = objIds(S), sv = OBJ_SAVE[objKey()] || [];
-    p.innerHTML = '<h4>🎯 ' + (T.objTitle || 'OBJECTIFS') + ' ' + ids.filter(id => sv.includes(id)).length + '/' + ids.length + '<button type="button" class="circ" aria-label="✕">✕</button></h4><div class="ol">' + ids.map(id => { const ok = sv.includes(id); return '<div' + (ok ? ' class="ok"' : '') + '>' + (ok ? '✅' : '◻️') + ' ' + objName(id, S, ok) + '</div>'; }).join('') + '</div>'; p.scrollTop = 0; }
+  if(on){ const S = current()[2], ids = objIds(S), sv = OBJ_SAVE[objKey()] || [], dj = new Set(MODE === 'carve' && bi === carB() ? carFaits() : []), aut = ids.some(id => dj.has(id) && !sv.includes(id));
+    p.innerHTML = '<h4>🎯 ' + (T.objTitle || 'OBJECTIFS') + ' ' + ids.filter(id => sv.includes(id)).length + '/' + ids.length + '<button type="button" class="circ" aria-label="✕">✕</button></h4><div class="ol">' + ids.map(id => { const ok = sv.includes(id); return '<div' + (ok ? ' class="ok"' : '') + '>' + (ok ? '✅' : dj.has(id) ? '🏁' : '◻️') + ' ' + objName(id, S, ok || dj.has(id)) + '</div>'; }).join('') + '</div>' + (aut ? '<p class="oaut">' + T.car.autre + '</p>' : ''); p.scrollTop = 0; }
   p.classList.toggle('off', !on); if($('objg')) $('objg').setAttribute('aria-expanded', on); }
 function objStart(){ if(VID && !VID.obj){ test.objList = null; return; } test.objKey = VID ? 'vid-defi' : objKey(); if(VID) OBJ_SAVE[test.objKey] = []; test.objList = objIds(test.S); test.objNew = [];
   Object.assign(test, {snake: 0, wavesRow: 0, objShore: 0, tourS: 0, dist: 0, perfRow: 0, cardioT: 0, tempoUps: 0, ploufs: 0, tkOk: 0, puPumps: 0, letters: Array(OBJ_POS.length).fill(0), coin: 0});
@@ -2615,14 +2639,14 @@ function ofFollow(){ const F = $('ofeed'); if(VID || !test || test.done || !F.fi
   else if(!ofOn){ ofX = scrW*0.56; ofY = scrH*0.35; }
   ofOn = true; if(!F.classList.contains('near')) F.classList.add('near'); F.style.transform = 'translate(' + ofX.toFixed(1) + 'px,' + ofY.toFixed(1) + 'px)'; }
 const objFeed = txt => { if(!VID && !ofRun){ ofRun = true; requestAnimationFrame(ofFollow); } const d = document.createElement('div'); d.textContent = txt; $('ofeed').prepend(d); if(!VID) setTimeout(() => { d.classList.add('gone'); setTimeout(() => d.remove(), 500); }, 3500); };
-function objDone(id){ if(!test || (VID && !VID.obj) || !test.objList || !test.objList.includes(id)) return; gc('objectif/' + id); const saved = OBJ_SAVE[test.objKey] || (OBJ_SAVE[test.objKey] = []);
+function objDone(id){ if(!test || (VID && !VID.obj) || !test.objList || !test.objList.includes(id)) return; if(!test.or) gc('objectif/' + id); const saved = test.or ? test.objList : OBJ_SAVE[test.objKey] || (OBJ_SAVE[test.objKey] = []);
   const paid = test.objPaid || (test.objPaid = []), bonus = paid.includes(id) || /^s\d$/.test(id) ? 0 : SPOT && SPOT.prix && SPOT.prix[id] ? SPOT.prix[id] : id === 'pump' ? 20000 : id === 'foil' ? 10000 : ['surfer', 't360', 'secret', 'gate', 'rase', 'dolph', 'fished', 'paddle', 'lostb', 'jet', 'yeah', 'deux', 'carvw', 'frole', 'passe', 'bouees', 'salut', 'mi'].includes(id) ? 5000 : 2000;   // 💰 objectif (hors paliers de score) = points, une fois par session
   if(bonus){ paid.push(id); test.score += bonus; }
   if(saved.includes(id)){ if(bonus){ if(VID) popUp('🎯 ' + objName(id, test.S, true) + ' +' + bonus.toLocaleString(LANG)); objFeed('✅ ' + objName(id, test.S, true) + ' +' + bonus.toLocaleString(LANG)); } return; }
   saved.push(id); test.objNew.push(id); if(!VID) try{ localStorage.setItem('dock-obj', JSON.stringify(OBJ_SAVE)); }catch(e){} OBJ_FRESH[test.objKey] = true;
   if(VID) popUp('🎯 ' + (T.objWin || 'OBJECTIF !') + ' ' + objName(id, test.S, true) + (bonus ? ' +' + bonus.toLocaleString(LANG) : '')); objFeed('🎯 ' + (T.objWin || 'OBJECTIF !') + ' ' + objName(id, test.S, true) + (bonus ? ' +' + bonus.toLocaleString(LANG) : '')); buzz(70); beep(784, 0.09, 'triangle', 0.14); setTimeout(() => beep(1047, 0.09, 'triangle', 0.14), 90); setTimeout(() => beep(1319, 0.16, 'triangle', 0.14), 180); }
 // garage : compteur d'objectifs de l'aile affichée, pour le mode choisi, à côté du badge ; « nouveau ! » si la dernière session en a coché
-function objGarage(){ if(!$('fitb')) return; let g = $('objg'); if(!g){ $('fitb').insertAdjacentHTML('afterend', '<button type="button" id="objg" class="wfit objg" aria-expanded="false" aria-controls="objp"></button>'); g = $('objg'); g.onclick = () => { g.blur(); objListe($('objp').classList.contains('off')); }; }
+function objGarage(){ carMaj(); if(!$('fitb')) return; let g = $('objg'); if(!g){ $('fitb').insertAdjacentHTML('afterend', '<button type="button" id="objg" class="wfit objg" aria-expanded="false" aria-controls="objp"></button>'); g = $('objg'); g.onclick = () => { g.blur(); objListe($('objp').classList.contains('off')); }; }
   const ids = objIds(current()[2]), sv = OBJ_SAVE[objKey()] || [], fresh = OBJ_FRESH[objKey()];
   g.textContent = '🎯 ' + ids.filter(id => sv.includes(id)).length + '/' + ids.length + ' ' + (T.objTitle || 'objectifs').toLowerCase() + (fresh ? ' · ' + (T.objNew || 'nouveau !') : '') + ' ▾'; g.title = T.objTitle || 'Objectifs'; g.classList.toggle('new', !!fresh); g.style.display = VID ? 'none' : ''; }
 // 🌊 lecture de houle sur 100 : part du temps de vol passé bien placé (voir le bloc « lecture de houle » de testFrame)
@@ -2681,7 +2705,7 @@ $('ewave').onclick = () => pickWave(() => { if(test){ endTest(true, true); start
 $('emenu').onclick = () => $('tback').click();
 const endBtns = () => { $('eagain').textContent = T.replay || '🔁 Rejouer'; $('ewave').textContent = T.waveTitle || '🌊 Choisis ta vague'; $('emenu').textContent = '↩ ' + (LANG === 'es' ? 'Garaje' : 'Garage'); $('ewave').style.display = 'none'; { const e = $('espot'), on = !VID && MODE === 'carve'; e.style.display = on ? '' : 'none'; e.textContent = '📍 ' + (T.spotBtn || 'Changer de spot'); e.classList.toggle('main', on && !lbGet('dock-spot-vu')); } ['eagain', 'emenu'].forEach(id => $(id).style.display = VID ? 'none' : ''); };
 // fin de session : récap dans la carte de fin, les nouveaux du jour en surbrillance
-function objEnd(){ const e = $('eobj'); if(!test || !test.objList){ e.innerHTML = ''; return; } const saved = OBJ_SAVE[test.objKey] || [], n = test.objList.filter(id => saved.includes(id)).length;
+function objEnd(){ const e = $('eobj'); if(!test || !test.objList){ e.innerHTML = ''; return; } if(test.or){ e.innerHTML = ''; return; } const saved = OBJ_SAVE[test.objKey] || [], n = test.objList.filter(id => saved.includes(id)).length;
   e.innerHTML = '<span class="eo-n">🎯 ' + n + '/' + test.objList.length + '</span>' + (test.objNew.length ? ' <span class="eo-new">' + (T.objNew || 'nouveau !') + '</span><span class="eo-l">' + test.objNew.map(id => '✅ ' + objName(id, test.S, true)).join(' · ') + '</span>' : ''); }
 // les objets à attraper en vol (Carve) : 4 bouées-lettres F-O-I-L dans la zone de surf et le foil de la Prof caché derrière la Piouz.
 // 1 InstancedMesh pour les bouées + 1 nuage de 5 points texturés (atlas dessiné au canvas) : 2 appels de dessin.
@@ -2887,9 +2911,9 @@ function setKeys(kind){ const ff = kind === 'wave' && test && test.ff; $('pad').
   const K = (a, l, w) => '<span>' + a.map(k => '<kbd' + (w ? ' class="wide"' : '') + '>' + k + '</kbd>').join('') + ' ' + l + '</span>';
   /* en haut, seulement les touches que les boutons du bas ne montrent pas (retour Paul : « les flèches en haut sont en doublon ») */
   $('tkeys').innerHTML = kind === 'flat' ? K(['↓'], T.kPress || 'press') + K(['↑'], T.kUnw || 'unweight') : ff ? K(['↓'], T.kFoot || 'front foot') : ''; }
-function startTest(){ if(SPOT && MODE !== 'carve') spotSet(''); if(!VID && MODE === 'carve' && (!DEFI || !DEFI.duo && !DEFI.replayLog && DEFI.day !== dayUTC())) defiSetup(); else if(DEFI && (VID || MODE !== 'carve')) defiExit(); if(SPOT && !(DEFI && DEFI.duo)){ piouz.position.x = SPOT.slots[0]; RUN_X = SPOT.slots[0] - 0.9; } $('ntime').classList.remove('hide'); gc('test/' + MODE); if(window.DOCK_CADRE && HAUT.dockCouche) gc('ecran-couche');
-  if(test) return; PERSO.tire(); const [n, b, S] = current(), m = manGame(b, S), L = turnLimits(MODE === 'carve' ? manVif(m) : m);
-  const vl = liftoffKmh(S, ST.kg)/3.6, vs = vl/1.15*0.88, g = glideScore(b, S), P = takeoffPower(b, S, ST.kg);
+function startTest(){ if(OR.clos) OR.clos(); if(SPOT && MODE !== 'carve') spotSet(''); if(!VID && MODE === 'carve' && (!DEFI || !DEFI.duo && !DEFI.replayLog && DEFI.day !== dayUTC())) defiSetup(); else if(DEFI && (VID || MODE !== 'carve')) defiExit(); if(SPOT && !(DEFI && DEFI.duo)){ piouz.position.x = SPOT.slots[0]; RUN_X = SPOT.slots[0] - 0.9; } $('ntime').classList.remove('hide'); gc('test/' + MODE); if(window.DOCK_CADRE && HAUT.dockCouche) gc('ecran-couche');
+  if(test) return; PERSO.tire(); const [n, b, S] = current(), m = OR.on ? 100 : manGame(b, S), L = turnLimits(MODE === 'carve' ? manVif(m) : m);
+  const vl = OR.on ? OR.vl : liftoffKmh(S, ST.kg)/3.6, vs = OR.on ? OR.vs : vl/1.15*0.88, g = OR.on ? 100 : glideScore(b, S), P = takeoffPower(b, S, ST.kg);
   test = {t0: performance.now(), last: performance.now(), m, n, L, S, x: -5, z: TEST.z0, h: Math.PI/2, om: 0, v: vl*1.4, vl, vs, vmax: 0,
     cd: 0.024 + 0.036*(1 - g/100), pumpCost: 0.7 + 3.0*Math.pow(1 - g/100, 1.3),   /* 🔋 retour utilisateur : la barre d'énergie doit montrer la différence entre foils ; % par pump : ~1 pour un foil qui glisse très bien, ~4,5 pour un foil qui glisse mal (6,4 rendait l'après-départ trop dur, retour Paul) */ sta: 100, pushT: 0, pumps: 0,
     flat: MODE === 'apprendre' || MODE === 'loin', slalom: MODE === 'vite' && !VID ? {next: 0, pen: 0, t0: 0} : null, I: 0.55 + 0.65*Math.max(0, Math.min(1, (S - 700)/1300)),
@@ -2897,7 +2921,7 @@ function startTest(){ if(SPOT && MODE !== 'carve') spotSet(''); if(!VID && MODE 
   // 🦶 gros foils dans une grosse houle (demande Paul, footFoil) : sur une vague qui pousse, trop de portance quand ça va vite → la planche monte sur le mât, il faut appuyer sur le pied avant.
   // big : 0,3 à 1500 cm², 1 à 2000 ; vTrim : au-dessus de cette vitesse (en × décollage) la portance en excès fait monter (1,49 à 1500, 1,35 à 2000)
   test.ff = MODE === 'carve' && !VID && footFoil(S); test.big = test.ff ? Math.min(1.3, 0.3 + (S - FOOT_S)/700) : 0; test.vagK = 0; test.footR = 0; test.vTrim = 1.55 - 0.2*test.big; test.up = 0; test.swM = swGain(ST.H); test.arK = (VID && !VFULL) || !FX.ar ? 1 : Math.max(0.6, Math.min(1, TURN.ar0/(b*b/S))); test.crestN = 0; test.exitN = 0; test.exitT = 0; test.cLift = 0;
-  $('mboard').parentNode.classList.toggle('ff', test.ff); $('mboard').classList.remove('hot'); $('foot').classList.remove('on');
+  test.or = OR.on; $('mboard').parentNode.classList.toggle('ff', test.ff); $('mboard').classList.remove('hot'); $('foot').classList.remove('on');
   $('gstall').setAttribute('d', arcPath(0, Math.min(1, vs*3.6/GMAX))); $('nfs').classList.remove('hide'); $('nfs').classList.toggle('slalom', MODE === 'vite'); $('nsl').textContent = T.pScore || 'SCORE'; $('endc').classList.add('hide'); $('pops').innerHTML = ''; swimmer.visible = false;
   keys.l = keys.r = keys.f = false; ['tl', 'tr', 'tp', 'td', 'tu'].forEach(id => $(id).classList.remove('on', 'hide2')); $('thud').classList.remove('hide2');
   turn.rotation.y = 0; turn.rotation.x = 0; foil.scale.setScalar(1); foil.rotation.order = 'YXZ'; rider.visible = true; ctl.enabled = false; test.surf = !test.flat && !test.slalom; test.bankMax = TURN.bank0 + (TURN.bank1 - TURN.bank0)*m/100;   // Carve : houle calibrée, virage réaliste, pied avant, shore break
@@ -2917,7 +2941,7 @@ function endTest(silent, keep){ if(IRR.on){ IRR.on = 0; seaU.IR.value = 0; } if(
   test = null; keys.l = keys.r = keys.f = false; trail.visible = false; rider.visible = false; fxL.fill(0); fxP.fill(-99); fxGeo.attributes.position.needsUpdate = true; fxRings.forEach(m => m.visible = false); swimmer.visible = false; runner.visible = false; $('plane').classList.add('hide'); $('beat').classList.add('hide'); $('vig').style.opacity = 0; $('slow').classList.remove('on'); $('foot').classList.remove('on'); $('td').classList.remove('on'); cam.fov = FOV0; cam.updateProjectionMatrix(); windSnd(0); $('nfs').classList.add('hide'); $('endc').classList.add('hide'); $('pops').innerHTML = ''; plate.visible = ring.visible = pole.visible = false;
   foil.position.set(0, SHOW_Y, 0); foil.rotation.set(0, 0, 0); seaU.H.value = 0.4; WAVE.k = 0.35; WAVE.w = WAVE_W0; SET.on = 0; waveSync(); shoreMesh.visible = false; $('shore').classList.remove('on');
   cam.position.set(2.4, 1.45, 5.3); ctl.target.set(0, 1.2, 0); ctl.enabled = true; ctl.update();
-  $('pcue').classList.remove('on'); $('tbar').classList.add('hide'); document.querySelectorAll('.sel,.right,.statsbar,.go').forEach(e => e.classList.remove('hide')); objGarage(); if(!silent) comment();
+  $('pcue').classList.remove('on'); $('tbar').classList.add('hide'); document.querySelectorAll('.sel,.right,.statsbar,.go').forEach(e => e.classList.remove('hide')); objGarage(); if(!silent){ comment(); carRetour(); }
 }
 // 📱 P0 : sur l'eau on joue en paysage (deux pouces, on voit loin). Android : plein écran + verrouillage ; iPhone (Safari ne sait pas verrouiller) :
 // écran « tourne ton téléphone », le test part tout seul une fois tourné. « Jouer en portrait quand même » reste possible.
@@ -3003,7 +3027,7 @@ function lbArm(t){ t.lb = {log: {p: [], s: [], f: []}, t0: 0, pumps: 0, st: 0, f
   /* « Jouer sans classement » : aucun ticket demandé (ni quota consommé, ni IP hachée) */
   if(lbGet('dock-lb-off') === '1') t.lb.noTk = true;
   /* seul le spot du jour est classé : à l'autre spot, partie libre, aucun ticket demandé */
-  if(DEFI && (DEFI.lieu || '') !== lieuDu(DEFI.day)){ t.lb.libre = true; t.lb.tk = {err: 'libre'}; }
+  if(t.or || DEFI && (DEFI.lieu || '') !== lieuDu(DEFI.day)){ t.lb.libre = true; t.lb.tk = {err: 'libre'}; }
   else if(LB_URL && lbGet('dock-lb-off') !== '1') lbTurnstile().then(ts => lbFetch('/start', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({v: 1, ts})})).then(r => { if(!t.lb) return; t.lb.tk = r && r.ok ? r : {err: r ? r.err : 'offline'};
     /* ticket refusé (limite du jour sur ce réseau…) : on le dit dès le départ, pas après deux minutes de jeu */
     if(t.lb.tk.err && !['offline', 'server', 'config'].includes(t.lb.tk.err)) setTimeout(() => { if(test === t && !t.done) toast(lbErr(t.lb.tk.err)); }, 3200); }); }
@@ -3076,8 +3100,8 @@ function defiStart(replayLog, noPlay){ if(!$('dlg').classList.contains('hide')){
 /* bandeau non bloquant au départ : « 🏆 Défi du jour · Samedi : mer d'huile puis ça rentre » (+ record de cette mer s'il est connu) */
 let defiRec = null;
 function defiBanner(){ let b = $('dban'); if(!b){ b = document.createElement('div'); b.id = 'dban'; b.className = 'dban'; document.body.appendChild(b); }
-  const D = DEFI, libre = (D.lieu || '') !== lieuDu(D.day);
-  const put = () => { b.textContent = (libre ? '🏖️ ' + (T.lbLibre || 'Partie libre') : T.lbBanner || '🏆 Défi du jour') + ' · ' + (libre ? lieuNom(D.lieu) + (LAC() ? '' : ', ' + lbSeaName(D)) : lbSpotOf(D.day))
+  const D = DEFI, libre = OR.on || (D.lieu || '') !== lieuDu(D.day);
+  const put = () => { b.textContent = (libre ? (OR.on ? '👑 ' : '🏖️ ') + (T.lbLibre || 'Partie libre') : T.lbBanner || '🏆 Défi du jour') + ' · ' + (libre ? lieuNom(D.lieu) + (LAC() ? '' : ', ' + lbSeaName(D)) : lbSpotOf(D.day))
     + (!libre && defiRec && defiRec.day0 === D.day && defiRec.r ? ' · ' + fill(T.lbBannerRec || 'record {s}', {s: Math.round(defiRec.r.score).toLocaleString(LANG)}) : ''); };
   put(); b.classList.remove('off'); clearTimeout(defiBanner.h); defiBanner.h = setTimeout(() => b.classList.add('off'), 4500);
   if(LB_URL && !libre && !(defiRec && defiRec.day0 === D.day)) lbFetch('/top?day=' + D.day + '&n=1').then(r => { if(r && r.rows){ defiRec = {day0: D.day, r: r.rec}; if(!b.classList.contains('off')) put(); } }); }
@@ -3097,7 +3121,7 @@ const brandOf = n => BR.find(B => B.n === n);
 function brandChip(n){ const B = brandOf(n), sp = document.createElement('span'); sp.className = 'bc'; sp.textContent = initials(n || '?'); sp.title = n || ''; sp.style.background = B ? B.c : '#64748b'; return sp; }
 let lbTab = 'day';
 async function lbOpen(fromEnd){
-  const day = dayUTC(), D = defiD(day), dt = new Date(day + 'T12:00:00Z'), w = current(), M = (T.lbMods || {})[D.mod] || [D.mod, ''];
+  const day = dayUTC(), D = defiD(day), dt = new Date(day + 'T12:00:00Z'), w = vraie(), M = (T.lbMods || {})[D.mod] || [D.mod, ''];
   $('lbt').textContent = fill(T.lbCond || '🏆 Défi du {d} : conditions', {d: dt.toLocaleDateString(LANG, {day: '2-digit', month: '2-digit', timeZone: 'UTC'})});
   const esc = x => String(x).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   $('lbr').innerHTML = '<div class="lbspot">' + esc(lbSpotOf(day)) + '</div><div class="lbcond">'
@@ -3163,7 +3187,7 @@ function lbWings(rows){ const E = $('lbwg'); E.innerHTML = ''; if(!rows.length) 
 function lbEnd(sc, air){ const E = $('elb'); E.innerHTML = ''; E.className = 'elb'; $('ewave').style.display = 'none';
   /* série 🔥 (même hors ligne) et compte à rebours sur une seule ligne discrète ; données de la carte de story du défi */
   const lieu = (DEFI && DEFI.lieu) || ''; if(test.lb && test.lb.libre){ $('endc').classList.remove('defi'); $('eagain').classList.remove('main');   /* autre spot que celui du jour : record local seulement, et où se joue le défi */
-    if(LB_URL){ const d = document.createElement('div'); d.className = 'estk'; d.append(Object.assign(document.createElement('span'), {textContent: fill(T.lbLibreFin || "🏖️ Partie libre : aujourd'hui, le défi est à {s}.", {s: lieuNom(lieuDu(test.defi))})})); E.appendChild(d); } return; }
+    if(LB_URL && !test.or){ const d = document.createElement('div'); d.className = 'estk'; d.append(Object.assign(document.createElement('span'), {textContent: fill(T.lbLibreFin || "🏖️ Partie libre : aujourd'hui, le défi est à {s}.", {s: lieuNom(lieuDu(test.defi))})})); E.appendChild(d); } return; }
   const stk = lbStreakUp(test.defi), stl = document.createElement('div'); stl.className = 'estk'; stl.append(Object.assign(document.createElement('span'), {textContent: lbStreakTxt(stk)})); stl.append(lbNextEl());
   if(test.share) test.share.defi = {sea: lbSpotOf(test.defi), streak: stk.n, rank: 0, pseudo: ''};
   if(!LB_URL){ E.appendChild(stl); return; }
@@ -3242,7 +3266,7 @@ function lbSide(){ let E = $('lbside'); const where = lbSideWhere();
   const day = dayUTC(); if((day !== LBS.day || Date.now() - LBS.t > lbSideWait()) && !LBS.busy){ LBS.busy = true;
     lbFetch('/top?day=' + day + '&n=50').then(r => { LBS.busy = false; LBS.t = Date.now(); const ok = !!(r && r.rows); LBS.n = ok ? 0 : LBS.n + 1; if(ok) LBS.r = r; else if(LBS.day !== day) LBS.r = null; LBS.day = day; LBS.key = ''; lbSide(); }); }
   if(!LBS.r || LBS.day !== day){ E.classList.add('hide'); return; }
-  const w = current(), brand = BR[bi].n, short = innerHeight < 500 || innerWidth < 700, key = [where, w[0], brand, short, LANG, LBS.t, innerWidth, innerHeight].join('|');
+  const w = vraie(), brand = BR[bi].n, short = innerHeight < 500 || innerWidth < 700, key = [where, w[0], brand, short, LANG, LBS.t, innerWidth, innerHeight].join('|');
   /* garage sur petit écran (téléphone) : pas de place libre sans rogner le cadrage du foil (garageFit) ni les stats : rien, le bouton « 🏆 Classement » reste là */
   if(where === 'garage' && short){ E.classList.add('hide'); return; }
   lbSidePlace(E, where, short); if(key === LBS.key){ E.classList.remove('hide'); return; } LBS.key = key;
@@ -3290,7 +3314,7 @@ addEventListener('keydown', e => { if(e.key === 'Escape' && !$('lbm').classList.
 /* ?debug=1 : __dockLbDemo() remplit le classement du mock (tools/leaderboard/mock_server.py) avec des données fictives, pour la démo et la future vidéo explicative */
 if(DOCK_DBG){ window.__objFeed = t => objFeed(t); window.__dockDEFI = () => DEFI; window.__dockDefiDay = d => { DEFI_DAY = d || ''; }; window.__dockBeat = () => beatHit(); window.__dockDefiStart = log => defiStart(log); window.__dockDefiSync = now => { if(!test || !test.lb) return; const tk = test.lb.tk; lbArm(test); test.lb.tk = tk; test.lb.pumps = test.pumps || 0; if(test.rp0) test.rp = {log: test.rp0, i: {p: 0, s: 0, f: 0}}; test.fN = undefined; test.last = now; test.t0 = now; test.manual = true; test.fOff = DEFI_G0 - now; shiftT(test.fOff); test.fN = DEFI_G0 - 1000/60; test.fT = 1000; clock.elapsedTime = 1000; }; window.__dockDefiExit = () => { if(test) endTest(true); defiExit(); }; window.__dockDefiOf = defiOf; window.__dockLbEnd = lbEnd;
   window.__dockLbDemo = async () => { const r = await lbFetch('/demo', {method: 'POST'}); if(!$('lbm').classList.contains('hide')) lbList(); return r; }; }
-if(DOCK_DBG){ window.__dockKeys = keys; window.__dockST = ST; window.__dockFX = FX; window.__dockCREST = CREST; window.__dockEXIT = EXIT; window.__dockGoW = full => { for(let i = 0; i < BR.length; i++){ const w = sortW(BR[i]), j = w.findIndex(q => BR[i].n + ' ' + q[0] === full); if(j >= 0){ bi = i; showAll = true; wi = listW(BR[i]).findIndex(q => q[0] === w[j][0]); render(true, true); return true; } } return false; }; }
+if(DOCK_DBG){ window.__dockKeys = keys; window.__dockST = ST; window.__dockFX = FX; window.__dockCREST = CREST; window.__dockEXIT = EXIT; window.__dockGoW = full => { orNon(); carMode(false); for(let i = 0; i < BR.length; i++){ const w = sortW(BR[i]), j = w.findIndex(q => BR[i].n + ' ' + q[0] === full); if(j >= 0){ bi = i; showAll = true; wi = listW(BR[i]).findIndex(q => q[0] === w[j][0]); render(true, true); return true; } } return false; }; }
 if(DOCK_DBG) { window.__CHAMP = CHAMP; window.__SECT = SECT; window.__dockSRC = () => ({pad: srcPad.position, lost: srcLost.position, boost: srcBoost, SRC}); window.__gl = gl; window.__scene = scene; window.__cam = cam; window.__dockTest = () => test; window.__RID = RID; window.__dockH_ = {RID, SWM, RUN, SRF, PAD, get FSH(){ return FSH; }}; window.__WINDS = WINDS; window.__surf = () => surferHit(performance.now(), 2, 9); window.__scold = profScold; window.__tod = applyTod; window.__THREE = THREE; window.__IRR = IRR; window.__toast = toast; window.__dolph = dolphins; window.__ENV = ENV; window.__seaU = seaU; window.__pump = () => pump(); window.__FISH = FISH; window.__makeHuman = makeHuman; window.__PECHEUR = () => ({FSH, canne, sac, fisher, pose: fishPose, MANCHE}); window.__dockStep = (n, ms) => { const n0 = test.last || performance.now(); for(let k = 1; k <= n; k++){ testFrame(n0 + k*(ms || 33)); missionTick(clock.elapsedTime + k*(ms || 33)/1000, (ms || 33)/1000, n0 + k*(ms || 33)); } gl.render(scene, cam); }; window.__dockTemps = (n, ms) => { for(let k = 0; k < n; k++){ clock.elapsedTime += ms/1000; if(test.fN !== undefined) test.fT = clock.elapsedTime; seaU.t.value = clock.elapsedTime; testFrame((test.last || performance.now()) + ms); if(SPOT) SPOT.tick(ms/1000, foil.position.x, foil.position.z, false, test); } }; /* comme __dockStep, mais la mer, les bateaux et le décor avancent aussi */ window.__dockFly = (x, z, h) => { const now = pnow(); test.takeoff = null; test.pumpUp = null; runner.visible = false; rider.visible = true; $('beat').classList.add('hide'); test.x = x; test.z = z; test.h = h; test.v = test.vl*1.5; test.manual = true; test.mt0 = now - 10000; test.last = now; test.sta = 100; }; window.__dockSW = SW; window.__dockShare = () => { const d = shareData(); return d ? shareCanvas(d) : null; }; window.__dockSET = SET; window.__dockSWG = SWG; window.__dockCam = (x, y, z, tx, ty, tz) => { cam.position.set(x, y, z); cam.lookAt(tx, ty, tz); }; window.__dockFoil = () => foil; window.__dockTod = applyTod; window.__runPose = runnerPose; window.__dockTime = t => { clock.elapsedTime = t; missionTick(t, 0.033, performance.now()); }; window.__dockHold = b => { DBG_HOLD = !!b; }; window.__dockInfo = () => { let meshes = 0, vis = 0; scene.traverse(o => { if(o.isMesh || o.isLine || o.isPoints){ meshes++; let v = true; for(let q = o; q; q = q.parent) if(!q.visible){ v = false; break; } if(v) vis++; } }); return {calls: gl.info.render.calls, tris: gl.info.render.triangles, meshes, visibles: vis, geoms: gl.info.memory.geometries}; }; window.__dockTURN = TURN; window.__dockH = h => { if(h !== undefined) seaU.H.value = h; return seaU.H.value; }; window.__dockK = (k, b) => { SW.K = k; if(b !== undefined) SW.back = b; }; window.__dockFrame = (now, t) => { if(t !== undefined) clock.elapsedTime = t; stepTest(now); }; }   // tests locaux : placer le rider
 /* 🔎 parties immergées vues à travers l'eau claire : chaque pièce a un double dessiné juste après la mer (opaque), en transparence et seulement là où l'eau la cache ; le reste de la scène passe ensuite par-dessus. Plus il y a d'eau à traverser, plus la pièce s'efface. Rien en mode vidéo. */
 const SUBM = (() => { if(VID) return {tick(){}}; const T0 = {value: 0}, V = new THREE.Vector3(), N = new THREE.Vector3(), roots = [], skip = new Set([rider]);
@@ -3658,16 +3682,16 @@ function sessionTick(now, el){
   const rd = test.surf ? readScore() : 0; if(test.surf && rd >= 70 && air >= 60) objDone('read70');
   if(!test.falls) objDone('nofall'); if(test.surf && test.pumps < 100) objDone('lowpump'); if(test.surf && !test.cols) objDone('nocol'); if(test.flat && (test.hr || 110) < 130) objDone('zen');
   if(test.surf) (SPOT && SPOT.paliers || OBJ.score).forEach((s, i) => { if(test.score >= s) objDone('s' + (i + 1)); });
-  const sc = Math.round(test.score), key = BR[bi].n + ' ' + n + (SPOT ? ' @' + SPOT.name : ''), old = BEST[key] || 0, rec = sc > old;
+  const sc = Math.round(test.score), key = BR[bi].n + ' ' + n + (SPOT ? ' @' + SPOT.name : ''), old = BEST[key] || 0, rec = !test.or && sc > old;
   if(rec){ BEST[key] = sc; try{ localStorage.setItem('dock-best', JSON.stringify(BEST)); }catch(e){} }
-  $('escore').textContent = sc.toLocaleString(LANG); $('emedal').textContent = MEDALS.find(([k]) => sc >= k)[1]; $('esl').textContent = T.pScore || 'SCORE';
-  $('erec').textContent = rec ? (T.newBest || 'NEW BEST!') : fill(T.best || 'best {b}', {b: old.toLocaleString(LANG)}); $('erec').className = 'rec' + (rec ? '' : ' old');
+  $('escore').textContent = sc.toLocaleString(LANG); $('emedal').textContent = test.or ? '👑' : MEDALS.find(([k]) => sc >= k)[1]; $('esl').textContent = T.pScore || 'SCORE';
+  $('erec').textContent = test.or ? T.car.fin : rec ? (T.newBest || 'NEW BEST!') : fill(T.best || 'best {b}', {b: old.toLocaleString(LANG)}); $('erec').className = 'rec' + (rec ? '' : ' old');
   $('eread').innerHTML = LAC() ? '🚤 ' + (SPOT.T.scE || SPOT.T.sc) + ' ' + Math.round(test.wkT || 0) + ' s' : test.surf ? '🌊 ' + (T.readLbl || 'Lecture de houle') + ' ' + rd + '/100 <em>· ' + readWord(rd) + '</em>' : '';
   objEnd();
   { const sv = test.objList ? (OBJ_SAVE[test.objKey] || []) : [], dist = Math.round(test.dist || 0);
     test.share = {medal: $('emedal').textContent, label: test.flat ? (T.shDist || 'DISTANCE') : (T.pScore || 'SCORE'), value: test.flat ? dist.toLocaleString(LANG) + ' m' : sc.toLocaleString(LANG),
       rec: rec ? '🏆 ' + (T.newBest || 'NEW BEST!') : '', obj: test.objList ? '🎯 ' + test.objList.filter(id => sv.includes(id)).length + '/' + test.objList.length : '', read: test.surf ? '🌊 ' + (T.readShort || 'Houle') + ' ' + rd + '/100' : (test.flat ? '⭐ ' + sc.toLocaleString(LANG) + ' ' + (T.pts || 'pts') : '')}; }
-  $('eshare').textContent = T.shareBtn || '📲 Partager ma session'; $('eshare').style.display = VID ? 'none' : ''; endBtns();
+  $('eshare').textContent = T.shareBtn || '📲 Partager ma session'; $('eshare').style.display = VID || test.or ? 'none' : ''; endBtns();
   endCard(T.endSession || '⏱ Fin de la session : 2 min de vol'); if(test.defi){ lbEnd(sc, air); if(test.duo) DUO.end(sc); } else { $('endc').classList.remove('defi'); $('eagain').classList.remove('main'); }
   $('treplay').textContent = T.replay; $('treplay').classList.remove('hide2'); return true;
 }
@@ -3716,10 +3740,10 @@ document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
 function wingRnd(){ wingRnd.fait = true; if(VID || /[?&](alea=0|wing=)/.test(location.search) || BR[bi].k !== 'alp') return false; const L = wingRnd.liste(); return L.length ? wingRnd.tire(L) : false; }
 wingRnd.tire = L => { const [i, ok] = L[Math.floor(Math.random()*L.length)], w = ok[Math.floor(Math.random()*ok.length)]; bi = i; showAll = false; $('brand').value = i; wi = Math.max(0, listW(BR[i]).findIndex(x => x[0] === w[0])); wingRnd.nom = fullName(); return true; };
 /* changement de spot : une aile tirée au hasard est retirée parmi celles du spot ; une aile choisie par le joueur ne bouge jamais, le conseil est à côté */
-function spotAile(n, auto){ if(MODE !== 'carve' || !n) return; if(!(auto && (L => L.length && wingRnd.tire(L))(wingRnd.liste()))){ const w = BR[bi].w.find(x => x[0] === n); if(!showAll && w && !isFit(BR[bi], w)) showAll = true; wi = Math.max(0, listW(BR[bi]).findIndex(x => x[0] === n)); } if(enter.seen && !test){ render(false); comment(); } }
+function spotAile(n, auto){ if(MODE !== 'carve' || !n || OR.on) return; if(!(auto && !CARR.on && (L => L.length && wingRnd.tire(L))(wingRnd.liste()))){ const w = BR[bi].w.find(x => x[0] === n); if(!showAll && w && !isFit(BR[bi], w)) showAll = true; wi = Math.max(0, listW(BR[bi]).findIndex(x => x[0] === n)); } if(enter.seen && !test){ render(false); comment(); } }
 wingRnd.liste = () => BR.map((B, i) => { if(auLac()){ const ok = sortW(B).filter(w => w[2] >= EASY_S && isFit(B, w)).sort((a, b) => lacNote(b[1], b[2]) - lacNote(a[1], a[2])); return [i, ok.slice(0, 3)]; } const ok = sortW(B).filter(w => w[2] >= EASY_S && carveGrade(w[1], w[2]) === 2).sort((a, b) => manOf(b[1], b[2]) - manOf(a[1], a[2])), top = ok.filter(w => manOf(w[1], w[2]) >= 75); return [i, top.length ? top : ok.slice(0, 1)]; }).filter(x => x[1].length);   /* pas d'aile à 75 : la meilleure de la marque */
 if(DOCK_DBG) window.__wingRnd = wingRnd;
-function enter(k){ enter.seen = true; MODE = k; gc('mode/' + k); try{ waveChip(); }catch(e){} $('dlg').classList.add('hide'); $('big').classList.add('hide'); hud(true); $('mode').textContent = T.tabs[MODE];
+function enter(k){ orNon(); carMode(false); enter.seen = true; MODE = k; gc('mode/' + k); try{ waveChip(); }catch(e){} $('dlg').classList.add('hide'); $('big').classList.add('hide'); hud(true); $('mode').textContent = T.tabs[MODE];
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.k === k));
   $('more').href = GO[MODE]; $('more').textContent = fill(T.detail, {p: T.pages[MODE]}); $('cont').href = GO[MODE]; $('cont').textContent = fill(T.detail, {p: T.pages[MODE]}); $('more').style.display = 'none';
   document.body.classList.toggle('learn', learning()); $('test').textContent = MODE === 'carve' ? T.parti : MODE === 'apprendre' || MODE === 'loin' ? (T.testFlat || T.test) : T.test; $('test').classList.toggle('parti', MODE === 'carve');
@@ -3733,6 +3757,7 @@ $('profbtn').onclick = () => { $('dlg').classList.remove('hide'); $('big').class
 // 🎲 banque de répliques (dock-i18n.js) : palier selon l'aile et le mode, tirage au hasard sans répéter la précédente
 const LAST = {};
 function comment(){
+  if(OR.on){ $('bub').textContent = T.car.bulle; $('tip').classList.remove('hide'); return; }
   if(learning()){ const L = T.learnLines || [''], i = Math.floor(Math.random()*L.length); $('bub').textContent = fill(L[i], {v: liftoffKmh(BEGIN[1], ST.kg)}); $('tip').classList.remove('hide'); return; }
   const [n, b, S] = current(), m = manOf(b, S), ses = waveSession(b, S, ST.kg, ST.H), vl = liftoffKmh(S, ST.kg), g = glideScore(b, S);
   const fitNow = isFit(BR[bi], current()), tier = MODE === 'carve' ? (fitNow ? (m >= 75 ? 0 : m >= 55 ? 1 : 2) : 3) : (fitNow ? 0 : 1);   // carve : une aile ✅ n'a jamais la phrase « pas pour carver », une ⚠️ toujours   // même critère que le badge ✅/⚠️ (sinon « freine trop » à 67/100)
@@ -3832,16 +3857,16 @@ const EGG = VID ? null : makeEgg({scene, cam, foil, rider, RID, piouz, makeHuman
 const EGG_GO = DOCK_DBG && (/[?&]egg=([1dg])\b/.exec(location.search) || [])[1], EGG_AN = {d: 1, g: -1}[EGG_GO] || 0.13; if(DOCK_DBG) window.__dockEGG = EGG;
 /* 👥 à plusieurs (dock-duo.js) : chargé seulement si on clique sur le bouton ou si on arrive par un lien ?duo= */
 /* passe en Carve sans perdre l'aile choisie : fait avant d'annoncer son matériel aux autres */
-function duoCarve(){ if($('dlg').classList.contains('hide') && MODE === 'carve') return; const keep = enter.seen && MODE === 'carve' ? [bi, wi, showAll] : null; enter('carve'); if(keep){ [bi, wi, showAll] = keep; render(false, true); } }
+function duoCarve(){ if(OR.on){ orNon(); render(false); } carMode(false); if($('dlg').classList.contains('hide') && MODE === 'carve') return; const keep = enter.seen && MODE === 'carve' ? [bi, wi, showAll] : null; enter('carve'); if(keep){ [bi, wi, showAll] = keep; render(false, true); } }
 function duoStart(c){ if(test) endTest(true); duoCarve();
   /* même mer que le défi du jour (houle, heure, bouées, dauphins) : le score va au classement comme avant */
   const day = DEFI_DAY || c.day, D = spotD(day), prev = DEFI ? DEFI.prev : {H: ST.H, tod: TOD.k, period: SET.period, b: SRC.b.slice(), lost: SRC.lost.slice(), padz: SRC.pad.z, dur: SRC.dur, dolph: [DOLPH.cx, DOLPH.cz]};
   DEFI = Object.assign({day, lieu: SPOT ? SPOT.name : '', duo: true, t0: c.t0, prev, rng: null, brand: BR[bi].n, wing: current()[0]}, D); defiApply(D); RUN_X = -0.9 + c.dx; piouz.position.x = c.dx; startTest(); gc('plusieurs'); }
 /* en Carve, on joue en ligne par défaut ; le solo ne sert que de secours (serveur plein ou qui ne répond pas) */
-function duoBtn(){ const b = $('duob'); if(!b) return; if(SPOT && MODE !== 'carve' && !test) spotSet(''); if(duoBtn.ok) spotJour(); if($('spotb')) $('spotb').style.display = MODE === 'carve' ? '' : 'none'; const on = MODE === 'carve' && !LAC() && !(SPOT && SPOT.solo); b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; }
-const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20270101f', document.baseURI).href).then(m => { DUO = m.makeDuo({scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], perso: () => PERSO.i, fit: i => habit(0.4, i), pret: i => pret(habit(0.4, i)), touch: TOUCH, who: () => lbGet('dock-lb-off') === '1' ? null : {p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}, prep: () => { if(!test) duoCarve(); audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
-  actor: () => rider.visible ? RID : runner.visible ? RUN : swimmer.visible ? SWM : null, test: () => test, mode: () => MODE, wing: () => ({brand: BR[bi].n, w: current()}), wave: () => ST.H, brand: n => BR.find(b => b.n === n), start: duoStart, spot: () => SPOT ? SPOT.name : '', slots: () => SPOT && SPOT.slots, rock: (x, z) => SPOT ? SPOT.rock(x, z) : 99, solo: () => { if(test) endTest(true); playTest(); }, pump: () => pump(), beat: s => beatHit(s)}); if(DOCK_DBG) window.__DUO = DUO; return DUO; }).catch(e => { duoLoad.p = null; throw e; }));
-if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main parti'; b.id = 'duob'; b.innerHTML = '<b>' + T.parti + '</b><small>' + T.enligne + '</small>'; b.onclick = () => { b.blur(); spotJour().then(duoLoad).then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
+function duoBtn(){ const b = $('duob'); if(!b) return; if(SPOT && MODE !== 'carve' && !test) spotSet(''); if(duoBtn.ok) spotJour(); if($('spotb')) $('spotb').style.display = MODE === 'carve' ? '' : 'none'; const on = MODE === 'carve' && !OR.on && !LAC() && !(SPOT && SPOT.solo); b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; }
+const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20270102c', document.baseURI).href).then(m => { DUO = m.makeDuo({or: () => OR.on || CARR.on, scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], perso: () => PERSO.i, fit: i => habit(0.4, i), pret: i => pret(habit(0.4, i)), touch: TOUCH, who: () => lbGet('dock-lb-off') === '1' ? null : {p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}, prep: () => { if(!test) duoCarve(); audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
+  actor: () => rider.visible ? RID : runner.visible ? RUN : swimmer.visible ? SWM : null, test: () => test, mode: () => MODE, wing: () => ({brand: BR[bi].n, w: vraie()}), wave: () => ST.H, brand: n => BR.find(b => b.n === n), start: duoStart, spot: () => SPOT ? SPOT.name : '', slots: () => SPOT && SPOT.slots, rock: (x, z) => SPOT ? SPOT.rock(x, z) : 99, solo: () => { if(test) endTest(true); playTest(); }, pump: () => pump(), beat: s => beatHit(s)}); if(DOCK_DBG) window.__DUO = DUO; return DUO; }).catch(e => { duoLoad.p = null; throw e; }));
+if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main parti'; b.id = 'duob'; b.innerHTML = '<b>' + T.enligne + '</b><small>' + T.car.toutes + '</small>'; b.onclick = () => { b.blur(); spotJour().then(duoLoad).then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 /* 🪨 choix du spot : un bouton 📍 au garage, une carte par spot, dès la première visite (demande de Paul, 01/01/2027).
    Un lien d'invitation (?duo=…&spot=carnon) ouvre le garage directement sur le spot ; en local, ?spot=carnon suffit. */
 const SPOTS = {v: '20270101g', test: /[?&]spot=carnon\b/.test(location.search) && (DOCK_LOCAL || /[?&]duo=[a-z0-9]{8}\b/.test(location.search)), mod: null, busy: false, now: null, veut: '', jour: ''};
@@ -3858,13 +3883,13 @@ const spotMod = k => LACS.est(k) ? LACS.mods[k] : k === BALT.n ? BALT.mod : SPOT
 const spotChaud = async L => { if(!L || !L.root || L.chaud || !gl.compileAsync) return; L.chaud = true; const O = [L.root]; if(L.eau){ const m = sea.clone(false); m.material = L.eau; O.push(m); }
   try{ await Promise.race([Promise.all(O.map(o => gl.compileAsync(o, cam, scene))), new Promise(f => setTimeout(f, 4000))]); }catch(e){} };
 const baltLoad = () => BALT.p || (BALT.p = import(new URL('dock-baltique.js?v=' + SPOTS.v, document.baseURI).href).then(M => { BALT.mod = neutre(() => M.makeBaltique({champ: CHAMP.add, scene, gl, cam, sea, shoreMesh, seaU, sky, sun, WTEX, sandTex, MAG, FISH, fisher, JELLY, TOD, applyTod, MOB: LEGER, ENV, S0: SAND.z0.toFixed(1), KS: Math.tan(SAND.a).toFixed(5), lang: LANG, seaVis, OBJ_POS, popUp, toast, objDone, audio: () => SND && AC && AC.state === 'running' ? {AC, out: BUS || AC.destination} : null})); }).catch(e => { BALT.p = null; throw e; }));
-function spotSet(k){ const had = SPOT; if((had ? had.name : '') === (k || '')) return; const lac0 = LAC(), ail0 = MODE === 'carve' && current() ? current()[0] : '', aut0 = !!ail0 && wingRnd.nom === fullName(); if(DEFI) defiExit(); if(had){ SPOT = null; had.leave(); } const M = spotMod(k); if(k && M){ SPOT = M; SPOT.enter(); if($('dban')) $('dban').classList.add('off'); } srcFlags.forEach(f => { f.g.position.z = shoreZ(f.g.position.x) + 4; }); document.body.classList.toggle('carnon', !!SPOT); spotNom(); if(DUO) DUO.spot(); duoBtn(); lbChip(); if(lac0 !== LAC()) spotAile(ail0, aut0); if((SPOT && SPOT.obj) || (had && had.obj)) objGarage(); }
+function spotSet(k){ const had = SPOT; if((had ? had.name : '') === (k || '')) return; const lac0 = LAC(), ail0 = MODE === 'carve' && current() ? current()[0] : '', aut0 = !!ail0 && wingRnd.nom === fullName(); if(DEFI) defiExit(); if(had){ SPOT = null; had.leave(); } const M = spotMod(k); if(k && M){ SPOT = M; SPOT.enter(); if($('dban')) $('dban').classList.add('off'); } srcFlags.forEach(f => { f.g.position.z = shoreZ(f.g.position.x) + 4; }); document.body.classList.toggle('carnon', !!SPOT); spotNom(); carMaj(); if(DUO) DUO.spot(); duoBtn(); lbChip(); if(lac0 !== LAC()) spotAile(ail0, aut0); if((SPOT && SPOT.obj) || (had && had.obj)) objGarage(); }
 /* auto : spot du jour ouvert tout seul (même sans avoir débloqué le choix) ; sinon choix du joueur, gardé jusqu'au lendemain */
 const spotGo = (k, auto) => SPOTS.busy ? SPOTS.now : (SPOTS.now = spotVa(k, auto));
 async function spotVa(k, auto){ if(test) return; if(!auto){ SPOTS.veut = k; SPOTS.jour = dayUTC(); } $('spick').classList.add('hide'); if(!k){ spotSet(''); return; }
   SPOTS.busy = true; $('spotb').classList.add('busy'); try{ await spotLoad(k); await spotChaud(spotMod(k)); if(!test && MODE === 'carve'){ if(!SPOTS.test && !auto) lbSet('dock-spot-vu', '1'); spotSet(k); gc('spot/' + k); if(gl.compileAsync) gl.compileAsync(scene, cam).catch(() => {}); toast(LAC() ? SPOT.T.hi[k] : SPOT.T && SPOT.T.hi ? SPOT.T.hi : auto ? T.spotJour || "📍 Aujourd'hui, le défi est à Carnon : sors entre les digues." : T.spotHi || '🪨 Carnon : sors entre les digues, les belles vagues sont au large.', 1); } }catch(e){ console.error(e); SPOTS.veut = ''; spotSet(''); toast(T.spotFail || 'Le spot ne se charge pas : réessaie dans un instant.', 1); } SPOTS.busy = false; $('spotb').classList.remove('busy'); }
 /* 📍 spot du jour : le garage Carve s'ouvre dessus une fois par jour, puis suit le choix du joueur. Jamais pendant une partie, ni quand on est à l'eau avec d'autres. force : « Jouer le défi » */
-function spotJour(force){ if(VID || test || MODE !== 'carve' || SPOTS.busy || (DUO && DUO.on && !force)) return SPOTS.now || Promise.resolve(); const d = dayUTC(); if(force || SPOTS.jour !== d){ SPOTS.jour = d; SPOTS.veut = lieuDu(d); }
+function spotJour(force){ if(CARR.on){ if(!force) return SPOTS.now || Promise.resolve(); carMode(false); } if(VID || test || MODE !== 'carve' || SPOTS.busy || (DUO && DUO.on && !force)) return SPOTS.now || Promise.resolve(); const d = dayUTC(); if(force || SPOTS.jour !== d){ SPOTS.jour = d; SPOTS.veut = lieuDu(d); }
   return SPOTS.veut === lieuIci() ? Promise.resolve() : spotGo(SPOTS.veut, true); }
 duoBtn.ok = true; if(!VID && lieuDu(dayUTC())) setTimeout(() => import(new URL('dock-carnon.js?v=' + SPOTS.v, document.baseURI).href).catch(() => {}), 1500);   /* jour de Carnon : fichier téléchargé d'avance */
 /* 📍 une carte par spot : photo, lieu, vagues, niveau, aile, ce qu'on vient y faire (textes : spots, dans dock-i18n.js). [adresse, clé, niveau sur 3, à plusieurs]
@@ -3877,7 +3902,7 @@ const CARTES = [['', 'mag', 1, 1], ['carnon', 'car', 2, 1], ['kuhlungsborn', 'ku
   w.innerHTML = '<div class="wp-box"><b class="wp-t" id="spt"></b><div class="wp-row">' + CARTES.map(([, k, n, duo]) => { const c = S[k] || ['', '', '', '', '']; return '<button type="button" class="wp-c" id="sp' + k + '"><span class="ph"><img alt="" width="460" height="200" decoding="async"><em></em><span class="nom"><b>' + c[0] + '</b><small>' + c[1] + '</small></span></span><span class="car">'
     + [c[2], '<i class="pts" aria-hidden="true">' + '●'.repeat(n) + '<u>' + '●'.repeat(3 - n) + '</u></i> ' + NIV[n - 1], c[3], c[4], (S.qui || ['Seul', 'En ligne, à plusieurs'])[duo]].map((v, i) => '<span>' + N[i] + '</span><strong>' + v.replace(/(\d) (?=\d|m\b)/g, '$1\u00a0') + '</strong>').join('') + '</span></button>'; }).join('') + '</div><button class="wp-x" type="button" id="spx">✕</button></div>'; document.body.appendChild(w);
   const shut = () => { w.classList.add('hide'); b.focus(); }; $('spt').textContent = '📍 ' + (T.spotTitle || 'Choisis ton spot'); $('spx').setAttribute('aria-label', T.close || '✕');
-  b.onclick = () => { const jour = lieuDu(dayUTC()); let ici = null; w.classList.remove('hide');
+  b.onclick = () => { if(CARR.on) return void carOuvre(); const jour = lieuDu(dayUTC()); let ici = null; w.classList.remove('hide');
     CARTES.forEach(([l, k]) => { const c = $('sp' + k), e = c.querySelector('em'), m = c.querySelector('img'), j = jour === l; if(!m.src) m.src = new URL('spot-' + k + '.webp?v=' + SPOTS.v, document.baseURI).href; e.textContent = j ? T.lbBanner || '🏆 Défi du jour' : ''; e.style.display = j ? '' : 'none'; const on = lieuIci() === l; c.classList.toggle('on', on); c.setAttribute('aria-current', on ? 'true' : 'false'); if(on) ici = c; });
     (ici || $('spmag')).focus(); (ici || $('spmag')).scrollIntoView({block: 'nearest', inline: 'nearest'}); };
   CARTES.forEach(([l, k]) => { $('sp' + k).onclick = () => spotGo(l); });
@@ -3888,6 +3913,49 @@ const CARTES = [['', 'mag', 1, 1], ['carnon', 'car', 2, 1], ['kuhlungsborn', 'ku
   /* lien d'invitation, spot donné par l'adresse, ou essai en local : le garage s'ouvre directement sur le spot */
   if(SPOTS.test && !VID){ SPOTS.veut = SPOTS.cache || 'carnon'; const go = setInterval(() => { if(MODE === 'carve' && document.body.classList.contains('indock') && !test){ clearInterval(go); spotGo(SPOTS.veut); } }, 200); }
   if(DOCK_DBG){ window.__spot = () => SPOT; window.__spotSet = spotGo; window.__seaH = seaH; } }
+/* 🏁 mode carrière (dock-carriere.js) : une marque, et on finit tous les lieux avec elle, l'un après l'autre (80 % des objectifs) ; tous finis, le foil d'or est gagné. Le module se charge quand on ouvre la page, au retour d'une partie, ou au garage pour qui a commencé une carrière.
+   Les lieux viennent de CARTES, dans l'ordre. CAR_LIEU : ce qu'il faut savoir d'un lieu pour connaître sa liste d'objectifs sans le charger (mêmes champs que le module du lieu) ; {} pour un lac classique. Un lieu absent d'ici et pas encore ouvert n'a pas de liste : il s'affiche « à découvrir » et ne compte jamais comme réussi */
+const CAR_LIEU = {carnon: {}, kuhlungsborn: {obj: ['echelle', 'port', 'epis']}, aix: {clin: true}, annecy: {}, croisiere: {suivre: true}};
+let CAR = null, CAR_P = '', CAR_M = '';
+function carPoche(){ let d = {}; try{ d = JSON.parse(lbGet('dock-e') || CAR_P || '{}'); }catch(e){} if(!d || typeof d !== 'object' || Array.isArray(d)) d = {}; return {...d, car: Array.isArray(d.car) ? d.car : [], gar: Array.isArray(d.gar) ? d.gar : []}; }
+/* la marque de la carrière : sa place dans BR, -1 si pas encore choisie */
+function carB(){ const k = lbGet('dock-car') || CAR_M; return k ? BR.findIndex(B => B.k === k) : -1; }
+/* objectifs réussis là où on est avec les ailes d'une marque (celle de la carrière) */
+function carFaits(i = carB()){ const F = new Set(); if(i < 0) return F; const cle = '|' + objCle(), deb = BR[i].n + ' '; for(const c in OBJ_SAVE) if(c.startsWith(deb) && c.endsWith(cle) && Array.isArray(OBJ_SAVE[c])) OBJ_SAVE[c].forEach(x => F.add(x)); return F; }
+/* l'état de chaque lieu pour une marque : on s'y place le temps de lire sa liste, sans rien charger ni dessiner. Une vraie partie laisse un record au nom du lieu ; à Maguelone, sans nom de lieu, on demande aussi un objectif de Carve avec la même aile (une balade laisse le même record) */
+function carLieux(i = carB()){ const s0 = SPOT, m0 = MODE, N = T.spots || {}, deb = i < 0 ? '|' : BR[i].n + ' ', ou = new Set(Object.keys(BEST).filter(c => c.startsWith(deb)).map(c => c.split(' · S')[0].split(' @')).filter(([w, l]) => l || OBJ_SAVE[w + '|carve']).map(x => x[1] || '')); MODE = 'carve';
+  try{ return CARTES.map(([l, k]) => { SPOT = l ? [spotMod(l)].find(m => m && m.name === l) || {name: l, lac: LACS.est(l), ...CAR_LIEU[l]} : null; const ids = !l || CAR_LIEU[l] || (spotMod(l) || {}).name === l ? objIds(0) : [], F = carFaits(i); return {k, l, nom: (N[k] || [lieuNom(l)])[0], cle: objCle(), ids, faits: ids.filter(x => F.has(x)), joue: ou.has(l)}; }); }
+  finally{ SPOT = s0; MODE = m0; } }
+/* l'aile de la marque choisie : on garde celle du garage si elle convient au lieu, sinon la mieux adaptée */
+function carAile(){ const i = carB(); if(i < 0 || bi === i && isFit(BR[i], vraie())) return; bi = i; $('brand').value = i; showAll = false; wi = bestIn(BR[i]); }
+/* entre en carrière ou en sort. En sortant par le bouton, l'aile d'avant revient */
+function carMode(on, rend){ if(CARR.on === on) return; if(on) orNon(); CARR.on = on; document.body.classList.toggle('encar', on);
+  if(on){ CARR.av = [bi, wi, showAll]; wingRnd.fait = true; if(DUO && DUO.on){ DUO.leave(); toast(T.car.solo); } carAile(); } else if(rend && CARR.av){ [bi, wi, showAll] = CARR.av; $('brand').value = bi; }
+  if(!enter.seen || test) return; render(false); comment(); }
+/* une autre marque en pleine carrière : on y reste, au lieu où elle en est si celui d'ici n'est pas encore ouvert pour elle */
+async function carChoisir(k){ lbSet('dock-car', CAR_M = k); if(CARR.on){ carAile(); render(false); comment(); const L = CAR.bilan(), x = L.lieux.find(y => y.l === (SPOT ? SPOT.name : '')); if(x && !x.ouvert && L.suite){ carMaj(); if(SPOTS.busy) await SPOTS.now; if(CARR.on && !test) await spotGo(L.suite.l); } } carMaj(); }
+const carLoad = () => carLoad.p || (carLoad.p = import(new URL('dock-carriere.js?v=20270102c', document.baseURI).href).then(m => { const ix = k => BR.findIndex(B => B.k === k); CAR = m.makeCarriere({T, OR, fill, gc, beep, calme: RM, gear: GEAR, lieux: k => k ? carLieux(ix(k)) : carLieux(), poche: carPoche, pose: p => lbSet('dock-e', CAR_P = JSON.stringify(p)), seul: () => { if(DUO && DUO.on){ DUO.leave(); toast(T.car.seul); } }, maj: carMaj, vraie, setWing, render, comment, duoBtn, test: () => test,
+  marque: () => { const B = BR[carB()]; return B ? {k: B.k, n: B.n} : {k: '', n: ''}; }, marques: () => BR.map(B => ({k: B.k, n: B.n, c: B.c, e: inkFor(B.c), i: initials(B.n)})), choisir: carChoisir, sort: () => carMode(false),
+  garage: () => document.body.classList.contains('indock') && !$('s2m'), photo: k => new URL('spot-' + k + '.webp?v=' + SPOTS.v, document.baseURI).href, carve: () => { if(MODE !== 'carve') enter('carve'); }, aller: async l => { if(MODE !== 'carve') enter('carve'); carMode(true); if(SPOTS.busy) await SPOTS.now; await spotGo(l); if(CARR.on && !test){ carAile(); render(false); carMaj(); } }}); carMaj(); return CAR; }).catch(e => { carLoad.p = null; throw e; }));
+const carOuvre = () => carLoad().then(c => c.ouvrir()).catch(e => { console.error(e); toast(T.car.err); });
+/* retour au garage après une partie : la page s'ouvre seulement s'il y a du nouveau */
+function carRetour(){ if(CARR.on && bi !== carB()) carMode(false);   /* la marque a changé sur un autre appareil pendant le vol */
+  if(!VID && MODE === 'carve' && carB() >= 0) carLoad().then(c => c.retour()).catch(() => {}); }
+/* les boutons du garage : « Carrière » à côté de « Jouer en ligne » ; en carrière, « C'est parti ! » et « Quitter », avec le nom de la marque en haut. Le foil d'or a le sien une fois gagné */
+function carMaj(){ const b = $('orb'); if(!b) return; const ici = MODE === 'carve' && document.body.classList.contains('indock') && !test, P = carPoche(), or = P.gar.includes('or'), i = carB(), B = BR[i], t = CARTES.length;
+  b.classList.toggle('hide', !ici || !(OR.on || or && !CARR.on)); b.textContent = OR.on ? '↩ ' + T.car.vrai : '👑 ' + T.car.voler; document.body.classList.toggle('cardeux', MODE === 'carve' && !OR.on);
+  const R = CAR && B && CAR.bilan(), n = R ? R.finis : B ? P.car.filter(x => typeof x === 'string' && x.startsWith(B.k + '-')).length : 0, x = CARR.on && R && R.lieux.find(y => y.l === (SPOT ? SPOT.name : '')), dit = (e, a, c) => { if(e.firstChild.textContent !== a) e.firstChild.textContent = a; if(e.lastChild.textContent !== c) e.lastChild.textContent = c; };
+  dit($('carj'), CARR.on ? T.parti : T.car.bouton, x ? x.nom + ' · ' + (x.fini ? T.car.fini : x.but ? Math.min(x.n, x.but) + '/' + x.but : T.car.voir) : B ? B.n + ' · ' + n + '/' + t : fill(T.car.sous, {n: t}));
+  if(B) dit($('carh'), '🏁 ' + fill(T.car.avec, {m: B.n}), n + '/' + t); }
+if(!VID){ const mk = (id, cls, f) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = cls; b.append(document.createElement('b'), document.createElement('small')); b.onclick = f; return b; }, b = document.createElement('button');
+  const j = mk('carj', 'main parti', e => { if(!CARR.on) return void carOuvre(); e.currentTarget.blur(); playTest(); }), q = mk('carq', 'main parti', () => { carMode(false, true); spotJour(true); }); q.firstChild.textContent = T.car.quitte[0]; q.lastChild.textContent = T.car.quitte[1]; $('test').after(j, q); document.querySelector('.selbar .cat').append(mk('carh', 'carh', carOuvre));
+  b.type = 'button'; b.id = 'orb'; b.className = 'orb ok hide'; document.body.appendChild(b); b.onclick = () => { b.blur(); if(OR.on) goWing(0); else carLoad().then(c => { if(MODE === 'carve') c.oui(); }).catch(() => toast(T.car.err)); };   /* parti en Vitesse pendant le chargement : pas d'or */
+  /* la marque de la carrière a changé sur un autre appareil : on sort, le joueur rouvre la page quand il veut */
+  addEventListener('dock-relu', () => { if(CARR.on && !test && bi !== carB()) carMode(false); });
+  /* en local, ?or=1 : carrière finie avec Takoon, il reste à l'ouvrir pour gagner le foil d'or. ?fini=3 : les trois premiers lieux */
+  const fin = DOCK_LOCAL && (/[?&]or=1\b/.test(location.search) ? 99 : +(/[?&]fini=(\d)\b/.exec(location.search) || [])[1]); if(DOCK_LOCAL && fin >= 0){ if(carB() < 0) lbSet('dock-car', CAR_M = 'tak'); const B = BR[carB()]; carLieux().slice(0, fin).forEach(x => { OBJ_SAVE[B.n + ' Essai|' + x.cle] = x.ids.slice(0, Math.ceil(0.8*x.ids.length)); BEST[B.n + ' Essai' + (x.l ? ' @' + x.l : '')] = 1; }); }
+  carMaj(); if(carB() >= 0) setTimeout(() => carLoad().catch(() => {}), 2500);
+  if(DOCK_DBG) window.__carriere = {OR, CARR, mode: carMode, marque: () => (BR[carB()] || {k: ''}).k, aile: () => ({m: BR[bi].k, n: fullName(), ok: isFit(BR[bi], vraie())}), lieux: k => k ? carLieux(BR.findIndex(B => B.k === k)) : carLieux(), poche: carPoche, charge: carLoad, ouvre: carOuvre, cartes: CARTES, fait: objDone, maj: carMaj, ici: () => ({cle: objCle(), ids: objIds(0), sans: objIds(0).filter(i => objName(i, current()[2], true) === i)})}; }
 let I30 = 0;
 gl.setAnimationLoop(now => {
   if(TF('i30')){ if(now - I30 < 30) return; I30 = now; }   /* une image sur deux (60 Hz) ou sur quatre (120 Hz) : la physique garde ses pas fixes */

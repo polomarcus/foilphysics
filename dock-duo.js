@@ -80,7 +80,7 @@ body.duo.playing:not(.duofin) .duoe,body.duo.playing:not(.duofin) .duos{display:
   /* plan d'eau du lien d'invitation : gardé, pour y aller même si on clique avant la fin de la connexion, et y revenir après une coupure ; oublié s'il est plein */
   let INV = /^[a-z0-9]{8}$/.test(qs.get('duo') || '') ? qs.get('duo') : null, S = H.spot(); const IS = qs.get('spot') === 'carnon' ? 'carnon' : '', inv = () => IS === S ? INV : null;
   /* changement de spot : on quitte la salle, et on rejoint celle de l'invitation si c'est la sienne */
-  D.spot = () => { const s = H.spot(); if(s === S) return; if(D.on) leave(); S = s; if(inv() && !D.on) join(INV); };
+  D.leave = leave; D.spot = () => { const s = H.spot(); if(s === S) return; if(D.on) leave(); S = s; if(inv() && !D.on && !H.or()) join(INV); };
   function join(code){ D.on = true; document.body.classList.add('duoon'); D.code = null; D.err = null; D.inv = false; D.rtt = 1e9; const L = D.link = makeNet(dsrv, code, 'id=' + KEY + '&nm=' + MY + (LOCAL && qs.get('cc') ? '&cc=' + qs.get('cc') : ''), S); L.on = recv;
     L.down = (end, c) => { clearPs(); if(end && !D.err) D.err = c === 4002 ? 'idle' : 'off'; if(end && D.q) return quickFail(); ui(); }; L.open(); D.iv = setInterval(tick1, 1000); setTimeout(() => warm(3), 60); ui(); }
   function tick1(){ if(D.live && !(++D.pi % 20)) ping(); }
