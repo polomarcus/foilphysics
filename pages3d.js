@@ -1,6 +1,6 @@
 /* 3D des pages intérieures, chargée après le reste : le bandeau, les noms des cinq pièces (Débuter) et le face à face (Longue distance) */
 import * as THREE from 'three';
-import {hero, makeSea, wingMesh, dryWing, vortex, findWing, selBox, ALL, hasGL, CALM, SCENES, decor} from './foil3d.js?v=20270101f';
+import {hero, makeSea, wingMesh, dryWing, vortex, findWing, selBox, ALL, hasGL, CALM, SCENES, decor} from './foil3d.js?v=20270102u';
 const box = document.querySelector('.hero3d'), H = box && hero(box);
 if(H && box.dataset.scene === 'debut'){ const N = {fr: ['Planche', 'Mât', 'Fuselage', 'Aile avant', 'Stab'], en: ['Board', 'Mast', 'Fuselage', 'Front wing', 'Stabiliser'], es: ['Tabla', 'Mástil', 'Fuselaje', 'Ala delantera', 'Estabilizador'], it: ['Tavola', 'Albero', 'Fusoliera', 'Ala anteriore', 'Stabilizzatore']}, L = N.fr.map(() => { const s = document.createElement('span'); s.className = 'piece'; s.setAttribute('aria-hidden', 'true'); box.append(s); return s; });
   box.onframe = (S, o) => { const n = N[document.documentElement.lang] || N.fr; L.forEach((s, i) => { const r = S.rect(o.G[['board', 'mast', 'hard', 'wing', 'stab'][i]]); if(s.textContent !== n[i]) s.textContent = n[i]; const ml = parseFloat(getComputedStyle(s).marginLeft) || 0; s.style.transform = `translate(${Math.min(box.clientWidth - s.offsetWidth - ml - 8, r.x + r.w*[1, 0.75, 0.9, 0.96, 1][i]).toFixed(1)}px,${(r.y + r.h*[0.5, 0.45, 0.93, 0.86, 0.5][i] - 9).toFixed(1)}px)`; }); }; }

@@ -153,7 +153,9 @@ French page at the root, never the copies (a check fails if they drift apart).
 | `dock-foil.js` | Boards, masts and wings, drawn per brand |
 | `dock-duo.js` | Multiplayer: the other riders, labels, emojis, reconnection, ghost |
 | `dock-egg.js` | What happens far out at sea |
-| `dock-lacs.js`, `dock-baltique.js` | Spots still being tested, loaded only when asked for. Lake skylines are computed from IGN RGE ALTI heights (Licence Ouverte) |
+| `dock-lacs.js`, `dock-baltique.js` | Free-play spots, loaded only when asked for. Lake skylines are computed from IGN RGE ALTI heights (Licence Ouverte) |
+| `dock-savines.js` | Savines-le-Lac, a free-play spot: a 300 m race around five buoys against a rider, and a wake boat ridden by a pack. Shore from OpenStreetMap, heights from IGN RGE ALTI |
+| `dock-lieux.js`, `dock-baignade.js`, `dock-lieu-zoug.js` | More lakes, one file per place: measurements, objects and texts only. `dock-baignade.js` adds a swimming area and its lake police to any place that describes one. Lake Zug: shore, jetties and buildings from OpenStreetMap (© OpenStreetMap contributors, ODbL); mountain heights and the aerial view used for checking from the Federal Office of Topography swisstopo |
 | `dock-i18n.js` | Game texts |
 | `prof3d.js` | Prof. Foil |
 
