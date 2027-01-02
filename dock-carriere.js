@@ -1,7 +1,7 @@
 /* 🏁 Le Dock : mode carrière et foil d'or de la Prof Foil (demandes de Paul, 01 et 02/01/2027).
    On choisit une marque et on finit tous les lieux avec elle. Un lieu est fini quand 80 % de ses objectifs sont réussis avec les ailes de cette marque, et qu'on y a joué une vraie partie. Chaque lieu fini ouvre le suivant, dans l'ordre de CARTES.
    Tout vit dans le navigateur. « dock-car » : la marque choisie (sa clé dans ailes.js). Poche « dock-e » : car = lieux finis, « marque-lieu » (tak-car), gar = récompenses gagnées. On n'y retire jamais rien : gagné, c'est gagné, et chaque marque garde sa progression.
-   Chargé seulement à l'ouverture de la carrière ou au retour d'une partie. Textes : T.car dans dock-i18n.js. */
+   Chargé au garage, peu après l'arrivée. Textes : T.car dans dock-i18n.js. */
 
 /* la règle, à un seul endroit. Le texte « 8 objectifs sur 10 » (T.car.et.or, 5 langues) doit dire pareil */
 export const SEUIL = 0.8;
@@ -103,6 +103,13 @@ export function makeCarriere(H){
     if(b.neuf) [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => H.beep(f, i === 3 ? 0.3 : 0.1, 'triangle', 0.13), 350 + 110*i));
     if(or || tout) fete(w); H.gc(or ? 'carriere/or' : neufs.length ? 'carriere/lieu' : 'carriere/ouvre'); }
 
+  /* carte de fin d'une partie jouée avec la marque k au lieu l. Rien si le spot n'est pas réussi. En carrière, le prochain est celui qui vient de s'ouvrir ; en partie libre, le suivant de la liste pas encore réussi avec cette marque. Dernier spot de la carrière : le bouton ramène au garage, où la page fête le foil d'or.
+     On range ce qui est gagné avant de partir, sinon la page s'ouvrirait au garage par-dessus le prochain spot */
+  function fin(k, l, car, neuves){ const moi = k === H.marque().k, b = bilan(H.lieux(k), H.poche(), k), i = b.lieux.findIndex(x => x.l === l), x = b.lieux[i]; if(!x || !x.fini) return null;
+    const titre = neuves || moi && x.neuf ? C.reussi : C.deja, or = moi && b.etapes.find(e => e.neuf), s = car ? b.suite : [...b.lieux.slice(i + 1), ...b.lieux.slice(0, i)].find(y => !y.fini);
+    if(or) return {titre, dit: fill(C.tout, {m: H.marque().n}), nom: or.ico + ' ' + C.et[or.id][3], va: H.rentre}; if(!s) return {titre};
+    return {titre, dit: C.prochain, nom: s.nom, photo: H.photo(s.k), va: () => { if(moi) compte(); H.rentre(); H.gc('carriere/suite-' + s.k); (car ? H.aller : H.libre)(s.l); }}; }
+
   /* retour au garage après une partie : la page s'ouvre seulement s'il y a du nouveau, et jamais par-dessus une autre fenêtre ni pendant une partie */
   function retour(){ clearTimeout(retour.h); if(H.test() || fen || !H.marque().k || !fait().neuf) return;
     if(!H.garage() || [...document.querySelectorAll('[aria-modal="true"], #spick, #dlg:not(.hide)')].some(e => e.offsetParent || e.getClientRects().length)){ retour.h = setTimeout(retour, 1000); return; } ouvrir(); }
@@ -122,5 +129,5 @@ export function makeCarriere(H){
   /* une vraie aile revient : les matières reprennent leurs valeurs, la peinture est refaite par le jeu */
   OR.clos = ferme; OR.rend = rend; OR.fin = () => { $('wlink').tabIndex = 0; for(const k of M){ const m = H.gear[k].material, v = m.userData.vrai; if(v){ m.color.setHex(v.color); m.emissive.setHex(v.emissive); m.metalness = v.metalness; m.roughness = v.roughness; } } };
 
-  return {ouvrir: () => ouvrir(), retour, oui, bilan: fait, ouverte: () => !!fen};
+  return {ouvrir: () => ouvrir(), retour, fin, oui, bilan: fait, ouverte: () => !!fen};
 }

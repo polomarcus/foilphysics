@@ -720,6 +720,10 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   /* carte de fin, bulles d'objectifs et panneau du départ : droits, sans halo ; l'orange pour l'action principale, les autres boutons discrets */
   .endc{transform:translate(-50%,-50%); background:rgba(7,20,48,.9); border:1px solid var(--fil); border-radius:22px; box-shadow:0 18px 60px rgba(3,18,63,.45);} @keyframes endc{from{transform:translate(-50%,-50%) scale(.92); opacity:0;}}
   .endc .etitle{background:none; color:#ffc3a6; font-style:normal;} .endc b, .endc .eobj b{font-style:normal; text-shadow:none;} .endc .rec{font-style:normal;}
+  .eread, .eobj{margin-left:auto; margin-right:auto;} .endc.reussi .etitle{color:#ffd54a;} body:not(.touch) .endc.reussi .etitle{font-size:1.5rem; line-height:1.2;} body.touch .endc.reussi .etitle{font-size:1.1rem;}
+  .endc .erow #enext{display:flex; align-items:center; gap:14px; flex:none; box-sizing:border-box; width:100%; min-height:60px; margin:0; padding:6px 18px 6px 6px; border:0; border-radius:16px; background:#ffd54a; color:#1a1300; text-align:left; cursor:pointer; font:800 .95rem/1.2 'Instrument Sans', system-ui, sans-serif;} .endc .erow #enext:hover{background:#ffe58a;} .endc .erow #enext[hidden], #enext img[hidden]{display:none;}
+  #enext img{flex:none; width:118px; height:52px; object-fit:cover; border-radius:11px;} #enext span{flex:1; min-width:0;} #enext img[hidden] + span{padding-left:14px;} #enext em{display:block; font-style:normal; font-size:.86rem; font-weight:700;} #enext strong{display:block; font-size:1.15rem; font-weight:900; line-height:1.15;} #enext i{flex:none; font-style:normal; font-size:1.4rem; font-weight:900;}
+  body.touch .endc .erow #enext{min-height:48px; padding:4px 10px 4px 4px; gap:8px; border-radius:13px;} body.touch #enext img{width:58px; height:42px; border-radius:9px;} body.touch #enext em{font-size:.76rem;} body.touch #enext strong{font-size:.95rem;} body.touch #enext i{font-size:1.1rem;}
   .ebtn{border:1px solid rgba(255,255,255,.34); color:#fff; background:rgba(255,255,255,.08);} .ebtn:hover{background:rgba(255,255,255,.2); color:#fff;} body:not(.touch) .endc .erow{background:linear-gradient(transparent, rgba(7,20,48,.97) 22%);} .ebtn.main, .elb button, .pad .pump, .nfs-score i{background:var(--orange); color:#0a1638;} .pad .pump.on{background:#fff; color:#071d5c;} .ebtn.main{border-color:transparent;} .ebtn.main:hover{background:#ff9166; color:#0a1638;}
   .eobj .eo-n, .eobj .eo-l{color:#ffc3a6;} .eobj .eo-new{background:#ffc3a6; color:#0a1638;}
   .ofeed div{background:var(--verre); color:#fff; border:1px solid var(--fil); border-left:3px solid var(--orange); box-shadow:none;}
@@ -732,6 +736,7 @@ seoLang((/[?&]lang=(fr|en|es|it|de)\b/i.exec(location.search) || [])[1] || DOCK_
   .dlg .who{color:#b8431a;} .dlg .langs button{border:1px solid #c5cde0; color:#0a1638; padding:4px 11px;} .dlg .langs button.on{background:#0a1638; border-color:#0a1638; color:#fff;} .dlg .langs button:hover:not(.on){background:#ffe3d6;}
   .cat, .statsbar, body.indock .statsbar{background:rgba(7,20,48,.66); box-shadow:none;} .bp{color:#fff;} .bp.on{color:#0a1638; border-color:transparent; box-shadow:none;} @keyframes bflash{0%{box-shadow:0 0 0 0 rgba(255,255,255,.8);} 100%{box-shadow:0 0 0 14px transparent;}}
   .bt.on{border-color:var(--orange); color:#0a1638;} .ballw, .lbw{background:#071a44; border:1px solid var(--fil);} .lbt{font-style:normal; color:#fff;}
+  body.indock .banner{display:flex;} body.indock .banner .circ{flex:none; align-self:flex-start;} body.indock .banner .bn{flex:1 1 auto; min-width:0;}
   .banner{background:rgba(255,255,255,.93); color:#0a1638;} .bn b{font-style:normal; letter-spacing:-.02em;} .wl .ext{color:#b8431a;} .banner .circ{border:1px solid #9aa6c0; color:#0a1638; background:#fff;} .banner .circ:hover{border-color:var(--orange); background:#ffe3d6; color:#0a1638;}
   .fitrow .wfit.objg{background:#0a1638; color:#fff;}
   .st .lab{font-style:normal; text-transform:none; letter-spacing:0; text-shadow:none;} .st .bar{background:rgba(255,255,255,.16); box-shadow:none;} .st .bar i{background:var(--orange) !important;} .st .bar b{box-shadow:0 1px 4px rgba(3,18,63,.6);}
@@ -778,7 +783,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <link rel="modulepreload" href="assets/three/three.module.min.js">
 <link rel="modulepreload" href="dock-corps.js?v=20270101f">
 <link rel="modulepreload" href="dock-egg.js?v=20261230ze">
-<link rel="modulepreload" href="dock-foil.js?v=20270102c">
+<link rel="modulepreload" href="dock-foil.js?v=20270102d">
 <link rel="modulepreload" href="assets/three/jsm/controls/OrbitControls.js">
 <link rel="modulepreload" href="assets/three/jsm/loaders/RGBELoader.js">
 <link rel="modulepreload" href="assets/three/jsm/loaders/GLTFLoader.js">
@@ -794,7 +799,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 </head>
 <body>
 <!-- ⏳ écran de chargement (retour Paul : l'intro « freeze » pendant que le ciel, l'eau et le décor se préparent). Animations CSS en transform/opacity : elles restent fluides même quand le navigateur calcule. -->
-<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20270102c" aria-hidden="true"></div></div>
+<div id="boot" class="boot" role="status" aria-live="polite"><div class="bwrap"><div class="blogo">⚓ Le Dock</div><div class="bwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bbar"><b id="bootbar"></b></div><div class="btip" id="boottip">Chargement de la mer…</div></div><div class="bver" id="bootv" data-v="20270102d" aria-hidden="true"></div></div>
 <div class="mver" id="mver" aria-hidden="true"></div>
 <script>(function(){ var b = document.getElementById('boot'); if(/[?&](video=1|poselab=|posecam=)/.test(location.search)){ b.hidden = true; return; }
   var L = ((/[?&]lang=([a-z]{2})/.exec(location.search) || [])[1]) || DOCK_DIR || (function(){ try{ return localStorage.getItem('dock-lang'); }catch(e){ return null; } })() || (navigator.language || 'fr').slice(0, 2);
@@ -823,9 +828,8 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   <div class="selbar"><i class="ttl" id="ttl">Choisis ton aile</i><select id="lang" aria-label="Langue"><option value="fr">FR</option><option value="en">EN</option><option value="es">ES</option><option value="it">IT</option><option value="de">DE</option></select>
   <div class="cat"><button class="circ" id="bprev" aria-label="Marque précédente">←</button><div class="brands" id="brands" role="tablist"></div><b id="bname" hidden>…</b><button class="circ" id="bnext" aria-label="Marque suivante">→</button><button class="bal" id="bal" aria-haspopup="dialog"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z"/></svg><span></span></button></div></div>
   <div class="track"><span id="trk"></span></div>
-  <div class="banner"><div class="logo" id="logo">…</div>
-    <div class="bn"><div class="bnrow"><small id="wb">…</small><input id="q" list="wlist" aria-label="Recherche"><datalist id="wlist"></datalist><button id="mine" class="mine" aria-pressed="false">⭐</button></div><a id="wlink" target="_blank" rel="noopener" class="wl"><b id="wn">…</b> <span class="ext">↗</span></a><span class="chips" id="dims"></span><span class="fitrow"><span id="fitb" class="wfit"></span><button id="fitall" class="fitall"></button></span></div>
-    <button class="circ" id="prev" aria-label="Aile précédente">←</button><button class="circ" id="next" aria-label="Aile suivante">→</button></div>
+  <div class="banner"><div class="logo" id="logo">…</div><button class="circ" id="prev" aria-label="Aile précédente">←</button><button class="circ" id="next" aria-label="Aile suivante">→</button>
+    <div class="bn"><div class="bnrow"><small id="wb">…</small><input id="q" list="wlist" aria-label="Recherche"><datalist id="wlist"></datalist><button id="mine" class="mine" aria-pressed="false">⭐</button></div><a id="wlink" target="_blank" rel="noopener" class="wl"><b id="wn">…</b> <span class="ext">↗</span></a><span class="chips" id="dims"></span><span class="fitrow"><span id="fitb" class="wfit"></span><button id="fitall" class="fitall"></button></span></div></div>
   <select id="brand" hidden></select>
 </header>
 <div class="ball hide" id="ball" role="dialog" aria-modal="true" aria-labelledby="ballt"><div class="ballw"><div class="ballh"><span id="ballt"></span><button class="circ" id="ballx" aria-label="✕">✕</button></div><div class="ballg" id="ballg"></div></div></div>
@@ -867,7 +871,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
 <div class="vig" id="vig"></div><div class="slow good" id="good"></div><div class="slow foot" id="foot"></div><div class="slow shore" id="shore"></div><div class="fade" id="fade"></div><div class="objp off" id="objp"></div><div class="slow" id="slow"></div>
 <div class="pops" id="pops"></div>
 <div class="lbm hide" id="lbm" role="dialog" aria-modal="true" aria-labelledby="lbt"><div class="lbw"><button class="lbx" id="lbx" type="button">✕</button><div class="lbt" id="lbt"></div><div class="lbr" id="lbr"></div><div class="lbtabs"><button type="button" id="lbtd" class="on"></button><button type="button" id="lbtw"></button><button type="button" id="lbta"></button></div><ol class="lbl" id="lbl"></ol><div class="lbmsg" id="lbmsg"></div><div class="lbwg" id="lbwg"></div><button class="lbplay" id="lbplay" type="button"></button></div></div>
-<div class="endc hide" id="endc"><div class="etitle" id="etitle"></div><div class="medal" id="emedal">🥇</div><small id="esl">SCORE</small><b id="escore">0</b><div class="estats" id="estats"></div><div class="rec" id="erec"></div><div class="eread" id="eread"></div><div class="eobj" id="eobj"></div><div class="elb" id="elb"></div><div class="erow"><button class="eshare" id="eshare" type="button"></button><button class="ebtn" id="eagain" type="button"></button><button class="ebtn" id="ewave" type="button"></button><button class="ebtn" id="espot" type="button" style="display:none"></button><button class="ebtn" id="emenu" type="button"></button></div></div>
+<div class="endc hide" id="endc"><div class="etitle" id="etitle"></div><div class="medal" id="emedal">🥇</div><small id="esl">SCORE</small><b id="escore">0</b><div class="estats" id="estats"></div><div class="rec" id="erec"></div><div class="eread" id="eread"></div><div class="eobj" id="eobj"></div><div class="elb" id="elb"></div><div class="erow"><button class="enext" id="enext" type="button" hidden><img alt="" width="460" height="200" decoding="async"><span><em></em><strong></strong></span><i aria-hidden="true">→</i></button><button class="eshare" id="eshare" type="button"></button><button class="ebtn" id="eagain" type="button"></button><button class="ebtn" id="ewave" type="button"></button><button class="ebtn" id="espot" type="button" style="display:none"></button><button class="ebtn" id="emenu" type="button"></button></div></div>
 <div class="pad hide" id="pad" data-k="step"><button id="tl" class="steer" aria-label="gauche">⬅️</button><button id="td" class="steer lk" aria-label="appuie">↓</button><button id="tu" class="steer lk" aria-label="déleste">↑</button><button id="tp" class="steer pump">💪 Pump</button><button id="tr" class="steer" aria-label="droite">➡️</button></div>
 <div class="wpick hide" id="wpick" role="dialog" aria-modal="true" aria-labelledby="wpt"><div class="wp-box"><b class="wp-t" id="wpt">🌊 Choisis ta vague</b><div class="wp-row" id="wprow"></div><button class="wp-x" id="wpx">↩</button></div></div>
 <div class="rot hide" id="rot"><div><b class="rot-ico">📱</b><p id="rotTxt">Tourne ton téléphone</p><button id="rotOk">Jouer en portrait quand même</button><button id="rotBack" class="alt">↩</button></div></div>
@@ -903,7 +907,7 @@ var DOCK_DBG = /[?&]debug=1/.test(location.search) && (/^(localhost|127\.0\.0\.1
   var last = 0; document.addEventListener('touchend', function(e){ var n = Date.now(); if(n - last < 300 && !(e.target.closest && e.target.closest('button, a, input, select, [role=button]'))) e.preventDefault(); last = n; }, {passive: false});
   document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, {passive: false}); })();
 </script>
-<script src="dock-i18n.js?v=20270102c"></script>
+<script src="dock-i18n.js?v=20270102d"></script>
 <script src="ailes.js?v=20261230d"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -913,7 +917,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {attachSkin, humeur, dolphinGeo, dolphinMat, setLow, waterTex, LOOKS, PECHEUR, MANCHE, etapes, niveaux, forme, pret, gensEte, cuire, fouleMat, skinMat} from './dock-corps.js?v=20270101f';
 import {makeEgg} from './dock-egg.js?v=20261230ze';
-import {makeGear, makeLoupe, sansCarte} from './dock-foil.js?v=20270102c';
+import {makeGear, makeLoupe, sansCarte} from './dock-foil.js?v=20270102d';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -3689,7 +3693,7 @@ function sessionTick(now, el){
     test.share = {medal: $('emedal').textContent, label: test.flat ? (T.shDist || 'DISTANCE') : (T.pScore || 'SCORE'), value: test.flat ? dist.toLocaleString(LANG) + ' m' : sc.toLocaleString(LANG),
       rec: rec ? '🏆 ' + (T.newBest || 'NEW BEST!') : '', obj: test.objList ? '🎯 ' + test.objList.filter(id => sv.includes(id)).length + '/' + test.objList.length : '', read: test.surf ? '🌊 ' + (T.readShort || 'Houle') + ' ' + rd + '/100' : (test.flat ? '⭐ ' + sc.toLocaleString(LANG) + ' ' + (T.pts || 'pts') : '')}; }
   $('eshare').textContent = T.shareBtn || '📲 Partager ma session'; $('eshare').style.display = VID || test.or ? 'none' : ''; endBtns();
-  endCard(T.endSession || '⏱ Fin de la session : 2 min de vol'); if(test.defi){ lbEnd(sc, air); if(test.duo) DUO.end(sc); } else { $('endc').classList.remove('defi'); $('eagain').classList.remove('main'); }
+  endCard(T.endSession || '⏱ Fin de la session : 2 min de vol'); carFin(); if(test.defi){ lbEnd(sc, air); if(test.duo) DUO.end(sc); } else { $('endc').classList.remove('defi'); $('eagain').classList.remove('main'); }
   $('treplay').textContent = T.replay; $('treplay').classList.remove('hide2'); return true;
 }
 
@@ -3861,7 +3865,7 @@ function duoStart(c){ if(test) endTest(true); duoCarve();
   DEFI = Object.assign({day, lieu: SPOT ? SPOT.name : '', duo: true, t0: c.t0, prev, rng: null, brand: BR[bi].n, wing: current()[0]}, D); defiApply(D); RUN_X = -0.9 + c.dx; piouz.position.x = c.dx; startTest(); gc('plusieurs'); }
 /* en Carve, on joue en ligne par défaut ; le solo ne sert que de secours (serveur plein ou qui ne répond pas) */
 function duoBtn(){ const b = $('duob'); if(!b) return; if(SPOT && MODE !== 'carve' && !test) spotSet(''); if(duoBtn.ok) spotJour(); if($('spotb')) $('spotb').style.display = MODE === 'carve' ? '' : 'none'; const on = MODE === 'carve' && !OR.on && !LAC() && !(SPOT && SPOT.solo); b.style.display = on ? '' : 'none'; $('test').style.display = on ? 'none' : ''; }
-const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20270102c', document.baseURI).href).then(m => { DUO = m.makeDuo({or: () => OR.on || CARR.on, scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], perso: () => PERSO.i, fit: i => habit(0.4, i), pret: i => pret(habit(0.4, i)), touch: TOUCH, who: () => lbGet('dock-lb-off') === '1' ? null : {p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}, prep: () => { if(!test) duoCarve(); audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
+const duoLoad = () => duoLoad.p || (duoLoad.p = import(new URL('dock-duo.js?v=20270102d', document.baseURI).href).then(m => { DUO = m.makeDuo({or: () => OR.on || CARR.on, scene, gl, cam, foil, piouz, lang: LANG, seaVis, splash, ripple, beep, toast, keys, steps: STEPS, loin: () => !!EGG && (EGG.state().on || EGG.state().k > 0.1), makeHuman, backTex: PIOUZ_TX, mine: [RID, SWM, RUN], perso: () => PERSO.i, fit: i => habit(0.4, i), pret: i => pret(habit(0.4, i)), touch: TOUCH, who: () => lbGet('dock-lb-off') === '1' ? null : {p: lbGet('dock-lb-pseudo'), t: lbGet('dock-lb-tok')}, prep: () => { if(!test) duoCarve(); audioWake(); lockLandscape(); }, makeGear: g => makeGear({foil: g, dz: BOARD_DZ, mob: true}),
   actor: () => rider.visible ? RID : runner.visible ? RUN : swimmer.visible ? SWM : null, test: () => test, mode: () => MODE, wing: () => ({brand: BR[bi].n, w: vraie()}), wave: () => ST.H, brand: n => BR.find(b => b.n === n), start: duoStart, spot: () => SPOT ? SPOT.name : '', slots: () => SPOT && SPOT.slots, rock: (x, z) => SPOT ? SPOT.rock(x, z) : 99, solo: () => { if(test) endTest(true); playTest(); }, pump: () => pump(), beat: s => beatHit(s)}); if(DOCK_DBG) window.__DUO = DUO; return DUO; }).catch(e => { duoLoad.p = null; throw e; }));
 if(!VID){ const b = document.createElement('button'); b.type = 'button'; b.className = 'main parti'; b.id = 'duob'; b.innerHTML = '<b>' + T.enligne + '</b><small>' + T.car.toutes + '</small>'; b.onclick = () => { b.blur(); spotJour().then(duoLoad).then(d => d.open()).catch(() => playTest()); }; $('test').before(b); duoBtn(); setInterval(duoBtn, 500); if(/[?&]duo=[a-z0-9]{8}\b/.test(location.search)) duoLoad().catch(() => {}); }
 /* 🪨 choix du spot : un bouton 📍 au garage, une carte par spot, dès la première visite (demande de Paul, 01/01/2027).
@@ -3931,10 +3935,14 @@ function carMode(on, rend){ if(CARR.on === on) return; if(on) orNon(); CARR.on =
   if(!enter.seen || test) return; render(false); comment(); }
 /* une autre marque en pleine carrière : on y reste, au lieu où elle en est si celui d'ici n'est pas encore ouvert pour elle */
 async function carChoisir(k){ lbSet('dock-car', CAR_M = k); if(CARR.on){ carAile(); render(false); comment(); const L = CAR.bilan(), x = L.lieux.find(y => y.l === (SPOT ? SPOT.name : '')); if(x && !x.ouvert && L.suite){ carMaj(); if(SPOTS.busy) await SPOTS.now; if(CARR.on && !test) await spotGo(L.suite.l); } } carMaj(); }
-const carLoad = () => carLoad.p || (carLoad.p = import(new URL('dock-carriere.js?v=20270102c', document.baseURI).href).then(m => { const ix = k => BR.findIndex(B => B.k === k); CAR = m.makeCarriere({T, OR, fill, gc, beep, calme: RM, gear: GEAR, lieux: k => k ? carLieux(ix(k)) : carLieux(), poche: carPoche, pose: p => lbSet('dock-e', CAR_P = JSON.stringify(p)), seul: () => { if(DUO && DUO.on){ DUO.leave(); toast(T.car.seul); } }, maj: carMaj, vraie, setWing, render, comment, duoBtn, test: () => test,
+const carLoad = () => carLoad.p || (carLoad.p = import(new URL('dock-carriere.js?v=20270102d', document.baseURI).href).then(m => { const ix = k => BR.findIndex(B => B.k === k); CAR = m.makeCarriere({T, OR, fill, gc, beep, calme: RM, gear: GEAR, lieux: k => k ? carLieux(ix(k)) : carLieux(), poche: carPoche, pose: p => lbSet('dock-e', CAR_P = JSON.stringify(p)), seul: () => { if(DUO && DUO.on){ DUO.leave(); toast(T.car.seul); } }, maj: carMaj, vraie, setWing, render, comment, duoBtn, test: () => test,
   marque: () => { const B = BR[carB()]; return B ? {k: B.k, n: B.n} : {k: '', n: ''}; }, marques: () => BR.map(B => ({k: B.k, n: B.n, c: B.c, e: inkFor(B.c), i: initials(B.n)})), choisir: carChoisir, sort: () => carMode(false),
-  garage: () => document.body.classList.contains('indock') && !$('s2m'), photo: k => new URL('spot-' + k + '.webp?v=' + SPOTS.v, document.baseURI).href, carve: () => { if(MODE !== 'carve') enter('carve'); }, aller: async l => { if(MODE !== 'carve') enter('carve'); carMode(true); if(SPOTS.busy) await SPOTS.now; await spotGo(l); if(CARR.on && !test){ carAile(); render(false); carMaj(); } }}); carMaj(); return CAR; }).catch(e => { carLoad.p = null; throw e; }));
+  garage: () => document.body.classList.contains('indock') && !$('s2m'), photo: k => new URL('spot-' + k + '.webp?v=' + SPOTS.v, document.baseURI).href, carve: () => { if(MODE !== 'carve') enter('carve'); }, rentre: () => $('tback').click(), libre: l => spotGo(l), aller: async l => { if(MODE !== 'carve') enter('carve'); carMode(true); if(SPOTS.busy) await SPOTS.now; await spotGo(l); if(CARR.on && !test){ carAile(); render(false); carMaj(); } }}); carMaj(); return CAR; }).catch(e => { carLoad.p = null; throw e; }));
 const carOuvre = () => carLoad().then(c => c.ouvrir()).catch(e => { console.error(e); toast(T.car.err); });
+/* 🏁 carte de fin : spot réussi avec la marque de l'aile jouée, même hors carrière, et le prochain spot à un clic. Il prend la place de « Changer de spot » */
+function carFin(){ const e = $('enext'), c = $('endc'), t0 = test; e.hidden = true; c.classList.remove('reussi'); if(VID || !test || test.or || MODE !== 'carve') return;
+  carLoad().then(m => { const r = test === t0 && !c.classList.contains('hide') && m.fin(BR[bi].k, SPOT ? SPOT.name : '', CARR.on, (test.objNew || []).length > 0); if(!r) return; c.classList.add('reussi'); $('etitle').textContent = '🏁 ' + r.titre; if(!r.va) return;
+    const im = e.querySelector('img'); im.hidden = !r.photo; if(r.photo) im.src = r.photo; e.querySelector('em').textContent = r.dit; e.querySelector('strong').textContent = r.nom; e.onclick = r.va; $('espot').style.display = 'none'; e.hidden = false; }).catch(() => {}); }
 /* retour au garage après une partie : la page s'ouvre seulement s'il y a du nouveau */
 function carRetour(){ if(CARR.on && bi !== carB()) carMode(false);   /* la marque a changé sur un autre appareil pendant le vol */
   if(!VID && MODE === 'carve' && carB() >= 0) carLoad().then(c => c.retour()).catch(() => {}); }
@@ -3951,7 +3959,7 @@ if(!VID){ const mk = (id, cls, f) => { const b = document.createElement('button'
   addEventListener('dock-relu', () => { if(CARR.on && !test && bi !== carB()) carMode(false); });
   /* en local, ?or=1 : carrière finie avec Takoon, il reste à l'ouvrir pour gagner le foil d'or. ?fini=3 : les trois premiers lieux */
   const fin = DOCK_LOCAL && (/[?&]or=1\b/.test(location.search) ? 99 : +(/[?&]fini=(\d)\b/.exec(location.search) || [])[1]); if(DOCK_LOCAL && fin >= 0){ if(carB() < 0) lbSet('dock-car', CAR_M = 'tak'); const B = BR[carB()]; carLieux().slice(0, fin).forEach(x => { OBJ_SAVE[B.n + ' Essai|' + x.cle] = x.ids.slice(0, Math.ceil(0.8*x.ids.length)); BEST[B.n + ' Essai' + (x.l ? ' @' + x.l : '')] = 1; }); }
-  carMaj(); if(carB() >= 0) setTimeout(() => carLoad().catch(() => {}), 2500);
+  carMaj(); setTimeout(() => carLoad().catch(() => {}), 2500);   /* pour tous : la carte de fin en a besoin, et un bouton qui arrive en retard fait cliquer à côté */
   if(DOCK_DBG) window.__carriere = {OR, CARR, mode: carMode, marque: () => (BR[carB()] || {k: ''}).k, aile: () => ({m: BR[bi].k, n: fullName(), ok: isFit(BR[bi], vraie())}), lieux: k => k ? carLieux(BR.findIndex(B => B.k === k)) : carLieux(), poche: carPoche, charge: carLoad, ouvre: carOuvre, cartes: CARTES, fait: objDone, maj: carMaj, ici: () => ({cle: objCle(), ids: objIds(0), sans: objIds(0).filter(i => objName(i, current()[2], true) === i)})}; }
 let I30 = 0;
 gl.setAnimationLoop(now => {
