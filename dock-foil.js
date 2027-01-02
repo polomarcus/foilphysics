@@ -459,7 +459,7 @@ export function makeLoupe(gl, G){
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 12), old = new THREE.Color(); cam.position.z = 4;
   /* r : rectangle en pixels de page ; view : 'aile' (la coupe avant enlève la platine et le haut du mât) ou 'foil' ; big : par-dessus la mer, sans fond ; lab : hauteur du texte en bas */
   return (r, view, t, big, lab = 0) => { const W = r.right - r.left, H = r.bottom - r.top, asp = W/(H - lab), aile = view === 'aile', pl = G.wing.geometry.userData; if(!(W > 20 && H > 20) || !pl.D) return;
-    for(const k of keys){ M[k].geometry = G[k].geometry; M[k].visible = !aile || k === 'wing' || k === 'hard'; }
+    for(const k of keys){ M[k].geometry = G[k].geometry; if(!G[k].material.map){ M[k].material.color.copy(G[k].material.color); M[k].material.emissive.copy(G[k].material.emissive); } M[k].visible = !aile || k === 'wing' || k === 'hard'; }
     let hw; g.scale.setScalar(1);
     if(aile){ const b = G.wing.geometry.boundingBox || (G.wing.geometry.computeBoundingBox(), G.wing.geometry.boundingBox), span = b.max.x - b.min.x; hw = Math.max(span/2*1.05, pl.D*0.75*asp); pivot.position.set(0, 0.792, 0.28 - (pl.z0 + pl.z1)/2); g.rotation.set(Math.PI/2 - (big ? 0.32 + 0.16*Math.sin(t*0.7) : 0), big ? 0.16*Math.sin(t*0.5) : 0, 0, 'XYZ'); }
     else { hw = Math.max(0.6, 0.66*asp); pivot.position.set(0, 0.42, 0.02); g.rotation.set(0.42, 2.5 + t*0.45, 0, 'XYZ'); }
